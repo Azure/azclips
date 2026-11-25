@@ -184,7 +184,7 @@ public sealed class DirectReadEnvironmentTests
             new AgentOptions { Provider = "github" }, auth, "unchanged prompt", new CachedResourceTools(new ArmDetailsClient(auth), profiles),
             tools, new AvailableLocationsTool(auth, profiles), new SubmitResponseTool(), new ProposePlanTool(),
             executable, profiles, new ConsoleApprovalPrompt(), new EventRenderer(),
-            new SessionState { IsOneShot = true }, failedHelp, "oneshot",
+            new SessionState { IsInteractive = false }, failedHelp, "oneshot",
             new AgentInvocationContext(session: null, new StubTelemetryService(), lifetime: null, lifetimeToken: ct),
             ct).GetAwaiter().GetResult();
     }

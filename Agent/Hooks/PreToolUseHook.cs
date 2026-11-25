@@ -99,7 +99,7 @@ internal static class PreToolUseHook
 
             // One-shot: render exactly what submit_response would render for a
             // completed plan, then let the terminal propose_plan call end the turn.
-            if (state.IsOneShot)
+            if (!state.IsInteractive)
             {
                 ShowFinalOutcome(approvalSink, state, "completed", message: null);
                 return new PreToolUseHookOutput { PermissionDecision = "allow" };
@@ -267,7 +267,7 @@ internal static class PreToolUseHook
             state.LastPlanSteps,
             state.LastNeedsUserInput,
             state.LastDefaults,
-            state.IsOneShot);
+            state.IsInteractive);
         state.SubmitRendered = true;
         state.SubmittedThisTurn = true;
         state.OnOutcomeShown?.Invoke(state.LastPlanSteps);
@@ -288,9 +288,9 @@ internal static class PreToolUseHook
     // interactive mode propose_plan DOES count (it stops for y/n approval, which is
     // the expected pause).
     // internal for unit testing (see ClosingToolPredicateTests).
-    internal static bool IsClosingTool(string? toolName, bool isOneShot = false) =>
+    internal static bool IsClosingTool(string? toolName, bool isInteractive = true) =>
         IsSessionTerminator(toolName) ||
-        (!isOneShot && string.Equals(toolName, "propose_plan", StringComparison.OrdinalIgnoreCase));
+        (isInteractive && string.Equals(toolName, "propose_plan", StringComparison.OrdinalIgnoreCase));
 
     // The session terminator under the unified-mind model: only submit_response
     // ends a session. propose_plan is a mid-turn artifact and is NOT a terminator.

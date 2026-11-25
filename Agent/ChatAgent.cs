@@ -101,7 +101,7 @@ public sealed class ChatAgent : IAsyncDisposable
     // response, then exit); inline does NOT — it keeps the conversation open so the
     // user can reply to the plan/questions, and ends only when the user types exit/quit.
     public bool SessionClosed =>
-        (_state?.IsOneShot ?? true) && (_state?.SubmitRendered ?? false);
+        !(_state?.IsInteractive ?? false) && (_state?.SubmitRendered ?? false);
 
     // Hook for the host renderer to learn when the final outcome has rendered, so
     // it can suppress any trailing model prose. Forwards to SessionState — null is
@@ -241,11 +241,11 @@ public sealed class ChatAgent : IAsyncDisposable
         lifetime.RegisterCleanup(refresher.StopAndDrainAsync);
         var helpTools = new HelpTools(azExePath, configurationService, invocationContext.StartToolActivity);
         var skuTools = new AvailableLocationsTool(auth, profileService, activityCreator: invocationContext.StartToolActivity);
-        var oneShot = !(recoverySettings?.IsInteractive ?? options.Recovery.IsInteractive);
+        var interactive = recoverySettings?.IsInteractive ?? options.Recovery.IsInteractive;
         // One-shot ends on the first valid plan (or on submit_response when there is
         // no plan), so both tools end the agent turn there; see PreToolUseHook.
-        var submitTool = new SubmitResponseTool(endsTurn: oneShot, invocationContext.StartToolActivity);
-        var planTool = new ProposePlanTool(endsTurn: oneShot, invocationContext.StartToolActivity);
+        var submitTool = new SubmitResponseTool(endsTurn: !interactive, invocationContext.StartToolActivity);
+        var planTool = new ProposePlanTool(endsTurn: !interactive, invocationContext.StartToolActivity);
 
         ChatAgent? self = null;
         SessionErrored? earlyError = null;
@@ -260,7 +260,7 @@ public sealed class ChatAgent : IAsyncDisposable
 
         var state = new SessionState
         {
-            IsOneShot = oneShot,
+            IsInteractive = interactive,
             IsCliFlavor = AgentFlavor.IsAzureCli(flavor),
             ReadCommandCatalog = helpTools.ReadCatalogAsync,
             FailedCommandFiles = FailedCommandFiles.ForCaller(failedCommand),
@@ -535,7 +535,7 @@ public sealed class ChatAgent : IAsyncDisposable
         }
         if (ev is ToolStarted ts && self is not null)
         {
-            if (PreToolUseHook.IsClosingTool(ts.Name, self._state?.IsOneShot ?? false))
+            if (PreToolUseHook.IsClosingTool(ts.Name, self._state?.IsInteractive ?? true))
                 Volatile.Write(ref self._sendCalledClosingTool, 1);
         }
         if (spinner is not null)

@@ -155,7 +155,7 @@ public sealed class ConsoleApprovalPrompt
         IReadOnlyList<PlanStep>? planSteps,
         IReadOnlyList<UserInputNeed>? placeholders,
         IReadOnlyList<ChosenDefault>? defaults,
-        bool isOneShot)
+        bool isInteractive)
     {
         _spinner?.Pause();
         _abortWatcher?.Pause();
@@ -165,7 +165,7 @@ public sealed class ConsoleApprovalPrompt
             {
                 Console.WriteLine();
                 RenderFinalOutcome(status, message,
-                    new PlanContent(issues, planSteps, placeholders, defaults), isOneShot);
+                    new PlanContent(issues, planSteps, placeholders, defaults), isInteractive);
             };
             if (_renderer is not null) _renderer.RunExclusive(body);
             else                       body();
@@ -177,11 +177,11 @@ public sealed class ConsoleApprovalPrompt
         }
     }
 
-    private static void RenderFinalOutcome(string status, string? message, PlanContent plan, bool isOneShot)
+    private static void RenderFinalOutcome(string status, string? message, PlanContent plan, bool isInteractive)
     {
         if (string.Equals(status, "completed", StringComparison.OrdinalIgnoreCase))
         {
-            if (isOneShot)
+            if (!isInteractive)
             {
                 // one-shot: the plan IS the deliverable (the user runs it), so
                 // render it as the summary. RenderPlan ends with the disclaimer.

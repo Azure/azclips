@@ -28,10 +28,10 @@ public class ClosingToolPredicateTests
         // In one-shot the agent must go on to submit_response to render the plan,
         // so a propose-only turn should be nudged forward — propose_plan does NOT
         // satisfy the contract there. (In interactive it does: it pauses for y/n.)
-        Assert.False(PreToolUseHook.IsClosingTool("propose_plan", isOneShot: true));
-        Assert.True(PreToolUseHook.IsClosingTool("propose_plan", isOneShot: false));
+        Assert.False(PreToolUseHook.IsClosingTool("propose_plan", isInteractive: false));
+        Assert.True(PreToolUseHook.IsClosingTool("propose_plan", isInteractive: true));
         // submit_response is still closing in either mode.
-        Assert.True(PreToolUseHook.IsClosingTool("submit_response", isOneShot: true));
+        Assert.True(PreToolUseHook.IsClosingTool("submit_response", isInteractive: false));
     }
 
     [Theory]
