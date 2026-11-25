@@ -237,15 +237,15 @@ public sealed class ConsoleApprovalPrompt
     // The lines of the "⚠ Values to review before running" block (plan.review), from
     // the least settled value to the most:
     //   1. Placeholders the plan describes. Each line is a placeholder found in a step
-    //      command, with its flag when the placeholder is that flag's whole value; a
-    //      placeholder that is only part of a value ("--path <x>.nupkg") is shown alone.
-    //      A placeholders entry only supplies the description. An entry describes the
-    //      first placeholder not yet described whose flag or text equals the entry's
-    //      flag. An entry that matches no placeholder shows its flag as the command has it.
+    //      command, shown as the command has it, without its flag; the full command is
+    //      shown above. A placeholders entry describes the first placeholder not yet
+    //      shown that the entry names, or that follows the entry's flag in a step
+    //      command ("--flag <x>" or "--flag=<x>"). An entry that matches no placeholder
+    //      shows its flag as the command has it.
     //   2. The values the agent chose or derived (defaults), read from the command.
-    //   3. Every other placeholder in the commands that no earlier line shows, with
-    //      UndeclaredNote. A line shows a placeholder when the placeholder is in its
-    //      "--flag value" part; the description or note after it does not count.
+    //   3. Every other placeholder in the commands, with UndeclaredNote.
+    // A placeholder counts as shown when it, or a placeholder nested in it, is in the
+    // value part of an earlier line; the description or note after it does not count.
     // Placeholders are found with PlaceholderDetector, the same rules that stop a
     // command that still has one. internal for unit testing.
     internal static List<string> BuildReviewLines(
@@ -253,20 +253,9 @@ public sealed class ConsoleApprovalPrompt
         IReadOnlyList<ChosenDefault>? defaults,
         IReadOnlyList<UserInputNeed>? placeholders)
     {
-        var tokens = new List<(string Value, string? Flag)>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        if (steps is not null)
-            foreach (var s in steps)
-            {
-                if (string.IsNullOrEmpty(s.Cmd)) continue;
-                foreach (var m in PlaceholderDetector.FindAll(s.Cmd))
-                {
-                    if (!seen.Add(m.Value)) continue;
-                    var flag = FlagBefore.Match(s.Cmd[..m.Index]);
-                    var wholeValue = flag.Success && IsWholeValue(s.Cmd[(m.Index + m.Length)..], flag.Groups["quote"].Value);
-                    tokens.Add((m.Value, wholeValue ? flag.Groups["flag"].Value : null));
-                }
-            }
+        var commands = steps?.Select(s => s.Cmd).Where(c => !string.IsNullOrEmpty(c)).ToList() ?? [];
+        var tokens = commands.SelectMany(c => PlaceholderDetector.FindAll(c)).Select(m => m.Value)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
         var lines = new List<string>();
         var shown = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -276,23 +265,22 @@ public sealed class ConsoleApprovalPrompt
                 var name = p.Flag?.Trim() ?? string.Empty;
                 if (name.Length == 0) continue;
                 var flag = name.StartsWith('-') ? name : "--" + name;
-                var match = tokens.FirstOrDefault(t => !IsShown(t.Value)
-                    && (string.Equals(t.Value, name, StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(t.Flag, flag, StringComparison.OrdinalIgnoreCase)));
+                var token = tokens.FirstOrDefault(t => !IsShown(t)
+                    && (string.Equals(t, name, StringComparison.OrdinalIgnoreCase) || Follows(flag, t)));
                 string display;
-                if (match.Value is not null)
+                if (token is not null)
                 {
-                    display = Display(match);
+                    display = token;
                 }
                 else
                 {
                     // No placeholder in the commands fits the entry: show its flag as it
                     // appears in the step command, or the bare flag with a <flag-derived>
                     // placeholder when the commands do not have it.
-                    var token = FindFlagToken(steps, p.Flag!);
-                    display = token.Contains(' ') || token.Contains('<')
-                        ? token
-                        : $"{token} <{OneLine(token.TrimStart('-'))}>";
+                    var found = FindFlagToken(steps, p.Flag!);
+                    display = found.Contains(' ') || found.Contains('<')
+                        ? found
+                        : $"{found} <{OneLine(found.TrimStart('-'))}>";
                 }
                 MarkShown(display);
                 lines.Add($"{OneLine(display)}: {OneLine(p.Description)}");
@@ -304,51 +292,33 @@ public sealed class ConsoleApprovalPrompt
                 // real value if it takes one, bare if it's a switch — so the review
                 // line matches what runs. The value is never stored on ChosenDefault;
                 // it's read from the command here.
-                var token = FindFlagToken(steps, d.Flag);
-                MarkShown(token);
+                var found = FindFlagToken(steps, d.Flag);
+                MarkShown(found);
                 var note = string.IsNullOrWhiteSpace(d.Note) ? "" : $": {OneLine(d.Note)}";
-                lines.Add($"{OneLine(token)}{note}");
+                lines.Add($"{OneLine(found)}{note}");
             }
         foreach (var t in tokens)
         {
-            if (IsShown(t.Value)) continue;
-            MarkShown(Display(t));
-            lines.Add($"{OneLine(Display(t))}: {UndeclaredNote}");
+            if (IsShown(t)) continue;
+            MarkShown(t);
+            lines.Add($"{OneLine(t)}: {UndeclaredNote}");
         }
         return lines;
 
-        // Every placeholder in a displayed "--flag value" part, as printed, counts as
-        // shown, including one nested in another, as YOUR_PASSWORD in "<YOUR_PASSWORD>".
+        // The step commands have the flag directly followed by the placeholder.
+        bool Follows(string flag, string token) =>
+            commands.Any(c => c.Contains($"{flag} {token}", StringComparison.OrdinalIgnoreCase)
+                || c.Contains($"{flag}={token}", StringComparison.OrdinalIgnoreCase));
+
         void MarkShown(string displayed)
         {
             foreach (var m in PlaceholderDetector.FindAll(OneLine(displayed)))
                 shown.Add(m.Value);
         }
 
-        // A placeholder is shown when it, or a placeholder nested in it, has been shown.
-        bool IsShown(string value)
-        {
-            var printed = OneLine(value);
-            return shown.Contains(printed)
-                || PlaceholderDetector.FindAll(printed).Any(m => shown.Contains(m.Value));
-        }
-
-        static string Display((string Value, string? Flag) t) =>
-            t.Flag is null ? t.Value : $"{t.Flag} {t.Value}";
+        bool IsShown(string token) =>
+            shown.Contains(token) || PlaceholderDetector.FindAll(token).Any(m => shown.Contains(m.Value));
     }
-
-    // The flag right before a placeholder, as in "--name <x>", "--name=<x>" or "--name '<x>'".
-    private static readonly Regex FlagBefore = new(
-        @"(?<!\S)(?<flag>--?[A-Za-z][\w-]*)(?:=|\s+)(?<quote>[""']?)$", RegexOptions.Compiled);
-
-    // What may follow a placeholder that is a flag's whole value: the closing quote when
-    // the value is quoted, then the end of the command or whitespace. Anything else
-    // ("<x>.nupkg", "<x>-nic", "<x> more" inside quotes) means the placeholder is only
-    // part of the value, so it is shown alone without the flag.
-    private static bool IsWholeValue(string rest, string quote) =>
-        rest.StartsWith(quote, StringComparison.Ordinal) && ValueEnd.IsMatch(rest[quote.Length..]);
-
-    private static readonly Regex ValueEnd = new(@"^(?:\s|$)", RegexOptions.Compiled);
 
     // Locate a flag in the plan's step commands and return the flag with its value
     // if any: "--location eastus2", "--admin-password <pw>", or a bare "--active"

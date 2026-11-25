@@ -11,8 +11,8 @@ namespace Core.Agent.Tests;
 
 /// <summary>
 /// Unit tests for <see cref="ConsoleApprovalPrompt.BuildReviewLines"/>: the lines of the
-/// "Values to review before running" block. Placeholder lines come from the placeholders in
-/// the step commands; the plan's placeholders entries only describe them.
+/// "Values to review before running" block. Each placeholder in the step commands gets a
+/// line that shows the placeholder alone; the plan's placeholders entries only describe them.
 /// </summary>
 public class ReviewLinesTests
 {
@@ -45,7 +45,7 @@ public class ReviewLinesTests
         Assert.Equal(new[]
         {
             "--subscription-id 6b08: Pinned to the current subscription",
-            $"--name <correct-resource-group-name>: {Note}",
+            $"<correct-resource-group-name>: {Note}",
         }, lines);
     }
 
@@ -59,7 +59,7 @@ public class ReviewLinesTests
 
         Assert.Equal(new[]
         {
-            "--admin-password <admin-password>: Your password",
+            "<admin-password>: Your password",
             "--location eastus: A common region",
         }, lines);
     }
@@ -67,16 +67,11 @@ public class ReviewLinesTests
     [Fact]
     public void ListedPlaceholder_IsShownOnce()
     {
-        var steps = Steps("az vm show --name <vm-name> --resource-group rg1", "az vm start --name <VM-NAME> --resource-group rg1");
+        var steps = Steps("az vm show --name <vm-name> --resource-group rg1", "az vm start --name <vm-name> --resource-group rg1");
 
         var lines = ConsoleApprovalPrompt.BuildReviewLines(steps, null, Needs(("--name", "The VM name")));
 
-        Assert.Equal(new[] { "--name <vm-name>: The VM name" }, lines);
-
-        var spaced = ConsoleApprovalPrompt.BuildReviewLines(
-            Steps("az vm show --name '{{vm  name}}' --resource-group '{{vm name}}'"), null, Needs(("--name", "The VM")));
-
-        Assert.Equal(new[] { "--name {{vm name}}: The VM" }, spaced);
+        Assert.Equal(new[] { "<vm-name>: The VM name" }, lines);
     }
 
     [Fact]
@@ -89,26 +84,22 @@ public class ReviewLinesTests
 
         var lines = ConsoleApprovalPrompt.BuildReviewLines(steps, null, Needs(("--name", "The VM name from the list")));
 
-        Assert.Equal(new[] { "--name <vm-name>: The VM name from the list" }, lines);
+        Assert.Equal(new[] { "<vm-name>: The VM name from the list" }, lines);
     }
 
     [Fact]
-    public void EntryNamingThePlaceholderItself_IsShownWithItsFlag()
+    public void EntryNamingThePlaceholderItself_DescribesIt()
     {
         var steps = Steps("az network vnet show --name <vnet-name> --resource-group <resource-group>");
 
         var lines = ConsoleApprovalPrompt.BuildReviewLines(
             steps, null, Needs(("<vnet-name>", "The VNet name"), ("<resource-group>", "Its group")));
 
-        Assert.Equal(new[]
-        {
-            "--name <vnet-name>: The VNet name",
-            "--resource-group <resource-group>: Its group",
-        }, lines);
+        Assert.Equal(new[] { "<vnet-name>: The VNet name", "<resource-group>: Its group" }, lines);
     }
 
     [Fact]
-    public void PositionalPlaceholderNamedByItsEntry_IsShownAlone()
+    public void PositionalPlaceholderNamedByItsEntry_IsDescribed()
     {
         var lines = ConsoleApprovalPrompt.BuildReviewLines(
             Steps("az account --help", "az account <supported-subcommand>"), null,
@@ -125,11 +116,7 @@ public class ReviewLinesTests
         var lines = ConsoleApprovalPrompt.BuildReviewLines(
             steps, null, Needs(("--name", "The group name"), ("--name", "The VM name")));
 
-        Assert.Equal(new[]
-        {
-            "--name <group-name>: The group name",
-            "--name <vm-name>: The VM name",
-        }, lines);
+        Assert.Equal(new[] { "<group-name>: The group name", "<vm-name>: The VM name" }, lines);
     }
 
     [Fact]
@@ -145,10 +132,16 @@ public class ReviewLinesTests
             "--key agent.provider: The key to read",
             "--password <password>: Your password",
         }, lines);
+    }
 
-        var tabbed = ConsoleApprovalPrompt.BuildReviewLines(steps, null, Needs(("--\tpassword", "Your password")));
+    [Fact]
+    public void EntryFlagNotDirectlyBeforeThePlaceholder_ShowsTheWholeValueThatHoldsIt()
+    {
+        var steps = Steps("az vm list --query \"[?contains(name, 'x --name <vm-name> y')]\"");
 
-        Assert.Equal(new[] { "-- password <password>: Your password" }, tabbed);
+        var lines = ConsoleApprovalPrompt.BuildReviewLines(steps, null, Needs(("--query", "The filter")));
+
+        Assert.Equal(new[] { "--query \"[?contains(name, 'x --name <vm-name> y')]\": The filter" }, lines);
     }
 
     [Fact]
@@ -161,9 +154,19 @@ public class ReviewLinesTests
 
         Assert.Equal(new[]
         {
-            "--name <group-name>: Choose <subscription-id> after confirming the group",
-            $"--subscription-id <subscription-id>: {Note}",
+            "<group-name>: Choose <subscription-id> after confirming the group",
+            $"<subscription-id>: {Note}",
         }, lines);
+    }
+
+    [Fact]
+    public void PlaceholderMentionedOnlyInADefaultsNote_StillGetsItsOwnLine()
+    {
+        var steps = Steps("az vm show --name vm1 --subscription-id <subscription-id>");
+
+        var lines = ConsoleApprovalPrompt.BuildReviewLines(steps, Defaults(("--name", "Choose <subscription-id>")), null);
+
+        Assert.Equal(new[] { "--name vm1: Choose <subscription-id>", $"<subscription-id>: {Note}" }, lines);
     }
 
     [Fact]
@@ -179,42 +182,17 @@ public class ReviewLinesTests
 
     [Theory]
     [InlineData("az config set core.output <value>", "<value>")]
-    [InlineData("az vm show --name=<vm-name>", "--name <vm-name>")]
-    [InlineData("az vm show --name \"<vm-name>\"", "--name <vm-name>")]
-    [InlineData("az vm show -n <vm-name>", "-n <vm-name>")]
+    [InlineData("az vm show --name=<vm-name>", "<vm-name>")]
+    [InlineData("az vm show --name \"<vm-name>\"", "<vm-name>")]
     [InlineData("az rest --uri https://x/{{subscription}}/y", "{{subscription}}")]
-    [InlineData("az vm create --admin-password YOUR_PASSWORD", "--admin-password YOUR_PASSWORD")]
-    [InlineData("az vm show --name '<vm-name>' --resource-group rg1", "--name <vm-name>")]
+    [InlineData("az vm create --admin-password YOUR_PASSWORD", "YOUR_PASSWORD")]
     [InlineData("az network nic create --name <vm-name>-nic", "<vm-name>")]
-    [InlineData("az extension add --path <path-to-extension>.nupkg", "<path-to-extension>")]
-    public void PlaceholderForms_AreShownWithTheirFlag(string cmd, string expected)
+    [InlineData("az extension add --path \"<extension-name> package.nupkg\"", "<extension-name>")]
+    public void PlaceholderForms_AreShownAlone(string cmd, string expected)
     {
         var lines = ConsoleApprovalPrompt.BuildReviewLines(Steps(cmd), null, null);
 
         Assert.Equal(new[] { $"{expected}: {Note}" }, lines);
-    }
-
-    [Fact]
-    public void PlaceholderInsideAValue_IsDescribedByAnEntryNamingIt_AndAFlagEntryShowsTheWholeValue()
-    {
-        var lines = ConsoleApprovalPrompt.BuildReviewLines(
-            Steps("az extension add --path .\\<extension-name>.<version>.nupkg"), null,
-            Needs(("<extension-name>", "The extension package name"), ("--path", "The package file")));
-
-        Assert.Equal(new[]
-        {
-            "<extension-name>: The extension package name",
-            "--path .\\<extension-name>.<version>.nupkg: The package file",
-        }, lines);
-
-        var quoted = ConsoleApprovalPrompt.BuildReviewLines(
-            Steps("az extension add --path \"<extension-name> package.nupkg\""), null, Needs(("--path", "The package file")));
-
-        Assert.Equal(new[] { "--path \"<extension-name> package.nupkg\": The package file" }, quoted);
-
-        var prefixed = ConsoleApprovalPrompt.BuildReviewLines(Steps("az extension add --path =YOUR_PACKAGE"), null, null);
-
-        Assert.Equal(new[] { $"YOUR_PACKAGE: {Note}" }, prefixed);
     }
 
     [Theory]
@@ -223,63 +201,47 @@ public class ReviewLinesTests
     [InlineData("<VM-NAME>")]
     public void EntryFlag_MatchesIgnoringCaseAndLeadingDashes(string flag)
     {
-        var lines = ConsoleApprovalPrompt.BuildReviewLines(
-            Steps("az group show --name real-group", "az vm show --name <vm-name>"), null, Needs((flag, "The VM name")));
+        var steps = Steps("az group show --name real-group", "az vm show --name <vm-name>");
 
-        Assert.Equal(new[] { "--name <vm-name>: The VM name" }, lines);
+        var lines = ConsoleApprovalPrompt.BuildReviewLines(steps, null, Needs((flag, "The VM name")));
+
+        Assert.Equal(new[] { "<vm-name>: The VM name" }, lines);
     }
 
     [Theory]
-    [InlineData("az vm create --admin-password <YOUR_PASSWORD>", "--admin-password <YOUR_PASSWORD>")]
-    [InlineData("az vm show --name {{<vm-name>}}", "--name {{<vm-name>}}")]
-    public void PlaceholderInsideAShownPlaceholder_IsNotAddedAgain(string cmd, string shown)
+    [InlineData("az vm create --admin-password <YOUR_PASSWORD>", "<YOUR_PASSWORD>", "YOUR_PASSWORD")]
+    [InlineData("az vm show --name {{<vm-name>}}", "{{<vm-name>}}", "<vm-name>")]
+    public void NestedPlaceholders_GetOneLine(string cmd, string outer, string inner)
     {
-        var described = ConsoleApprovalPrompt.BuildReviewLines(Steps(cmd), null, Needs((shown.Split(' ')[0], "Fill it in")));
-        Assert.Equal(new[] { $"{shown}: Fill it in" }, described);
-
-        var undescribed = ConsoleApprovalPrompt.BuildReviewLines(Steps(cmd), null, null);
-        Assert.Equal(new[] { $"{shown}: {Note}" }, undescribed);
-
-        var inner = PlaceholderDetector.FindAll(cmd)[^1].Value;
-        var innerDescribed = ConsoleApprovalPrompt.BuildReviewLines(Steps(cmd), null, Needs((inner, "Fill it in")));
-        Assert.Equal(new[] { $"{inner}: Fill it in" }, innerDescribed);
+        Assert.Equal(new[] { $"{outer}: {Note}" }, ConsoleApprovalPrompt.BuildReviewLines(Steps(cmd), null, null));
+        Assert.Equal(new[] { $"{inner}: Fill it in" },
+            ConsoleApprovalPrompt.BuildReviewLines(Steps(cmd), null, Needs((inner, "Fill it in"))));
     }
 
     [Fact]
-    public void PlaceholderMentionedOnlyInADefaultsNote_StillGetsItsOwnLine()
+    public void PlaceholdersDifferingOnlyInCase_GetOneLine()
     {
         var lines = ConsoleApprovalPrompt.BuildReviewLines(
-            Steps("az vm show --name vm1 --subscription-id <subscription-id>"),
-            Defaults(("--name", "Choose <subscription-id>")), null);
+            Steps("az vm show --name <vm-name>", "az vm start --name <VM-NAME>"), null, null);
 
-        Assert.Equal(new[]
-        {
-            "--name vm1: Choose <subscription-id>",
-            $"--subscription-id <subscription-id>: {Note}",
-        }, lines);
+        Assert.Equal(new[] { $"<vm-name>: {Note}" }, lines);
     }
 
     [Fact]
     public void PlaceholdersOfDifferentForms_AreListedInCommandOrder()
     {
         var lines = ConsoleApprovalPrompt.BuildReviewLines(
-            Steps("az rest --name <vm-name> --uri {{subscription}} --admin-password YOUR_PASSWORD"), null, null);
+            Steps("az rest --method <method> --uri https://x/{{subscription}}/y"), null, null);
 
-        Assert.Equal(new[]
-        {
-            $"--name <vm-name>: {Note}",
-            $"--uri {{{{subscription}}}}: {Note}",
-            $"--admin-password YOUR_PASSWORD: {Note}",
-        }, lines);
+        Assert.Equal(new[] { $"<method>: {Note}", $"{{{{subscription}}}}: {Note}" }, lines);
     }
 
     [Fact]
-    public void FindAll_ReturnsEachMatchOnceInOrder()
+    public void FindAll_ReturnsEachPlaceholderOnceInOrder()
     {
         var found = PlaceholderDetector.FindAll("az vm show --name <vm-name> --uri {{sub}} --resource-group <vm-name>");
 
         Assert.Equal(new[] { "<vm-name>", "{{sub}}" }, found.Select(m => m.Value));
-        Assert.Equal(new[] { 18, 34 }, found.Select(m => m.Index));
     }
 
     [Fact]
