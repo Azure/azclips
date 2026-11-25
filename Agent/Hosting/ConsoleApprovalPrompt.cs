@@ -237,10 +237,11 @@ public sealed class ConsoleApprovalPrompt
     // The lines of the "⚠ Values to review before running" block (plan.review), from
     // the least settled value to the most:
     //   1. Placeholders the plan describes. Each line is a placeholder found in a step
-    //      command, with the flag right before it; a placeholders entry only supplies
-    //      its description. An entry describes the first placeholder not yet described
-    //      whose flag or text equals the entry's flag. An entry that matches no
-    //      placeholder in the commands adds no line.
+    //      command, with its flag when the placeholder is that flag's whole value; a
+    //      placeholder that is only part of a value ("--path <x>.nupkg") is shown alone.
+    //      A placeholders entry only supplies the description. An entry describes the
+    //      first placeholder not yet described whose flag or text equals the entry's
+    //      flag. An entry that matches no placeholder shows its flag as the command has it.
     //   2. The values the agent chose or derived (defaults), read from the command.
     //   3. Every other placeholder in the commands that no earlier line shows, with
     //      UndeclaredNote. A line shows a placeholder when the placeholder is in its
@@ -262,7 +263,8 @@ public sealed class ConsoleApprovalPrompt
                 {
                     if (!seen.Add(m.Value)) continue;
                     var flag = FlagBefore.Match(s.Cmd[..m.Index]);
-                    tokens.Add((m.Value, flag.Success ? flag.Groups["flag"].Value : null));
+                    var wholeValue = flag.Success && ValueEnd.IsMatch(s.Cmd[(m.Index + m.Length)..]);
+                    tokens.Add((m.Value, wholeValue ? flag.Groups["flag"].Value : null));
                 }
             }
 
@@ -277,9 +279,23 @@ public sealed class ConsoleApprovalPrompt
                 var match = tokens.FirstOrDefault(t => !shown.Contains(t.Value)
                     && (string.Equals(t.Value, name, StringComparison.OrdinalIgnoreCase)
                         || string.Equals(t.Flag, flag, StringComparison.OrdinalIgnoreCase)));
-                if (match.Value is null) continue;
-                MarkShown(Display(match));
-                lines.Add($"{OneLine(Display(match))}: {OneLine(p.Description)}");
+                string display;
+                if (match.Value is not null)
+                {
+                    display = Display(match);
+                }
+                else
+                {
+                    // No placeholder in the commands fits the entry: show its flag as it
+                    // appears in the step command, or the bare flag with a <flag-derived>
+                    // placeholder when the commands do not have it.
+                    var token = FindFlagToken(steps, name);
+                    display = token.Contains(' ') || token.Contains('<')
+                        ? token
+                        : $"{token} <{token.TrimStart('-')}>";
+                }
+                MarkShown(display);
+                lines.Add($"{OneLine(display)}: {OneLine(p.Description)}");
             }
         if (defaults is not null)
             foreach (var d in defaults)
@@ -316,6 +332,11 @@ public sealed class ConsoleApprovalPrompt
     // The flag right before a placeholder, as in "--name <x>", "--name=<x>" or "--name '<x>'".
     private static readonly Regex FlagBefore = new(
         @"(?<!\S)(?<flag>--?[A-Za-z][\w-]*)[=\s]+[""']?$", RegexOptions.Compiled);
+
+    // What may follow a placeholder that is a flag's whole value: the end of the command,
+    // whitespace, or a closing quote. Anything else ("<x>.nupkg", "<x>-nic") means the
+    // placeholder is only part of the value, so it is shown alone without the flag.
+    private static readonly Regex ValueEnd = new(@"^(?:[""']?(?:\s|$))", RegexOptions.Compiled);
 
     // Locate a flag in the plan's step commands and return the flag with its value
     // if any: "--location eastus2", "--admin-password <pw>", or a bare "--active"

@@ -128,13 +128,18 @@ public class ReviewLinesTests
     }
 
     [Fact]
-    public void EntryWithNoPlaceholderInTheCommands_AddsNoLine()
+    public void EntryWithNoPlaceholderInTheCommands_ShowsItsFlagAsTheCommandHasIt()
     {
-        var steps = Steps("az vm show --name vm1 --resource-group rg1");
+        var steps = Steps("az config get --key agent.provider");
 
-        var lines = ConsoleApprovalPrompt.BuildReviewLines(steps, null, Needs(("--password", "Your password")));
+        var lines = ConsoleApprovalPrompt.BuildReviewLines(
+            steps, null, Needs(("--key", "The key to read"), ("--password", "Your password")));
 
-        Assert.Empty(lines);
+        Assert.Equal(new[]
+        {
+            "--key agent.provider: The key to read",
+            "--password <password>: Your password",
+        }, lines);
     }
 
     [Fact]
@@ -170,11 +175,28 @@ public class ReviewLinesTests
     [InlineData("az vm show -n <vm-name>", "-n <vm-name>")]
     [InlineData("az rest --uri https://x/{{subscription}}/y", "{{subscription}}")]
     [InlineData("az vm create --admin-password YOUR_PASSWORD", "--admin-password YOUR_PASSWORD")]
+    [InlineData("az vm show --name '<vm-name>' --resource-group rg1", "--name <vm-name>")]
+    [InlineData("az network nic create --name <vm-name>-nic", "<vm-name>")]
+    [InlineData("az extension add --path <path-to-extension>.nupkg", "<path-to-extension>")]
     public void PlaceholderForms_AreShownWithTheirFlag(string cmd, string expected)
     {
         var lines = ConsoleApprovalPrompt.BuildReviewLines(Steps(cmd), null, null);
 
         Assert.Equal(new[] { $"{expected}: {Note}" }, lines);
+    }
+
+    [Fact]
+    public void PlaceholderInsideAValue_IsDescribedByAnEntryNamingIt_AndAFlagEntryShowsTheWholeValue()
+    {
+        var lines = ConsoleApprovalPrompt.BuildReviewLines(
+            Steps("az extension add --path .\\<extension-name>.<version>.nupkg"), null,
+            Needs(("<extension-name>", "The extension package name"), ("--path", "The package file")));
+
+        Assert.Equal(new[]
+        {
+            "<extension-name>: The extension package name",
+            "--path .\\<extension-name>.<version>.nupkg: The package file",
+        }, lines);
     }
 
     [Theory]
