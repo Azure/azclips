@@ -24,7 +24,8 @@ public static class PlaceholderDetector
         return false;
     }
 
-    /// <summary>Every placeholder in the command line, in order of position.</summary>
+    /// <summary>The first occurrence of each placeholder in the command line, in order of position.</summary>
     public static IReadOnlyList<Match> FindAll(string commandLine) =>
-        Patterns.SelectMany(re => re.Matches(commandLine)).OrderBy(m => m.Index).ToList();
+        Patterns.SelectMany(re => re.Matches(commandLine)).OrderBy(m => m.Index)
+            .DistinctBy(m => m.Value, StringComparer.OrdinalIgnoreCase).ToList();
 }
