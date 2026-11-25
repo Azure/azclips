@@ -275,10 +275,10 @@ public sealed class ConsoleApprovalPrompt
                 if (name.Length == 0) continue;
                 var flag = name.StartsWith('-') ? name : "--" + name;
                 var match = tokens.FirstOrDefault(t => !shown.Contains(t.Value)
-                    && (string.Equals(t.Value, name, StringComparison.Ordinal)
+                    && (string.Equals(t.Value, name, StringComparison.OrdinalIgnoreCase)
                         || string.Equals(t.Flag, flag, StringComparison.OrdinalIgnoreCase)));
                 if (match.Value is null) continue;
-                shown.Add(match.Value);
+                MarkShown(Display(match));
                 lines.Add($"{OneLine(Display(match))}: {OneLine(p.Description)}");
             }
         if (defaults is not null)
@@ -289,15 +289,25 @@ public sealed class ConsoleApprovalPrompt
                 // line matches what runs. The value is never stored on ChosenDefault;
                 // it's read from the command here.
                 var token = FindFlagToken(steps, d.Flag);
-                foreach (var m in PlaceholderDetector.FindAll(token))
-                    shown.Add(m.Value);
+                MarkShown(token);
                 var note = string.IsNullOrWhiteSpace(d.Note) ? "" : $": {OneLine(d.Note)}";
                 lines.Add($"{OneLine(token)}{note}");
             }
         foreach (var t in tokens)
-            if (shown.Add(t.Value))
-                lines.Add($"{OneLine(Display(t))}: {UndeclaredNote}");
+        {
+            if (shown.Contains(t.Value)) continue;
+            MarkShown(Display(t));
+            lines.Add($"{OneLine(Display(t))}: {UndeclaredNote}");
+        }
         return lines;
+
+        // Every placeholder in a displayed "--flag value" part counts as shown, including
+        // one nested in another, as YOUR_PASSWORD in "<YOUR_PASSWORD>".
+        void MarkShown(string displayed)
+        {
+            foreach (var m in PlaceholderDetector.FindAll(displayed))
+                shown.Add(m.Value);
+        }
 
         static string Display((string Value, string? Flag) t) =>
             t.Flag is null ? t.Value : $"{t.Flag} {t.Value}";

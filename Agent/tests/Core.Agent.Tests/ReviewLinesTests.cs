@@ -2,6 +2,8 @@
 // Licensed under the MIT License.
 
 using System.Collections.Generic;
+using System.Linq;
+using Core.Agent.Hooks;
 using Core.Agent.Hosting;
 using Xunit;
 
@@ -14,7 +16,7 @@ namespace Core.Agent.Tests;
 /// </summary>
 public class ReviewLinesTests
 {
-    private const string Note = ConsoleApprovalPrompt.UndeclaredNote;
+    private const string Note = "Added by AI. Please check before running.";
 
     private static IReadOnlyList<ConsoleApprovalPrompt.PlanStep> Steps(params string[] cmds)
     {
@@ -173,6 +175,67 @@ public class ReviewLinesTests
         var lines = ConsoleApprovalPrompt.BuildReviewLines(Steps(cmd), null, null);
 
         Assert.Equal(new[] { $"{expected}: {Note}" }, lines);
+    }
+
+    [Theory]
+    [InlineData("--NAME")]
+    [InlineData("name")]
+    [InlineData("<VM-NAME>")]
+    public void EntryFlag_MatchesIgnoringCaseAndLeadingDashes(string flag)
+    {
+        var lines = ConsoleApprovalPrompt.BuildReviewLines(
+            Steps("az vm show --name <vm-name>"), null, Needs((flag, "The VM name")));
+
+        Assert.Equal(new[] { "--name <vm-name>: The VM name" }, lines);
+    }
+
+    [Theory]
+    [InlineData("az vm create --admin-password <YOUR_PASSWORD>", "--admin-password <YOUR_PASSWORD>")]
+    [InlineData("az vm show --name {{<vm-name>}}", "--name {{<vm-name>}}")]
+    public void PlaceholderInsideAShownPlaceholder_IsNotAddedAgain(string cmd, string shown)
+    {
+        var described = ConsoleApprovalPrompt.BuildReviewLines(Steps(cmd), null, Needs((shown.Split(' ')[0], "Fill it in")));
+        Assert.Equal(new[] { $"{shown}: Fill it in" }, described);
+
+        var undescribed = ConsoleApprovalPrompt.BuildReviewLines(Steps(cmd), null, null);
+        Assert.Equal(new[] { $"{shown}: {Note}" }, undescribed);
+    }
+
+    [Fact]
+    public void PlaceholderMentionedOnlyInADefaultsNote_StillGetsItsOwnLine()
+    {
+        var lines = ConsoleApprovalPrompt.BuildReviewLines(
+            Steps("az vm show --name vm1 --subscription-id <subscription-id>"),
+            Defaults(("--name", "Choose <subscription-id>")), null);
+
+        Assert.Equal(new[]
+        {
+            "--name vm1: Choose <subscription-id>",
+            $"--subscription-id <subscription-id>: {Note}",
+        }, lines);
+    }
+
+    [Fact]
+    public void PlaceholdersOfDifferentForms_AreListedInCommandOrder()
+    {
+        var lines = ConsoleApprovalPrompt.BuildReviewLines(
+            Steps("az rest --name <vm-name> --uri {{subscription}} --admin-password YOUR_PASSWORD"), null, null);
+
+        Assert.Equal(new[]
+        {
+            $"--name <vm-name>: {Note}",
+            $"--uri {{{{subscription}}}}: {Note}",
+            $"--admin-password YOUR_PASSWORD: {Note}",
+        }, lines);
+    }
+
+    [Fact]
+    public void FindAll_ReturnsEachMatchOnceInOrder()
+    {
+        var found = PlaceholderDetector.FindAll("az vm show --name <vm-name> --uri {{sub}} --resource-group <vm-name>");
+
+        Assert.Equal(new[] { "<vm-name>", "{{sub}}", "<vm-name>" }, found.Select(m => m.Value));
+        Assert.Equal(new[] { 18, 34, 59 }, found.Select(m => m.Index));
     }
 
     [Fact]
