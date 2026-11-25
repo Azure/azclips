@@ -176,9 +176,9 @@ public class SessionConfigTests
     }
 
     [Theory]
-    [InlineData("oneshot", true)]
-    [InlineData("interactive", false)]
-    public async Task Effort_PreservesSessionSettingsAndCallbacks(string style, bool oneShot)
+    [InlineData("oneshot", false)]
+    [InlineData("interactive", true)]
+    public async Task Effort_PreservesSessionSettingsAndCallbacks(string style, bool interactive)
     {
         var renderer = new EventRenderer();
         var options = new AgentOptions { Provider = "github", Recovery = new() { Style = style }, ReasoningEffort = "low" };
@@ -215,7 +215,7 @@ public class SessionConfigTests
             SystemMessageSection.RuntimeInstructions.Value,
             SystemMessageSection.LastInstructions.Value,
         };
-        if (oneShot)
+        if (!interactive)
         {
             removed.Add(SystemMessageSection.ToolInstructions.Value);
             removed.Add(SystemMessageSection.Guidelines.Value);
@@ -280,7 +280,7 @@ public class SessionConfigTests
             var options = new AgentOptions { Provider = "github", Recovery = new RecoveryOptions { Style = "oneshot" } };
             var state = new SessionState
             {
-                IsOneShot = true,
+                IsInteractive = false,
                 FailedCommandFiles = FailedCommandFiles.From("deployment group create --template-file web-app.bicep", directory),
             };
             var config = await BuildAsync(options, new RecordingAuthService(), ct: cts.Token, state: state);
@@ -372,7 +372,7 @@ public class SessionConfigTests
             profile,
             new ConsoleApprovalPrompt(),
             renderer ?? new EventRenderer(),
-            state ?? new SessionState { IsOneShot = !options.Recovery.IsInteractive },
+            state ?? new SessionState { IsInteractive = options.Recovery.IsInteractive },
             failedHelp: null,
             entrypoint: options.Recovery.IsInteractive ? "inline" : "oneshot",
             new AgentInvocationContext(session: null, new StubTelemetryService(), lifetime: null, lifetimeToken: ct),
