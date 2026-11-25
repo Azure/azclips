@@ -23,4 +23,8 @@ public static class PlaceholderDetector
         match = string.Empty;
         return false;
     }
+
+    /// <summary>Every placeholder in the command line, in order of position.</summary>
+    public static IReadOnlyList<Match> FindAll(string commandLine) =>
+        Patterns.SelectMany(re => re.Matches(commandLine)).OrderBy(m => m.Index).ToList();
 }
