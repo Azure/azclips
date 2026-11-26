@@ -28,6 +28,7 @@ public static class HomePaths
     public const string AgentArmDirectoryName = "arm";
     public const string AgentCopilotDirectoryName = "copilot";
     public const string AgentEvaluationDirectoryName = "evaluation";
+    public const string AgentToolOutputDirectoryName = "tool-output";
     public const string AgentFailureHistoryDirectoryName = "failure-history";
     public const string AgentHelpDirectoryName = "help";
     // Agent JSONL traces; not the telemetry upload queue (TraceDirectoryName, "traces").
@@ -95,6 +96,9 @@ public static class HomePaths
 
     public static string GetDefaultAgentEvaluationDirectory(string? userProfilePath = null)
         => Path.Combine(GetDefaultAgentRoot(userProfilePath), AgentEvaluationDirectoryName);
+
+    public static string GetDefaultAgentToolOutputDirectory(string? userProfilePath = null)
+        => Path.Combine(GetDefaultAgentRoot(userProfilePath), AgentToolOutputDirectoryName);
 
     public static string GetDefaultFailureHistoryDirectory(string? userProfilePath = null)
         => Path.Combine(GetDefaultAgentRoot(userProfilePath), AgentFailureHistoryDirectoryName);

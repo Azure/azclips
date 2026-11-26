@@ -5,6 +5,7 @@ using Core.Abstractions.Recovery;
 using Core.Agent.Common;
 using Core.Agent.Hooks;
 using Core.Agent.Hosting;
+using Core.Agent.Permissions;
 using Core.Agent.Plan;
 using Core.Agent.AgentMode;
 using Core.Agent.Providers;
@@ -264,6 +265,7 @@ public sealed class ChatAgent : IAsyncDisposable
             IsCliFlavor = AgentFlavor.IsAzureCli(flavor),
             ReadCommandCatalog = helpTools.ReadCatalogAsync,
             FailedCommandFiles = FailedCommandFiles.ForCaller(failedCommand),
+            SessionStyle = recoverySettings?.SessionStyle ?? options.Recovery.Style,
         };
         // Pre-fetch the failed command's help so the agent doesn't burn a turn
         // looking up the command it was triggered by. Same lookup the LLM's
@@ -399,7 +401,11 @@ public sealed class ChatAgent : IAsyncDisposable
             // Tool results up to this size go to the model in full. Larger ones are saved to a temp file
             // that the model must search, which costs extra turns; the largest results (the command
             // catalog and a subscription resource tree) stay below it.
-            LargeOutput = new LargeToolOutputConfig { MaxSizeBytes = 256 * 1024 },
+            LargeOutput = new LargeToolOutputConfig
+            {
+                MaxSizeBytes = 256 * 1024,
+                OutputDirectory = HomePaths.GetDefaultAgentToolOutputDirectory(),
+            },
             SystemMessage = new SystemMessageConfig
             {
                 Mode = SystemMessageMode.Customize,
@@ -453,23 +459,14 @@ public sealed class ChatAgent : IAsyncDisposable
             },
             OnPermissionRequest = async (req, invocation) =>
             {
-                var toolName = (req as PermissionRequestCustomTool)?.ToolName;
-                // Cache tools are read-only — silently approve. Bash + every
-                // other built-in mutator goes through the user prompt.
-                if (toolName is not null && PreToolUseHook.IsReadOnlyCacheTool(toolName))
+                var verdict = PermissionPolicy.Evaluate(req, state.PermissionContext);
 #pragma warning disable GHCP001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
+                if (verdict == PermissionVerdict.Allow)
                     return PermissionDecision.ApproveOnce();
-#pragma warning restore GHCP001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
-
-                // A file that the failed command names is the user's own input, and the
-                // cause of the failure is often inside it, so reading it needs no prompt.
-                if (state.FailedCommandFiles?.Allows(req) == true)
-#pragma warning disable GHCP001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
-                    return PermissionDecision.ApproveOnce();
-#pragma warning restore GHCP001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
+                if (verdict == PermissionVerdict.Deny)
+                    return PermissionDecision.Reject(feedback: null);
 
                 var ok = await approvalSink.RequestAsync(req, invocationContext.CallbackCancellationToken).ConfigureAwait(false);
-#pragma warning disable GHCP001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
                 return ok ? PermissionDecision.ApproveOnce() : PermissionDecision.Reject(feedback: null);
 #pragma warning restore GHCP001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
             },

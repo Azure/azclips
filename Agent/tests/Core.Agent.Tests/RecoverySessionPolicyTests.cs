@@ -75,10 +75,18 @@ public class RecoverySessionPolicyTests
                 PossiblePaths = [],
                 PossibleUrls = [],
             }, context);
-            Assert.False(pending.IsCompleted);
-            var answer = await approval.PumpOneAsync(timeout.Token);
-            Assert.True(answer.Handled);
-            Assert.False(answer.Approved);
+            if (style == "oneshot")
+            {
+                // Nobody can answer a prompt in one-shot, so the request is denied without one.
+                Assert.True(pending.IsCompletedSuccessfully);
+            }
+            else
+            {
+                Assert.False(pending.IsCompleted);
+                var answer = await approval.PumpOneAsync(timeout.Token);
+                Assert.True(answer.Handled);
+                Assert.False(answer.Approved);
+            }
             Assert.Equal(JsonSerializer.Serialize(PermissionDecision.Reject(feedback: null)),
                 JsonSerializer.Serialize(await pending));
         }

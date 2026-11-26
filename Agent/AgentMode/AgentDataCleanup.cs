@@ -79,6 +79,7 @@ internal sealed class AgentDataCleanup(IPersistenceStore persistence)
         // Only Copilot sessions are expired; the SDK database and other SDK folders are left alone.
         ExpireChildren(Path.Combine(agentRoot, HomePaths.AgentCopilotDirectoryName, CopilotSessionDirectoryName), cutoff);
         ExpireChildren(Path.Combine(agentRoot, HomePaths.AgentEvaluationDirectoryName), cutoff);
+        ExpireChildren(Path.Combine(agentRoot, HomePaths.AgentToolOutputDirectoryName), cutoff);
 
         // A user-set agent.trace.path is the user's; only the default location is expired.
         var defaultTrace = Path.Combine(agentRoot, HomePaths.AgentTraceDirectoryName);
