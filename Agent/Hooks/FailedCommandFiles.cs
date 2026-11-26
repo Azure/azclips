@@ -23,13 +23,16 @@ internal sealed class FailedCommandFiles
 
     private FailedCommandFiles(HashSet<string> paths) => _paths = paths;
 
-    // Resolves relative paths from the directory that the CLI forwarded, or from this
-    // process's directory when the agent was started directly.
-    internal static FailedCommandFiles ForCaller(string? failedCommand)
+    // Resolves relative paths from the caller's directory.
+    internal static FailedCommandFiles ForCaller(string? failedCommand) =>
+        From(failedCommand, CallerDirectory());
+
+    // The directory that the CLI forwarded, or this process's directory when the agent
+    // was started directly.
+    internal static string CallerDirectory()
     {
         var callerDirectory = Environment.GetEnvironmentVariable(CallerDirectoryVariable);
-        return From(failedCommand,
-            string.IsNullOrEmpty(callerDirectory) ? Directory.GetCurrentDirectory() : callerDirectory);
+        return string.IsNullOrEmpty(callerDirectory) ? Directory.GetCurrentDirectory() : callerDirectory;
     }
 
     // Relative paths resolve against workingDirectory, where the failed command ran.

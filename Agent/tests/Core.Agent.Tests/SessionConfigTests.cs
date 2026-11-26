@@ -202,6 +202,7 @@ public class SessionConfigTests
             },
             config.AvailableTools);
         Assert.Equal(256 * 1024, config.LargeOutput?.MaxSizeBytes);
+        Assert.Equal(HomePaths.GetDefaultAgentToolOutputDirectory(), config.LargeOutput?.OutputDirectory);
         Assert.NotNull(config.SystemMessage);
         Assert.Equal(SystemMessageMode.Customize, config.SystemMessage.Mode);
         var sections = config.SystemMessage.Sections!;
@@ -240,13 +241,28 @@ public class SessionConfigTests
         Assert.Equal("deny", gate?.PermissionDecision);
 
         Assert.NotNull(config.OnPermissionRequest);
-        cts.Cancel();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
-            await config.OnPermissionRequest!(new PermissionRequestCustomTool
-            {
-                ToolName = "mutating_tool",
-                ToolDescription = "Test mutation requiring approval",
-            }, default!));
+        var mutation = new PermissionRequestCustomTool
+        {
+            ToolName = "mutating_tool",
+            ToolDescription = "Test mutation requiring approval",
+        };
+        if (interactive)
+        {
+            // The approval prompt waits for the user and stops when the session is canceled.
+            cts.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+                await config.OnPermissionRequest!(mutation, default!));
+        }
+        else
+        {
+            // Nobody can answer a prompt in one-shot, so the request is denied without one.
+#pragma warning disable GHCP001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
+            var pending = config.OnPermissionRequest!(mutation, default!);
+            Assert.True(pending.IsCompletedSuccessfully, "The request went to the approval prompt.");
+            var denied = await pending;
+            Assert.Equal(GitHub.Copilot.Rpc.PermissionDecision.Reject(feedback: null).Kind, denied.Kind);
+#pragma warning restore GHCP001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
+        }
     }
 
     [Fact]
@@ -293,13 +309,16 @@ public class SessionConfigTests
             Assert.Equal(GitHub.Copilot.Rpc.PermissionDecision.ApproveOnce().Kind, (await pending).Kind);
 #pragma warning restore GHCP001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
 
-            // Any other file still goes to the approval prompt, which stops when the session is canceled.
-            cts.Cancel();
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
-                await config.OnPermissionRequest!(new PermissionRequestRead
-                {
-                    Path = Path.Combine(directory, "other.bicep"), Intention = "Read a file",
-                }, default!));
+            // A file outside the caller's directory that the command does not name is denied
+            // in one-shot, where nobody can answer a prompt.
+            var other = Path.Combine(Path.GetPathRoot(directory)!, "azclips-not-the-caller", "other.bicep");
+#pragma warning disable GHCP001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
+            var otherRead = config.OnPermissionRequest!(
+                new PermissionRequestRead { Path = other, Intention = "Read a file" }, default!);
+            Assert.True(otherRead.IsCompletedSuccessfully, "The read went to the approval prompt.");
+            var denied = await otherRead;
+            Assert.Equal(GitHub.Copilot.Rpc.PermissionDecision.Reject(feedback: null).Kind, denied.Kind);
+#pragma warning restore GHCP001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
         }
         finally
         {

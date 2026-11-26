@@ -1,5 +1,7 @@
+using Core.Abstractions;
 using Core.Agent.Hooks;
 using Core.Agent.Hosting;
+using Core.Agent.Permissions;
 
 namespace Core.Agent;
 
@@ -66,4 +68,15 @@ internal sealed class SessionState
 
     // Files that the failed command names, such as a --template-file. Reading one needs no approval.
     public FailedCommandFiles? FailedCommandFiles { get; set; }
+
+    // The recovery session style, oneshot or interactive.
+    public string SessionStyle { get; set; } = "oneshot";
+
+    // The session facts that the permission rules match against.
+    public PermissionContext PermissionContext => new(
+        SessionStyle,
+        IsInteractive,
+        FailedCommandFiles.CallerDirectory(),
+        HomePaths.GetDefaultAgentToolOutputDirectory(),
+        FailedCommandFiles);
 }
