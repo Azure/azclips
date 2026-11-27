@@ -206,6 +206,8 @@ public class ReviewLinesTests
         var lines = ConsoleApprovalPrompt.BuildReviewLines(steps, null, Needs((flag, "The VM name")));
 
         Assert.Equal(new[] { "<vm-name>: The VM name" }, lines);
+        Assert.Equal(new[] { "<vm-name>: The VM name" },
+            ConsoleApprovalPrompt.BuildReviewLines(Steps("az vm show --name=<vm-name>"), null, Needs((flag, "The VM name"))));
     }
 
     [Theory]
@@ -239,7 +241,7 @@ public class ReviewLinesTests
     [Fact]
     public void FindAll_ReturnsEachPlaceholderOnceInOrder()
     {
-        var found = PlaceholderDetector.FindAll("az vm show --name <vm-name> --uri {{sub}} --resource-group <vm-name>");
+        var found = PlaceholderDetector.FindAll("az vm show --name <vm-name> --uri {{sub}} --resource-group <VM-NAME>");
 
         Assert.Equal(new[] { "<vm-name>", "{{sub}}" }, found.Select(m => m.Value));
     }
