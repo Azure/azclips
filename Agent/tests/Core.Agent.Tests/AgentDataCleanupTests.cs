@@ -38,6 +38,7 @@ public sealed class AgentDataCleanupTests : IDisposable
         var newRun = Dir(Evaluation, "run-new", ageDays: 89);
         var oldOutput = File(ToolOutput, "copilot-tool-output-old.txt", ageDays: 91);
         var newOutput = File(ToolOutput, "copilot-tool-output-new.txt", ageDays: 89);
+        var lastDayOutput = File(ToolOutput, "copilot-tool-output-90.txt", ageDays: 90);
 
         Run(DefaultTrace);
 
@@ -49,6 +50,9 @@ public sealed class AgentDataCleanupTests : IDisposable
         Assert.True(Directory.Exists(newRun));
         Assert.False(System.IO.File.Exists(oldOutput));
         Assert.True(System.IO.File.Exists(newOutput));
+        Assert.True(System.IO.File.Exists(lastDayOutput));
+        Run(DefaultTrace, Now.AddDays(1));
+        Assert.False(System.IO.File.Exists(lastDayOutput));
     }
 
     [Fact]

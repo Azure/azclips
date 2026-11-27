@@ -110,7 +110,7 @@ public class RecoverySessionPolicyTests
             options, auth, "offline test", new CachedResourceTools(new ArmDetailsClient(auth), profiles),
             new HelpTools("unused-az", new AgentTestConfiguration()), new AvailableLocationsTool(auth, profiles, http),
             new SubmitResponseTool(), new ProposePlanTool(), "unused-az", profiles, approval, new EventRenderer(),
-            new SessionState { IsInteractive = settings.IsInteractive }, null,
+            new SessionState { IsInteractive = settings.IsInteractive, SessionStyle = settings.SessionStyle }, null,
             settings.IsInteractive ? "inline" : "oneshot",
             new AgentInvocationContext(session: null, new StubTelemetryService(), lifetime: null, lifetimeToken: ct),
             ct).GetAwaiter().GetResult();

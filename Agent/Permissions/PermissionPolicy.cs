@@ -84,7 +84,8 @@ internal static class PermissionPolicy
         var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         var full = Path.GetFullPath(path);
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
-        return string.Equals(full, root, comparison)
-            || full.StartsWith(root + Path.DirectorySeparatorChar, comparison);
+        // A drive or file system root keeps its trailing separator.
+        var prefix = Path.EndsInDirectorySeparator(root) ? root : root + Path.DirectorySeparatorChar;
+        return string.Equals(full, root, comparison) || full.StartsWith(prefix, comparison);
     }
 }

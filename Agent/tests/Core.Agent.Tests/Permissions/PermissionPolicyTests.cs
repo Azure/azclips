@@ -107,6 +107,19 @@ public sealed class PermissionPolicyTests : IDisposable
 
         Assert.Equal(PermissionVerdict.Allow, Evaluate(Read(template), Context(interactive: false, files)));
         Assert.Equal(PermissionVerdict.Deny, Evaluate(Read(Path.Combine(elsewhere, "other.bicep")), Context(interactive: false, files)));
+        // A link whose resolved path is the named file is allowed; a named link resolving elsewhere is not.
+        Assert.Equal(PermissionVerdict.Allow,
+            Evaluate(Read(Path.Combine(elsewhere, "alias.bicep"), resolved: template), Context(interactive: false, files)));
+        Assert.Equal(PermissionVerdict.Deny,
+            Evaluate(Read(template, resolved: Path.Combine(_root, "secret.txt")), Context(interactive: false, files)));
+    }
+
+    [Fact]
+    public void Reads_under_a_caller_directory_that_is_a_file_system_root_are_allowed()
+    {
+        var root = Path.GetPathRoot(_root)!;
+        var context = new PermissionContext("oneshot", IsInteractive: false, root, ToolOutput, null);
+        Assert.Equal(PermissionVerdict.Allow, Evaluate(Read(Path.Combine(_root, "template.bicep")), context));
     }
 
     [Theory]

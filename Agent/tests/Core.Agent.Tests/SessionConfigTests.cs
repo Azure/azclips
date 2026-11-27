@@ -202,7 +202,9 @@ public class SessionConfigTests
             },
             config.AvailableTools);
         Assert.Equal(256 * 1024, config.LargeOutput?.MaxSizeBytes);
-        Assert.Equal(HomePaths.GetDefaultAgentToolOutputDirectory(), config.LargeOutput?.OutputDirectory);
+        Assert.Equal(
+            Path.Combine(HomePaths.GetDefaultAgentRoot(), HomePaths.AgentToolOutputDirectoryName),
+            config.LargeOutput?.OutputDirectory);
         Assert.NotNull(config.SystemMessage);
         Assert.Equal(SystemMessageMode.Customize, config.SystemMessage.Mode);
         var sections = config.SystemMessage.Sections!;
@@ -391,7 +393,11 @@ public class SessionConfigTests
             profile,
             new ConsoleApprovalPrompt(),
             renderer ?? new EventRenderer(),
-            state ?? new SessionState { IsInteractive = options.Recovery.IsInteractive },
+            state ?? new SessionState
+            {
+                IsInteractive = options.Recovery.IsInteractive,
+                SessionStyle = options.Recovery.IsInteractive ? "interactive" : "oneshot",
+            },
             failedHelp: null,
             entrypoint: options.Recovery.IsInteractive ? "inline" : "oneshot",
             new AgentInvocationContext(session: null, new StubTelemetryService(), lifetime: null, lifetimeToken: ct),
@@ -441,4 +447,19 @@ public class SessionConfigTests
 
         public void Dispose() => Directory.Delete(_directory, recursive: true);
     }
+
+    [Fact]
+    public async Task WithoutSessionState_ProposePlanCountsAsClosingTool()
+    {
+        await using var server = new OfflineCopilotServer();
+        await OfflineChatAgent.RunAsync(server, rig =>
+        {
+            ChatAgent.HandleAgentEvent(
+                new ToolStarted("propose_plan", "{}", "call-1", null, DateTimeOffset.UtcNow),
+                rig.Agent, _ => { }, spinner: null, renderer: new SilentRenderer());
+            Assert.True(rig.Agent.LastSendCalledClosingTool);
+            return Task.CompletedTask;
+        }, initializeModel: false);
+    }
+
 }
