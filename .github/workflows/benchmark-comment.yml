@@ -1,11 +1,5 @@
 # Posts the benchmark comparison from the Azure DevOps azclips-alpha-build run on its
 # pull request, for same-repo and fork PRs alike.
-#
-# check_suite workflows always run this file from the default branch with the base
-# repository's token, so PR code never runs here. The run is verified through the
-# Azure DevOps API (devops/scripts/benchmark/fetch_ado_benchmark_results.py) and its
-# artifact is treated as untrusted data: only validated names and numbers reach the
-# comment.
 name: Post Benchmark Comment
 
 on:

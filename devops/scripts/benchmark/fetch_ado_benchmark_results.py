@@ -1,11 +1,6 @@
 #!/usr/bin/env python3
 """Download a verified Azure DevOps run's Benchmark_Results for the GitHub workflows.
 
-The run is checked through the Azure DevOps REST API (anonymous for the public
-project) against the expected project, pipeline, trigger and commit; nothing inside the
-artifact is trusted for that. The artifact can come from a fork's pull request build,
-so the download is size-capped and only expected files with safe paths are extracted.
-
 Writes <out>/build.json (buildId, buildUrl, commit, pullRequest, stageResult,
 failedJobs, available) and <out>/results/, and sets the step outputs available, commit
 and pr_number when GITHUB_OUTPUT is set. With --expect pull-request, a run that no

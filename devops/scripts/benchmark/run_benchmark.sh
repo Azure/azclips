@@ -1,9 +1,5 @@
 #!/usr/bin/env bash
-# Runs a benchmark command with a per-attempt timeout and retries, like the
-# nick-fields/retry step of the former GitHub workflow. Azure Pipelines'
-# retryCountOnTaskFailure does not retry a step that hits its timeout, so the
-# timeout and retry live here. GNU timeout stops the whole process group, which
-# includes the child processes BenchmarkDotNet starts.
+# Runs a benchmark command with a per-attempt timeout and retries.
 #
 # Usage: run_benchmark.sh <command> [arguments...]
 # Environment:

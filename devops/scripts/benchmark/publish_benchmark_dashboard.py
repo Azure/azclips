@@ -5,6 +5,7 @@ Appends an entry to dev/bench/<dir>/data.js in github-action-benchmark's format 
 under the series names it used, so the existing charts continue, and merges trace
 sidecars into dev/bench/traces. Publishing a commit again changes nothing, and results
 older than what a series already shows are not inserted, so charts stay in order.
+
 """
 
 from __future__ import annotations

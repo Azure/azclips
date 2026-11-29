@@ -4,8 +4,6 @@
 --format summary  Markdown for the Azure DevOps build summary.
 --format comment  The pull request comment posted by benchmark-comment.yml.
 
-Results can come from a fork's pull request build, so only validated benchmark names
-and numbers are rendered; no free text from a build reaches the output.
 """
 
 from __future__ import annotations

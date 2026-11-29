@@ -9,10 +9,6 @@ its step (name: detect):
   extensions        comma-separated extensions, for logs and metadata
   changeBase        what the changed files were compared with
 
-The path rules are the former GitHub workflow's dorny/paths-filter rules, plus the
-build-wide MSBuild and NuGet inputs that filter missed. The extension universe comes from
-the [BenchmarkExtension("<Name>")] attribute, so adding a benchmarked extension needs no
-pipeline edits.
 """
 
 from __future__ import annotations

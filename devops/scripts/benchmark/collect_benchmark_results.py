@@ -11,10 +11,6 @@ The newest attempt of every leg is written to:
   --out     reports/<EXT>/<PRODUCT>/results/*-report-full-compressed.json, and
             metadata.json describing the run for compare_benchmarks.py
 
-Each selected leg (BENCHMARK_EXTENSIONS, BENCHMARK_STARTUP) that contributed no report
-gets a warning, so a leg that succeeded but whose reports were not found (for example,
-after a layout or artifact-pattern change) is noticed. It never fails the run: a leg that
-fails, including the PS leg of an extension without PS benchmarks, already fails the stage.
 """
 
 from __future__ import annotations

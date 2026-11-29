@@ -5,7 +5,6 @@ Reads the .jsonl files written by tests/Benchmark (one span per line, serialized
 from Core.Telemetry.TraceEntry), merges every sampled trace for a benchmark into
 one averaged span tree, and renders it as ASCII.
 
-Standard library only: this runs on a bare runner with no pip install.
 """
 
 from __future__ import annotations

@@ -1,9 +1,5 @@
 # Publishes main's benchmark results from the Azure DevOps azclips-beta-build run to the
 # gh-pages dashboards, then redeploys GitHub Pages.
-#
-# check_suite workflows always run this file from the default branch. The run is
-# verified through the Azure DevOps API to be a main build of the suite's commit before
-# anything is written (devops/scripts/benchmark/fetch_ado_benchmark_results.py).
 name: Publish Benchmark Dashboard
 
 on:
