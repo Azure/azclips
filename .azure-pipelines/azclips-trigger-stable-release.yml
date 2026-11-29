@@ -9,6 +9,21 @@ trigger:
     - src/CLI/Core.Cli.csproj
 pr: none
 
+schedules:
+# Azure DevOps cron is UTC; Preflight selects the Sydney offset and fortnight.
+- cron: '0 21 * * Sun'
+  displayName: Stable release Monday 08:00 AEDT
+  branches:
+    include:
+    - main
+  always: true
+- cron: '0 22 * * Sun'
+  displayName: Stable release Monday 08:00 AEST
+  branches:
+    include:
+    - main
+  always: true
+
 parameters:
 - name: bump_type
   displayName: Stable version bump
@@ -50,10 +65,51 @@ stages:
       parameters:
         error_message: azclips-trigger-stable-release must run in the 'release' project because it can create release PRs and stable tags.
 
+    - bash: |
+        set -euo pipefail
+
+        run_release=false
+        if [[ "$BUILD_REASON" == "Schedule" ]]; then
+          if [[ ! -f /usr/share/zoneinfo/Australia/Sydney ]]; then
+            echo "ERROR: Australia/Sydney timezone data is required."
+            exit 1
+          fi
+
+          case "$CRON_SCHEDULE" in
+            'Stable release Monday 08:00 AEDT') expected_offset='+1100' ;;
+            'Stable release Monday 08:00 AEST') expected_offset='+1000' ;;
+            *)
+              echo "ERROR: Unrecognized stable release schedule."
+              exit 1
+              ;;
+          esac
+
+          now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          sydney_date="$(TZ=Australia/Sydney date -d "$now" +%Y-%m-%d)"
+          sydney_offset="$(TZ=Australia/Sydney date -d "$now" +%z)"
+          # Use UTC calendar midnights so DST does not change the day count.
+          anchor_seconds="$(date -u -d '2026-12-14' +%s)"
+          release_seconds="$(date -u -d "$sydney_date" +%s)"
+          days_since_anchor=$(( (release_seconds - anchor_seconds) / 86400 ))
+
+          if [[ "$sydney_offset" == "$expected_offset" ]] &&
+             (( days_since_anchor >= 0 && days_since_anchor % 14 == 0 )); then
+            run_release=true
+          fi
+          echo "Sydney date: $sydney_date; UTC offset: $sydney_offset; release PR due: $run_release"
+        fi
+
+        echo "##vso[task.setvariable variable=RunRelease;isOutput=true]$run_release"
+      displayName: Evaluate Sydney Release Schedule
+      name: EvaluateSchedule
+      env:
+        BUILD_REASON: $(Build.Reason)
+        CRON_SCHEDULE: $(Build.CronSchedule.DisplayName)
+
 - stage: TriggerStableRelease
   displayName: Trigger Stable Release
   dependsOn: Preflight
-  condition: and(succeeded(), eq(variables['Build.Reason'], 'Manual'))
+  condition: and(succeeded(), or(eq(variables['Build.Reason'], 'Manual'), and(eq(variables['Build.Reason'], 'Schedule'), eq(variables['Build.SourceBranch'], 'refs/heads/main'), eq(dependencies.Preflight.outputs['EnsureReleaseProject.EvaluateSchedule.RunRelease'], 'true'))))
   jobs:
   - job: OpenStableReleasePr
     displayName: Bump CLI Version And Open Stable Release PR
@@ -355,14 +411,25 @@ stages:
           '' \
           '**After merge**' \
           '' \
+          'Auto-merge (squash) is enabled; this PR merges after the required approval and checks pass.' \
+          '' \
           "The release trigger validates the version-only change on $target_branch, tags the merged commit as v$target_version.<UTC yyyyMMddTHHmmssZ>, and starts the stable build, signing, and publishing flow.")"
 
-        gh pr create \
+        pr_url="$(gh pr create \
           --repo "$repo" \
           --base "$target_branch" \
           --head "$release_branch" \
           --title "$pr_title" \
-          --body "$pr_body"
+          --body "$pr_body")"
+        echo "Created $pr_url"
+
+        # The PR already exists, so an auto-merge failure is reported without failing the run.
+        if gh pr merge "$pr_url" --repo "$repo" --auto --squash; then
+          echo "Enabled squash auto-merge for $pr_url"
+        else
+          echo "##vso[task.logissue type=warning]Could not enable auto-merge for $pr_url; merge it manually after approval."
+          echo "##vso[task.complete result=SucceededWithIssues;]"
+        fi
 
         echo "##vso[task.setvariable variable=StableVersion;isOutput=true]$target_version"
         echo "##vso[task.setvariable variable=StableTag;isOutput=true]$tag_name"
