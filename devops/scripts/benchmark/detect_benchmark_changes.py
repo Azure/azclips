@@ -38,6 +38,7 @@ SHARED_PREFIXES = (
     "src/Extensions/ExtensionRuntime/",
     "src/Extensions/Targets/",
     "src/PS/Common/",
+    "src/PS/Accounts/",
     "tests/Benchmark/Auth/",
     "tests/Benchmark/Fixtures/",
     "tests/Benchmark/Telemetry/",
