@@ -13,7 +13,7 @@ namespace Core.Authentication.Tests;
 /// The service principal credential outlives the tokens minted from it, which is why it is stored apart
 /// from the token cache. Pinned to plaintext so nothing reaches the machine's credential store.
 /// </summary>
-[Collection("Azclips Service Provider Tests")]
+[Collection("Token Cache Tests")]
 public class ServicePrincipalSecretStoreTests : IDisposable
 {
     private const string ClientA = "11111111-1111-1111-1111-111111111111";
