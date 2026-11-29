@@ -9,6 +9,9 @@ parameters:
   type: string
 - name: cli2yaml_feed_service_connection
   type: string
+- name: prepare_cli_promotion
+  type: boolean
+  default: false
 
 stages:
 - stage: SyncPreviewDocs
@@ -33,6 +36,9 @@ stages:
       fetchTags: true
     - pwsh: |
         $ErrorActionPreference = 'Stop'
+        if ($env:PREPARE_CLI_PROMOTION -eq 'True' -and $env:SYNC_MODE -ne 'create-pr') {
+          throw 'CLI promotion requires create-pr mode.'
+        }
         if ($env:RELEASE_TAG -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+\.[0-9]{8}T[0-9]{6}Z$') {
           throw 'Select a stable release tag like v1.2.3.20260624T091500Z.'
         }
@@ -53,6 +59,8 @@ stages:
       env:
         RELEASE_TAG: ${{ parameters.release_tag }}
         EXPECTED_COMMIT: ${{ parameters.expected_commit }}
+        SYNC_MODE: ${{ parameters.sync_mode }}
+        PREPARE_CLI_PROMOTION: ${{ parameters.prepare_cli_promotion }}
   - ${{ if ne(parameters.sync_mode, 'validate') }}:
     - template: ../jobs/sync-preview-docs.yml
       parameters:
@@ -66,6 +74,7 @@ stages:
         release_tag: ${{ parameters.release_tag }}
         sync_mode: ${{ parameters.sync_mode }}
         cli2yaml_feed_service_connection: ${{ parameters.cli2yaml_feed_service_connection }}
+        prepare_cli_promotion: ${{ parameters.prepare_cli_promotion }}
 
   - ${{ if eq(parameters.sync_mode, 'dry-run') }}:
     - template: ../jobs/sync-preview-docs.yml
@@ -78,3 +87,49 @@ stages:
         release_tag: ${{ parameters.release_tag }}
         sync_mode: ${{ parameters.sync_mode }}
         cli2yaml_feed_service_connection: ${{ parameters.cli2yaml_feed_service_connection }}
+
+- ${{ if and(eq(parameters.sync_mode, 'create-pr'), eq(parameters.prepare_cli_promotion, true)) }}:
+  - stage: PrepareCliPromotion
+    displayName: Prepare CLI Preview Promotion
+    dependsOn: SyncPreviewDocs
+    variables:
+    - name: CliDocsPullRequest
+      value: $[ stageDependencies.SyncPreviewDocs.SyncCliDocs.outputs['RunDocsSync.DocsPullRequest'] ]
+    jobs:
+    - job: AwaitCliReview
+      displayName: Wait For CLI Docs Review
+      pool: server
+      timeoutInMinutes: 4320
+      steps:
+      - task: ManualValidation@1
+        timeoutInMinutes: 2880
+        inputs:
+          notifyUsers: ''
+          instructions: 'Review and merge the CLI docs PR to main, then resume to prepare a draft preview-only promotion PR. Learn Auto Publish operates independently.'
+          onTimeout: reject
+    - job: CreateCliPromotion
+      displayName: Create CLI Preview Promotion Draft PR
+      dependsOn: AwaitCliReview
+      pool:
+        name: ${{ parameters.ubuntu_pool }}
+      steps:
+      - checkout: self
+      - template: ../steps/validate-release-project.yml
+        parameters:
+          error_message: Preview docs promotion must run in the release project.
+      - template: ../steps/get-github-pat-token.yml
+        parameters:
+          azureSubscription: Azure CLI release
+          keyVaultName: kv-azuresdk
+          secretName: azclibot-pat
+      - pwsh: |
+          $ErrorActionPreference = 'Stop'
+          & "$(Build.SourcesDirectory)/build/Invoke-CliDocsPromotion.ps1" -PullRequestNumber $env:DOCS_PULL_REQUEST
+        displayName: Prepare Preview-Only Draft PR
+        env:
+          DOCS_PULL_REQUEST: $(CliDocsPullRequest)
+          GH_TOKEN: $(GH_TOKEN)
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: credential.https://github.com.helper
+          GIT_CONFIG_VALUE_0: '!gh auth git-credential'
+          GIT_TERMINAL_PROMPT: '0'

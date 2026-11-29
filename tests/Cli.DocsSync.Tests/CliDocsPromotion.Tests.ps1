@@ -1,0 +1,115 @@
+BeforeAll {
+    $script:PromotionScript = (Resolve-Path "$PSScriptRoot/../../build/Invoke-CliDocsPromotion.ps1").Path
+    function gh { throw 'Unexpected GitHub invocation' }
+}
+
+Describe 'CLI preview promotion' {
+    BeforeEach {
+        $script:Root = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+        $work = Join-Path $script:Root 'work'
+        $script:Remote = Join-Path $script:Root 'target.git'
+        $script:Fork = Join-Path $script:Root 'fork.git'
+        New-Item -ItemType Directory -Force -Path (Join-Path $work 'docs-ref-autogen/preview-version/latest'), (Join-Path $work 'docs-ref-conceptual/preview-version'), (Join-Path $work '.github') | Out-Null
+        git -C $work init --quiet --initial-branch=live
+        git -C $work config user.name Test
+        git -C $work config user.email test@example.com
+        Set-Content (Join-Path $work 'docs-ref-autogen/preview-version/latest/a.yml') 'old'
+        Set-Content (Join-Path $work 'docs-ref-autogen/preview-version/latest/removed.yml') 'old'
+        Set-Content (Join-Path $work 'docs-ref-conceptual/preview-version/a.md') 'old'
+        Set-Content (Join-Path $work '.github/PULL_REQUEST_TEMPLATE.md') "# PR Summary`n`n## PR Checklist"
+        Set-Content (Join-Path $work 'unrelated.txt') 'old'
+        git -C $work add --all
+        git -C $work commit --quiet -m base
+        $script:Base = (git -C $work rev-parse HEAD).Trim()
+        git -C $work switch --quiet -c main
+        Set-Content (Join-Path $work 'docs-ref-autogen/preview-version/latest/a.yml') 'new'
+        Remove-Item -LiteralPath (Join-Path $work 'docs-ref-autogen/preview-version/latest/removed.yml')
+        Set-Content (Join-Path $work 'docs-ref-conceptual/preview-version/a.md') 'new'
+        Set-Content (Join-Path $work 'unrelated.txt') 'new'
+        git -C $work add --all
+        git -C $work commit --quiet -m source
+        $script:Source = (git -C $work rev-parse HEAD).Trim()
+        $global:PromotionTestSource = $script:Source
+        $global:PromotionTestBase = $script:Base
+        $global:PromotionTestRemote = $script:Remote
+        git -C $work switch --quiet live
+        git clone --quiet --bare $work $script:Remote
+        git clone --quiet --bare $work $script:Fork
+        $script:Saved = @{}
+        foreach ($name in 'TEMP', 'TMP', 'GH_TOKEN', 'GIT_CONFIG_COUNT', 'GIT_CONFIG_KEY_0', 'GIT_CONFIG_VALUE_0', 'GIT_CONFIG_KEY_1', 'GIT_CONFIG_VALUE_1') {
+            $script:Saved[$name] = [Environment]::GetEnvironmentVariable($name)
+        }
+        $env:TEMP = $script:Root
+        $env:TMP = $script:Root
+        $env:GH_TOKEN = 'fixture-token'
+        $env:GIT_CONFIG_COUNT = '2'
+        $env:GIT_CONFIG_KEY_0 = "url.$(([uri]$script:Remote).AbsoluteUri).insteadOf"
+        $env:GIT_CONFIG_VALUE_0 = 'https://github.com/MicrosoftDocs/azure-docs-cli.git'
+        $env:GIT_CONFIG_KEY_1 = "url.$(([uri]$script:Fork).AbsoluteUri).insteadOf"
+        $env:GIT_CONFIG_VALUE_1 = 'https://github.com/azclibot/azure-docs-cli.git'
+        Mock gh {
+            $global:LASTEXITCODE = 0
+            if ($args[0] -eq 'pr' -and $args[1] -eq 'view') {
+                @{ state = 'MERGED'; baseRefName = 'main'; mergeCommit = @{ oid = $global:PromotionTestSource }; url = 'https://github.com/MicrosoftDocs/azure-docs-cli/pull/42' } | ConvertTo-Json -Compress
+            } elseif ($args[0] -eq 'api' -and $args[1] -match '/compare/') {
+                @{ status = 'behind'; base = $global:PromotionTestBase } | ConvertTo-Json -Compress
+            } elseif ($args[0] -eq 'api' -and $args[1] -match '/commits/live') {
+                (git --git-dir $global:PromotionTestRemote rev-parse refs/heads/live).Trim()
+            } elseif ($args[0] -eq 'pr' -and $args[1] -eq 'create') {
+                $global:PromotionPrArgs = @($args)
+                'https://github.com/MicrosoftDocs/azure-docs-cli/pull/43'
+            } else { throw 'Unexpected GitHub invocation' }
+        }
+    }
+
+    AfterEach {
+        foreach ($name in $script:Saved.Keys) { [Environment]::SetEnvironmentVariable($name, $script:Saved[$name]) }
+        Remove-Variable -Name PromotionPrArgs, PromotionTestSource, PromotionTestBase, PromotionTestRemote -Scope Global -ErrorAction SilentlyContinue
+    }
+
+    It 'promotes only preview folders to a draft PR based on live' {
+        & $script:PromotionScript -PullRequestNumber 42
+        $global:PromotionPrArgs | Should -Contain '--draft'
+        $global:PromotionPrArgs | Should -Contain 'live'
+        $branch = (git --git-dir $script:Fork for-each-ref --format='%(refname:short)' refs/heads/azclips-cli-preview-promotion-*)
+        $files = @(git --git-dir $script:Fork diff --name-only "live...$branch")
+        $files | Should -Contain 'docs-ref-autogen/preview-version/latest/a.yml'
+        $files | Should -Contain 'docs-ref-autogen/preview-version/latest/removed.yml'
+        $files | Should -Contain 'docs-ref-conceptual/preview-version/a.md'
+        $files | Should -Not -Contain 'unrelated.txt'
+        $files.Count | Should -Be 3
+    }
+
+    It 'rejects an unmerged source PR' {
+        Mock gh {
+            $global:LASTEXITCODE = 0
+            '{"state":"OPEN","baseRefName":"main","mergeCommit":null}'
+        }
+        { & $script:PromotionScript -PullRequestNumber 42 } | Should -Throw '*must be merged into main*'
+        Should -Invoke gh -Times 1 -Exactly
+    }
+
+    It 'does not create a PR when the source is already in live' {
+        Mock gh {
+            $global:LASTEXITCODE = 0
+            if ($args[0] -eq 'pr') {
+                @{ state = 'MERGED'; baseRefName = 'main'; mergeCommit = @{ oid = $global:PromotionTestSource } } | ConvertTo-Json -Compress
+            } else {
+                '{"status":"ahead","base":"0000000000000000000000000000000000000000"}'
+            }
+        }
+        $output = & $script:PromotionScript -PullRequestNumber 42 6>&1
+        ($output -join "`n") | Should -Match 'already in live'
+        Should -Invoke gh -Times 0 -Exactly -ParameterFilter { $args[0] -eq 'pr' -and $args[1] -eq 'create' }
+    }
+
+    It 'rejects independent live preview changes' {
+        $work = Join-Path $script:Root 'work'
+        Set-Content (Join-Path $work 'docs-ref-autogen/preview-version/latest/a.yml') 'live edit'
+        git -C $work add --all
+        git -C $work commit --quiet -m 'live edit'
+        git -C $work push --quiet $script:Remote live
+        { & $script:PromotionScript -PullRequestNumber 42 } | Should -Throw '*independent changes*'
+        Should -Invoke gh -Times 0 -Exactly -ParameterFilter { $args[0] -eq 'pr' -and $args[1] -eq 'create' }
+    }
+}

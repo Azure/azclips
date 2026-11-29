@@ -33,7 +33,7 @@ guide in the same PR so it stays accurate.
   job uses `NuGetAuthenticate` to install the credential provider and restores
   the tagged configuration's approved package into a job-specific cache using a
   short-lived, process-scoped Azure DevOps token; it does not persist the token.
-  The run does not push, open PRs, or email. CLI publishes `CliDocsDryRun_<attempt>`
+  A dry-run does not push, open PRs, or email. CLI publishes `CliDocsDryRun_<attempt>`
   containing generated docs and the sync manifest. PowerShell anonymously checks out
   the target repo's `main` branch, records its commit, and reports the copy plan,
   stale files, and service-map status. This is not a full content diff.
@@ -44,7 +44,17 @@ guide in the same PR so it stays accurate.
   The service connection must be authorized for this pipeline. PowerShell PRs,
   notifications, structured results, and safe reruns are not implemented; repeated
   runs can create multiple draft PRs. Review and close test PRs and their branches
-  manually. No promotion to `live` or manual-merge gate is implemented.
+  manually. The opt-in `prepare_cli_promotion` option pauses after CLI PR creation
+  for manual review and merge. After resume it verifies that PR was merged to
+  `main` and opens a draft PR against `live`, copying only
+  `docs-ref-autogen/preview-version` and `docs-ref-conceptual/preview-version`
+  from the merged PR's commit. It refuses to overwrite independent live changes.
+  No PR is created if the source commit is already in live or the preview content
+  matches. If sync created no source PR, promotion fails rather than guessing.
+  This gate does not stop independent Learn Auto Publish or classic CLI promotions;
+  either may publish `main` before approval. Shared configuration and dependencies
+  outside the selected directories require separate review. Promotion PRs are not
+  merged automatically.
 - `templates/variables.yml` — top-level shared variables (pools, project names, repo, service connections, pipeline names).
 - `templates/dist/variables/` — `common.yml`, `packaging.yml` (script/out roots, RIDs), `release.yml` (ESRP keycodes).
 - `templates/dist/stages/` — stage-level composition (`build-unsigned-distribution.yml`, `sign-with-esrp.yml`, `validate-pull-request.yml`, `validate-signed-distribution.yml`, `component-governance.yml`, `init-resolve-version.yml`, `build-signed-docker.yml`, `publish-docker-to-acr.yml`, `publish-to-github-release.yml`, `verify-signed-distribution.yml`, `build-ps-modules.yml`). The PR validation stage checks title/history conventions, blocks manual root changelog or project-version edits, and restricts release-bot stable PRs to generated metadata paths and version-only project changes.

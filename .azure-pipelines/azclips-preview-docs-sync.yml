@@ -24,6 +24,10 @@ parameters:
   displayName: CLI2Yaml workload identity service connection
   type: string
   default: DocsReference_WIF
+- name: prepare_cli_promotion
+  displayName: After manual approval, prepare a CLI preview promotion draft PR
+  type: boolean
+  default: false
 
 variables:
 - template: templates/variables.yml
@@ -37,3 +41,4 @@ stages:
     expected_commit: ${{ parameters.expected_commit }}
     sync_mode: ${{ parameters.sync_mode }}
     cli2yaml_feed_service_connection: ${{ parameters.cli2yaml_feed_service_connection }}
+    prepare_cli_promotion: ${{ parameters.prepare_cli_promotion }}
