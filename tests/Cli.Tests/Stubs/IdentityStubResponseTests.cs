@@ -3,14 +3,14 @@ using Core.Abstractions.Runtime;
 using Moq;
 using Tests.Common.Stubs;
 
-namespace Cli.Tests;
+namespace Cli.Tests.Stubs;
 
-public class IdentityBenchmarkFixtureTests
+public class IdentityStubResponseTests
 {
     private const string TestSubscriptionId = "282bb33f-067d-4179-a7a4-b833c13af735";
 
     [Fact]
-    public async Task BenchmarkStub_IdentityDelete_ReturnsEmptyBody_OtherRequestsUnchanged()
+    public async Task IdentityDelete_ReturnsEmptyBody_OtherRequestsUnchanged()
     {
         var handler = new StubHttpTerminateHandler();
         var identityUri = $"https://management.azure.com/subscriptions/{TestSubscriptionId}/resourceGroups/bench-rg/providers/Microsoft.ManagedIdentity/userAssignedIdentities/bench-identity?api-version=2025-05-31-preview";
