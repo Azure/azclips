@@ -12,8 +12,8 @@ BeforeAll {
     }
 
     $script:ValidateTag = Get-PipelineScript "$PSScriptRoot/../../.azure-pipelines/templates/dist/stages/sync-preview-docs.yml" 'name: ValidateTag'
-    $stageYaml = Get-Content -Raw "$PSScriptRoot/../../.azure-pipelines/templates/dist/stages/sync-preview-docs.yml"
-    $verifyMatch = [regex]::Match($stageYaml, '(?m)^      - pwsh: \|\r?\n(?<body>(?: {10}[^\r\n]*\r?\n)+?)        displayName: Verify Promotion Merge')
+    $script:StageYaml = Get-Content -Raw "$PSScriptRoot/../../.azure-pipelines/templates/dist/stages/sync-preview-docs.yml"
+    $verifyMatch = [regex]::Match($script:StageYaml, '(?m)^      - pwsh: \|\r?\n(?<body>(?: {10}[^\r\n]*\r?\n)+?)        displayName: Verify Promotion Merge')
     if (-not $verifyMatch.Success) { throw 'Cannot find promotion verification script' }
     $script:VerifyPromotion = [scriptblock]::Create([regex]::Replace($verifyMatch.Groups['body'].Value, '(?m)^ {10}', ''))
     $jobYaml = Get-Content -Raw "$PSScriptRoot/../../.azure-pipelines/templates/dist/jobs/sync-preview-docs.yml"
@@ -231,8 +231,10 @@ Write-Host 'https://github.com/MicrosoftDocs/azure-docs-powershell/pull/123'
         $env:FETCH_CLI2YAML = 'False'
         $env:SYNC_SCRIPT = 'fake.ps1'
         $env:FAKE_BUILD_DIR = Join-Path $script:Repo 'build'
-        $env:DOCS_REPOSITORY = 'MicrosoftDocs/azure-docs-powershell'
-        $env:DOCS_HEAD_REPOSITORY = 'azure-powershell-bot/azure-docs-powershell'
+        $psStage = [regex]::Match($script:StageYaml, '(?ms)^  - stage: SyncPowerShellDocs\r?\n.*?^        target_repository: (?<target>[^\r\n]+)\r?\n        head_repository: (?<head>[^\r\n]+)')
+        $psStage.Success | Should -BeTrue
+        $env:DOCS_REPOSITORY = $psStage.Groups['target'].Value
+        $env:DOCS_HEAD_REPOSITORY = $psStage.Groups['head'].Value
         $env:GH_TOKEN = 'test-token'
         Push-Location $script:Repo
         try {
@@ -242,7 +244,7 @@ Write-Host 'https://github.com/MicrosoftDocs/azure-docs-powershell/pull/123'
             $global:CapturedSyncArgs.Push | Should -BeTrue
             $global:CapturedSyncArgs.TargetBranch | Should -Be 'main'
             $global:CapturedSyncArgs.TargetRepository | Should -Be 'MicrosoftDocs/azure-docs-powershell'
-            $global:CapturedSyncArgs.HeadRepository | Should -Be 'azure-powershell-bot/azure-docs-powershell'
+            $global:CapturedSyncArgs.HeadRepository | Should -Be 'MicrosoftDocs/azure-docs-powershell'
             $global:CapturedSyncArgs.ContainsKey('FetchIfMissing') | Should -BeFalse
             $env:DOCS_REPOSITORY = 'MicrosoftDocs/azure-docs-cli'
             { & $script:RunSync } | Should -Throw '*Could not determine whether the docs sync created a PR*'

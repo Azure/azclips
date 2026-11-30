@@ -44,13 +44,13 @@ guide in the same PR so it stays accurate.
   `kv-azuresdk` using the `Azure CLI release` service connection, pushes a branch
   to `azclibot/azure-docs-cli`, and opens a PR against MicrosoftDocs `main`.
   The PowerShell stage fetches `azpsbot-github-pat` from `azurepsdev` using
-  `azureps-infra-sp`, and attempts a PR against
-  `MicrosoftDocs/azure-docs-powershell` `main` from the expected
-  `azure-powershell-bot/azure-docs-powershell` fork. That fork and the token's
-  MicrosoftDocs SSO and PR permissions require confirmation; failures are not
-  redirected to another repository. Both service connections must be authorized
-  for this pipeline. The tagged sync scripts create drafts; the pipeline marks
-  each created PR ready for review and fails if that conversion fails.
+  `azureps-infra-sp`, pushes a branch directly to
+  `MicrosoftDocs/azure-docs-powershell`, and opens a PR against its `main`.
+  The bot token requires MicrosoftDocs SSO authorization and repository write
+  and PR permissions; token refresh may require reauthorization. Both service
+  connections must be authorized for this pipeline. The tagged sync scripts
+  create drafts; the pipeline marks each created PR ready for review and fails
+  if that conversion fails.
   Custom notifications and safe reruns are not implemented; repeated
   runs can create multiple PRs. Review and close test PRs and their branches
   manually. After CLI sync, including when it reports no changes, the promotion
