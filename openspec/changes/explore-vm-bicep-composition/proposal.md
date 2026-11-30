@@ -1,0 +1,31 @@
+## Why
+
+The Public IP pilot demonstrates TypeSpec-derived resource-type generation and source-aware parameter-to-field bindings, including downstream single-resource deployment. The third target is to explore whether these foundations can generate and compose a multi-resource template for an operation currently implemented by customization, using VM creation as the POC.
+
+## What Changes
+
+- Add a separate, offline feasibility investigation rather than reopen the completed Public IP change or enable a new product backend.
+- Trace existing VM and network orchestration into resource creation, existing-resource resolution, input normalization, service lookups and final output enrichment.
+- Establish an explicit TypeSpec source/API/compiler coverage matrix for VM and its selected network resources; do not assume the Public IP March version or toolchain applies to all resources.
+- Explore generating per-resource declarations and mappings, then composing a reviewed resource dependency graph into one compiled ARM template.
+- Distinguish structural generation from workflow policy. Schema relationships alone do not establish which dependencies to create, reuse or omit, nor command defaults, image selection or authentication policy.
+- Select a bounded VM topology after inspecting coverage and existing behavior. Evaluate explicit creation/reference modes and parameter fan-out without promising arbitrary VM option support.
+- Define offline compilation, evaluated-body, dependency, omission, credential-handling and existing-resource protection evidence before proposing runtime integration.
+- Keep future runtime execution and any live VM tests behind separate design review and explicit scope/cost/cleanup authorization.
+
+## Capabilities
+
+### New Capabilities
+
+None at this stage. This is an exploration/prototype plan with no product behavior change; `skip_specs: true` records that no normative product delta is introduced.
+
+### Modified Capabilities
+
+None. The completed Public IP pilot requirements and normal VM/Network/Resources command behavior remain unchanged.
+
+## Impact
+
+- Reference implementation: Compute VM/NIC orchestrators, their atomic processors and helpers, plus existing VM body, command-surface and network scenario tests.
+- Investigation candidates: existing upstream TypeSpec-to-Bicep integration, source-aware bindings, strict official compiler verification and immutable asset packaging. Current Public IP-specific generators/readers remain single-resource until a separately reviewed extension is justified.
+- Planned outputs: workflow inventory, version/coverage matrix, bounded topology and composition design, offline prototype evidence or explicit blockers, and a recommendation for the next implementation decision.
+- No product code/dependency changes, source-pin upgrades, new runtime framework, persistent authentication changes or Azure provisioning are authorized by this proposal.
