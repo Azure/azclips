@@ -20,7 +20,7 @@ Defined in `.azure-pipelines/templates/dist/jobs/benchmark-suite.yml` and turned
 | --- | --- | --- |
 | `DetectBenchmarks` | `pool-ubuntu-2404` | `devops/scripts/benchmark/detect_benchmark_changes.py` selects the extensions, and whether startup runs |
 | `BuildBenchmarks` | `pool-ubuntu-2404` | Builds the solution once and publishes `Benchmark_Build_Outputs` |
-| `RunCliBenchmarks`, `RunPsBenchmarks` | `pool-ubuntu-fixed` (fixed hardware) | One leg per selected extension; 60-minute attempts, one retry |
+| `RunCliBenchmarks`, `RunPsBenchmarks` | `pool-ubuntu-fixed` (fixed hardware) | One leg per selected extension; 90-minute attempts, one retry |
 | `RunStartupBenchmarks` | `pool-ubuntu-fixed` | Whole-process startup; 20-minute attempts, one retry |
 | `CollectBenchmarks` | `pool-ubuntu-2404` | Compares with `main`, writes the build summary, publishes `Benchmark_Results` |
 

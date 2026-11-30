@@ -81,7 +81,7 @@ jobs:
     - DetectBenchmarks
     - BuildBenchmarks
     condition: and(succeeded(), eq(dependencies.DetectBenchmarks.outputs['detect.hasExtensionWork'], 'true'))
-    timeoutInMinutes: 150
+    timeoutInMinutes: 200
     pool:
       name: ${{ parameters.benchmark_pool }}
     strategy:
@@ -92,7 +92,7 @@ jobs:
         product: CLI
         extension: $(Extension)
         artifact_name: Benchmark_CLI_$(Extension)
-        attempt_timeout: 60m
+        attempt_timeout: 90m
 
   - job: RunPsBenchmarks
     displayName: PS Benchmarks
@@ -100,7 +100,7 @@ jobs:
     - DetectBenchmarks
     - BuildBenchmarks
     condition: and(succeeded(), eq(dependencies.DetectBenchmarks.outputs['detect.hasExtensionWork'], 'true'))
-    timeoutInMinutes: 150
+    timeoutInMinutes: 200
     pool:
       name: ${{ parameters.benchmark_pool }}
     strategy:
@@ -111,7 +111,7 @@ jobs:
         product: PS
         extension: $(Extension)
         artifact_name: Benchmark_PS_$(Extension)
-        attempt_timeout: 60m
+        attempt_timeout: 90m
 
   - job: RunStartupBenchmarks
     displayName: Startup Benchmarks
