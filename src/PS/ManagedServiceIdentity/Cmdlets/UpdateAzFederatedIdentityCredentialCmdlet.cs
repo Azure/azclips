@@ -61,7 +61,7 @@ public class UpdateAzFederatedIdentityCredentialCmdlet : PSCmdlet
     protected override void BeginProcessing()
     {
         streams = CmdletOutputStreamsFactory.Create(this, "FederatedIdentityCredentialError", ErrorCategory.NotSpecified);
-        engine = AzclipsServiceProvider.GetRequiredService<IEngine>();
+        engine = CmdletServiceResolver.GetRequiredService<IEngine>();
     }
 
     protected override void ProcessRecord()
@@ -71,7 +71,7 @@ public class UpdateAzFederatedIdentityCredentialCmdlet : PSCmdlet
             return;
         }
 
-        var telemetryService = AzclipsServiceProvider.GetRequiredService<ITelemetryService>();
+        var telemetryService = CmdletServiceResolver.GetRequiredService<ITelemetryService>();
         using var activity = telemetryService.StartRootActivity();
         var parameters = new Dictionary<string, object>
         {

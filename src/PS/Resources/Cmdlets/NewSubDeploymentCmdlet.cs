@@ -67,7 +67,7 @@ public class NewSubDeploymentCmdlet : PSCmdlet
     protected override void BeginProcessing()
     {
         streams = CmdletOutputStreamsFactory.Create(this, "ResourcesError", ErrorCategory.NotSpecified);
-        engine = AzclipsServiceProvider.GetRequiredService<IEngine>();
+        engine = CmdletServiceResolver.GetRequiredService<IEngine>();
     }
 
     protected override void ProcessRecord()
@@ -77,7 +77,7 @@ public class NewSubDeploymentCmdlet : PSCmdlet
             return;
         }
 
-        var telemetryService = AzclipsServiceProvider.GetRequiredService<ITelemetryService>();
+        var telemetryService = CmdletServiceResolver.GetRequiredService<ITelemetryService>();
         using var activity = telemetryService.StartRootActivity();
         var parameters = new Dictionary<string, object> { { "Name", Name }, { "Location", Location }, { "Mode", Mode } };
         if (MyInvocation.BoundParameters.ContainsKey(nameof(SubscriptionId)))

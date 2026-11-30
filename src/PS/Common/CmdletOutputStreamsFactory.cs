@@ -9,6 +9,11 @@ using Core.Abstractions.Runtime;
 
 namespace Microsoft.Azure.Azclips.Cmdlets.Common;
 
+internal static class CmdletServiceResolver
+{
+    public static T GetRequiredService<T>() where T : class => AzclipsServiceProvider.GetRequiredService<T>();
+}
+
 internal static class CmdletOutputStreamsFactory
 {
     public static OutputStreams Create(
@@ -99,7 +104,7 @@ internal static class CmdletOutputStreamsFactory
 
     private static LogLevel ResolveEffectiveLevel()
     {
-        var configurationService = AzclipsServiceProvider.GetRequiredService<IConfigurationService>();
+        var configurationService = CmdletServiceResolver.GetRequiredService<IConfigurationService>();
         var configured = configurationService.GetConfiguration<CoreOptions>().Logging.Level;
         return LoggingPolicy.Parse(configured);
     }

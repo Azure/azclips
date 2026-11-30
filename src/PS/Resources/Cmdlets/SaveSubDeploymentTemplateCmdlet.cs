@@ -41,7 +41,7 @@ public class SaveSubDeploymentTemplateCmdlet : PSCmdlet
     protected override void BeginProcessing()
     {
         streams = CmdletOutputStreamsFactory.Create(this, "DeploymentError", ErrorCategory.NotSpecified);
-        engine = AzclipsServiceProvider.GetRequiredService<IEngine>();
+        engine = CmdletServiceResolver.GetRequiredService<IEngine>();
     }
 
     protected override void ProcessRecord()
@@ -51,7 +51,7 @@ public class SaveSubDeploymentTemplateCmdlet : PSCmdlet
             return;
         }
 
-        var telemetryService = AzclipsServiceProvider.GetRequiredService<ITelemetryService>();
+        var telemetryService = CmdletServiceResolver.GetRequiredService<ITelemetryService>();
         using var activity = telemetryService.StartRootActivity();
 
         // A relative path is relative to the PowerShell session's current file-system location,

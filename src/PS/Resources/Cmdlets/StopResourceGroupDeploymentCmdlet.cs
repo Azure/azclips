@@ -32,7 +32,7 @@ public class StopResourceGroupDeploymentCmdlet : PSCmdlet
     protected override void BeginProcessing()
     {
         streams = CmdletOutputStreamsFactory.Create(this, "ResourceGroupDeploymentError", ErrorCategory.NotSpecified);
-        engine = AzclipsServiceProvider.GetRequiredService<IEngine>();
+        engine = CmdletServiceResolver.GetRequiredService<IEngine>();
     }
 
     protected override void ProcessRecord()
@@ -42,7 +42,7 @@ public class StopResourceGroupDeploymentCmdlet : PSCmdlet
             return;
         }
 
-        var telemetryService = AzclipsServiceProvider.GetRequiredService<ITelemetryService>();
+        var telemetryService = CmdletServiceResolver.GetRequiredService<ITelemetryService>();
         using var activity = telemetryService.StartRootActivity();
 
         var parameters = new Dictionary<string, object>

@@ -1,6 +1,7 @@
 using System.Management.Automation;
 using Core.Abstractions;
 using Core.DependencyInjection;
+using Microsoft.Azure.Azclips.Cmdlets.Common;
 
 namespace Microsoft.Azure.Azclips.Cmdlets.Accounts;
 
@@ -39,12 +40,12 @@ public class SetProfileCmdlet : PSCmdlet
                 WriteInformation(new InformationRecord(value, null));
                 return Task.CompletedTask;
             });
-        engine = AzclipsServiceProvider.GetRequiredService<IEngine>();
+        engine = CmdletServiceResolver.GetRequiredService<IEngine>();
     }
 
     protected override void ProcessRecord()
     {
-        var telemetryService = AzclipsServiceProvider.GetRequiredService<ITelemetryService>();
+        var telemetryService = CmdletServiceResolver.GetRequiredService<ITelemetryService>();
         using var activity = telemetryService.StartRootActivity();
 
         var parameters = new Dictionary<string, object> { ["Name"] = Name };

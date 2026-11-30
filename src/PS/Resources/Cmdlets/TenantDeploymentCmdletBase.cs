@@ -24,7 +24,7 @@ public abstract class TenantDeploymentCmdletBase : PSCmdlet
     protected override void BeginProcessing()
     {
         streams = CmdletOutputStreamsFactory.Create(this, "TenantDeploymentError", ErrorCategory.NotSpecified, enumerateOutput: EnumerateOutput);
-        engine = AzclipsServiceProvider.GetRequiredService<IEngine>();
+        engine = CmdletServiceResolver.GetRequiredService<IEngine>();
     }
 
     protected Dictionary<string, object> GetBoundParameters()
@@ -47,7 +47,7 @@ public abstract class TenantDeploymentCmdletBase : PSCmdlet
 
     protected void Invoke(string commandName, Dictionary<string, object> parameters)
     {
-        var telemetryService = AzclipsServiceProvider.GetRequiredService<ITelemetryService>();
+        var telemetryService = CmdletServiceResolver.GetRequiredService<ITelemetryService>();
         using var activity = telemetryService.StartRootActivity();
         var invocation = new CommandInvocation("Resources", commandName, parameters, false, MyInvocation.MyCommand.ModuleName, MyInvocation.MyCommand.Version?.ToString());
         telemetryService.TagInvocation(invocation);
