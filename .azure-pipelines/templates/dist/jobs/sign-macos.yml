@@ -73,12 +73,12 @@ jobs:
           "$(MacOSArchitecture)" \
           "$(MacOSRid)"
       displayName: Prepare macOS Signing Inputs
-    - task: PublishPipelineArtifact@1
-      displayName: Publish macOS Signing Inputs
-      inputs:
-        targetPath: $(Build.ArtifactStagingDirectory)/macos-signing-inputs
-        artifact: macos-signing-inputs-$(MacOSArchitecture)
-        publishLocation: pipeline
+    - template: ../steps/publish-artifact.yml
+      parameters:
+        display_name: Publish macOS Signing Inputs
+        artifact_name: macos-signing-inputs-$(MacOSArchitecture)
+        target_path: $(Build.ArtifactStagingDirectory)/macos-signing-inputs
+        name_output_step: SigningInputs
 
   - job: SignMacOSBinaries
     displayName: ESRP Sign macOS Binaries
@@ -93,13 +93,22 @@ jobs:
     pool:
       name: ${{ parameters.windows_pool }}
     timeoutInMinutes: 60
+    variables:
+      MacOSSigningInputsArtifactArm64: $[ dependencies.AnalyzeMacOS.outputs['arm64.SigningInputs.ArtifactName'] ]
+      MacOSSigningInputsArtifactX64: $[ dependencies.AnalyzeMacOS.outputs['x64.SigningInputs.ArtifactName'] ]
     steps:
     - checkout: none
+    - template: ../steps/select-macos-artifact.yml
+      parameters:
+        display_name: Select macOS Signing Inputs Artifact
+        variable_name: MacOSSigningInputsArtifact
+        arm64_artifact: $(MacOSSigningInputsArtifactArm64)
+        x64_artifact: $(MacOSSigningInputsArtifactX64)
     - task: DownloadPipelineArtifact@2
       displayName: Download macOS Signing Inputs
       inputs:
         buildType: current
-        artifactName: macos-signing-inputs-$(MacOSArchitecture)
+        artifactName: $(MacOSSigningInputsArtifact)
         targetPath: $(Pipeline.Workspace)/macos-signing-inputs
     - pwsh: |
         $ErrorActionPreference = 'Stop'
@@ -202,12 +211,12 @@ jobs:
           throw 'ESRP macOS signing output matched the unsigned input.'
         }
       displayName: Collect Signed macOS ZIPs
-    - task: PublishPipelineArtifact@1
-      displayName: Publish Signed macOS ZIPs
-      inputs:
-        targetPath: $(Build.ArtifactStagingDirectory)/macos-signed-zips
-        artifact: macos-signed-zips-$(MacOSArchitecture)
-        publishLocation: pipeline
+    - template: ../steps/publish-artifact.yml
+      parameters:
+        display_name: Publish Signed macOS ZIPs
+        artifact_name: macos-signed-zips-$(MacOSArchitecture)
+        target_path: $(Build.ArtifactStagingDirectory)/macos-signed-zips
+        name_output_step: SignedZips
 
   - job: CreateMacOSNotarizationBundles
     displayName: Create macOS Notarization Bundles
@@ -226,19 +235,36 @@ jobs:
     pool:
       vmImage: $(MacOSVmImage)
     timeoutInMinutes: 60
+    variables:
+      MacOSSigningInputsArtifactArm64: $[ dependencies.AnalyzeMacOS.outputs['arm64.SigningInputs.ArtifactName'] ]
+      MacOSSigningInputsArtifactX64: $[ dependencies.AnalyzeMacOS.outputs['x64.SigningInputs.ArtifactName'] ]
+      MacOSSignedZipsArtifactArm64: $[ dependencies.SignMacOSBinaries.outputs['arm64.SignedZips.ArtifactName'] ]
+      MacOSSignedZipsArtifactX64: $[ dependencies.SignMacOSBinaries.outputs['x64.SignedZips.ArtifactName'] ]
     steps:
     - checkout: none
+    - template: ../steps/select-macos-artifact.yml
+      parameters:
+        display_name: Select macOS Signing Inputs Artifact
+        variable_name: MacOSSigningInputsArtifact
+        arm64_artifact: $(MacOSSigningInputsArtifactArm64)
+        x64_artifact: $(MacOSSigningInputsArtifactX64)
+    - template: ../steps/select-macos-artifact.yml
+      parameters:
+        display_name: Select macOS Signed ZIPs Artifact
+        variable_name: MacOSSignedZipsArtifact
+        arm64_artifact: $(MacOSSignedZipsArtifactArm64)
+        x64_artifact: $(MacOSSignedZipsArtifactX64)
     - task: DownloadPipelineArtifact@2
       displayName: Download macOS Signing Inputs
       inputs:
         buildType: current
-        artifactName: macos-signing-inputs-$(MacOSArchitecture)
+        artifactName: $(MacOSSigningInputsArtifact)
         targetPath: $(Pipeline.Workspace)/macos-signing-inputs
     - task: DownloadPipelineArtifact@2
       displayName: Download Signed macOS ZIPs
       inputs:
         buildType: current
-        artifactName: macos-signed-zips-$(MacOSArchitecture)
+        artifactName: $(MacOSSignedZipsArtifact)
         targetPath: $(Pipeline.Workspace)/macos-signed-zips
     - bash: |
         set -euo pipefail
@@ -436,12 +462,12 @@ jobs:
           echo "Created notarization bundle: $base_name-signed.zip"
         done
       displayName: Create Notarization ZIPs
-    - task: PublishPipelineArtifact@1
-      displayName: Publish macOS Notarization Bundles
-      inputs:
-        targetPath: $(Build.ArtifactStagingDirectory)/macos-notarization-bundles
-        artifact: macos-notarization-bundles-$(MacOSArchitecture)
-        publishLocation: pipeline
+    - template: ../steps/publish-artifact.yml
+      parameters:
+        display_name: Publish macOS Notarization Bundles
+        artifact_name: macos-notarization-bundles-$(MacOSArchitecture)
+        target_path: $(Build.ArtifactStagingDirectory)/macos-notarization-bundles
+        name_output_step: NotarizationBundles
 
   - job: NotarizeMacOSBundles
     displayName: ESRP Notarize macOS Bundles
@@ -456,13 +482,22 @@ jobs:
     pool:
       name: ${{ parameters.windows_pool }}
     timeoutInMinutes: 60
+    variables:
+      MacOSNotarizationBundlesArtifactArm64: $[ dependencies.CreateMacOSNotarizationBundles.outputs['arm64.NotarizationBundles.ArtifactName'] ]
+      MacOSNotarizationBundlesArtifactX64: $[ dependencies.CreateMacOSNotarizationBundles.outputs['x64.NotarizationBundles.ArtifactName'] ]
     steps:
     - checkout: none
+    - template: ../steps/select-macos-artifact.yml
+      parameters:
+        display_name: Select macOS Notarization Bundles Artifact
+        variable_name: MacOSNotarizationBundlesArtifact
+        arm64_artifact: $(MacOSNotarizationBundlesArtifactArm64)
+        x64_artifact: $(MacOSNotarizationBundlesArtifactX64)
     - task: DownloadPipelineArtifact@2
       displayName: Download macOS Notarization Bundles
       inputs:
         buildType: current
-        artifactName: macos-notarization-bundles-$(MacOSArchitecture)
+        artifactName: $(MacOSNotarizationBundlesArtifact)
         targetPath: $(Pipeline.Workspace)/toNotarize
     - task: EsrpCodeSigning@6
       displayName: Notarize macOS Bundles [MacAppNotarize]
@@ -497,12 +532,12 @@ jobs:
           ]
     # Loose Mach-O binaries cannot be stapled; this artifact records the exact
     # bundle payloads that successfully passed Apple's notarization service.
-    - task: PublishPipelineArtifact@1
-      displayName: Publish Notarized macOS Bundles
-      inputs:
-        targetPath: $(Pipeline.Workspace)/toNotarize
-        artifact: macos-notarized-bundles-$(MacOSArchitecture)
-        publishLocation: pipeline
+    - template: ../steps/publish-artifact.yml
+      parameters:
+        display_name: Publish Notarized macOS Bundles
+        artifact_name: macos-notarized-bundles-$(MacOSArchitecture)
+        target_path: $(Pipeline.Workspace)/toNotarize
+        name_output_step: NotarizedBundles
   - job: CreateSignedMacOSTarballs
     displayName: Create Signed macOS Tarballs
     dependsOn:
@@ -521,19 +556,36 @@ jobs:
     pool:
       vmImage: $(MacOSVmImage)
     timeoutInMinutes: 60
+    variables:
+      MacOSSigningInputsArtifactArm64: $[ dependencies.AnalyzeMacOS.outputs['arm64.SigningInputs.ArtifactName'] ]
+      MacOSSigningInputsArtifactX64: $[ dependencies.AnalyzeMacOS.outputs['x64.SigningInputs.ArtifactName'] ]
+      MacOSNotarizedBundlesArtifactArm64: $[ dependencies.NotarizeMacOSBundles.outputs['arm64.NotarizedBundles.ArtifactName'] ]
+      MacOSNotarizedBundlesArtifactX64: $[ dependencies.NotarizeMacOSBundles.outputs['x64.NotarizedBundles.ArtifactName'] ]
     steps:
     - checkout: none
+    - template: ../steps/select-macos-artifact.yml
+      parameters:
+        display_name: Select macOS Signing Inputs Artifact
+        variable_name: MacOSSigningInputsArtifact
+        arm64_artifact: $(MacOSSigningInputsArtifactArm64)
+        x64_artifact: $(MacOSSigningInputsArtifactX64)
+    - template: ../steps/select-macos-artifact.yml
+      parameters:
+        display_name: Select macOS Notarized Bundles Artifact
+        variable_name: MacOSNotarizedBundlesArtifact
+        arm64_artifact: $(MacOSNotarizedBundlesArtifactArm64)
+        x64_artifact: $(MacOSNotarizedBundlesArtifactX64)
     - task: DownloadPipelineArtifact@2
       displayName: Download macOS Signing Inputs
       inputs:
         buildType: current
-        artifactName: macos-signing-inputs-$(MacOSArchitecture)
+        artifactName: $(MacOSSigningInputsArtifact)
         targetPath: $(Pipeline.Workspace)/macos-signing-inputs
     - task: DownloadPipelineArtifact@2
       displayName: Download Notarized macOS Bundles
       inputs:
         buildType: current
-        artifactName: macos-notarized-bundles-$(MacOSArchitecture)
+        artifactName: $(MacOSNotarizedBundlesArtifact)
         targetPath: $(Pipeline.Workspace)/macos-notarized-bundles
     - bash: |
         set -euo pipefail
@@ -718,9 +770,9 @@ jobs:
       displayName: Generate SBOM For Signed macOS Artifacts
       inputs:
         BuildDropPath: $(Build.ArtifactStagingDirectory)/signed-macos
-    - task: PublishPipelineArtifact@1
-      displayName: Publish Signed macOS Artifacts
-      inputs:
-        targetPath: $(Build.ArtifactStagingDirectory)/signed-macos
-        artifact: signed-macos-$(MacOSArchitecture)
-        publishLocation: pipeline
+    - template: ../steps/publish-artifact.yml
+      parameters:
+        display_name: Publish Signed macOS Artifacts
+        artifact_name: signed-macos-$(MacOSArchitecture)
+        target_path: $(Build.ArtifactStagingDirectory)/signed-macos
+        name_output_step: SignedMacOS

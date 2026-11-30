@@ -6,14 +6,16 @@
 #
 # Use it for publishes that also run after failures, which "Rerun failed jobs"
 # would otherwise always collide with, and for jobs that publish several artifacts
-# before a step that can still fail. It does not protect success-only publishes
-# from "Rerun all jobs", which reruns jobs that already succeeded and published.
+# before a step that can still fail. Success-only handoffs can also use suffix
+# mode with name_output_step so whole-stage reruns publish fresh artifacts and
+# consumers download the producer's recorded name.
 #
 # retry_mode:
 #   suffix - Attempt 1 publishes <artifact_name>; retries publish
 #            <artifact_name>_attempt<N>. The plain name therefore keeps the first
 #            (failed) attempt's output and the latest attempt has the highest
-#            suffix. Use for diagnostics that nothing downloads by name.
+#            suffix. Use for diagnostics, or handoffs whose consumers use the
+#            recorded ArtifactName output rather than a fixed name.
 #   reuse  - Skips publishing when an earlier attempt already published
 #            <artifact_name>, checked through the build artifacts REST API with the
 #            job's System.AccessToken. The check runs on every attempt so access
@@ -21,6 +23,11 @@
 #            retry unexpectedly. Use only for artifacts that downstream jobs download
 #            by name and whose content is identical on every attempt. Requires bash
 #            and curl.
+#
+# name_output_step: when set, adds a step with this name that records the artifact
+#   name this attempt published as output variable ArtifactName. Downstream jobs
+#   download that recorded name so suffix-mode artifacts can be handed off between
+#   jobs, including after "Rerun failed jobs" or a whole-stage rerun.
 parameters:
 - name: display_name
   type: string
@@ -37,6 +44,9 @@ parameters:
   values:
   - suffix
   - reuse
+- name: name_output_step
+  type: string
+  default: ''
 
 steps:
 - ${{ if eq(parameters.retry_mode, 'reuse') }}:
@@ -102,3 +112,28 @@ steps:
       targetPath: ${{ parameters.target_path }}
       artifact: ${{ parameters.artifact_name }}_attempt$(System.JobAttempt)
       publishLocation: pipeline
+
+- ${{ if ne(parameters.name_output_step, '') }}:
+  - bash: |
+      set -euo pipefail
+      if [[ ! "$ARTIFACT_NAME" =~ ^[A-Za-z0-9._-]+$ ]]; then
+        echo "##[error]Artifact name must contain only letters, digits, '.', '_' or '-'."
+        exit 1
+      fi
+      if [[ ! "$SYSTEM_JOBATTEMPT" =~ ^[1-9][0-9]*$ ]]; then
+        echo "##[error]Job attempt must be a positive integer."
+        exit 1
+      fi
+      published_name="$ARTIFACT_NAME"
+      if [[ "$RETRY_MODE" == "suffix" && "$SYSTEM_JOBATTEMPT" != "1" ]]; then
+        published_name="${ARTIFACT_NAME}_attempt${SYSTEM_JOBATTEMPT}"
+      fi
+      echo "Artifact published by this attempt: $published_name"
+      echo "##vso[task.setvariable variable=ArtifactName;isOutput=true]$published_name"
+    displayName: ${{ parameters.display_name }} (Record Name)
+    condition: and(succeeded(), ${{ parameters.condition }})
+    env:
+      ARTIFACT_NAME: ${{ parameters.artifact_name }}
+      RETRY_MODE: ${{ parameters.retry_mode }}
+      SYSTEM_JOBATTEMPT: $(System.JobAttempt)
+    name: ${{ parameters.name_output_step }}

@@ -17,13 +17,22 @@ jobs:
         MacOSVmImage: ${{ parameters.macos_intel_pool }}
   pool:
     vmImage: $(MacOSVmImage)
+  variables:
+    SignedMacOSArtifactArm64: $[ stageDependencies.SignMacOSArtifacts.CreateSignedMacOSTarballs.outputs['arm64.SignedMacOS.ArtifactName'] ]
+    SignedMacOSArtifactX64: $[ stageDependencies.SignMacOSArtifacts.CreateSignedMacOSTarballs.outputs['x64.SignedMacOS.ArtifactName'] ]
   steps:
   - checkout: none
+  - template: ../steps/select-macos-artifact.yml
+    parameters:
+      display_name: Select Signed macOS Artifact
+      variable_name: SignedMacOSArtifact
+      arm64_artifact: $(SignedMacOSArtifactArm64)
+      x64_artifact: $(SignedMacOSArtifactX64)
   - task: DownloadPipelineArtifact@2
     displayName: Download Signed macOS Artifacts
     inputs:
       buildType: current
-      artifactName: signed-macos-$(MacOSArchitecture)
+      artifactName: $(SignedMacOSArtifact)
       targetPath: $(Pipeline.Workspace)/signed-macos
   - bash: |
       set -euo pipefail
