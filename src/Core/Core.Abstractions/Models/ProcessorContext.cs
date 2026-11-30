@@ -13,10 +13,6 @@ public record ProcessorContext
      IOutputHandler OutputHandler,
      Profile? Profile = null)
 {
-    public IAuthService? AuthService { get; init; }
-    public IProfileService? ProfileService { get; init; }
-    public ISubscriptionService? SubscriptionService { get; init; }
-    public IServicePrincipalSecretStore? ServicePrincipalSecretStore { get; init; }
-    public ClientMetadata? ClientMetadata { get; init; }
     public ILoggingService? LoggingService { get; init; }
+    public IAccountsProcessorDependencies? Accounts { get; init; }
 }

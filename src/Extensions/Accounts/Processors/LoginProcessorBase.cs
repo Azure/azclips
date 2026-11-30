@@ -55,12 +55,13 @@ namespace Microsoft.Azure.Azclips.Extensions.Accounts.Processors
             HttpPipeline = context.HttpPipeline;
             Publisher = context.Publisher;
             WriteOutput = context.OutputHandler.WriteOutput;
-            ProfileService = context.ProfileService!;
-            LoggingService = context.LoggingService!;
-            AuthService = context.AuthService!;
-            SubscriptionService = context.SubscriptionService!;
-            ServicePrincipalSecretStore = context.ServicePrincipalSecretStore!;
-            ClientMetadata = context.ClientMetadata!;
+            var accounts = context.Accounts!;
+            ProfileService = accounts.ProfileService;
+            LoggingService = accounts.LoggingService;
+            AuthService = accounts.AuthService;
+            SubscriptionService = accounts.SubscriptionService;
+            ServicePrincipalSecretStore = accounts.ServicePrincipalSecretStore;
+            ClientMetadata = accounts.ClientMetadata;
 
             ConfigureParameterSets();
 

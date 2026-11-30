@@ -69,8 +69,8 @@ namespace Microsoft.Azure.Azclips.Extensions.Accounts.Processors
             _publisher = context.Publisher;
             _writeOutput = context.OutputHandler.WriteOutput;
             _profile = context.Profile;
-            _authService = context.AuthService!;
-            _clientMetadata = context.ClientMetadata!;
+            _authService = context.Accounts!.AuthService;
+            _clientMetadata = context.Accounts.ClientMetadata;
             return this;
         }
 
