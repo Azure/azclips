@@ -50,10 +50,10 @@ internal static class PermissionPolicy
         request is PermissionRequestCustomTool { ToolName: { } name } && PreToolUseHook.IsReadOnlyCacheTool(name);
 
     private static bool IsUnderCallerDirectory(PermissionRequest request, PermissionContext context) =>
-        IsUnder(ReadPath(request), context.CallerDirectory);
+        IsInDirectory(PathToCheck(request), context.CallerDirectory);
 
     private static bool IsUnderToolOutputDirectory(PermissionRequest request, PermissionContext context) =>
-        IsUnder(ReadPath(request), context.ToolOutputDirectory);
+        IsInDirectory(PathToCheck(request), context.ToolOutputDirectory);
 
     private static bool IsNamedByFailedCommand(PermissionRequest request, PermissionContext context) =>
         context.FailedCommandFiles?.Allows(request) == true;
@@ -70,14 +70,16 @@ internal static class PermissionPolicy
         && string.Equals(uri.Host, "learn.microsoft.com", StringComparison.OrdinalIgnoreCase);
 
 #pragma warning disable GHCP001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
-    // The runtime resolves the path it will read; a sandbox bypass is never allowed here.
-    private static string? ReadPath(PermissionRequest request) =>
+    // The path of a read request to compare with the allowed directories: the path the runtime
+    // resolved, else the requested path. Null when the request is not a read or asks to bypass
+    // the sandbox, so no read rule applies to it.
+    private static string? PathToCheck(PermissionRequest request) =>
         request is PermissionRequestRead { RequestSandboxBypass: not true } read
             ? read.ResolvedPath ?? read.Path
             : null;
 #pragma warning restore GHCP001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
 
-    private static bool IsUnder(string? path, string directory)
+    private static bool IsInDirectory(string? path, string directory)
     {
         if (string.IsNullOrEmpty(path) || string.IsNullOrEmpty(directory) || !Path.IsPathFullyQualified(path))
             return false;
