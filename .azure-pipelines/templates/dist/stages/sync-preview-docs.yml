@@ -105,10 +105,10 @@ stages:
         timeoutInMinutes: 2880
         inputs:
           notifyUsers: ''
-          instructions: 'Review and merge https://github.com/MicrosoftDocs/azure-docs-cli/pull/$(CliDocsPullRequest) to main, then resume to prepare a draft preview-only promotion PR. Learn Auto Publish operates independently.'
+          instructions: 'Review and merge https://github.com/MicrosoftDocs/azure-docs-cli/pull/$(CliDocsPullRequest) to main, then resume to prepare a preview-only promotion PR. Learn Auto Publish operates independently.'
           onTimeout: reject
     - job: CreateCliPromotion
-      displayName: Create CLI Preview Promotion Draft PR
+      displayName: Create CLI Preview Promotion PR
       dependsOn: AwaitCliReview
       pool:
         name: ${{ parameters.ubuntu_pool }}
@@ -125,7 +125,7 @@ stages:
       - pwsh: |
           $ErrorActionPreference = 'Stop'
           & "$(Build.SourcesDirectory)/build/Invoke-CliDocsPromotion.ps1" -PullRequestNumber $env:DOCS_PULL_REQUEST
-        displayName: Prepare Preview-Only Draft PR
+        displayName: Prepare Preview-Only PR
         env:
           DOCS_PULL_REQUEST: $(CliDocsPullRequest)
           GH_TOKEN: $(GH_TOKEN)

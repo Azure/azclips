@@ -1,5 +1,6 @@
 BeforeAll {
     function az { throw 'Unexpected Azure CLI invocation' }
+    function gh { throw 'Unexpected GitHub invocation' }
 
     function Get-PipelineScript {
         param([string]$Path, [string]$End)
@@ -46,6 +47,7 @@ Describe 'Standalone docs pipeline orchestration' {
         $script:Commit = (git -C $script:Repo rev-parse HEAD).Trim()
         $env:RELEASE_TAG = 'v1.2.3.20260624T091500Z'
         $env:EXPECTED_COMMIT = 'none'
+        Mock gh { $global:LASTEXITCODE = 0 }
     }
 
     AfterEach {
@@ -99,12 +101,14 @@ Write-Host 'https://github.com/MicrosoftDocs/azure-docs-cli/pull/42'
         try {
             $output = & $script:RunSync 6>&1
             ($output -join "`n") | Should -Match 'variable=DocsPullRequest;isOutput=true\]42'
+            Should -Invoke gh -Times 1 -Exactly -ParameterFilter { $args[0] -eq 'pr' -and $args[1] -eq 'ready' -and $args[2] -eq '42' -and $args[3] -eq '--repo' -and $args[4] -eq 'MicrosoftDocs/azure-docs-cli' }
             Set-Content -LiteralPath (Join-Path $script:Repo 'build/fake.ps1') -Value @'
 param([string]$ReleaseTag, [switch]$Push, [string]$TargetBranch, [string]$TargetRepository, [string]$HeadRepository, [string]$CommitAuthor, [string]$CommitEmail, [switch]$FetchIfMissing)
 Write-Host 'No documentation changes; no PR created.'
 '@
             $output = & $script:RunSync 6>&1
             ($output -join "`n") | Should -Match 'variable=DocsPullRequest;isOutput=true\]none'
+            Should -Invoke gh -Times 1 -Exactly
             Set-Content -LiteralPath (Join-Path $script:Repo 'build/fake.ps1') -Value 'param([string]$ReleaseTag, [switch]$Push, [string]$TargetBranch, [string]$TargetRepository, [string]$HeadRepository, [string]$CommitAuthor, [string]$CommitEmail, [switch]$FetchIfMissing)'
             { & $script:RunSync } | Should -Throw '*Could not determine whether the docs sync created a PR*'
         } finally { Pop-Location }
@@ -211,6 +215,7 @@ Write-Host 'https://github.com/MicrosoftDocs/azure-docs-powershell/pull/123'
         try {
             $output = & $script:RunSync 6>&1
             ($output -join "`n") | Should -Match 'variable=DocsPullRequest;isOutput=true\]123'
+            Should -Invoke gh -Times 1 -Exactly -ParameterFilter { $args[0] -eq 'pr' -and $args[1] -eq 'ready' -and $args[2] -eq '123' -and $args[3] -eq '--repo' -and $args[4] -eq 'MicrosoftDocs/azure-docs-powershell' }
             $global:CapturedSyncArgs.Push | Should -BeTrue
             $global:CapturedSyncArgs.TargetBranch | Should -Be 'main'
             $global:CapturedSyncArgs.TargetRepository | Should -Be 'MicrosoftDocs/azure-docs-powershell'
@@ -222,6 +227,26 @@ Write-Host 'https://github.com/MicrosoftDocs/azure-docs-powershell/pull/123'
             Pop-Location
             Remove-Variable -Name CapturedSyncArgs -Scope Global -ErrorAction SilentlyContinue
         }
+    }
+
+    It 'fails visibly if the created PR cannot be marked ready' {
+        Set-Content -LiteralPath (Join-Path $script:Repo 'build/fake.ps1') -Value @'
+param([string]$ReleaseTag, [switch]$Push, [string]$TargetBranch, [string]$TargetRepository, [string]$HeadRepository, [string]$CommitAuthor, [string]$CommitEmail, [switch]$FetchIfMissing)
+Write-Host 'https://github.com/MicrosoftDocs/azure-docs-cli/pull/42'
+'@
+        $env:DOCS_COMMIT = $script:Commit
+        $env:SYNC_MODE = 'create-pr'
+        $env:FETCH_CLI2YAML = 'True'
+        $env:SYNC_SCRIPT = 'fake.ps1'
+        $env:FAKE_BUILD_DIR = Join-Path $script:Repo 'build'
+        $env:DOCS_REPOSITORY = 'MicrosoftDocs/azure-docs-cli'
+        $env:DOCS_HEAD_REPOSITORY = 'azclibot/azure-docs-cli'
+        $env:GH_TOKEN = 'test-token'
+        Mock gh { $global:LASTEXITCODE = 1; 'fixture failure' }
+        Push-Location $script:Repo
+        try {
+            { & $script:RunSync } | Should -Throw '*pull/42 was created but could not be marked ready for review*fixture failure*'
+        } finally { Pop-Location }
     }
 
     It 'checks out the tagged moniker and fails if the target is missing it' {

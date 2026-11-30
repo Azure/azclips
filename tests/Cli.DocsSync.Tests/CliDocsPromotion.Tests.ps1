@@ -67,9 +67,9 @@ Describe 'CLI preview promotion' {
         Remove-Variable -Name PromotionPrArgs, PromotionTestSource, PromotionTestBase, PromotionTestRemote -Scope Global -ErrorAction SilentlyContinue
     }
 
-    It 'promotes only preview folders to a draft PR based on live' {
+    It 'promotes only preview folders to a ready-for-review PR based on live' {
         & $script:PromotionScript -PullRequestNumber 42
-        $global:PromotionPrArgs | Should -Contain '--draft'
+        $global:PromotionPrArgs | Should -Not -Contain '--draft'
         $global:PromotionPrArgs | Should -Contain 'live'
         $branch = (git --git-dir $script:Fork for-each-ref --format='%(refname:short)' refs/heads/azclips-cli-preview-promotion-*)
         $files = @(git --git-dir $script:Fork diff --name-only "live...$branch")

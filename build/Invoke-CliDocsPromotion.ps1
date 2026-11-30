@@ -82,7 +82,7 @@ try {
     & git -C $workspace push --quiet "https://github.com/$headRepository.git" "refs/heads/${branch}:refs/heads/${branch}"
     if ($LASTEXITCODE -ne 0) { throw "Could not push promotion branch '$branch'." }
     Write-Host "Pushed docs branch: $headRepository $branch"
-    & gh pr create --repo $repository --base live --head "azclibot:$branch" --draft --title 'Promote AzClips CLI preview documentation' --body $body
+    & gh pr create --repo $repository --base live --head "azclibot:$branch" --title 'Promote AzClips CLI preview documentation' --body $body
     if ($LASTEXITCODE -ne 0) { throw "Branch '$branch' was pushed to '$headRepository', but promotion PR creation failed." }
     $success = $true
 }
