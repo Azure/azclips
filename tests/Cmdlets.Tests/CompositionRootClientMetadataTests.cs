@@ -5,7 +5,7 @@ using Core.Abstractions;
 using Core.DependencyInjection;
 using Microsoft.Azure.Azclips.Cmdlets.Accounts;
 
-namespace Cmdlets.Accounts.Tests;
+namespace Cmdlets.Tests;
 
 [Collection("Azclips Service Provider Tests")]
 public class CompositionRootClientMetadataTests
