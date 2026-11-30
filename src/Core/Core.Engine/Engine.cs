@@ -34,7 +34,9 @@ namespace Core.Engine
         IConfigurationService configurationService,
         IHttpPipelineService httpPipelineService,
         DataBoundaryResolver boundaryResolver,
-        CommandTimingRecorder? commandTimingRecorder = null) : IEngine
+        CommandTimingRecorder? commandTimingRecorder = null,
+        ISubscriptionService? subscriptionService = null,
+        IServicePrincipalSecretStore? servicePrincipalSecretStore = null) : IEngine
     {
         // Extension indices are cached with Lazy<T> to ensure single initialization per extension
         // even under concurrent access. The factory runs exactly once per key.
@@ -150,7 +152,15 @@ namespace Core.Engine
                 AuthHandler: authHandler,
                 OutputHandler: outputHandler,
                 Profile:session.Profile
-            );
+            )
+            {
+                AuthService = authService,
+                ProfileService = profileService,
+                SubscriptionService = subscriptionService,
+                ServicePrincipalSecretStore = servicePrincipalSecretStore,
+                ClientMetadata = clientMetadata,
+                LoggingService = loggingService,
+            };
             // stamp User-Agent header on every outgoing request
             httpPipeline.Prepend(httpPipelineService.HttpAddUserAgentStep);
             // Prepend last so correlation is available to User-Agent and other downstream handlers.

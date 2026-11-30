@@ -1,6 +1,5 @@
 using Core.Abstractions;
 using Core.Abstractions.Runtime;
-using Core.DependencyInjection;
 
 namespace Microsoft.Azure.Azclips.Extensions.Accounts.Processors
 {
@@ -20,9 +19,8 @@ namespace Microsoft.Azure.Azclips.Extensions.Accounts.Processors
         public override async Task ProcessAsync()
         {
             await Publisher.Publish(Events.ProcessorProcessAsyncStart);
-            var profileService = AzclipsServiceProvider.GetRequiredService<IProfileService>();
 
-            bool removed = await profileService.RemoveProfileAsync(Name);
+            bool removed = await ProfileService.RemoveProfileAsync(Name);
             if (!removed)
             {
                 throw AzclipsErrorException.ProfileNotFound($"Profile '{Name}' does not exist.");

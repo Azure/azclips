@@ -3,7 +3,6 @@
 
 using Core.Abstractions;
 using Core.Abstractions.Runtime;
-using Core.DependencyInjection;
 using Microsoft.Azure.Azclips.Extensions.Accounts.Models;
 using Microsoft.Azure.Azclips.Extensions.Accounts.ParameterSets;
 using System.Diagnostics;
@@ -85,18 +84,6 @@ namespace Microsoft.Azure.Azclips.Extensions.Accounts.Processors
         Description = @"Federated token issued by a trusted external identity provider.",
         SerializedName = @"FederatedToken")]
         public string? FederatedToken { get; set; } = null;
-
-        private IProfileService ProfileService => _lazyProfileService.Value;
-        private readonly Lazy<IProfileService> _lazyProfileService = new(() => AzclipsServiceProvider.GetRequiredService<IProfileService>());
-        private ILoggingService LoggingService => _loggingService.Value;
-        private readonly Lazy<ILoggingService> _loggingService = new(() => AzclipsServiceProvider.GetRequiredService<ILoggingService>());
-        private IAuthService AuthService => _lazyAuthService.Value;
-        private readonly Lazy<IAuthService> _lazyAuthService = new(() => AzclipsServiceProvider.GetRequiredService<IAuthService>());
-        private ISubscriptionService SubscriptionService => _lazySubscriptionService.Value;
-        private readonly Lazy<ISubscriptionService> _lazySubscriptionService = new(() => AzclipsServiceProvider.GetRequiredService<ISubscriptionService>());
-        private ClientMetadata ClientMetadata => _lazyClientMetadata.Value;
-        private readonly Lazy<ClientMetadata> _lazyClientMetadata = new(() => AzclipsServiceProvider.GetRequiredService<ClientMetadata>());
-        private ClientType ClientType => ClientMetadata.ClientType;
 
         private static class ParamSet
         {
@@ -401,7 +388,7 @@ namespace Microsoft.Azure.Azclips.Extensions.Accounts.Processors
 
             return await AuthRequestFactory.CreateFromProfile(
                 profileData,
-                AzclipsServiceProvider.GetRequiredService<IServicePrincipalSecretStore>());
+                ServicePrincipalSecretStore);
         }
 
         /// <summary>Validates and normalizes individual values before parameter-set resolution.</summary>

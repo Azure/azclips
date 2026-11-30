@@ -11,4 +11,12 @@ public record ProcessorContext
      IEventPublisher Publisher,
      IAuthHandler AuthHandler,
      IOutputHandler OutputHandler,
-     Profile? Profile = null);
+     Profile? Profile = null)
+{
+    public IAuthService? AuthService { get; init; }
+    public IProfileService? ProfileService { get; init; }
+    public ISubscriptionService? SubscriptionService { get; init; }
+    public IServicePrincipalSecretStore? ServicePrincipalSecretStore { get; init; }
+    public ClientMetadata? ClientMetadata { get; init; }
+    public ILoggingService? LoggingService { get; init; }
+}

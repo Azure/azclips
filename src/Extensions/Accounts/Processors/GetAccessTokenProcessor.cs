@@ -5,7 +5,6 @@ using System.Security;
 using System.Text;
 using Core.Abstractions;
 using Core.Abstractions.Runtime;
-using Core.DependencyInjection;
 using Microsoft.Azure.Azclips.Extensions.Accounts.Models;
 
 namespace Microsoft.Azure.Azclips.Extensions.Accounts.Processors
@@ -23,6 +22,8 @@ namespace Microsoft.Azure.Azclips.Extensions.Accounts.Processors
         private IEventPublisher _publisher = null!;
         private OutputStreamDelegate _writeOutput = null!;
         private Profile? _profile;
+        private IAuthService _authService = null!;
+        private ClientMetadata _clientMetadata = null!;
 
         [ArgumentInfo(
         Required = false,
@@ -68,6 +69,8 @@ namespace Microsoft.Azure.Azclips.Extensions.Accounts.Processors
             _publisher = context.Publisher;
             _writeOutput = context.OutputHandler.WriteOutput;
             _profile = context.Profile;
+            _authService = context.AuthService!;
+            _clientMetadata = context.ClientMetadata!;
             return this;
         }
 
@@ -90,7 +93,6 @@ namespace Microsoft.Azure.Azclips.Extensions.Accounts.Processors
 
                 string[] scopes = TokenScopeResolver.Resolve(Resource, ResourceType, Scope);
 
-                var authService = AzclipsServiceProvider.GetRequiredService<IAuthService>();
                 string targetTenant = explicitTenant ?? profile.TenantId;
                 // get-access-token operates in the active profile's context, so the reported subscription
                 // always comes from that profile. Unlike classic `az` (which caches every subscription at
@@ -101,7 +103,7 @@ namespace Microsoft.Azure.Azclips.Extensions.Accounts.Processors
                 AuthResult authResult;
                 try
                 {
-                    authResult = await authService.AcquireTokenSilentlyAsync(
+                    authResult = await _authService.AcquireTokenSilentlyAsync(
                         scopes,
                         targetTenant,
                         promptOnError: false,
@@ -196,9 +198,9 @@ namespace Microsoft.Azure.Azclips.Extensions.Accounts.Processors
         /// <c>--tenant-id</c> vs PowerShell <c>Connect-AzAccount</c> / <c>-TenantId</c>) so error
         /// guidance is actionable on either front end.
         /// </summary>
-        private static string InteractiveSignInCommand(string? tenantId = null, string? subscriptionId = null)
+        private string InteractiveSignInCommand(string? tenantId = null, string? subscriptionId = null)
         {
-            var clientType = AzclipsServiceProvider.GetRequiredService<ClientMetadata>().ClientType;
+            var clientType = _clientMetadata.ClientType;
             var command = new string[] { clientType == ClientType.PowerShell ? "Connect-AzAccount" : "az login" };
             if (!string.IsNullOrEmpty(tenantId))
             {
@@ -217,9 +219,9 @@ namespace Microsoft.Azure.Azclips.Extensions.Accounts.Processors
         /// identity has no interactive, tenant-scoped sign-in, so failure guidance for these accounts
         /// must point at the identity path rather than <see cref="SignInGuidance"/>.
         /// </summary>
-        private static string ManagedIdentitySignInCommand(Profile profile)
+        private string ManagedIdentitySignInCommand(Profile profile)
         {
-            var clientType = AzclipsServiceProvider.GetRequiredService<ClientMetadata>().ClientType;
+            var clientType = _clientMetadata.ClientType;
             bool isPowerShell = clientType == ClientType.PowerShell;
             string command = isPowerShell ? "Connect-AzAccount -Identity" : "az login --identity";
 
@@ -258,7 +260,7 @@ namespace Microsoft.Azure.Azclips.Extensions.Accounts.Processors
         /// </summary>
         private object RenderOutput(AuthResult authResult, string? subscription, string? userId)
         {
-            var clientType = AzclipsServiceProvider.GetRequiredService<ClientMetadata>().ClientType;
+            var clientType = _clientMetadata.ClientType;
 
             if (clientType == ClientType.PowerShell && !Plaintext)
             {
