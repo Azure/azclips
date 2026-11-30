@@ -12,7 +12,7 @@ parameters:
   type: string
   default: none
 - name: sync_mode
-  displayName: Sync mode (create-pr is CLI only)
+  displayName: Sync mode
   type: string
   default: validate
   values:

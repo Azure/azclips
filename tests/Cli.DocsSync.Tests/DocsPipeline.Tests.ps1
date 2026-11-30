@@ -106,7 +106,7 @@ Write-Host 'No documentation changes; no PR created.'
             $output = & $script:RunSync 6>&1
             ($output -join "`n") | Should -Match 'variable=DocsPullRequest;isOutput=true\]none'
             Set-Content -LiteralPath (Join-Path $script:Repo 'build/fake.ps1') -Value 'param([string]$ReleaseTag, [switch]$Push, [string]$TargetBranch, [string]$TargetRepository, [string]$HeadRepository, [string]$CommitAuthor, [string]$CommitEmail, [switch]$FetchIfMissing)'
-            { & $script:RunSync } | Should -Throw '*Could not determine whether the CLI sync created a PR*'
+            { & $script:RunSync } | Should -Throw '*Could not determine whether the docs sync created a PR*'
         } finally { Pop-Location }
     }
 
@@ -160,7 +160,7 @@ param([string]$ReleaseTag, [string]$TargetRepoPath, [string]$OutputManifest, [sw
         finally { Pop-Location }
     }
 
-    It 'passes CLI PR arguments and rejects missing credentials or non-CLI PRs' {
+    It 'passes CLI PR arguments and rejects missing credentials or head repository' {
         Set-Content -LiteralPath (Join-Path $script:Repo 'build/fake.ps1') -Value @'
 param([string]$ReleaseTag, [switch]$Push, [string]$TargetBranch, [string]$TargetRepository, [string]$HeadRepository, [string]$CommitAuthor, [string]$CommitEmail, [switch]$FetchIfMissing)
 $global:CapturedSyncArgs = $PSBoundParameters
@@ -187,8 +187,37 @@ Write-Host 'https://github.com/MicrosoftDocs/azure-docs-cli/pull/42'
             $env:GH_TOKEN = 'test-token'
             $env:DOCS_HEAD_REPOSITORY = ''
             { & $script:RunSync } | Should -Throw '*head repository is required*'
-            $env:FETCH_CLI2YAML = 'False'
-            { & $script:RunSync } | Should -Throw '*only for CLI docs*'
+        } finally {
+            Pop-Location
+            Remove-Variable -Name CapturedSyncArgs -Scope Global -ErrorAction SilentlyContinue
+        }
+    }
+
+    It 'passes PowerShell PR arguments and exports only a PR for the target repository' {
+        Set-Content -LiteralPath (Join-Path $script:Repo 'build/fake.ps1') -Value @'
+param([string]$ReleaseTag, [switch]$Push, [string]$TargetBranch, [string]$TargetRepository, [string]$HeadRepository, [string]$CommitAuthor, [string]$CommitEmail)
+$global:CapturedSyncArgs = $PSBoundParameters
+Write-Host 'https://github.com/MicrosoftDocs/azure-docs-powershell/pull/123'
+'@
+        $env:DOCS_COMMIT = $script:Commit
+        $env:SYNC_MODE = 'create-pr'
+        $env:FETCH_CLI2YAML = 'False'
+        $env:SYNC_SCRIPT = 'fake.ps1'
+        $env:FAKE_BUILD_DIR = Join-Path $script:Repo 'build'
+        $env:DOCS_REPOSITORY = 'MicrosoftDocs/azure-docs-powershell'
+        $env:DOCS_HEAD_REPOSITORY = 'azure-powershell-bot/azure-docs-powershell'
+        $env:GH_TOKEN = 'test-token'
+        Push-Location $script:Repo
+        try {
+            $output = & $script:RunSync 6>&1
+            ($output -join "`n") | Should -Match 'variable=DocsPullRequest;isOutput=true\]123'
+            $global:CapturedSyncArgs.Push | Should -BeTrue
+            $global:CapturedSyncArgs.TargetBranch | Should -Be 'main'
+            $global:CapturedSyncArgs.TargetRepository | Should -Be 'MicrosoftDocs/azure-docs-powershell'
+            $global:CapturedSyncArgs.HeadRepository | Should -Be 'azure-powershell-bot/azure-docs-powershell'
+            $global:CapturedSyncArgs.ContainsKey('FetchIfMissing') | Should -BeFalse
+            $env:DOCS_REPOSITORY = 'MicrosoftDocs/azure-docs-cli'
+            { & $script:RunSync } | Should -Throw '*Could not determine whether the docs sync created a PR*'
         } finally {
             Pop-Location
             Remove-Variable -Name CapturedSyncArgs -Scope Global -ErrorAction SilentlyContinue

@@ -22,7 +22,7 @@ guide in the same PR so it stays accurate.
 | `azclips-beta-sign.yml` | Daily scheduled `main` run (`cron '0 0 * * *'`, `always: true`) + pipeline resource `betaBuild` tagged `sign-beta` | release | Scheduled/manual runs default to the latest successful `main` beta build without requiring a tag; ESRP-signs the selected build, verifies signatures/content, runs the full native lifecycle matrix, and builds/validates signed PowerShell Docker images without registry publication. |
 | `azclips-trigger-stable-release.yml` | Manual (guarded) opens the PR; path-trigger on `src/CLI/Core.Cli.csproj` | release | Manual run bumps CLI and changed extension/PowerShell module versions, then opens the release PR via `gh` (Key Vault PAT). After the PR merges, a CI run of the same pipeline (`CreateStableTag`) creates the stable tag via `git tag`/`git push`. |
 | `azclips-stable-release.yml` | Stable tag `v*.*.*.*T*Z` | release | Full build (in `release`) → ESRP sign → verify → signed lifecycle validation → publish GitHub release. In parallel after verify, signed PowerShell images are built/validated and CLI + PowerShell images are published to the ACR repositories configured by the `Docker*Registry*`/`Docker*Repository` variables in the entry pipeline, then verified from ACR and from MCR after a 10-minute delay. |
-| `azclips-preview-docs-sync.yml` | Manual | release | Standalone, tag-selected preview docs sync scaffold. `validate` checks the tag; `dry-run` publishes CLI output and reports the PowerShell copy plan; `create-pr` tests a CLI draft PR only. |
+| `azclips-preview-docs-sync.yml` | Manual | release | Standalone, tag-selected preview docs sync scaffold. `validate` checks the tag; `dry-run` publishes CLI output and reports the PowerShell copy plan; `create-pr` tests CLI and PowerShell draft PRs. |
 
 ## Template Layout (`templates/`)
 - The standalone pipeline defaults to `validate` and has no automatic trigger.
@@ -38,11 +38,18 @@ guide in the same PR so it stays accurate.
   the target repo's `main` branch, records its commit, and reports the copy plan,
   stale files, and service-map status. This is not a full content diff.
   Runs require the selected tag to contain the tag-aware sync scripts.
-  `create-pr` is a manual CLI-only test: it fetches `azclibot-pat` from
+  Following validation, CLI and PowerShell sync run in separate parallel stages;
+  CLI promotion depends only on the CLI stage. `create-pr` is a manual test:
+  the CLI stage fetches `azclibot-pat` from
   `kv-azuresdk` using the `Azure CLI release` service connection, pushes a branch
   to `azclibot/azure-docs-cli`, and opens a draft PR against MicrosoftDocs `main`.
-  The service connection must be authorized for this pipeline. PowerShell PRs,
-  notifications, structured results, and safe reruns are not implemented; repeated
+  The PowerShell stage fetches `azpsbot-github-pat` from `azurepsdev` using
+  `azureps-infra-sp`, and attempts a draft PR against
+  `MicrosoftDocs/azure-docs-powershell` `main` from the expected
+  `azure-powershell-bot/azure-docs-powershell` fork. That fork and the token's
+  MicrosoftDocs SSO and PR permissions require confirmation; failures are not
+  redirected to another repository. Both service connections must be authorized
+  for this pipeline. Notifications and safe reruns are not implemented; repeated
   runs can create multiple draft PRs. Review and close test PRs and their branches
   manually. After CLI PR creation, the promotion stage pauses for manual review
   and merge. After resume it verifies that PR was merged to

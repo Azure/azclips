@@ -11,13 +11,8 @@ parameters:
   type: string
 
 stages:
-- stage: SyncPreviewDocs
-  displayName: Sync Microsoft Learn Preview Docs
-  variables:
-  - name: CliDocsGitHubPatKeyVault
-    value: kv-azuresdk
-  - name: CliDocsGitHubPatSecretName
-    value: azclibot-pat
+- stage: ValidateDocsSetup
+  displayName: Check Docs Integration Setup
   jobs:
   - job: CheckDocsSetup
     displayName: Check Docs Integration Setup
@@ -53,7 +48,11 @@ stages:
       env:
         RELEASE_TAG: ${{ parameters.release_tag }}
         EXPECTED_COMMIT: ${{ parameters.expected_commit }}
-  - ${{ if ne(parameters.sync_mode, 'validate') }}:
+- ${{ if ne(parameters.sync_mode, 'validate') }}:
+  - stage: SyncCliDocs
+    displayName: Sync CLI Preview Docs
+    dependsOn: ValidateDocsSetup
+    jobs:
     - template: ../jobs/sync-preview-docs.yml
       parameters:
         job_name: SyncCliDocs
@@ -66,8 +65,13 @@ stages:
         release_tag: ${{ parameters.release_tag }}
         sync_mode: ${{ parameters.sync_mode }}
         cli2yaml_feed_service_connection: ${{ parameters.cli2yaml_feed_service_connection }}
-
-  - ${{ if eq(parameters.sync_mode, 'dry-run') }}:
+        github_service_connection: Azure CLI release
+        github_key_vault: kv-azuresdk
+        github_secret_name: azclibot-pat
+  - stage: SyncPowerShellDocs
+    displayName: Sync PowerShell Preview Docs
+    dependsOn: ValidateDocsSetup
+    jobs:
     - template: ../jobs/sync-preview-docs.yml
       parameters:
         job_name: SyncPowerShellDocs
@@ -75,18 +79,22 @@ stages:
         ubuntu_pool: ${{ parameters.ubuntu_pool }}
         sync_script: Sync-AzclipsPowerShellDocs.ps1
         target_repository: MicrosoftDocs/azure-docs-powershell
+        head_repository: azure-powershell-bot/azure-docs-powershell
         release_tag: ${{ parameters.release_tag }}
         sync_mode: ${{ parameters.sync_mode }}
         cli2yaml_feed_service_connection: ${{ parameters.cli2yaml_feed_service_connection }}
+        github_service_connection: azureps-infra-sp
+        github_key_vault: azurepsdev
+        github_secret_name: azpsbot-github-pat
 
 - ${{ if eq(parameters.sync_mode, 'create-pr') }}:
   - stage: PrepareCliPromotion
     displayName: Prepare CLI Preview Promotion
-    dependsOn: SyncPreviewDocs
-    condition: and(succeeded(), ne(dependencies.SyncPreviewDocs.outputs['SyncCliDocs.RunDocsSync.DocsPullRequest'], 'none'))
+    dependsOn: SyncCliDocs
+    condition: and(succeeded(), ne(dependencies.SyncCliDocs.outputs['SyncCliDocs.RunDocsSync.DocsPullRequest'], 'none'))
     variables:
     - name: CliDocsPullRequest
-      value: $[ stageDependencies.SyncPreviewDocs.SyncCliDocs.outputs['RunDocsSync.DocsPullRequest'] ]
+      value: $[ stageDependencies.SyncCliDocs.SyncCliDocs.outputs['RunDocsSync.DocsPullRequest'] ]
     jobs:
     - job: AwaitCliReview
       displayName: Wait For CLI Docs Review
