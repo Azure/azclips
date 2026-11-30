@@ -91,10 +91,11 @@ stages:
   - stage: PrepareCliPromotion
     displayName: Prepare CLI Preview Promotion
     dependsOn: SyncCliDocs
-    condition: and(succeeded(), ne(dependencies.SyncCliDocs.outputs['SyncCliDocs.RunDocsSync.DocsPullRequest'], 'none'))
     variables:
     - name: CliDocsPullRequest
       value: $[ stageDependencies.SyncCliDocs.SyncCliDocs.outputs['RunDocsSync.DocsPullRequest'] ]
+    - name: CliDocsReviewMessage
+      value: $[ stageDependencies.SyncCliDocs.SyncCliDocs.outputs['RunDocsSync.DocsReviewMessage'] ]
     jobs:
     - job: AwaitCliReview
       displayName: Wait For CLI Docs Review
@@ -105,7 +106,7 @@ stages:
         timeoutInMinutes: 2880
         inputs:
           notifyUsers: ''
-          instructions: 'Review and merge https://github.com/MicrosoftDocs/azure-docs-cli/pull/$(CliDocsPullRequest) to main, then resume to prepare a preview-only promotion PR. Learn Auto Publish operates independently.'
+          instructions: '$(CliDocsReviewMessage) Review the source PR or confirm there were no changes or it was merged previously. Resume to promote the current main preview content, which may omit an unmerged PR or include other changes. The source PR merge status is not checked. Learn Auto Publish operates independently.'
           onTimeout: reject
     - job: CreateCliPromotion
       displayName: Create CLI Preview Promotion PR
@@ -124,7 +125,12 @@ stages:
           secretName: azclibot-pat
       - pwsh: |
           $ErrorActionPreference = 'Stop'
-          & "$(Build.SourcesDirectory)/build/Invoke-CliDocsPromotion.ps1" -PullRequestNumber $env:DOCS_PULL_REQUEST
+          $promotion = @(& "$(Build.SourcesDirectory)/build/Invoke-CliDocsPromotion.ps1" -PullRequestNumber $env:DOCS_PULL_REQUEST)
+          if ($promotion.Count -ne 1 -or ($promotion[0] -ne 'none' -and $promotion[0] -notmatch '^[1-9][0-9]*$')) {
+            throw 'Could not determine whether a promotion PR was created.'
+          }
+          Write-Host "##vso[task.setvariable variable=PromotionPullRequest;isOutput=true]$($promotion[0])"
+        name: PreparePromotion
         displayName: Prepare Preview-Only PR
         env:
           DOCS_PULL_REQUEST: $(CliDocsPullRequest)
@@ -133,3 +139,50 @@ stages:
           GIT_CONFIG_KEY_0: credential.https://github.com.helper
           GIT_CONFIG_VALUE_0: '!gh auth git-credential'
           GIT_TERMINAL_PROMPT: '0'
+  - stage: VerifyCliPromotion
+    displayName: Verify CLI Preview Promotion
+    dependsOn: PrepareCliPromotion
+    condition: and(succeeded(), ne(dependencies.PrepareCliPromotion.outputs['CreateCliPromotion.PreparePromotion.PromotionPullRequest'], 'none'))
+    variables:
+    - name: CliPromotionPullRequest
+      value: $[ stageDependencies.PrepareCliPromotion.CreateCliPromotion.outputs['PreparePromotion.PromotionPullRequest'] ]
+    jobs:
+    - job: AwaitPromotionReview
+      displayName: Wait For Promotion Review
+      pool: server
+      timeoutInMinutes: 4320
+      steps:
+      - task: ManualValidation@1
+        timeoutInMinutes: 2880
+        inputs:
+          notifyUsers: ''
+          instructions: 'Review and merge https://github.com/MicrosoftDocs/azure-docs-cli/pull/$(CliPromotionPullRequest) to live, then resume to verify the merge. Learn Auto Publish operates independently.'
+          onTimeout: reject
+    - job: VerifyPromotionMerge
+      displayName: Verify Promotion PR Merged
+      dependsOn: AwaitPromotionReview
+      pool:
+        name: ${{ parameters.ubuntu_pool }}
+      steps:
+      - template: ../steps/validate-release-project.yml
+        parameters:
+          error_message: Preview docs promotion verification must run in the release project.
+      - template: ../steps/get-github-pat-token.yml
+        parameters:
+          azureSubscription: Azure CLI release
+          keyVaultName: kv-azuresdk
+          secretName: azclibot-pat
+      - pwsh: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:PROMOTION_PULL_REQUEST -notmatch '^[1-9][0-9]*$') { throw 'A valid promotion PR number is required.' }
+          $prJson = & gh pr view $env:PROMOTION_PULL_REQUEST --repo MicrosoftDocs/azure-docs-cli --json state,baseRefName,url
+          if ($LASTEXITCODE -ne 0) { throw 'Could not retrieve the promotion PR.' }
+          $pr = $prJson | ConvertFrom-Json
+          if ($pr.state -ne 'MERGED' -or $pr.baseRefName -ne 'live') {
+            throw 'The promotion PR must be merged into live before verification.'
+          }
+          Write-Host "Verified promotion PR merged into live: $($pr.url)"
+        displayName: Verify Promotion Merge
+        env:
+          PROMOTION_PULL_REQUEST: $(CliPromotionPullRequest)
+          GH_TOKEN: $(GH_TOKEN)

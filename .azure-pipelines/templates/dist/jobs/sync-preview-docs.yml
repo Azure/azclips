@@ -179,12 +179,15 @@ jobs:
               throw "PR https://github.com/$($env:DOCS_REPOSITORY)/pull/$pullRequest was created but could not be marked ready for review:`n$($readyOutput -join "`n")"
             }
             $readyOutput | ForEach-Object { Write-Host $_ }
+            $reviewMessage = "Source PR: https://github.com/$($env:DOCS_REPOSITORY)/pull/$pullRequest"
           } elseif ($pullRequests.Count -eq 0 -and $noChanges) {
             $pullRequest = 'none'
+            $reviewMessage = 'Tagged sync reported no changes; no source PR was created.'
           } else {
             throw 'Could not determine whether the docs sync created a PR.'
           }
           Write-Host "##vso[task.setvariable variable=DocsPullRequest;isOutput=true]$pullRequest"
+          Write-Host "##vso[task.setvariable variable=DocsReviewMessage;isOutput=true]$reviewMessage"
         }
         if ($syncArgs.ContainsKey('OutputManifest')) {
           $manifest = Get-Content -Raw -LiteralPath $syncArgs.OutputManifest | ConvertFrom-Json

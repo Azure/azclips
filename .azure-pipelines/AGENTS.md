@@ -53,13 +53,18 @@ guide in the same PR so it stays accurate.
   each created PR ready for review and fails if that conversion fails.
   Custom notifications and safe reruns are not implemented; repeated
   runs can create multiple PRs. Review and close test PRs and their branches
-  manually. After CLI PR creation, the promotion stage pauses for manual review
-  and merge. After resume it verifies that PR was merged to
-  `main` and opens a PR against `live`, copying only
+  manually. After CLI sync, including when it reports no changes, the promotion
+  stage pauses for manual review. Its instructions link the source PR or say none
+  was created. Resume confirms readiness to promote; the source PR merge status
+  is not checked. Promotion snapshots current `main` and opens a PR against
+  `live`, copying only
   `docs-ref-autogen/preview-version` and `docs-ref-conceptual/preview-version`
-  from the merged PR's commit. It refuses to overwrite independent live changes.
-  No PR is created if the source commit is already in live or the preview content
-  matches. If sync reports no changes, the promotion stage is skipped.
+  from that snapshot. It can include other preview changes and omit an unmerged
+  source PR, and refuses to overwrite independent live changes. No PR is created
+  if main is already in live or the preview content matches. If a promotion PR is
+  created, a second manual gate asks for its review and merge; after resume the
+  pipeline verifies that exact PR was merged to `live`. If no promotion PR is
+  needed, the verification stage is skipped.
   This gate does not stop independent Learn Auto Publish or classic CLI promotions;
   either may publish `main` before approval. Shared configuration and dependencies
   outside the selected directories require separate review. Promotion PRs are not

@@ -12,6 +12,10 @@ BeforeAll {
     }
 
     $script:ValidateTag = Get-PipelineScript "$PSScriptRoot/../../.azure-pipelines/templates/dist/stages/sync-preview-docs.yml" 'name: ValidateTag'
+    $stageYaml = Get-Content -Raw "$PSScriptRoot/../../.azure-pipelines/templates/dist/stages/sync-preview-docs.yml"
+    $verifyMatch = [regex]::Match($stageYaml, '(?m)^      - pwsh: \|\r?\n(?<body>(?: {10}[^\r\n]*\r?\n)+?)        displayName: Verify Promotion Merge')
+    if (-not $verifyMatch.Success) { throw 'Cannot find promotion verification script' }
+    $script:VerifyPromotion = [scriptblock]::Create([regex]::Replace($verifyMatch.Groups['body'].Value, '(?m)^ {10}', ''))
     $jobYaml = Get-Content -Raw "$PSScriptRoot/../../.azure-pipelines/templates/dist/jobs/sync-preview-docs.yml"
     $jobMatch = [regex]::Match($jobYaml, '(?m)^      script: \|\r?\n(?<body>(?: {8}[^\r\n]*\r?\n)+?)    env:')
     if (-not $jobMatch.Success) { throw 'Cannot find docs sync job script' }
@@ -24,7 +28,7 @@ BeforeAll {
     $targetMatch = [regex]::Match($jobYaml, '(?m)^    - pwsh: \|\r?\n(?<body>(?: {8}[^\r\n]*\r?\n)+?)      displayName: Check Out PowerShell Docs For Comparison')
     if (-not $targetMatch.Success) { throw 'Cannot find PowerShell docs target checkout script' }
     $script:CheckoutTarget = [scriptblock]::Create([regex]::Replace($targetMatch.Groups['body'].Value, '(?m)^ {8}', ''))
-    $script:EnvironmentNames = @('RELEASE_TAG', 'EXPECTED_COMMIT', 'DOCS_COMMIT', 'DOCS_REPOSITORY', 'DOCS_HEAD_REPOSITORY', 'GH_TOKEN', 'SYNC_MODE', 'FETCH_CLI2YAML', 'SYNC_SCRIPT', 'AGENT_TEMPDIRECTORY', 'BUILD_ARTIFACTSTAGINGDIRECTORY', 'FAKE_BUILD_DIR', 'BUILD_SOURCESDIRECTORY', 'ARTIFACTS_CREDENTIALPROVIDER_EXTERNAL_FEED_ENDPOINTS', 'VSS_NUGET_EXTERNAL_FEED_ENDPOINTS', 'ARTIFACTS_CREDENTIALPROVIDER_SESSIONTOKENCACHE_ENABLED', 'NUGET_CREDENTIALPROVIDER_SESSIONTOKENCACHE_ENABLED', 'AZCLIPS_CLI_SYNC_LOAD_ONLY')
+    $script:EnvironmentNames = @('RELEASE_TAG', 'EXPECTED_COMMIT', 'DOCS_COMMIT', 'DOCS_REPOSITORY', 'DOCS_HEAD_REPOSITORY', 'GH_TOKEN', 'SYNC_MODE', 'FETCH_CLI2YAML', 'SYNC_SCRIPT', 'AGENT_TEMPDIRECTORY', 'BUILD_ARTIFACTSTAGINGDIRECTORY', 'FAKE_BUILD_DIR', 'BUILD_SOURCESDIRECTORY', 'PROMOTION_PULL_REQUEST', 'ARTIFACTS_CREDENTIALPROVIDER_EXTERNAL_FEED_ENDPOINTS', 'VSS_NUGET_EXTERNAL_FEED_ENDPOINTS', 'ARTIFACTS_CREDENTIALPROVIDER_SESSIONTOKENCACHE_ENABLED', 'NUGET_CREDENTIALPROVIDER_SESSIONTOKENCACHE_ENABLED', 'AZCLIPS_CLI_SYNC_LOAD_ONLY')
 }
 
 Describe 'Standalone docs pipeline orchestration' {
@@ -101,6 +105,7 @@ Write-Host 'https://github.com/MicrosoftDocs/azure-docs-cli/pull/42'
         try {
             $output = & $script:RunSync 6>&1
             ($output -join "`n") | Should -Match 'variable=DocsPullRequest;isOutput=true\]42'
+            ($output -join "`n") | Should -Match 'Source PR: https://github.com/MicrosoftDocs/azure-docs-cli/pull/42'
             Should -Invoke gh -Times 1 -Exactly -ParameterFilter { $args[0] -eq 'pr' -and $args[1] -eq 'ready' -and $args[2] -eq '42' -and $args[3] -eq '--repo' -and $args[4] -eq 'MicrosoftDocs/azure-docs-cli' }
             Set-Content -LiteralPath (Join-Path $script:Repo 'build/fake.ps1') -Value @'
 param([string]$ReleaseTag, [switch]$Push, [string]$TargetBranch, [string]$TargetRepository, [string]$HeadRepository, [string]$CommitAuthor, [string]$CommitEmail, [switch]$FetchIfMissing)
@@ -108,10 +113,28 @@ Write-Host 'No documentation changes; no PR created.'
 '@
             $output = & $script:RunSync 6>&1
             ($output -join "`n") | Should -Match 'variable=DocsPullRequest;isOutput=true\]none'
+            ($output -join "`n") | Should -Match 'Tagged sync reported no changes; no source PR was created'
             Should -Invoke gh -Times 1 -Exactly
             Set-Content -LiteralPath (Join-Path $script:Repo 'build/fake.ps1') -Value 'param([string]$ReleaseTag, [switch]$Push, [string]$TargetBranch, [string]$TargetRepository, [string]$HeadRepository, [string]$CommitAuthor, [string]$CommitEmail, [switch]$FetchIfMissing)'
             { & $script:RunSync } | Should -Throw '*Could not determine whether the docs sync created a PR*'
         } finally { Pop-Location }
+    }
+
+    It 'verifies that the exact promotion PR merged into live' {
+        $env:PROMOTION_PULL_REQUEST = '43'
+        Mock gh {
+            $global:LASTEXITCODE = 0
+            '{"state":"MERGED","baseRefName":"live","url":"https://github.com/MicrosoftDocs/azure-docs-cli/pull/43"}'
+        }
+        $output = & $script:VerifyPromotion 6>&1
+        ($output -join "`n") | Should -Match 'Verified promotion PR merged into live: https://github.com/MicrosoftDocs/azure-docs-cli/pull/43'
+        Should -Invoke gh -Times 1 -Exactly -ParameterFilter { $args[0] -eq 'pr' -and $args[1] -eq 'view' -and $args[2] -eq '43' }
+        Mock gh { $global:LASTEXITCODE = 0; '{"state":"OPEN","baseRefName":"live"}' }
+        { & $script:VerifyPromotion } | Should -Throw '*must be merged into live*'
+        Mock gh { $global:LASTEXITCODE = 0; '{"state":"MERGED","baseRefName":"main"}' }
+        { & $script:VerifyPromotion } | Should -Throw '*must be merged into live*'
+        $env:PROMOTION_PULL_REQUEST = 'none'
+        { & $script:VerifyPromotion } | Should -Throw '*valid promotion PR number*'
     }
 
     It 'stages generated CLI docs without Push and rejects a different tag commit' {

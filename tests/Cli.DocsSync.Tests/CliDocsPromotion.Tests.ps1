@@ -49,8 +49,8 @@ Describe 'CLI preview promotion' {
         $env:GIT_CONFIG_VALUE_1 = 'https://github.com/azclibot/azure-docs-cli.git'
         Mock gh {
             $global:LASTEXITCODE = 0
-            if ($args[0] -eq 'pr' -and $args[1] -eq 'view') {
-                @{ state = 'MERGED'; baseRefName = 'main'; mergeCommit = @{ oid = $global:PromotionTestSource }; url = 'https://github.com/MicrosoftDocs/azure-docs-cli/pull/42' } | ConvertTo-Json -Compress
+            if ($args[0] -eq 'api' -and $args[1] -match '/commits/main') {
+                $global:PromotionTestSource
             } elseif ($args[0] -eq 'api' -and $args[1] -match '/compare/') {
                 @{ status = 'behind'; base = $global:PromotionTestBase } | ConvertTo-Json -Compress
             } elseif ($args[0] -eq 'api' -and $args[1] -match '/commits/live') {
@@ -67,10 +67,18 @@ Describe 'CLI preview promotion' {
         Remove-Variable -Name PromotionPrArgs, PromotionTestSource, PromotionTestBase, PromotionTestRemote -Scope Global -ErrorAction SilentlyContinue
     }
 
-    It 'promotes only preview folders to a ready-for-review PR based on live' {
-        & $script:PromotionScript -PullRequestNumber 42
+    It 'promotes main preview folders with source PR context <Sync>' -ForEach @(@{ Sync = '42' }, @{ Sync = 'none' }) {
+        $result = & $script:PromotionScript -PullRequestNumber $Sync
+        $result | Should -Be '43'
         $global:PromotionPrArgs | Should -Not -Contain '--draft'
         $global:PromotionPrArgs | Should -Contain 'live'
+        ($global:PromotionPrArgs -join ' ') | Should -Match ([regex]::Escape("from main at ``$script:Source``"))
+        if ($Sync -eq 'none') {
+            ($global:PromotionPrArgs -join ' ') | Should -Match 'sync reported no documentation changes'
+        } else {
+            ($global:PromotionPrArgs -join ' ') | Should -Match 'pull/42.*merge status was not checked'
+        }
+        Should -Invoke gh -Times 0 -Exactly -ParameterFilter { $args[0] -eq 'pr' -and $args[1] -eq 'view' }
         $branch = (git --git-dir $script:Fork for-each-ref --format='%(refname:short)' refs/heads/azclips-cli-preview-promotion-*)
         $files = @(git --git-dir $script:Fork diff --name-only "live...$branch")
         $files | Should -Contain 'docs-ref-autogen/preview-version/latest/a.yml'
@@ -80,26 +88,31 @@ Describe 'CLI preview promotion' {
         $files.Count | Should -Be 3
     }
 
-    It 'rejects an unmerged source PR' {
-        Mock gh {
-            $global:LASTEXITCODE = 0
-            '{"state":"OPEN","baseRefName":"main","mergeCommit":null}'
-        }
-        { & $script:PromotionScript -PullRequestNumber 42 } | Should -Throw '*must be merged into main*'
-        Should -Invoke gh -Times 1 -Exactly
+    It 'rejects an invalid source PR result' {
+        { & $script:PromotionScript -PullRequestNumber 'invalid' } | Should -Throw '*valid source PR number or none*'
+        Should -Invoke gh -Times 0 -Exactly
     }
 
     It 'does not create a PR when the source is already in live' {
         Mock gh {
             $global:LASTEXITCODE = 0
-            if ($args[0] -eq 'pr') {
-                @{ state = 'MERGED'; baseRefName = 'main'; mergeCommit = @{ oid = $global:PromotionTestSource } } | ConvertTo-Json -Compress
+            if ($args[1] -match '/commits/main') {
+                $global:PromotionTestSource
             } else {
                 '{"status":"ahead","base":"0000000000000000000000000000000000000000"}'
             }
         }
         $output = & $script:PromotionScript -PullRequestNumber 42 6>&1
         ($output -join "`n") | Should -Match 'already in live'
+        $output[-1] | Should -Be 'none'
+        Should -Invoke gh -Times 0 -Exactly -ParameterFilter { $args[0] -eq 'pr' -and $args[1] -eq 'create' }
+    }
+
+    It 'does not create a PR when preview content already matches live' {
+        $global:PromotionTestSource = $script:Base
+        $output = & $script:PromotionScript -PullRequestNumber none 6>&1
+        ($output -join "`n") | Should -Match 'Preview content already matches live'
+        $output[-1] | Should -Be 'none'
         Should -Invoke gh -Times 0 -Exactly -ParameterFilter { $args[0] -eq 'pr' -and $args[1] -eq 'create' }
     }
 
