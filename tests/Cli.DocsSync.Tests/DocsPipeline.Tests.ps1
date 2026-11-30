@@ -23,7 +23,7 @@ BeforeAll {
     $targetMatch = [regex]::Match($jobYaml, '(?m)^    - pwsh: \|\r?\n(?<body>(?: {8}[^\r\n]*\r?\n)+?)      displayName: Check Out PowerShell Docs For Comparison')
     if (-not $targetMatch.Success) { throw 'Cannot find PowerShell docs target checkout script' }
     $script:CheckoutTarget = [scriptblock]::Create([regex]::Replace($targetMatch.Groups['body'].Value, '(?m)^ {8}', ''))
-    $script:EnvironmentNames = @('RELEASE_TAG', 'EXPECTED_COMMIT', 'DOCS_COMMIT', 'DOCS_REPOSITORY', 'DOCS_HEAD_REPOSITORY', 'GH_TOKEN', 'SYNC_MODE', 'PREPARE_CLI_PROMOTION', 'FETCH_CLI2YAML', 'SYNC_SCRIPT', 'AGENT_TEMPDIRECTORY', 'BUILD_ARTIFACTSTAGINGDIRECTORY', 'FAKE_BUILD_DIR', 'BUILD_SOURCESDIRECTORY', 'ARTIFACTS_CREDENTIALPROVIDER_EXTERNAL_FEED_ENDPOINTS', 'VSS_NUGET_EXTERNAL_FEED_ENDPOINTS', 'ARTIFACTS_CREDENTIALPROVIDER_SESSIONTOKENCACHE_ENABLED', 'NUGET_CREDENTIALPROVIDER_SESSIONTOKENCACHE_ENABLED', 'AZCLIPS_CLI_SYNC_LOAD_ONLY')
+    $script:EnvironmentNames = @('RELEASE_TAG', 'EXPECTED_COMMIT', 'DOCS_COMMIT', 'DOCS_REPOSITORY', 'DOCS_HEAD_REPOSITORY', 'GH_TOKEN', 'SYNC_MODE', 'FETCH_CLI2YAML', 'SYNC_SCRIPT', 'AGENT_TEMPDIRECTORY', 'BUILD_ARTIFACTSTAGINGDIRECTORY', 'FAKE_BUILD_DIR', 'BUILD_SOURCESDIRECTORY', 'ARTIFACTS_CREDENTIALPROVIDER_EXTERNAL_FEED_ENDPOINTS', 'VSS_NUGET_EXTERNAL_FEED_ENDPOINTS', 'ARTIFACTS_CREDENTIALPROVIDER_SESSIONTOKENCACHE_ENABLED', 'NUGET_CREDENTIALPROVIDER_SESSIONTOKENCACHE_ENABLED', 'AZCLIPS_CLI_SYNC_LOAD_ONLY')
 }
 
 Describe 'Standalone docs pipeline orchestration' {
@@ -46,7 +46,6 @@ Describe 'Standalone docs pipeline orchestration' {
         $script:Commit = (git -C $script:Repo rev-parse HEAD).Trim()
         $env:RELEASE_TAG = 'v1.2.3.20260624T091500Z'
         $env:EXPECTED_COMMIT = 'none'
-        $env:PREPARE_CLI_PROMOTION = 'False'
     }
 
     AfterEach {
@@ -83,22 +82,13 @@ Describe 'Standalone docs pipeline orchestration' {
         } finally { Pop-Location }
     }
 
-    It 'requires PR mode when preview promotion is enabled' {
-        $env:PREPARE_CLI_PROMOTION = 'True'
-        $env:SYNC_MODE = 'dry-run'
-        Push-Location $script:Repo
-        try { { & $script:ValidateTag } | Should -Throw '*promotion requires create-pr*' }
-        finally { Pop-Location }
-    }
-
-    It 'exports the generated PR number only when promotion is enabled' {
+    It 'exports the created PR number or an explicit no-change result' {
         Set-Content -LiteralPath (Join-Path $script:Repo 'build/fake.ps1') -Value @'
 param([string]$ReleaseTag, [switch]$Push, [string]$TargetBranch, [string]$TargetRepository, [string]$HeadRepository, [string]$CommitAuthor, [string]$CommitEmail, [switch]$FetchIfMissing)
 Write-Host 'https://github.com/MicrosoftDocs/azure-docs-cli/pull/42'
 '@
         $env:DOCS_COMMIT = $script:Commit
         $env:SYNC_MODE = 'create-pr'
-        $env:PREPARE_CLI_PROMOTION = 'True'
         $env:FETCH_CLI2YAML = 'True'
         $env:SYNC_SCRIPT = 'fake.ps1'
         $env:FAKE_BUILD_DIR = Join-Path $script:Repo 'build'
@@ -109,8 +99,14 @@ Write-Host 'https://github.com/MicrosoftDocs/azure-docs-cli/pull/42'
         try {
             $output = & $script:RunSync 6>&1
             ($output -join "`n") | Should -Match 'variable=DocsPullRequest;isOutput=true\]42'
+            Set-Content -LiteralPath (Join-Path $script:Repo 'build/fake.ps1') -Value @'
+param([string]$ReleaseTag, [switch]$Push, [string]$TargetBranch, [string]$TargetRepository, [string]$HeadRepository, [string]$CommitAuthor, [string]$CommitEmail, [switch]$FetchIfMissing)
+Write-Host 'No documentation changes; no PR created.'
+'@
+            $output = & $script:RunSync 6>&1
+            ($output -join "`n") | Should -Match 'variable=DocsPullRequest;isOutput=true\]none'
             Set-Content -LiteralPath (Join-Path $script:Repo 'build/fake.ps1') -Value 'param([string]$ReleaseTag, [switch]$Push, [string]$TargetBranch, [string]$TargetRepository, [string]$HeadRepository, [string]$CommitAuthor, [string]$CommitEmail, [switch]$FetchIfMissing)'
-            { & $script:RunSync } | Should -Throw '*exactly one newly created CLI docs PR*'
+            { & $script:RunSync } | Should -Throw '*Could not determine whether the CLI sync created a PR*'
         } finally { Pop-Location }
     }
 
@@ -168,6 +164,7 @@ param([string]$ReleaseTag, [string]$TargetRepoPath, [string]$OutputManifest, [sw
         Set-Content -LiteralPath (Join-Path $script:Repo 'build/fake.ps1') -Value @'
 param([string]$ReleaseTag, [switch]$Push, [string]$TargetBranch, [string]$TargetRepository, [string]$HeadRepository, [string]$CommitAuthor, [string]$CommitEmail, [switch]$FetchIfMissing)
 $global:CapturedSyncArgs = $PSBoundParameters
+Write-Host 'https://github.com/MicrosoftDocs/azure-docs-cli/pull/42'
 '@
         $env:DOCS_COMMIT = $script:Commit
         $env:SYNC_MODE = 'create-pr'

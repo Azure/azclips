@@ -21,9 +21,6 @@ parameters:
   type: string
 - name: cli2yaml_feed_service_connection
   type: string
-- name: prepare_cli_promotion
-  type: boolean
-  default: false
 
 jobs:
 - job: ${{ parameters.job_name }}
@@ -162,17 +159,25 @@ jobs:
         }
         $script = Join-Path "$(Build.SourcesDirectory)/build" $env:SYNC_SCRIPT
         $pullRequests = @()
+        $noChanges = $false
         & $script @syncArgs 6>&1 | ForEach-Object {
           Write-Host $_
           if ("$_" -match '^https://github\.com/MicrosoftDocs/azure-docs-cli/pull/([0-9]+)/?$') {
             $pullRequests += $Matches[1]
           }
-        }
-        if ($env:PREPARE_CLI_PROMOTION -eq 'True') {
-          if ($env:SYNC_MODE -ne 'create-pr' -or $pullRequests.Count -ne 1) {
-            throw 'CLI promotion requires exactly one newly created CLI docs PR. No promotion was prepared.'
+          if ("$_" -eq 'No documentation changes; no PR created.') {
+            $noChanges = $true
           }
-          Write-Host "##vso[task.setvariable variable=DocsPullRequest;isOutput=true]$($pullRequests[0])"
+        }
+        if ($env:SYNC_MODE -eq 'create-pr') {
+          if ($pullRequests.Count -eq 1 -and -not $noChanges) {
+            $pullRequest = $pullRequests[0]
+          } elseif ($pullRequests.Count -eq 0 -and $noChanges) {
+            $pullRequest = 'none'
+          } else {
+            throw 'Could not determine whether the CLI sync created a PR. No promotion was prepared.'
+          }
+          Write-Host "##vso[task.setvariable variable=DocsPullRequest;isOutput=true]$pullRequest"
         }
         if ($syncArgs.ContainsKey('OutputManifest')) {
           $manifest = Get-Content -Raw -LiteralPath $syncArgs.OutputManifest | ConvertFrom-Json
@@ -200,7 +205,6 @@ jobs:
       DOCS_HEAD_REPOSITORY: ${{ parameters.head_repository }}
       SYNC_SCRIPT: ${{ parameters.sync_script }}
       FETCH_CLI2YAML: ${{ parameters.fetch_cli2yaml }}
-      PREPARE_CLI_PROMOTION: ${{ parameters.prepare_cli_promotion }}
       GIT_TERMINAL_PROMPT: '0'
 
   - ${{ if and(eq(parameters.sync_mode, 'dry-run'), eq(parameters.fetch_cli2yaml, true)) }}:

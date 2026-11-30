@@ -44,13 +44,13 @@ guide in the same PR so it stays accurate.
   The service connection must be authorized for this pipeline. PowerShell PRs,
   notifications, structured results, and safe reruns are not implemented; repeated
   runs can create multiple draft PRs. Review and close test PRs and their branches
-  manually. The opt-in `prepare_cli_promotion` option pauses after CLI PR creation
-  for manual review and merge. After resume it verifies that PR was merged to
+  manually. After CLI PR creation, the promotion stage pauses for manual review
+  and merge. After resume it verifies that PR was merged to
   `main` and opens a draft PR against `live`, copying only
   `docs-ref-autogen/preview-version` and `docs-ref-conceptual/preview-version`
   from the merged PR's commit. It refuses to overwrite independent live changes.
   No PR is created if the source commit is already in live or the preview content
-  matches. If sync created no source PR, promotion fails rather than guessing.
+  matches. If sync reports no changes, the promotion stage is skipped.
   This gate does not stop independent Learn Auto Publish or classic CLI promotions;
   either may publish `main` before approval. Shared configuration and dependencies
   outside the selected directories require separate review. Promotion PRs are not
