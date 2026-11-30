@@ -20,7 +20,9 @@ namespace Microsoft.Azure.Azclips.Extensions.Accounts.Processors
         protected IAuthService AuthService = null!;
         protected ISubscriptionService SubscriptionService = null!;
         protected IServicePrincipalSecretStore ServicePrincipalSecretStore = null!;
-        protected ClientMetadata ClientMetadata = null!;
+        // Some parameter-resolution unit tests call Validate/Resolve paths without running Init().
+        // Default to CLI metadata so those pre-init paths remain deterministic.
+        protected ClientMetadata ClientMetadata = new(ClientType.CLI, string.Empty);
         protected ClientType ClientType => ClientMetadata.ClientType;
 
         /// <summary>The default cloud environment name stored on profiles created by login.</summary>

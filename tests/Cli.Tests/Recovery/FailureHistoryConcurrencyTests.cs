@@ -10,7 +10,6 @@ using Tests.Common.Utilities;
 
 namespace Cli.Tests.Recovery;
 
-[Collection("Azclips Service Provider Tests")]
 public sealed class FailureHistoryConcurrencyTests
 {
     [Fact]

@@ -13,7 +13,7 @@ namespace Cli.Tests;
 /// The plaintext fallback is recorded where it happens but reported at sign-in: every token refresh
 /// resolves the cache, so warning from there would fire on every command.
 /// </summary>
-[Collection("Azclips Service Provider Tests")]
+[Collection("Cli Process State Tests")]
 public class EncryptionFallbackWarningTests : IDisposable
 {
     private static readonly FieldInfo FallbackField = typeof(MsalTokenCacheFactory)

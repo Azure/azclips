@@ -63,6 +63,8 @@ public class LoginProcessorValidationTests
     /// </summary>
     private static object? InvokePrivate(LoginProcessor processor, string name, object?[] args)
     {
+        LoginProcessorTestHelpers.InitializeFromServiceProvider(processor);
+
         if (name == "ValidateArguments")
         {
             return LoginProcessorTestHelpers.ResolveParameterSet(processor);

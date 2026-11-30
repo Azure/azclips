@@ -22,7 +22,6 @@ namespace Cli.Tests;
 // One test redirects the process-global Console.Out to capture output end-to-end.
 // Join the non-parallel "Azclips Service Provider Tests" collection so it never runs
 // concurrently with engine-based tests that write log lines to Console.
-[Collection("Azclips Service Provider Tests")]
 public class CliOutputFormatterTests
 {
     [Theory]

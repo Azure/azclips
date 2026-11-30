@@ -39,6 +39,7 @@ internal static class CommandTestHelpers
     /// </summary>
     internal static Engine CreateEngine(Assembly extension, Mock<ISendAsync> mockWire)
     {
+        var clientMetadata = new ClientMetadata(ClientType.PowerShell, FirstPartyApplicationId);
         var profile = new Profile { Name = ProfileName, TenantId = TenantId, SubscriptionId = SubscriptionId };
         var mockProfiles = new Mock<IProfileService>();
         mockProfiles.Setup(p => p.GetActiveProfileNameAsync(It.IsAny<CancellationToken>())).ReturnsAsync(profile.Name);
@@ -76,8 +77,17 @@ internal static class CommandTestHelpers
 
         var binder = new ArgumentParsingService(new PSArgumentParsingProvider(), mockProfiles.Object);
 
+        var mockAccountsDependencies = new Mock<IAccountsProcessorDependencies>();
+        mockAccountsDependencies.SetupGet(d => d.AuthService).Returns(mockAuth.Object);
+        mockAccountsDependencies.SetupGet(d => d.ProfileService).Returns(mockProfiles.Object);
+        mockAccountsDependencies.SetupGet(d => d.SubscriptionService).Returns(Mock.Of<ISubscriptionService>());
+        mockAccountsDependencies.SetupGet(d => d.ServicePrincipalSecretStore).Returns(Mock.Of<IServicePrincipalSecretStore>());
+        mockAccountsDependencies.SetupGet(d => d.LoggingService).Returns(Mock.Of<ILoggingService>());
+        mockAccountsDependencies.SetupGet(d => d.AssemblyLoadingService).Returns(mockLoader.Object);
+        mockAccountsDependencies.SetupGet(d => d.ClientMetadata).Returns(clientMetadata);
+
         return new Engine(
-            new ClientMetadata(ClientType.PowerShell, FirstPartyApplicationId),
+            clientMetadata,
             mockWireFactory.Object,
             mockProfiles.Object,
             mockAuth.Object,
@@ -87,7 +97,8 @@ internal static class CommandTestHelpers
             binder,
             mockConfiguration.Object,
             mockPipelineSteps.Object,
-            new DataBoundaryResolver(mockPersistence.Object, mockProfiles.Object));
+            new DataBoundaryResolver(mockPersistence.Object, mockProfiles.Object),
+            accountsProcessorDependencies: mockAccountsDependencies.Object);
     }
 
     /// <summary>

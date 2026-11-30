@@ -1,7 +1,6 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
-using System.Reflection;
 using Core.Abstractions;
 using Core.Abstractions.Runtime;
 using Core.DependencyInjection;
@@ -24,9 +23,16 @@ public class ProfileRemoveProcessorTests
     private static ProfileRemoveProcessor CreateProcessor(string name)
     {
         var processor = new ProfileRemoveProcessor { Name = name };
-        typeof(ProfileProcessorBase)
-            .GetField("Publisher", BindingFlags.NonPublic | BindingFlags.Instance)!
-            .SetValue(processor, Mock.Of<IEventPublisher>());
+        var accounts = AzclipsServiceProvider.GetRequiredService<IAccountsProcessorDependencies>();
+        processor.Init(new ProcessorContext(
+            new FakeHttpPipeline((_, _) => throw new NotSupportedException()),
+            new FakeEventPublisher(),
+            new FakeAuthHandler(profile: null),
+            new FakeOutputHandler())
+        {
+            Accounts = accounts,
+            LoggingService = accounts.LoggingService,
+        });
         return processor;
     }
 

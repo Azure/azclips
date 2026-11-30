@@ -7,7 +7,6 @@ using static Cli.Tests.Recovery.FailureHistoryTestScope;
 
 namespace Cli.Tests.Recovery;
 
-[Collection("Azclips Service Provider Tests")]
 public sealed class FailureHistoryResetTests
 {
     [Fact]

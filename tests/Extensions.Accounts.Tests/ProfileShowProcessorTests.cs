@@ -1,13 +1,13 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
-using System.Reflection;
 using Core.Abstractions;
 using Core.Abstractions.Runtime;
 using Core.DependencyInjection;
 using Microsoft.Azure.Azclips.Extensions.Accounts.Processors;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using Tests.Common.Stubs;
 
 namespace Extensions.Accounts.Tests;
 
@@ -16,8 +16,6 @@ public class ProfileShowProcessorTests : IDisposable
 {
     // Strict: a profile lookup the test did not set up throws MockException instead of the expected error.
     private readonly Mock<IProfileService> _mockProfiles = new(MockBehavior.Strict);
-    private readonly IEventPublisher _mockPublisher = Mock.Of<IEventPublisher>();
-
     public void Dispose() => AzclipsServiceProvider.Dispose();
 
     [Fact]
@@ -62,9 +60,16 @@ public class ProfileShowProcessorTests : IDisposable
         AzclipsServiceProvider.Initialize(new ClientMetadata(ClientType.CLI, "00000000-0000-0000-0000-000000000000"));
 
         var processor = new ProfileShowProcessor { Name = name, Active = active };
-        typeof(ProfileProcessorBase)
-            .GetField("Publisher", BindingFlags.NonPublic | BindingFlags.Instance)!
-            .SetValue(processor, _mockPublisher);
+        var accounts = AzclipsServiceProvider.GetRequiredService<IAccountsProcessorDependencies>();
+        processor.Init(new ProcessorContext(
+            new FakeHttpPipeline((_, _) => throw new NotSupportedException()),
+            new FakeEventPublisher(),
+            new FakeAuthHandler(profile: null),
+            new FakeOutputHandler())
+        {
+            Accounts = accounts,
+            LoggingService = accounts.LoggingService,
+        });
         return processor;
     }
 }

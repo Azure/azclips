@@ -11,7 +11,7 @@ using Moq;
 
 namespace Cli.Tests;
 
-[Collection("Azclips Service Provider Tests")]
+[Collection("Cli Process State Tests")]
 public sealed class PersistenceStoreTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "azclips-persistence-tests", Guid.NewGuid().ToString("N"));

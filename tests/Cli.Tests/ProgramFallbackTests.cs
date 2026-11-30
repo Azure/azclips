@@ -11,7 +11,7 @@ namespace Cli.Tests;
 /// These tests verify the fallback mechanism completes without exceptions.
 /// Tests timeout after 10 seconds - we only verify fallback is invoked, not the AI response.
 /// </summary>
-[Collection("Azclips Service Provider Tests")]
+[Collection("Cli Process State Tests")]
 public class ProgramFallbackTests : IDisposable
 {
     private readonly string home = Directory.CreateTempSubdirectory("azclips-fallback-tests-").FullName;

@@ -58,12 +58,17 @@ public class GetAccessTokenProcessorTests
     private static GetAccessTokenProcessor InitProcessor(GetAccessTokenProcessor processor, Profile? profile, out FakeOutputHandler output, CancellationToken publisherToken = default)
     {
         output = new FakeOutputHandler();
+        var services = AzclipsServiceProvider.GetRequiredService<IAccountsProcessorDependencies>();
         var context = new ProcessorContext(
             new FakeHttpPipeline((_, _) => throw new NotSupportedException()),
             new FakeEventPublisher { Token = publisherToken },
             new FakeAuthHandler(profile),
             output,
-            Profile: profile);
+            Profile: profile)
+        {
+            Accounts = services,
+            LoggingService = services.LoggingService,
+        };
         processor.Init(context);
         return processor;
     }

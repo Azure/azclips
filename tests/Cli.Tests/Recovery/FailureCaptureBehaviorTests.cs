@@ -17,7 +17,7 @@ using Xunit;
 
 namespace Cli.Tests.Recovery;
 
-[Collection("Azclips Service Provider Tests")]
+[Collection("Cli Process State Tests")]
 public class FailureCaptureBehaviorTests
 {
 

@@ -2,12 +2,29 @@
 // Licensed under the MIT License.
 
 using System.Reflection;
+using Core.Abstractions;
+using Core.DependencyInjection;
 using Microsoft.Azure.Azclips.Extensions.Accounts.Processors;
 
 namespace Extensions.Accounts.Tests;
 
 internal static class LoginProcessorTestHelpers
 {
+    private static void SetBaseField(LoginProcessor processor, string name, object value) =>
+        typeof(LoginProcessorBase)
+            .GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)!
+            .SetValue(processor, value);
+
+    internal static void InitializeFromServiceProvider(LoginProcessor processor)
+    {
+        SetBaseField(processor, "AuthService", AzclipsServiceProvider.GetRequiredService<IAuthService>());
+        SetBaseField(processor, "ProfileService", AzclipsServiceProvider.GetRequiredService<IProfileService>());
+        SetBaseField(processor, "SubscriptionService", AzclipsServiceProvider.GetRequiredService<ISubscriptionService>());
+        SetBaseField(processor, "ServicePrincipalSecretStore", AzclipsServiceProvider.GetRequiredService<IServicePrincipalSecretStore>());
+        SetBaseField(processor, "LoggingService", AzclipsServiceProvider.GetRequiredService<ILoggingService>());
+        SetBaseField(processor, "ClientMetadata", AzclipsServiceProvider.GetRequiredService<ClientMetadata>());
+    }
+
     private static object? InvokeUnwrapped(this MethodInfo method, object target, params object?[] args)
     {
         try
@@ -28,6 +45,8 @@ internal static class LoginProcessorTestHelpers
     /// </summary>
     internal static string ResolveParameterSet(LoginProcessor processor)
     {
+        InitializeFromServiceProvider(processor);
+
         typeof(LoginProcessorBase)
             .GetMethod("ConfigureParameterSets", BindingFlags.NonPublic | BindingFlags.Instance)!
             .Invoke(processor, null);

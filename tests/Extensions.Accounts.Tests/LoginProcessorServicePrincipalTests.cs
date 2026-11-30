@@ -75,9 +75,12 @@ public class LoginProcessorServicePrincipalTests
 
     private static void ConfigureForDirectProcessAsync(LoginProcessor processor, bool setWriteOutput = false)
     {
+        LoginProcessorTestHelpers.InitializeFromServiceProvider(processor);
+        var publisher = new Mock<IEventPublisher>();
+        publisher.SetReturnsDefault(Task.CompletedTask);
         typeof(LoginProcessorBase)
             .GetField("Publisher", BindingFlags.NonPublic | BindingFlags.Instance)!
-            .SetValue(processor, new Mock<IEventPublisher>().Object);
+            .SetValue(processor, publisher.Object);
 
         if (setWriteOutput)
         {

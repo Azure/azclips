@@ -15,7 +15,7 @@ namespace Cli.Tests.Configuration;
 /// Uses the non-parallel test collection because both <see cref="ColorPolicy.Initialize"/>
 /// and env-var mutation touch process-wide state.
 /// </summary>
-[Collection("Azclips Service Provider Tests")]
+[Collection("Cli Process State Tests")]
 public class ColorPolicyTests
 {
     [Theory]
