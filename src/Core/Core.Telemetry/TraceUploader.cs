@@ -72,8 +72,7 @@ internal sealed class TraceUploader
                     rejectedFiles.Add(file);
                     continue;
                 }
-                if (!TraceFileFormat.TryParseComplete(content, out entries) ||
-                    !ValidateLayerEntries(entries, layer))
+                if (!TryReadLayerEntries(content, layer, out entries))
                 {
                     _store.Reject(file, "invalid_layer_records");
                     rejectedFiles.Add(file);
@@ -358,6 +357,10 @@ internal sealed class TraceUploader
         }
         keys.Add(key);
     }
+
+    /// <summary>Parses a complete layer file and checks every record against its layer's contract.</summary>
+    internal static bool TryReadLayerEntries(string content, TelemetryLayer layer, out List<TraceEntry> entries) =>
+        TraceFileFormat.TryParseComplete(content, out entries) && ValidateLayerEntries(entries, layer);
 
     private static bool ValidateLayerEntries(IReadOnlyList<TraceEntry> entries, TelemetryLayer layer)
     {
