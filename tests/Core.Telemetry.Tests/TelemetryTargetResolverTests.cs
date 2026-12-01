@@ -120,7 +120,7 @@ public class TelemetryTargetResolverTests
     [Fact]
     public void Resolve_ReturnsOneSet_ForTheWholeProcess()
     {
-        // The rule bypass, the trace folder and the exporters must all see the same decision.
+        // The rule bypass, the client's sender and the exporters must all see the same decision.
         Assert.Same(TelemetryTargetResolver.Resolve(), TelemetryTargetResolver.Resolve());
     }
 }

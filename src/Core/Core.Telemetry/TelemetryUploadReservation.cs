@@ -7,17 +7,10 @@ using Core.Abstractions;
 
 namespace Core.Telemetry;
 
-public sealed class TelemetryUploadReservation
+public sealed class TelemetryUploadReservation(IPersistenceStore persistence)
 {
-    private readonly TraceUploadReservationStore _store;
-
-    public TelemetryUploadReservation(IPersistenceStore persistence)
-        : this(persistence, TelemetryTargetResolver.BypassesRules)
-    {
-    }
-
-    internal TelemetryUploadReservation(IPersistenceStore persistence, bool bypassRules) =>
-        _store = new(persistence.GetFilePath(TelemetryTargetResolver.TraceDirectoryNameFor(bypassRules)));
+    private readonly TraceUploadReservationStore _store =
+        new(persistence.GetFilePath(HomePaths.TraceDirectoryName));
 
     public bool Begin(TelemetryInvocationContext context)
     {

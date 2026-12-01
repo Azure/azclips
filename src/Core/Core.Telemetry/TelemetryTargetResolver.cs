@@ -3,7 +3,6 @@
 
 using System;
 using System.Collections.Generic;
-using Core.Abstractions;
 
 namespace Core.Telemetry;
 
@@ -16,8 +15,8 @@ namespace Core.Telemetry;
 ///
 /// The resolved set is never empty. Telemetry is disabled with <c>telemetry.enabled=false</c>.
 ///
-/// The set is resolved once per process. The privacy-rule bypass and the trace folder derive
-/// from that one value, so exporters, filters and the upload queue always agree.
+/// The set is resolved once per process. The privacy-rule bypass derives from that one value, so
+/// the exporters, the filters and the client's sender always agree.
 /// </summary>
 internal static class TelemetryTargetResolver
 {
@@ -41,10 +40,6 @@ internal static class TelemetryTargetResolver
 #else
         false;
 #endif
-
-    // Every uploader of every build drains the shared folder, so unfiltered traces live apart from it.
-    internal static string TraceDirectoryNameFor(bool bypassRules) =>
-        bypassRules ? HomePaths.LocalTraceDirectoryName : HomePaths.TraceDirectoryName;
 
     internal static IReadOnlyList<TelemetryTarget> Resolve(
         IReadOnlyList<TelemetryTarget> compileDefault,
