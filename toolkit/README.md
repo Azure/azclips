@@ -114,6 +114,31 @@ stages:
 The design and its rationale:
 [`DocDumpster/Aceconfig-Generation-Time-Config.md`](DocDumpster/Aceconfig-Generation-Time-Config.md).
 
+## VM composition POC
+
+The opt-in [VM POC](tools/typespec-bicep/vm-composition.mjs) extends the same
+source-aware approach to VM, NIC, VNet with inline subnets, NSG with inline
+rules, and Public IP. It uses the VM workflow's existing APIs (Compute
+`2025-11-01`, Network `2025-05-01`), without changing product pins or defaults.
+
+[Generated fixtures](tools/typespec-bicep/test/fixtures/vm-composition) contain
+five standalone parameterized ARM templates and four compositions: new
+Windows/Linux graphs, an existing NIC, and reused network dependencies.
+Parameters contain synthetic test data only. This is an offline POC, not
+a registered VM deployment backend or certification of every VM option.
+
+The [design and evidence](../openspec/changes/explore-vm-bicep-composition/design.md)
+explain source qualification, reproduction, actual customization request
+capture, dependency checks and independent snapshots. Secure OS-profile
+parameters remain unresolved by the independent evaluator; their binding and
+compiled values are verified separately. Full live parity is not claimed.
+
+Run the focused asset checks from the repository root:
+
+```powershell
+node --test toolkit\tools\typespec-bicep\test\vm-composition.test.mjs
+```
+
 ## Upstream-derived deployment audit inputs
 
 Deployment contracts are **build-only prerequisites**, not a Bicep backend switch.

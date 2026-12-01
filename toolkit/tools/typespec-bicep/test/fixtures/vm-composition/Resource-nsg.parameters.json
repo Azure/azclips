@@ -1,0 +1,33 @@
+{
+  "nsg_location": {
+    "value": "australiaeast"
+  },
+  "nsg_tags": {
+    "value": {
+      "Owner": "offline-poc"
+    }
+  },
+  "nsg_properties_flushConnection": {
+    "value": false
+  },
+  "nsg_properties_securityRules": {
+    "value": [
+      {
+        "name": "rdp",
+        "properties": {
+          "protocol": "Tcp",
+          "sourcePortRange": "*",
+          "destinationPortRange": "3389",
+          "sourceAddressPrefix": "*",
+          "destinationAddressPrefix": "*",
+          "access": "Allow",
+          "priority": 1000,
+          "direction": "Inbound"
+        }
+      }
+    ]
+  },
+  "nsg_name": {
+    "value": "poc-vmNSG"
+  }
+}

@@ -165,6 +165,64 @@ export function createBindings(input) {
   };
 }
 
+export function createNormalizedBodyBindings(input, paths) {
+  const context = createContext(input);
+  const { correspondence, program, getSourceConstraints } = input;
+  const sensitive = (type, seen = new Set()) => {
+    if (type.kind === "model") {
+      const key = idKey(type.id);
+      if (seen.has(key)) return false;
+      const next = new Set([...seen, key]);
+      return context.modelOf(type.id).properties.some((property) =>
+        getSourceConstraints(program, property.id, context.sourceOf("property", property.id)).sensitive ||
+        sensitive(property.type, next));
+    }
+    if (type.kind === "array") return sensitive(type.element, seen);
+    if (type.kind === "dictionary") return sensitive(type.value, seen);
+    if (type.kind === "union") return type.variants.some((variant) => sensitive(variant, seen));
+    assert.ok(["primitive", "enum"].includes(type.kind), `Cannot establish normalized-input sensitivity for ${type.kind}`);
+    return false;
+  };
+  const bindings = paths.map((path) => {
+    assert.ok(Array.isArray(path) && path.length > 0, "A normalized-body path must not be empty");
+    let model = context.modelOf(context.bodyId);
+    let container = context.resourceType.body.index;
+    const via = [];
+    const bicepPath = [];
+    let property, record;
+    for (const [index, wireName] of path.entries()) {
+      property = only(model.properties.filter((candidate) => candidate.wireName === wireName),
+        `Normalized body path is not a canonical input: ${path.join(".")}`);
+      const source = context.sourceOf("property", property.id);
+      record = only(correspondence.filter((candidate) => candidate.container.index === container &&
+        candidate.putProperty && correspondingSource(candidate.putProperty, source)),
+      `Missing or ambiguous source correspondence: ${path.join(".")}`);
+      const actual = input.types[container]?.properties?.[record.name] ??
+        input.types[container]?.baseProperties?.[record.name];
+      assert.deepEqual(actual, record.property, "Stale normalized-body correspondence");
+      assert.equal(record.property.flags & input.bicep.ObjectTypePropertyFlags.ReadOnly, 0,
+        `Read-only normalized input: ${path.join(".")}`);
+      bicepPath.push(record.name);
+      if (index < path.length - 1) {
+        assert.equal(property.type.kind, "model", "Cannot infer a normalized union/collection path");
+        via.push(property.id);
+        model = context.modelOf(property.type.id);
+        container = record.property.type.index;
+      }
+    }
+    const constraints = getSourceConstraints(program, property.id, context.sourceOf("property", property.id));
+    return {
+      wirePath: path, bicepPath, type: property.type,
+      source: { kind: "body", model: context.bodyId, via, property: property.id },
+      constraints, sensitive: Boolean(constraints.sensitive || sensitive(property.type)),
+    };
+  });
+  assert.equal(new Set(bindings.map(({ wirePath }) => JSON.stringify(wirePath))).size, bindings.length,
+    "Duplicate normalized body paths");
+  return { schemaVersion: "1.0.0", adapter: "normalized-body", resourceType: context.resourceName,
+    operation: context.operationId, bindings };
+}
+
 export function createAuditContract(input, provenance) {
   const { ir, sources, correspondence, program, getSourceFacets } = input;
   const { operation, operationId, definition, resourceName, paths, modelOf } = createContext(input);

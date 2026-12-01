@@ -1,0 +1,344 @@
+{
+  "schemaVersion": "1.0.0",
+  "adapter": "normalized-body",
+  "resourceType": "Microsoft.Network/networkInterfaces@2025-05-01",
+  "operation": {
+    "module": "Microsoft.Network",
+    "namespace": [
+      "Microsoft",
+      "Network"
+    ],
+    "interface": "NetworkInterfaceOperationGroup",
+    "name": "createOrUpdate"
+  },
+  "bindings": [
+    {
+      "wirePath": [
+        "location"
+      ],
+      "bicepPath": [
+        "location"
+      ],
+      "type": {
+        "kind": "primitive",
+        "name": "string"
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "NetworkInterface"
+        },
+        "via": [],
+        "property": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "Resource.location"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "Resource.location"
+        },
+        "typePath": []
+      },
+      "sensitive": false
+    },
+    {
+      "wirePath": [
+        "tags"
+      ],
+      "bicepPath": [
+        "tags"
+      ],
+      "type": {
+        "kind": "dictionary",
+        "value": {
+          "kind": "primitive",
+          "name": "string"
+        }
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "NetworkInterface"
+        },
+        "via": [],
+        "property": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "Resource.tags"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "Resource.tags"
+        },
+        "typePath": []
+      },
+      "sensitive": false
+    },
+    {
+      "wirePath": [
+        "properties",
+        "networkSecurityGroup"
+      ],
+      "bicepPath": [
+        "properties",
+        "networkSecurityGroup"
+      ],
+      "type": {
+        "kind": "model",
+        "id": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "NetworkSecurityGroup"
+        }
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "NetworkInterface"
+        },
+        "via": [
+          {
+            "module": "Microsoft.Network",
+            "namespace": [
+              "Microsoft",
+              "Network"
+            ],
+            "name": "NetworkInterface.properties"
+          }
+        ],
+        "property": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "NetworkInterfacePropertiesFormat.networkSecurityGroup"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "NetworkInterfacePropertiesFormat.networkSecurityGroup"
+        },
+        "typePath": []
+      },
+      "sensitive": false
+    },
+    {
+      "wirePath": [
+        "properties",
+        "ipConfigurations"
+      ],
+      "bicepPath": [
+        "properties",
+        "ipConfigurations"
+      ],
+      "type": {
+        "kind": "array",
+        "element": {
+          "kind": "model",
+          "id": {
+            "module": "Microsoft.Network",
+            "namespace": [
+              "Microsoft",
+              "Network"
+            ],
+            "name": "NetworkInterfaceIPConfiguration"
+          }
+        }
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "NetworkInterface"
+        },
+        "via": [
+          {
+            "module": "Microsoft.Network",
+            "namespace": [
+              "Microsoft",
+              "Network"
+            ],
+            "name": "NetworkInterface.properties"
+          }
+        ],
+        "property": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "NetworkInterfacePropertiesFormat.ipConfigurations"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "NetworkInterfacePropertiesFormat.ipConfigurations"
+        },
+        "typePath": []
+      },
+      "sensitive": false
+    },
+    {
+      "wirePath": [
+        "properties",
+        "enableAcceleratedNetworking"
+      ],
+      "bicepPath": [
+        "properties",
+        "enableAcceleratedNetworking"
+      ],
+      "type": {
+        "kind": "primitive",
+        "name": "boolean"
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "NetworkInterface"
+        },
+        "via": [
+          {
+            "module": "Microsoft.Network",
+            "namespace": [
+              "Microsoft",
+              "Network"
+            ],
+            "name": "NetworkInterface.properties"
+          }
+        ],
+        "property": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "NetworkInterfacePropertiesFormat.enableAcceleratedNetworking"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "NetworkInterfacePropertiesFormat.enableAcceleratedNetworking"
+        },
+        "typePath": []
+      },
+      "sensitive": false
+    },
+    {
+      "wirePath": [
+        "properties",
+        "enableIPForwarding"
+      ],
+      "bicepPath": [
+        "properties",
+        "enableIPForwarding"
+      ],
+      "type": {
+        "kind": "primitive",
+        "name": "boolean"
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "NetworkInterface"
+        },
+        "via": [
+          {
+            "module": "Microsoft.Network",
+            "namespace": [
+              "Microsoft",
+              "Network"
+            ],
+            "name": "NetworkInterface.properties"
+          }
+        ],
+        "property": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "NetworkInterfacePropertiesFormat.enableIPForwarding"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "NetworkInterfacePropertiesFormat.enableIPForwarding"
+        },
+        "typePath": []
+      },
+      "sensitive": false
+    }
+  ]
+}

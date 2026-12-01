@@ -1,0 +1,450 @@
+{
+  "schemaVersion": "1.0.0",
+  "adapter": "normalized-body",
+  "resourceType": "Microsoft.Compute/virtualMachines@2025-11-01",
+  "operation": {
+    "module": "Compute",
+    "namespace": [
+      "Compute"
+    ],
+    "interface": "VirtualMachines",
+    "name": "createOrUpdate"
+  },
+  "bindings": [
+    {
+      "wirePath": [
+        "location"
+      ],
+      "bicepPath": [
+        "location"
+      ],
+      "type": {
+        "kind": "primitive",
+        "name": "string"
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Compute",
+          "namespace": [
+            "Compute"
+          ],
+          "name": "VirtualMachine"
+        },
+        "via": [],
+        "property": {
+          "module": "@azure-tools/typespec-azure-resource-manager",
+          "namespace": [
+            "Azure",
+            "ResourceManager",
+            "CommonTypes"
+          ],
+          "name": "TrackedResource.location"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "@azure-tools/typespec-azure-resource-manager",
+          "namespace": [
+            "Azure",
+            "ResourceManager",
+            "CommonTypes"
+          ],
+          "name": "TrackedResource.location"
+        },
+        "typePath": []
+      },
+      "sensitive": false
+    },
+    {
+      "wirePath": [
+        "tags"
+      ],
+      "bicepPath": [
+        "tags"
+      ],
+      "type": {
+        "kind": "dictionary",
+        "value": {
+          "kind": "primitive",
+          "name": "string"
+        }
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Compute",
+          "namespace": [
+            "Compute"
+          ],
+          "name": "VirtualMachine"
+        },
+        "via": [],
+        "property": {
+          "module": "@azure-tools/typespec-azure-resource-manager",
+          "namespace": [
+            "Azure",
+            "ResourceManager",
+            "CommonTypes"
+          ],
+          "name": "TrackedResource.tags"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "@azure-tools/typespec-azure-resource-manager",
+          "namespace": [
+            "Azure",
+            "ResourceManager",
+            "CommonTypes"
+          ],
+          "name": "TrackedResource.tags"
+        },
+        "typePath": []
+      },
+      "sensitive": false
+    },
+    {
+      "wirePath": [
+        "properties",
+        "hardwareProfile"
+      ],
+      "bicepPath": [
+        "properties",
+        "hardwareProfile"
+      ],
+      "type": {
+        "kind": "model",
+        "id": {
+          "module": "Compute",
+          "namespace": [
+            "Compute"
+          ],
+          "name": "HardwareProfile"
+        }
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Compute",
+          "namespace": [
+            "Compute"
+          ],
+          "name": "VirtualMachine"
+        },
+        "via": [
+          {
+            "module": "Compute",
+            "namespace": [
+              "Compute"
+            ],
+            "name": "VirtualMachine.properties"
+          }
+        ],
+        "property": {
+          "module": "Compute",
+          "namespace": [
+            "Compute"
+          ],
+          "name": "VirtualMachineProperties.hardwareProfile"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "Compute",
+          "namespace": [
+            "Compute"
+          ],
+          "name": "VirtualMachineProperties.hardwareProfile"
+        },
+        "typePath": []
+      },
+      "sensitive": false
+    },
+    {
+      "wirePath": [
+        "properties",
+        "storageProfile"
+      ],
+      "bicepPath": [
+        "properties",
+        "storageProfile"
+      ],
+      "type": {
+        "kind": "model",
+        "id": {
+          "module": "Compute",
+          "namespace": [
+            "Compute"
+          ],
+          "name": "StorageProfile"
+        }
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Compute",
+          "namespace": [
+            "Compute"
+          ],
+          "name": "VirtualMachine"
+        },
+        "via": [
+          {
+            "module": "Compute",
+            "namespace": [
+              "Compute"
+            ],
+            "name": "VirtualMachine.properties"
+          }
+        ],
+        "property": {
+          "module": "Compute",
+          "namespace": [
+            "Compute"
+          ],
+          "name": "VirtualMachineProperties.storageProfile"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "Compute",
+          "namespace": [
+            "Compute"
+          ],
+          "name": "VirtualMachineProperties.storageProfile"
+        },
+        "typePath": []
+      },
+      "sensitive": false
+    },
+    {
+      "wirePath": [
+        "properties",
+        "osProfile"
+      ],
+      "bicepPath": [
+        "properties",
+        "osProfile"
+      ],
+      "type": {
+        "kind": "model",
+        "id": {
+          "module": "Compute",
+          "namespace": [
+            "Compute"
+          ],
+          "name": "OSProfile"
+        }
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Compute",
+          "namespace": [
+            "Compute"
+          ],
+          "name": "VirtualMachine"
+        },
+        "via": [
+          {
+            "module": "Compute",
+            "namespace": [
+              "Compute"
+            ],
+            "name": "VirtualMachine.properties"
+          }
+        ],
+        "property": {
+          "module": "Compute",
+          "namespace": [
+            "Compute"
+          ],
+          "name": "VirtualMachineProperties.osProfile"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "Compute",
+          "namespace": [
+            "Compute"
+          ],
+          "name": "VirtualMachineProperties.osProfile"
+        },
+        "typePath": []
+      },
+      "sensitive": true
+    },
+    {
+      "wirePath": [
+        "properties",
+        "networkProfile"
+      ],
+      "bicepPath": [
+        "properties",
+        "networkProfile"
+      ],
+      "type": {
+        "kind": "model",
+        "id": {
+          "module": "Compute",
+          "namespace": [
+            "Compute"
+          ],
+          "name": "NetworkProfile"
+        }
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Compute",
+          "namespace": [
+            "Compute"
+          ],
+          "name": "VirtualMachine"
+        },
+        "via": [
+          {
+            "module": "Compute",
+            "namespace": [
+              "Compute"
+            ],
+            "name": "VirtualMachine.properties"
+          }
+        ],
+        "property": {
+          "module": "Compute",
+          "namespace": [
+            "Compute"
+          ],
+          "name": "VirtualMachineProperties.networkProfile"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "Compute",
+          "namespace": [
+            "Compute"
+          ],
+          "name": "VirtualMachineProperties.networkProfile"
+        },
+        "typePath": []
+      },
+      "sensitive": false
+    },
+    {
+      "wirePath": [
+        "properties",
+        "securityProfile"
+      ],
+      "bicepPath": [
+        "properties",
+        "securityProfile"
+      ],
+      "type": {
+        "kind": "model",
+        "id": {
+          "module": "Compute",
+          "namespace": [
+            "Compute"
+          ],
+          "name": "SecurityProfile"
+        }
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Compute",
+          "namespace": [
+            "Compute"
+          ],
+          "name": "VirtualMachine"
+        },
+        "via": [
+          {
+            "module": "Compute",
+            "namespace": [
+              "Compute"
+            ],
+            "name": "VirtualMachine.properties"
+          }
+        ],
+        "property": {
+          "module": "Compute",
+          "namespace": [
+            "Compute"
+          ],
+          "name": "VirtualMachineProperties.securityProfile"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "Compute",
+          "namespace": [
+            "Compute"
+          ],
+          "name": "VirtualMachineProperties.securityProfile"
+        },
+        "typePath": []
+      },
+      "sensitive": false
+    },
+    {
+      "wirePath": [
+        "properties",
+        "diagnosticsProfile"
+      ],
+      "bicepPath": [
+        "properties",
+        "diagnosticsProfile"
+      ],
+      "type": {
+        "kind": "model",
+        "id": {
+          "module": "Compute",
+          "namespace": [
+            "Compute"
+          ],
+          "name": "DiagnosticsProfile"
+        }
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Compute",
+          "namespace": [
+            "Compute"
+          ],
+          "name": "VirtualMachine"
+        },
+        "via": [
+          {
+            "module": "Compute",
+            "namespace": [
+              "Compute"
+            ],
+            "name": "VirtualMachine.properties"
+          }
+        ],
+        "property": {
+          "module": "Compute",
+          "namespace": [
+            "Compute"
+          ],
+          "name": "VirtualMachineProperties.diagnosticsProfile"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "Compute",
+          "namespace": [
+            "Compute"
+          ],
+          "name": "VirtualMachineProperties.diagnosticsProfile"
+        },
+        "typePath": []
+      },
+      "sensitive": false
+    }
+  ]
+}

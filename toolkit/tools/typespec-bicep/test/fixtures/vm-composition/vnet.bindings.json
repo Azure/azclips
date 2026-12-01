@@ -1,0 +1,419 @@
+{
+  "schemaVersion": "1.0.0",
+  "adapter": "normalized-body",
+  "resourceType": "Microsoft.Network/virtualNetworks@2025-05-01",
+  "operation": {
+    "module": "Microsoft.Network",
+    "namespace": [
+      "Microsoft",
+      "Network"
+    ],
+    "interface": "VirtualNetworks",
+    "name": "createOrUpdate"
+  },
+  "bindings": [
+    {
+      "wirePath": [
+        "properties",
+        "addressSpace"
+      ],
+      "bicepPath": [
+        "properties",
+        "addressSpace"
+      ],
+      "type": {
+        "kind": "model",
+        "id": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "AddressSpace"
+        }
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "VirtualNetwork"
+        },
+        "via": [
+          {
+            "module": "Microsoft.Network",
+            "namespace": [
+              "Microsoft",
+              "Network"
+            ],
+            "name": "VirtualNetwork.properties"
+          }
+        ],
+        "property": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "VirtualNetworkPropertiesFormat.addressSpace"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "VirtualNetworkPropertiesFormat.addressSpace"
+        },
+        "typePath": []
+      },
+      "sensitive": false
+    },
+    {
+      "wirePath": [
+        "properties",
+        "subnets"
+      ],
+      "bicepPath": [
+        "properties",
+        "subnets"
+      ],
+      "type": {
+        "kind": "array",
+        "element": {
+          "kind": "model",
+          "id": {
+            "module": "Microsoft.Network",
+            "namespace": [
+              "Microsoft",
+              "Network"
+            ],
+            "name": "Subnet"
+          }
+        }
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "VirtualNetwork"
+        },
+        "via": [
+          {
+            "module": "Microsoft.Network",
+            "namespace": [
+              "Microsoft",
+              "Network"
+            ],
+            "name": "VirtualNetwork.properties"
+          }
+        ],
+        "property": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "VirtualNetworkPropertiesFormat.subnets"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "VirtualNetworkPropertiesFormat.subnets"
+        },
+        "typePath": []
+      },
+      "sensitive": false
+    },
+    {
+      "wirePath": [
+        "properties",
+        "virtualNetworkPeerings"
+      ],
+      "bicepPath": [
+        "properties",
+        "virtualNetworkPeerings"
+      ],
+      "type": {
+        "kind": "array",
+        "element": {
+          "kind": "model",
+          "id": {
+            "module": "Microsoft.Network",
+            "namespace": [
+              "Microsoft",
+              "Network"
+            ],
+            "name": "VirtualNetworkPeering"
+          }
+        }
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "VirtualNetwork"
+        },
+        "via": [
+          {
+            "module": "Microsoft.Network",
+            "namespace": [
+              "Microsoft",
+              "Network"
+            ],
+            "name": "VirtualNetwork.properties"
+          }
+        ],
+        "property": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "VirtualNetworkPropertiesFormat.virtualNetworkPeerings"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "VirtualNetworkPropertiesFormat.virtualNetworkPeerings"
+        },
+        "typePath": []
+      },
+      "sensitive": false
+    },
+    {
+      "wirePath": [
+        "properties",
+        "enableDdosProtection"
+      ],
+      "bicepPath": [
+        "properties",
+        "enableDdosProtection"
+      ],
+      "type": {
+        "kind": "primitive",
+        "name": "boolean"
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "VirtualNetwork"
+        },
+        "via": [
+          {
+            "module": "Microsoft.Network",
+            "namespace": [
+              "Microsoft",
+              "Network"
+            ],
+            "name": "VirtualNetwork.properties"
+          }
+        ],
+        "property": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "VirtualNetworkPropertiesFormat.enableDdosProtection"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "VirtualNetworkPropertiesFormat.enableDdosProtection"
+        },
+        "typePath": []
+      },
+      "sensitive": false
+    },
+    {
+      "wirePath": [
+        "properties",
+        "ipAllocations"
+      ],
+      "bicepPath": [
+        "properties",
+        "ipAllocations"
+      ],
+      "type": {
+        "kind": "array",
+        "element": {
+          "kind": "model",
+          "id": {
+            "module": "Microsoft.Network",
+            "namespace": [
+              "Microsoft",
+              "Network"
+            ],
+            "name": "SubResource"
+          }
+        }
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "VirtualNetwork"
+        },
+        "via": [
+          {
+            "module": "Microsoft.Network",
+            "namespace": [
+              "Microsoft",
+              "Network"
+            ],
+            "name": "VirtualNetwork.properties"
+          }
+        ],
+        "property": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "VirtualNetworkPropertiesFormat.ipAllocations"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "VirtualNetworkPropertiesFormat.ipAllocations"
+        },
+        "typePath": []
+      },
+      "sensitive": false
+    },
+    {
+      "wirePath": [
+        "location"
+      ],
+      "bicepPath": [
+        "location"
+      ],
+      "type": {
+        "kind": "primitive",
+        "name": "string"
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "VirtualNetwork"
+        },
+        "via": [],
+        "property": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "Resource.location"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "Resource.location"
+        },
+        "typePath": []
+      },
+      "sensitive": false
+    },
+    {
+      "wirePath": [
+        "tags"
+      ],
+      "bicepPath": [
+        "tags"
+      ],
+      "type": {
+        "kind": "dictionary",
+        "value": {
+          "kind": "primitive",
+          "name": "string"
+        }
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "VirtualNetwork"
+        },
+        "via": [],
+        "property": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "Resource.tags"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "Resource.tags"
+        },
+        "typePath": []
+      },
+      "sensitive": false
+    }
+  ]
+}

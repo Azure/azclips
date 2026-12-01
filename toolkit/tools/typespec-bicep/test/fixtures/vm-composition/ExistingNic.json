@@ -1,0 +1,102 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.49.2.45890",
+      "templateHash": "3049981582848917714"
+    }
+  },
+  "parameters": {
+    "vm_location": {
+      "type": "string",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Compute/virtualMachines@2025-11-01#properties/location"
+        }
+      }
+    },
+    "vm_tags": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Compute/virtualMachines@2025-11-01#properties/tags"
+        }
+      }
+    },
+    "vm_properties_hardwareProfile": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Compute/virtualMachines@2025-11-01#properties/properties/properties/hardwareProfile"
+        }
+      }
+    },
+    "vm_properties_storageProfile": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Compute/virtualMachines@2025-11-01#properties/properties/properties/storageProfile"
+        }
+      }
+    },
+    "vm_properties_osProfile": {
+      "type": "secureObject",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Compute/virtualMachines@2025-11-01#properties/properties/properties/osProfile"
+        }
+      }
+    },
+    "vm_properties_networkProfile": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Compute/virtualMachines@2025-11-01#properties/properties/properties/networkProfile"
+        }
+      }
+    },
+    "vm_properties_securityProfile": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Compute/virtualMachines@2025-11-01#properties/properties/properties/securityProfile"
+        }
+      }
+    },
+    "vm_properties_diagnosticsProfile": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Compute/virtualMachines@2025-11-01#properties/properties/properties/diagnosticsProfile"
+        }
+      }
+    },
+    "vm_name": {
+      "type": "string",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Compute/virtualMachines@2025-11-01#properties/name"
+        }
+      }
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Compute/virtualMachines",
+      "apiVersion": "2025-11-01",
+      "name": "[parameters('vm_name')]",
+      "location": "[parameters('vm_location')]",
+      "tags": "[parameters('vm_tags')]",
+      "properties": {
+        "hardwareProfile": "[parameters('vm_properties_hardwareProfile')]",
+        "storageProfile": "[parameters('vm_properties_storageProfile')]",
+        "osProfile": "[parameters('vm_properties_osProfile')]",
+        "networkProfile": "[parameters('vm_properties_networkProfile')]",
+        "securityProfile": "[parameters('vm_properties_securityProfile')]",
+        "diagnosticsProfile": "[parameters('vm_properties_diagnosticsProfile')]"
+      }
+    }
+  ]
+}

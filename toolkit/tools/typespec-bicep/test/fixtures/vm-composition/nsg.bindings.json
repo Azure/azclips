@@ -1,0 +1,227 @@
+{
+  "schemaVersion": "1.0.0",
+  "adapter": "normalized-body",
+  "resourceType": "Microsoft.Network/networkSecurityGroups@2025-05-01",
+  "operation": {
+    "module": "Microsoft.Network",
+    "namespace": [
+      "Microsoft",
+      "Network"
+    ],
+    "interface": "NetworkSecurityGroups",
+    "name": "createOrUpdate"
+  },
+  "bindings": [
+    {
+      "wirePath": [
+        "location"
+      ],
+      "bicepPath": [
+        "location"
+      ],
+      "type": {
+        "kind": "primitive",
+        "name": "string"
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "NetworkSecurityGroup"
+        },
+        "via": [],
+        "property": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "Resource.location"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "Resource.location"
+        },
+        "typePath": []
+      },
+      "sensitive": false
+    },
+    {
+      "wirePath": [
+        "tags"
+      ],
+      "bicepPath": [
+        "tags"
+      ],
+      "type": {
+        "kind": "dictionary",
+        "value": {
+          "kind": "primitive",
+          "name": "string"
+        }
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "NetworkSecurityGroup"
+        },
+        "via": [],
+        "property": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "Resource.tags"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "Resource.tags"
+        },
+        "typePath": []
+      },
+      "sensitive": false
+    },
+    {
+      "wirePath": [
+        "properties",
+        "flushConnection"
+      ],
+      "bicepPath": [
+        "properties",
+        "flushConnection"
+      ],
+      "type": {
+        "kind": "primitive",
+        "name": "boolean"
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "NetworkSecurityGroup"
+        },
+        "via": [
+          {
+            "module": "Microsoft.Network",
+            "namespace": [
+              "Microsoft",
+              "Network"
+            ],
+            "name": "NetworkSecurityGroup.properties"
+          }
+        ],
+        "property": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "NetworkSecurityGroupPropertiesFormat.flushConnection"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "NetworkSecurityGroupPropertiesFormat.flushConnection"
+        },
+        "typePath": []
+      },
+      "sensitive": false
+    },
+    {
+      "wirePath": [
+        "properties",
+        "securityRules"
+      ],
+      "bicepPath": [
+        "properties",
+        "securityRules"
+      ],
+      "type": {
+        "kind": "array",
+        "element": {
+          "kind": "model",
+          "id": {
+            "module": "Microsoft.Network",
+            "namespace": [
+              "Microsoft",
+              "Network"
+            ],
+            "name": "SecurityRule"
+          }
+        }
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "NetworkSecurityGroup"
+        },
+        "via": [
+          {
+            "module": "Microsoft.Network",
+            "namespace": [
+              "Microsoft",
+              "Network"
+            ],
+            "name": "NetworkSecurityGroup.properties"
+          }
+        ],
+        "property": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "NetworkSecurityGroupPropertiesFormat.securityRules"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "NetworkSecurityGroupPropertiesFormat.securityRules"
+        },
+        "typePath": []
+      },
+      "sensitive": false
+    }
+  ]
+}

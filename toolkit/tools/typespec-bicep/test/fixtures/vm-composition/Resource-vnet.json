@@ -1,0 +1,93 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.49.2.45890",
+      "templateHash": "2804980058754967764"
+    }
+  },
+  "parameters": {
+    "vnet_properties_addressSpace": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/virtualNetworks@2025-05-01#properties/properties/properties/addressSpace"
+        }
+      }
+    },
+    "vnet_properties_subnets": {
+      "type": "array",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/virtualNetworks@2025-05-01#properties/properties/properties/subnets"
+        }
+      }
+    },
+    "vnet_properties_virtualNetworkPeerings": {
+      "type": "array",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/virtualNetworks@2025-05-01#properties/properties/properties/virtualNetworkPeerings"
+        }
+      }
+    },
+    "vnet_properties_enableDdosProtection": {
+      "type": "bool",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/virtualNetworks@2025-05-01#properties/properties/properties/enableDdosProtection"
+        }
+      }
+    },
+    "vnet_properties_ipAllocations": {
+      "type": "array",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/virtualNetworks@2025-05-01#properties/properties/properties/ipAllocations"
+        }
+      }
+    },
+    "vnet_location": {
+      "type": "string",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/virtualNetworks@2025-05-01#properties/location"
+        }
+      }
+    },
+    "vnet_tags": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/virtualNetworks@2025-05-01#properties/tags"
+        }
+      }
+    },
+    "vnet_name": {
+      "type": "string",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/virtualNetworks@2025-05-01#properties/name"
+        }
+      }
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Network/virtualNetworks",
+      "apiVersion": "2025-05-01",
+      "name": "[parameters('vnet_name')]",
+      "properties": {
+        "addressSpace": "[parameters('vnet_properties_addressSpace')]",
+        "subnets": "[parameters('vnet_properties_subnets')]",
+        "virtualNetworkPeerings": "[parameters('vnet_properties_virtualNetworkPeerings')]",
+        "enableDdosProtection": "[parameters('vnet_properties_enableDdosProtection')]",
+        "ipAllocations": "[parameters('vnet_properties_ipAllocations')]"
+      },
+      "location": "[parameters('vnet_location')]",
+      "tags": "[parameters('vnet_tags')]"
+    }
+  ]
+}

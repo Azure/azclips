@@ -1,0 +1,66 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.49.2.45890",
+      "templateHash": "10965856678054372941"
+    }
+  },
+  "parameters": {
+    "publicIp_location": {
+      "type": "string",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/publicIPAddresses@2025-05-01#properties/location"
+        }
+      }
+    },
+    "publicIp_tags": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/publicIPAddresses@2025-05-01#properties/tags"
+        }
+      }
+    },
+    "publicIp_sku": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/publicIPAddresses@2025-05-01#properties/sku"
+        }
+      }
+    },
+    "publicIp_properties_publicIPAllocationMethod": {
+      "type": "string",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/publicIPAddresses@2025-05-01#properties/properties/properties/publicIPAllocationMethod"
+        }
+      }
+    },
+    "publicIp_name": {
+      "type": "string",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/publicIPAddresses@2025-05-01#properties/name"
+        }
+      }
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Network/publicIPAddresses",
+      "apiVersion": "2025-05-01",
+      "name": "[parameters('publicIp_name')]",
+      "location": "[parameters('publicIp_location')]",
+      "tags": "[parameters('publicIp_tags')]",
+      "sku": "[parameters('publicIp_sku')]",
+      "properties": {
+        "publicIPAllocationMethod": "[parameters('publicIp_properties_publicIPAllocationMethod')]"
+      }
+    }
+  ]
+}

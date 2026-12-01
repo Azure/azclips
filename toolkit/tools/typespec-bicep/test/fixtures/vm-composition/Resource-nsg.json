@@ -1,0 +1,66 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.49.2.45890",
+      "templateHash": "4997265609847124078"
+    }
+  },
+  "parameters": {
+    "nsg_location": {
+      "type": "string",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/networkSecurityGroups@2025-05-01#properties/location"
+        }
+      }
+    },
+    "nsg_tags": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/networkSecurityGroups@2025-05-01#properties/tags"
+        }
+      }
+    },
+    "nsg_properties_flushConnection": {
+      "type": "bool",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/networkSecurityGroups@2025-05-01#properties/properties/properties/flushConnection"
+        }
+      }
+    },
+    "nsg_properties_securityRules": {
+      "type": "array",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/networkSecurityGroups@2025-05-01#properties/properties/properties/securityRules"
+        }
+      }
+    },
+    "nsg_name": {
+      "type": "string",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/networkSecurityGroups@2025-05-01#properties/name"
+        }
+      }
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Network/networkSecurityGroups",
+      "apiVersion": "2025-05-01",
+      "name": "[parameters('nsg_name')]",
+      "location": "[parameters('nsg_location')]",
+      "tags": "[parameters('nsg_tags')]",
+      "properties": {
+        "flushConnection": "[parameters('nsg_properties_flushConnection')]",
+        "securityRules": "[parameters('nsg_properties_securityRules')]"
+      }
+    }
+  ]
+}

@@ -10,7 +10,33 @@ The initial source trace shows:
 - Compute currently uses its own atomic [NewVMProcessor.cs](../../../src/Extensions/Compute/Processors/NewVMProcessor.cs) and network processors. Do not assume their command properties are already canonical TypeSpec identities. The VM processor targets `2025-11-01`; the inspected network lookup paths use `2025-05-01`. These observations are not source/compiler qualification.
 - The Public IP [template generator](../../../toolkit/tools/typespec-bicep/generate-template.mjs) explicitly accepts one resource type and a limited optional-root-field design. Its source/binding/asset checks cannot simply be relaxed to obtain a multi-resource result.
 
-No VM schema extraction, composed-template compilation or VM live validation has yet been performed for this target.
+On 2026-12-01 the user approved extending this change and proceeding with an isolated offline implementation. No VM live execution is authorized.
+
+### Qualified source inventory
+
+The initial real-source probe reused the already pinned source `965a33b4c632fb1aaf5f2ea02e6d603e1c81baa6`, patched upstream converter `754a33f2ddc902afe583acb6e46316afbd59bc5d`, and the existing isolated compiler 1.18.0 / Azure libraries 0.74.0 closure. Neither product pins nor the Public IP March fixture change.
+
+| Resource | Current VM-workflow API, also selected for this POC | Generated types | Property correspondence records | Writable scope |
+| --- | --- | --- | --- | --- |
+| VM | `2025-11-01` | 495 | 375 | ResourceGroup (8) |
+| VNet, including inline subnets | `2025-05-01` | 585 | 565 | ResourceGroup (8) |
+| NIC | `2025-05-01` | 540 | 517 | ResourceGroup (8) |
+| NSG, including inline rules | `2025-05-01` | 540 | 516 | ResourceGroup (8) |
+| Public IP | `2025-05-01` | 541 | 519 | ResourceGroup (8) |
+
+Both service programs compiled with zero errors and no incompatible-library diagnostics; each selected resource had readable and writable scope 8. This establishes source projection/conversion availability, not canonical binding, official compiler association, evaluated-body or live parity.
+
+### Workflow inventory and selected boundary
+
+The VM orchestrator (lines 90-218) parses tags/storage/network arguments, resolves image OS/plan/security/authentication, selects existing NICs or invokes the NIC orchestrator, and constructs the atomic VM input. Image-version and image-metadata reads (lines 257-331) remain read-only policy work. The final output hook (lines 338-364) reads the VM and enriches NIC/Public IP/instance-view information; a deployment does not replace that hook.
+
+The NIC orchestrator (lines 41-89, 92-188, 259-295) resolves NSG/Public IP create/reference/omit policy, resolves or creates the VNet/subnet, and creates the NIC. Subnets and NSG security rules are inline in the current atomic request bodies and remain inline in this POC. Image resources, disk encryption sets and existing NICs are references when supplied, not implicitly created resources. OS managed-disk settings are part of the VM body; no separate disk, storage account, resource group or image is created by the traced workflow.
+
+Command tags/location fan out to created dependencies; VM name determines default NIC/NSG/Public IP names; OS metadata selects the NSG rule and authentication profile. Network IDs flow into NIC IP configurations and then the VM network profile. These are explicit customization decisions, not generated schema relationships. The handwritten atomic processors do not have canonical command provenance: the adapter boundary is their captured normalized JSON body, joined through canonical operation/property sources to upstream Bicep correspondence, not guessed C# property identities.
+
+The first composition uses one resource-group Bicep source with symbolic references and the five resource types above. Per-resource parameterized sources are generated before composition. Existing dependencies must not become writable declarations. Baselines cover an all-new graph and existing references; additional authentication/network options are qualified only when explicit evidence is added.
+
+Existing evidence to preserve includes [atomic VM body tests](../../../tests/Extensions.Compute.Tests/NewVMProcessorTests.cs), the Compute resolver/security/tag tests in that project, [CLI/PS metadata tests](../../../tests/Cli.Tests/VmCreateTests.cs), [PowerShell binding tests](../../../tests/Cmdlets.Tests/NewVMCmdletTests.cs), and [network lifecycle playback](../../../tests/Scenario.Tests/Compute/VMNetworkScenarioTests.cs). The POC adds direct normalized-body capture and template comparison rather than treating those existing tests as template proof.
 
 ## Goals / Non-Goals
 
@@ -18,7 +44,7 @@ No VM schema extraction, composed-template compilation or VM live validation has
 
 - Determine whether a bounded existing VM workflow can be represented as generated declarations plus an explicit composition recipe.
 - Identify which command-to-atomic-input transformations remain customization and which structural mappings can be generated.
-- Produce reproducible offline evidence, or explicit blockers, before recommending a runtime implementation.
+- Produce parameterized per-resource templates and a composed offline prototype with reproducible evidence, or explicit blockers, before recommending a runtime implementation.
 
 **Non-Goals:**
 
@@ -72,7 +98,7 @@ Existing resources are references, not deployment-owned writable declarations. D
 
 Image/version resolution, OS-specific authentication, security/default rules, new-versus-existing lookups and final VM/network enrichment remain explicit responsibilities. Investigate reuse of their existing helpers without executing resource-mutating orchestration to prepare a template.
 
-Prefer a captured, normalized offline input plan for the first prototype. Whether shared pure helpers or a narrow planning seam should later be extracted is a conclusion of this exploration, not permission to refactor product code now.
+Use captured, normalized requests from the unchanged orchestration for the first prototype. Whether shared pure helpers or a narrow planning seam should later be extracted is a conclusion of this POC, not permission to refactor product code now.
 
 Password parameters, if the selected scenario needs them, must compile as secure parameters and never appear as outputs, checked-in parameter values or logged secrets. Use synthetic data or test SSH public-key material for offline evidence.
 
@@ -106,3 +132,72 @@ Any future fixture/runtime change requires a separate reviewed implementation sc
 2. Qualify resource source/type/mapping coverage; record a bounded topology and prototype design.
 3. Build only the isolated offline experiment needed to test composition after that boundary is reviewed.
 4. Publish evidence or blockers and request the next runtime/design decision. Keep all existing defaults untouched.
+
+## Implemented Offline POC (2026-12-01)
+
+The user approved extending this existing change and proceeding with offline implementation. The selected APIs match the current VM workflow, the source/upstream/compiler pins are unchanged, and the recipe preserves the current inline-subnet/inline-rule representation. This records the implementation boundary approval; it does not authorize runtime integration or live execution.
+
+### Per-resource generation and composition
+
+[vm-composition.mjs](../../../toolkit/tools/typespec-bicep/vm-composition.mjs) generates five independent parameterized resource templates and four composition cases in [the fixture directory](../../../toolkit/tools/typespec-bicep/test/fixtures/vm-composition). Each has Bicep source, compiled ARM JSON, synthetic parameters and an ARM-JSON-referencing `.bicepparam` file. The report records source/upstream/toolchain/compiler identity and schema, binding, baseline, source and template hashes. Scoped Git attributes preserve LF for hashed generated assets and the normalization baseline across checkouts. Raw correspondence remains in memory; no VM correspondence dump or competing schema converter was added.
+
+The [normalized-body adapter](../../../toolkit/tools/typespec-bicep/create-bindings.mjs) resolves each captured wire path through the canonical operation/model/property identities, then joins those actual TypeSpec sources to upstream Bicep correspondence. Missing, ambiguous or read-only assignments fail explicitly. This is not a claim that handwritten Compute C# properties have canonical command provenance. Ordinary public command generation and the Public IP-specific binding path remain unchanged.
+
+Parameters represent normalized resource fields/blocks, not a second CLI argument dialect. Examples include `vm_properties_storageProfile`, `vm_properties_osProfile`, and `nic_properties_ipConfigurations`. Source-derived sensitivity makes the entire VM OS profile a secure object. Compiled parameter values are compared with the exact normalizer values; templates have no credential outputs. All committed credentials/key material are synthetic offline fixtures.
+
+The composition recipe owns only the reviewed VM-to-NIC and NIC-to-subnet/NSG/Public IP links. It substitutes symbolic references inside generated normalized-body assignments, preserving other nested values and fields. Inline subnet IDs depend on both the generated VNet symbol and its subnet-name parameter. Compiler-emitted `dependsOn` edges are checked, not inferred merely from ID-shaped strings. Unresolved existing references, cycles, duplicate symbols/identities/parameters and unmapped fields fail rather than being silently dropped.
+
+| Case | Writable resources | What is exercised |
+| --- | --- | --- |
+| NewWindows | VNet/subnet, NSG/rule, Public IP, NIC, VM (5 resources) | Default Windows image, password profile, RDP rule, shared tags, storage SKU and disk delete option |
+| NewLinux | Same five resources | Synthetic fixed-version Linux image metadata, SSH profile and SSH NSG rule |
+| ExistingNic | VM only (1) | Existing NIC remains a reference; primary-NIC settings are retained |
+| ExistingDependencies | NIC and VM only (2) | Existing subnet/VNet, NSG and Public IP are not writable resources |
+
+### Independent evidence and its limits
+
+[VmBicepCompositionTests.cs](../../../tests/Scenario.Tests/Compute/VmBicepCompositionTests.cs) invokes the real CLI parser, existing VM/NIC orchestration, normalization helpers and atomic serializers through a strictly bounded fake HTTP backend. The backend supplies synthetic read metadata and service-shaped create responses, including child subnet IDs. It never uses live authentication or an actual provisioning endpoint. The checked-in [request baseline](../../../tests/Scenario.Tests/Compute/Fixtures/VmBicepNormalizedRequests.json) is rechecked against that unchanged customization.
+
+The Bicep snapshot tool independently expanded all four parameter inputs against the **compiled ARM JSON**, not a second Bicep compilation. The [frozen snapshots](../../../toolkit/tools/typespec-bicep/test/fixtures/vm-composition-snapshots.json) have zero diagnostics and exactly match expected resource inventory, API versions, dependency IDs and non-secure normalized bodies. Nested nulls, empty collections and existing-reference bodies are preserved. Root `id`/`name` nulls in the old wire envelopes are deliberately replaced by declaration-owned identity; every non-null caller-supplied root identity is rejected. This is normalized resource-body parity, not byte-identical HTTP-envelope replay.
+
+The snapshot evaluator deliberately leaves secure `osProfile` parameters unresolved. Tests require that exact placeholder and compare secure parameter binding/compiled values separately. **Independent secure-profile expansion is not proven.** The evaluator implementation version remains unverified; official compiler version/digest and each exact ARM input hash are verified.
+
+The newer isolated ARM 0.74.0 closure is locally exercised, not upstream-peer-range certified. Full writable-schema/constraint parity, arbitrary VM options, other graph shapes, multiple NIC/IP-configuration cardinalities, create/update races, and service acceptance are not implied by the four cases. Parameterized values do not make topology runtime-dynamic: resource create/reference/omit modes and arrays containing symbolic links are compiled for the captured plan. Unknown new top-level fields require regeneration/source verification.
+
+### Reproduction
+
+Use the already prepared isolated toolchain/source checkout from the Public IP experiment. The pinned checkout must also contain the Compute `.tsp` subtree under `specification/compute/resource-manager/Microsoft.Compute/Compute`. No dependency restoration, source-pin upgrade or Azure call is part of these commands.
+
+```powershell
+# Explicit regeneration only; normal tests compare rather than rewrite the baseline.
+$env:AZURE_TEST_MODE = 'Playback'
+$env:AZCLIPS_VM_CAPTURE_FILE = Join-Path (Get-Location) 'tests\Scenario.Tests\Compute\Fixtures\VmBicepNormalizedRequests.json'
+dotnet test tests\Scenario.Tests\Scenario.Tests.csproj --no-restore --filter FullyQualifiedName~VmBicepCompositionTests
+Remove-Item Env:\AZCLIPS_VM_CAPTURE_FILE
+
+node toolkit\tools\typespec-bicep\vm-composition.mjs toolkit\tools\typespec-bicep\dist\newer-network-probe toolkit\tools\typespec-bicep\dist\newer-network-probe\source toolkit\tools\typespec-bicep\test\fixtures\vm-composition
+node --test --test-concurrency=1 toolkit\tools\typespec-bicep\test\vm-composition.test.mjs toolkit\tools\typespec-bicep\test\projected-create.test.mjs toolkit\tools\typespec-bicep\test\template.test.mjs toolkit\tools\typespec-bicep\test\snapshot.test.mjs
+```
+
+Changing a compiled asset/parameter input requires independent snapshot regeneration and hash review; the generator does not fabricate replacement snapshots from normalizer expectations. Do not copy real credentials into these fixtures.
+
+### Validation results
+
+| Command/check | Result |
+| --- | --- |
+| The exact `vm-composition.mjs` generation command above | Passed: five standalone resource templates and four composition parameter cases; zero compiler diagnostics, exact resource-derived type associations and unchanged compiled parameter values |
+| The exact combined `node --test --test-concurrency=1` command above | 27 passed: source correspondence/constraints, VM composition/ownership/negative cases, and existing Public IP template/snapshot regressions |
+| `dotnet test tests\Scenario.Tests\Scenario.Tests.csproj --no-restore --no-build --filter 'FullyQualifiedName~VmBicepCompositionTests\|FullyQualifiedName~VMNetworkScenarioTests\|FullyQualifiedName~PublicIpBicepPilotScenarioTests\|FullyQualifiedName~PublicIpBicepLiveScenarioTests' --logger 'console;verbosity=normal' --verbosity quiet` with `AZURE_TEST_MODE=Playback` | 25 passed, including the four-plan normalization baseline; no live Azure execution |
+| `dotnet build azclips.slnx --no-restore --verbosity quiet` | Passed, zero errors; unrelated existing test-analyzer warnings |
+| Independent `get_deployment_snapshot` for NewWindows, NewLinux, ExistingNic and ExistingDependencies using the synthetic metadata from the baseline | Four zero-diagnostic snapshots; non-secure resource bodies match exactly. Secure profiles intentionally remain unresolved |
+| `openspec validate explore-vm-bicep-composition --strict` and `git diff --check` | Passed |
+
+NewWindows and NewLinux compile to byte-identical ARM templates: OS/image/NSG-rule differences are parameters, not a second handwritten Windows/Linux template implementation. This is 52 focused automated tests plus the four independent snapshot evaluations, not a live-service claim. The seven VM asset tests, 25 scenario tests and solution build were rechecked after making baseline export explicitly LF-stable.
+
+### Feasibility verdict and next boundary
+
+The offline result establishes that five source-qualified resource types can produce individual parameterized ARM assets and a composed graph reproducing four existing customization request plans, with the secure-evaluation qualification above. No product processor was switched, no runtime compiler/planner was added and no VM was deployed.
+
+The next runtime design should introduce a reviewed read-only planning seam: preserve the existing image/auth/security/network policy and read lookups, but collect normalized resource inputs and explicit create/reference/omit decisions **without running their direct PUT orchestration**. Feed that plan to qualified generated assets, then reuse the existing enriched final VM read. The fake capture backend is a test oracle, not that production planning seam.
+
+Before any runtime fixture, review API/option coverage, template/parameter sensitivity, deployment permissions/history, existing-resource ownership, error/cancellation behavior, partial creation and non-transactional cleanup. Existing references must stay non-writable; no automatic direct fallback, rollback deletion, backend activation or VM live-cost authorization follows from this POC.

@@ -1,0 +1,220 @@
+{
+  "schemaVersion": "1.0.0",
+  "adapter": "normalized-body",
+  "resourceType": "Microsoft.Network/publicIPAddresses@2025-05-01",
+  "operation": {
+    "module": "Microsoft.Network",
+    "namespace": [
+      "Microsoft",
+      "Network"
+    ],
+    "interface": "PublicIPAddressOperationGroup",
+    "name": "createOrUpdate"
+  },
+  "bindings": [
+    {
+      "wirePath": [
+        "location"
+      ],
+      "bicepPath": [
+        "location"
+      ],
+      "type": {
+        "kind": "primitive",
+        "name": "string"
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "PublicIPAddress"
+        },
+        "via": [],
+        "property": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "Resource.location"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "Resource.location"
+        },
+        "typePath": []
+      },
+      "sensitive": false
+    },
+    {
+      "wirePath": [
+        "tags"
+      ],
+      "bicepPath": [
+        "tags"
+      ],
+      "type": {
+        "kind": "dictionary",
+        "value": {
+          "kind": "primitive",
+          "name": "string"
+        }
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "PublicIPAddress"
+        },
+        "via": [],
+        "property": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "Resource.tags"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "Resource.tags"
+        },
+        "typePath": []
+      },
+      "sensitive": false
+    },
+    {
+      "wirePath": [
+        "sku"
+      ],
+      "bicepPath": [
+        "sku"
+      ],
+      "type": {
+        "kind": "model",
+        "id": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "PublicIPAddressSku"
+        }
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "PublicIPAddress"
+        },
+        "via": [],
+        "property": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "PublicIPAddress.sku"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "PublicIPAddress.sku"
+        },
+        "typePath": []
+      },
+      "sensitive": false
+    },
+    {
+      "wirePath": [
+        "properties",
+        "publicIPAllocationMethod"
+      ],
+      "bicepPath": [
+        "properties",
+        "publicIPAllocationMethod"
+      ],
+      "type": {
+        "kind": "enum",
+        "id": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "IPAllocationMethod"
+        }
+      },
+      "source": {
+        "kind": "body",
+        "model": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "PublicIPAddress"
+        },
+        "via": [
+          {
+            "module": "Microsoft.Network",
+            "namespace": [
+              "Microsoft",
+              "Network"
+            ],
+            "name": "PublicIPAddress.properties"
+          }
+        ],
+        "property": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "PublicIPAddressPropertiesFormat.publicIPAllocationMethod"
+        }
+      },
+      "constraints": {
+        "target": {
+          "module": "Microsoft.Network",
+          "namespace": [
+            "Microsoft",
+            "Network"
+          ],
+          "name": "PublicIPAddressPropertiesFormat.publicIPAllocationMethod"
+        },
+        "typePath": []
+      },
+      "sensitive": false
+    }
+  ]
+}

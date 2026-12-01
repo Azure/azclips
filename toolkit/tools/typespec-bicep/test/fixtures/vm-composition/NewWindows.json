@@ -1,0 +1,361 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.49.2.45890",
+      "templateHash": "16243565439864946599"
+    }
+  },
+  "parameters": {
+    "nic_location": {
+      "type": "string",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/networkInterfaces@2025-05-01#properties/location"
+        }
+      }
+    },
+    "nic_tags": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/networkInterfaces@2025-05-01#properties/tags"
+        }
+      }
+    },
+    "nic_properties_networkSecurityGroup": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/networkInterfaces@2025-05-01#properties/properties/properties/networkSecurityGroup"
+        }
+      }
+    },
+    "nic_properties_ipConfigurations": {
+      "type": "array",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/networkInterfaces@2025-05-01#properties/properties/properties/ipConfigurations"
+        }
+      }
+    },
+    "nic_properties_enableAcceleratedNetworking": {
+      "type": "bool",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/networkInterfaces@2025-05-01#properties/properties/properties/enableAcceleratedNetworking"
+        }
+      }
+    },
+    "nic_properties_enableIPForwarding": {
+      "type": "bool",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/networkInterfaces@2025-05-01#properties/properties/properties/enableIPForwarding"
+        }
+      }
+    },
+    "nic_name": {
+      "type": "string",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/networkInterfaces@2025-05-01#properties/name"
+        }
+      }
+    },
+    "nsg_location": {
+      "type": "string",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/networkSecurityGroups@2025-05-01#properties/location"
+        }
+      }
+    },
+    "nsg_tags": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/networkSecurityGroups@2025-05-01#properties/tags"
+        }
+      }
+    },
+    "nsg_properties_flushConnection": {
+      "type": "bool",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/networkSecurityGroups@2025-05-01#properties/properties/properties/flushConnection"
+        }
+      }
+    },
+    "nsg_properties_securityRules": {
+      "type": "array",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/networkSecurityGroups@2025-05-01#properties/properties/properties/securityRules"
+        }
+      }
+    },
+    "nsg_name": {
+      "type": "string",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/networkSecurityGroups@2025-05-01#properties/name"
+        }
+      }
+    },
+    "publicIp_location": {
+      "type": "string",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/publicIPAddresses@2025-05-01#properties/location"
+        }
+      }
+    },
+    "publicIp_tags": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/publicIPAddresses@2025-05-01#properties/tags"
+        }
+      }
+    },
+    "publicIp_sku": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/publicIPAddresses@2025-05-01#properties/sku"
+        }
+      }
+    },
+    "publicIp_properties_publicIPAllocationMethod": {
+      "type": "string",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/publicIPAddresses@2025-05-01#properties/properties/properties/publicIPAllocationMethod"
+        }
+      }
+    },
+    "publicIp_name": {
+      "type": "string",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/publicIPAddresses@2025-05-01#properties/name"
+        }
+      }
+    },
+    "vm_location": {
+      "type": "string",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Compute/virtualMachines@2025-11-01#properties/location"
+        }
+      }
+    },
+    "vm_tags": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Compute/virtualMachines@2025-11-01#properties/tags"
+        }
+      }
+    },
+    "vm_properties_hardwareProfile": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Compute/virtualMachines@2025-11-01#properties/properties/properties/hardwareProfile"
+        }
+      }
+    },
+    "vm_properties_storageProfile": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Compute/virtualMachines@2025-11-01#properties/properties/properties/storageProfile"
+        }
+      }
+    },
+    "vm_properties_osProfile": {
+      "type": "secureObject",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Compute/virtualMachines@2025-11-01#properties/properties/properties/osProfile"
+        }
+      }
+    },
+    "vm_properties_networkProfile": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Compute/virtualMachines@2025-11-01#properties/properties/properties/networkProfile"
+        }
+      }
+    },
+    "vm_properties_securityProfile": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Compute/virtualMachines@2025-11-01#properties/properties/properties/securityProfile"
+        }
+      }
+    },
+    "vm_properties_diagnosticsProfile": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Compute/virtualMachines@2025-11-01#properties/properties/properties/diagnosticsProfile"
+        }
+      }
+    },
+    "vm_name": {
+      "type": "string",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Compute/virtualMachines@2025-11-01#properties/name"
+        }
+      }
+    },
+    "vnet_properties_addressSpace": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/virtualNetworks@2025-05-01#properties/properties/properties/addressSpace"
+        }
+      }
+    },
+    "vnet_properties_subnets": {
+      "type": "array",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/virtualNetworks@2025-05-01#properties/properties/properties/subnets"
+        }
+      }
+    },
+    "vnet_properties_virtualNetworkPeerings": {
+      "type": "array",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/virtualNetworks@2025-05-01#properties/properties/properties/virtualNetworkPeerings"
+        }
+      }
+    },
+    "vnet_properties_enableDdosProtection": {
+      "type": "bool",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/virtualNetworks@2025-05-01#properties/properties/properties/enableDdosProtection"
+        }
+      }
+    },
+    "vnet_properties_ipAllocations": {
+      "type": "array",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/virtualNetworks@2025-05-01#properties/properties/properties/ipAllocations"
+        }
+      }
+    },
+    "vnet_location": {
+      "type": "string",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/virtualNetworks@2025-05-01#properties/location"
+        }
+      }
+    },
+    "vnet_tags": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/virtualNetworks@2025-05-01#properties/tags"
+        }
+      }
+    },
+    "vnet_name": {
+      "type": "string",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/virtualNetworks@2025-05-01#properties/name"
+        }
+      }
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Network/networkInterfaces",
+      "apiVersion": "2025-05-01",
+      "name": "[parameters('nic_name')]",
+      "location": "[parameters('nic_location')]",
+      "tags": "[parameters('nic_tags')]",
+      "properties": {
+        "networkSecurityGroup": "[shallowMerge(createArray(parameters('nic_properties_networkSecurityGroup'), createObject('id', resourceId('Microsoft.Network/networkSecurityGroups', parameters('nsg_name')))))]",
+        "ipConfigurations": [
+          "[shallowMerge(createArray(parameters('nic_properties_ipConfigurations')[0], createObject('properties', shallowMerge(createArray(parameters('nic_properties_ipConfigurations')[0].properties, createObject('subnet', shallowMerge(createArray(parameters('nic_properties_ipConfigurations')[0].properties.subnet, createObject('id', format('{0}/subnets/{1}', resourceId('Microsoft.Network/virtualNetworks', parameters('vnet_name')), parameters('vnet_properties_subnets')[0].name)))), 'publicIPAddress', shallowMerge(createArray(parameters('nic_properties_ipConfigurations')[0].properties.publicIPAddress, createObject('id', resourceId('Microsoft.Network/publicIPAddresses', parameters('publicIp_name')))))))))))]"
+        ],
+        "enableAcceleratedNetworking": "[parameters('nic_properties_enableAcceleratedNetworking')]",
+        "enableIPForwarding": "[parameters('nic_properties_enableIPForwarding')]"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/networkSecurityGroups', parameters('nsg_name'))]",
+        "[resourceId('Microsoft.Network/publicIPAddresses', parameters('publicIp_name'))]",
+        "[resourceId('Microsoft.Network/virtualNetworks', parameters('vnet_name'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Network/networkSecurityGroups",
+      "apiVersion": "2025-05-01",
+      "name": "[parameters('nsg_name')]",
+      "location": "[parameters('nsg_location')]",
+      "tags": "[parameters('nsg_tags')]",
+      "properties": {
+        "flushConnection": "[parameters('nsg_properties_flushConnection')]",
+        "securityRules": "[parameters('nsg_properties_securityRules')]"
+      }
+    },
+    {
+      "type": "Microsoft.Network/publicIPAddresses",
+      "apiVersion": "2025-05-01",
+      "name": "[parameters('publicIp_name')]",
+      "location": "[parameters('publicIp_location')]",
+      "tags": "[parameters('publicIp_tags')]",
+      "sku": "[parameters('publicIp_sku')]",
+      "properties": {
+        "publicIPAllocationMethod": "[parameters('publicIp_properties_publicIPAllocationMethod')]"
+      }
+    },
+    {
+      "type": "Microsoft.Compute/virtualMachines",
+      "apiVersion": "2025-11-01",
+      "name": "[parameters('vm_name')]",
+      "location": "[parameters('vm_location')]",
+      "tags": "[parameters('vm_tags')]",
+      "properties": {
+        "hardwareProfile": "[parameters('vm_properties_hardwareProfile')]",
+        "storageProfile": "[parameters('vm_properties_storageProfile')]",
+        "osProfile": "[parameters('vm_properties_osProfile')]",
+        "networkProfile": "[shallowMerge(createArray(parameters('vm_properties_networkProfile'), createObject('networkInterfaces', createArray(shallowMerge(createArray(parameters('vm_properties_networkProfile').networkInterfaces[0], createObject('id', resourceId('Microsoft.Network/networkInterfaces', parameters('nic_name')))))))))]",
+        "securityProfile": "[parameters('vm_properties_securityProfile')]",
+        "diagnosticsProfile": "[parameters('vm_properties_diagnosticsProfile')]"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/networkInterfaces', parameters('nic_name'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Network/virtualNetworks",
+      "apiVersion": "2025-05-01",
+      "name": "[parameters('vnet_name')]",
+      "properties": {
+        "addressSpace": "[parameters('vnet_properties_addressSpace')]",
+        "subnets": "[parameters('vnet_properties_subnets')]",
+        "virtualNetworkPeerings": "[parameters('vnet_properties_virtualNetworkPeerings')]",
+        "enableDdosProtection": "[parameters('vnet_properties_enableDdosProtection')]",
+        "ipAllocations": "[parameters('vnet_properties_ipAllocations')]"
+      },
+      "location": "[parameters('vnet_location')]",
+      "tags": "[parameters('vnet_tags')]"
+    }
+  ]
+}

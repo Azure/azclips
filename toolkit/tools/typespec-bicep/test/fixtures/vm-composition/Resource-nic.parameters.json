@@ -1,0 +1,64 @@
+{
+  "nic_location": {
+    "value": "australiaeast"
+  },
+  "nic_tags": {
+    "value": {
+      "Owner": "offline-poc"
+    }
+  },
+  "nic_properties_networkSecurityGroup": {
+    "value": {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/vm-template-poc/providers/Microsoft.Network/networkSecurityGroups/poc-vmNSG",
+      "location": null,
+      "tags": null,
+      "properties": {
+        "flushConnection": false,
+        "securityRules": []
+      }
+    }
+  },
+  "nic_properties_ipConfigurations": {
+    "value": [
+      {
+        "name": "ipconfig0",
+        "properties": {
+          "subnet": {
+            "name": null,
+            "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/vm-template-poc/providers/Microsoft.Network/virtualNetworks/poc-vnet/subnets/default",
+            "properties": {
+              "addressPrefix": "",
+              "addressPrefixes": [],
+              "serviceEndpoints": [],
+              "serviceEndpointPolicies": [],
+              "ipAllocations": [],
+              "delegations": [],
+              "privateEndpointNetworkPolicies": "Disabled",
+              "privateLinkServiceNetworkPolicies": "Enabled",
+              "applicationGatewayIPConfigurations": [],
+              "ipamPoolPrefixAllocations": []
+            }
+          },
+          "virtualNetworkTaps": [],
+          "applicationGatewayBackendAddressPools": [],
+          "loadBalancerBackendAddressPools": [],
+          "loadBalancerInboundNatRules": [],
+          "privateIPAllocationMethod": "Dynamic",
+          "primary": true,
+          "publicIPAddress": {
+            "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/vm-template-poc/providers/Microsoft.Network/publicIPAddresses/poc-vmPublicIP"
+          }
+        }
+      }
+    ]
+  },
+  "nic_properties_enableAcceleratedNetworking": {
+    "value": false
+  },
+  "nic_properties_enableIPForwarding": {
+    "value": false
+  },
+  "nic_name": {
+    "value": "poc-vmVMNic"
+  }
+}

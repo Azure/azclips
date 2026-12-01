@@ -1,0 +1,235 @@
+{
+  "schemaVersion": "1.0.0",
+  "sourceCommit": "965a33b4c632fb1aaf5f2ea02e6d603e1c81baa6",
+  "upstreamRevision": "754a33f2ddc902afe583acb6e46316afbd59bc5d",
+  "baselineSha256": "e1fd898ad8c4ef03a7e3959329b35312c14650c15e180887af157fb2bcf0283f",
+  "toolchainLockSha256": "78fd25723a37ce2f0d656e7f86d9af662f0460df5bc090dfba4f46c30d3897b5",
+  "toolchain": {
+    "@typespec/compiler": "1.18.0",
+    "@typespec/http": "1.18.0",
+    "@typespec/openapi": "1.18.0",
+    "@typespec/rest": "0.88.0",
+    "@azure-tools/typespec-azure-core": "0.74.0",
+    "@azure-tools/typespec-azure-resource-manager": "0.74.0",
+    "@azure-tools/typespec-client-generator-core": "0.74.0",
+    "@typespec/versioning": "0.88.0",
+    "@azure/bicep-types": "0.6.129"
+  },
+  "upstreamPeerRangeQualified": false,
+  "compiler": {
+    "version": "Bicep CLI version 0.49.2 (b34271ac51)",
+    "sha256": "acfff0453c9bcf442aa97103acbcd845ef366634e6ea2a2ba5734514409ce9c3",
+    "revision": "b34271ac51d820e7d448555fe7a6c1dbdb9e82c8",
+    "asset": "https://github.com/Azure/bicep/releases/download/v0.49.2/bicep-win-x64.exe"
+  },
+  "resources": {
+    "vm": {
+      "type": "Microsoft.Compute/virtualMachines",
+      "apiVersion": "2025-11-01",
+      "service": "compute",
+      "typeCount": 495,
+      "correspondenceCount": 375,
+      "bindingCount": 8,
+      "schemaSha256": "9fd25b2c2269eebd8c3afb8b37640634de458ebf5ee9bdfd31b38f2c81254631",
+      "bindingSha256": "83e7f0ac05482074cf6d2d90aa177e1daa6653ad24c56fcf37dbdff0458d0e70"
+    },
+    "nic": {
+      "type": "Microsoft.Network/networkInterfaces",
+      "apiVersion": "2025-05-01",
+      "service": "network",
+      "typeCount": 540,
+      "correspondenceCount": 517,
+      "bindingCount": 6,
+      "schemaSha256": "4b207c90d9290b2ecb68d390dbdf655bbf067799e8351b369785d60ee75f1d2b",
+      "bindingSha256": "e18808d28c23361d9e544410f61e9648945c391e072bf1e69be182d4dca7f827"
+    },
+    "vnet": {
+      "type": "Microsoft.Network/virtualNetworks",
+      "apiVersion": "2025-05-01",
+      "service": "network",
+      "typeCount": 585,
+      "correspondenceCount": 565,
+      "bindingCount": 7,
+      "schemaSha256": "ca61155a6902320147db77ab5fd52144f52b858d885c8c4be296a63b79b2a6ce",
+      "bindingSha256": "eaa404bf959e5f832b2d7fa32d28ac71fd20dcec2bf9012a924e489762e0841b"
+    },
+    "nsg": {
+      "type": "Microsoft.Network/networkSecurityGroups",
+      "apiVersion": "2025-05-01",
+      "service": "network",
+      "typeCount": 540,
+      "correspondenceCount": 516,
+      "bindingCount": 4,
+      "schemaSha256": "816ad7ad71ee5c43b2720e96e01251f0c20d09c81efb511270f92e7bb658c3ad",
+      "bindingSha256": "4e71df4c1d1bc175af9628dffd9c739c7c67dc1278366cb3cb30b95b48b6e34f"
+    },
+    "publicIp": {
+      "type": "Microsoft.Network/publicIPAddresses",
+      "apiVersion": "2025-05-01",
+      "service": "network",
+      "typeCount": 541,
+      "correspondenceCount": 519,
+      "bindingCount": 4,
+      "schemaSha256": "8cea6615be352ae8d445a897158e6566fd3509ac31e0318e04044cfe09060e87",
+      "bindingSha256": "bcef1e34fdd1385dd53af2a6aecb1448a3525c69bccdaab3cd5d39eb952dfe1f"
+    }
+  },
+  "cases": {
+    "NewWindows": {
+      "resourceCount": 5,
+      "edges": [
+        {
+          "from": "nic",
+          "to": "nsg",
+          "path": [
+            "properties",
+            "networkSecurityGroup",
+            "id"
+          ]
+        },
+        {
+          "from": "nic",
+          "to": "vnet",
+          "path": [
+            "properties",
+            "ipConfigurations",
+            "0",
+            "properties",
+            "subnet",
+            "id"
+          ]
+        },
+        {
+          "from": "nic",
+          "to": "publicIp",
+          "path": [
+            "properties",
+            "ipConfigurations",
+            "0",
+            "properties",
+            "publicIPAddress",
+            "id"
+          ]
+        },
+        {
+          "from": "vm",
+          "to": "nic",
+          "path": [
+            "properties",
+            "networkProfile",
+            "networkInterfaces",
+            "0",
+            "id"
+          ]
+        }
+      ],
+      "sourceSha256": "49202b7f2e1bcb4e0acab008e4ce2d45d64225fc13f388150a93a5e9ad8391c2",
+      "templateSha256": "74f18ea29f0151797f96883d5f959c31300e9d8baaf9469f39bdf3cd9e8ece37"
+    },
+    "NewLinux": {
+      "resourceCount": 5,
+      "edges": [
+        {
+          "from": "nic",
+          "to": "nsg",
+          "path": [
+            "properties",
+            "networkSecurityGroup",
+            "id"
+          ]
+        },
+        {
+          "from": "nic",
+          "to": "vnet",
+          "path": [
+            "properties",
+            "ipConfigurations",
+            "0",
+            "properties",
+            "subnet",
+            "id"
+          ]
+        },
+        {
+          "from": "nic",
+          "to": "publicIp",
+          "path": [
+            "properties",
+            "ipConfigurations",
+            "0",
+            "properties",
+            "publicIPAddress",
+            "id"
+          ]
+        },
+        {
+          "from": "vm",
+          "to": "nic",
+          "path": [
+            "properties",
+            "networkProfile",
+            "networkInterfaces",
+            "0",
+            "id"
+          ]
+        }
+      ],
+      "sourceSha256": "49202b7f2e1bcb4e0acab008e4ce2d45d64225fc13f388150a93a5e9ad8391c2",
+      "templateSha256": "74f18ea29f0151797f96883d5f959c31300e9d8baaf9469f39bdf3cd9e8ece37"
+    },
+    "ExistingNic": {
+      "resourceCount": 1,
+      "edges": [],
+      "sourceSha256": "200ae5ee30bf7500579dd9d685587ab21c5652f03a08c12fb2b83392915c1c60",
+      "templateSha256": "8f961486e8a123e3ed95a8588b0463a48b671b9be4feaf68e1bdcc709d57d312"
+    },
+    "ExistingDependencies": {
+      "resourceCount": 2,
+      "edges": [
+        {
+          "from": "vm",
+          "to": "nic",
+          "path": [
+            "properties",
+            "networkProfile",
+            "networkInterfaces",
+            "0",
+            "id"
+          ]
+        }
+      ],
+      "sourceSha256": "0e9492443d894e3df1d4c5ee4de3f95509cc8f296796ee12bf40790581c5db3a",
+      "templateSha256": "344d11ee77d826fb6b7a5bfe375009f42e9b68b9056ced5b8a11368f2ff4ebc7"
+    },
+    "Resource-nic": {
+      "resourceCount": 1,
+      "edges": [],
+      "sourceSha256": "2e9e05ada40dfa57edc0505e9081478ed9514bc81ec29740d8bf0e9d5ed15c4a",
+      "templateSha256": "38b4cd335069911c800dfec847433ccf1c4b54c1372c3bdefe8741a1b0036500"
+    },
+    "Resource-nsg": {
+      "resourceCount": 1,
+      "edges": [],
+      "sourceSha256": "2f8eff9f6c4e9d9754e0491d4548bf7fc582552e2664d6533e54153a230e1fb4",
+      "templateSha256": "5b4fb545789c4fccafa53431a23bf484f12cca581850e223aedf4b86cb994c5a"
+    },
+    "Resource-publicIp": {
+      "resourceCount": 1,
+      "edges": [],
+      "sourceSha256": "f4670a3f79698a1edaed5bc95e05c44672cdac783a7170ad7e5c81189902d15a",
+      "templateSha256": "c2b3b592e1054da17a705347ab9a3c64de0ed62ea9b3ca904dea559adf4c27b8"
+    },
+    "Resource-vm": {
+      "resourceCount": 1,
+      "edges": [],
+      "sourceSha256": "200ae5ee30bf7500579dd9d685587ab21c5652f03a08c12fb2b83392915c1c60",
+      "templateSha256": "8f961486e8a123e3ed95a8588b0463a48b671b9be4feaf68e1bdcc709d57d312"
+    },
+    "Resource-vnet": {
+      "resourceCount": 1,
+      "edges": [],
+      "sourceSha256": "1c27976abb84676309570bee9c50c83da762ba212bfc03dda86b89ab9bebac0a",
+      "templateSha256": "b43ec311a21a0bcc8acbcb9bf1db034b8fb2592b8e340b26f58b3193287769fb"
+    }
+  }
+}

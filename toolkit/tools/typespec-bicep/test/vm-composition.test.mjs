@@ -1,0 +1,102 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { baselinePath, bodyPaths, compose, resourceId, selections, validateGraph } from "../vm-composition.mjs";
+import { compileBicep, compileParameters, requireCleanCompilation } from "../compiler.mjs";
+
+const fixtures = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
+const assets = join(fixtures, "vm-composition");
+const read = (path) => JSON.parse(readFileSync(path, "utf8"));
+const baseline = read(baselinePath);
+const report = read(join(assets, "report.json"));
+const snapshots = read(join(fixtures, "vm-composition-snapshots.json"));
+const bridges = Object.fromEntries(Object.keys(selections).map((symbol) =>
+  [symbol, read(join(assets, `${symbol}.bindings.json`))]));
+const hash = (value) => createHash("sha256").update(value).digest("hex");
+
+for (const [name, scenario] of Object.entries(baseline.scenarios)) {
+  test(`${name}: generated composition preserves customization bodies and existing-resource ownership`, async () => {
+    assert.equal(hash(readFileSync(baselinePath)), report.baselineSha256);
+    const result = compose(baseline, scenario.resources, bridges, scenario.existingResources);
+    assert.equal(result.source, readFileSync(join(assets, `${name}.bicep`), "utf8"));
+    const bytes = readFileSync(join(assets, `${name}.json`));
+    assert.equal(hash(bytes), snapshots.templateSha256[name], "Snapshot must evaluate this exact compiled asset");
+    const template = requireCleanCompilation(await compileBicep(join(assets, `${name}.bicep`)));
+    assert.deepEqual(template, JSON.parse(bytes.toString("utf8")));
+    const parameters = await compileParameters(join(assets, `${name}.bicepparam`));
+    assert.deepEqual(requireCleanCompilation(parameters), template, "Snapshot input must use ARM JSON, not recompile Bicep");
+    assert.deepEqual(parameters.parameters.parameters, result.parameters);
+    assert.deepEqual(result.parameters, read(join(assets, `${name}.parameters.json`)));
+    assert.deepEqual(template.outputs ?? {}, {});
+    assert.equal(template.parameters.vm_properties_osProfile.type, "secureObject");
+    assert.deepEqual(result.parameters.vm_properties_osProfile.value,
+      scenario.resources.find(({ symbol }) => symbol === "vm").body.properties.osProfile);
+
+    const snapshot = snapshots.cases[name];
+    assert.deepEqual(snapshot.diagnostics, []);
+    assert.deepEqual(snapshot.outputs, {});
+    assert.equal(snapshot.predictedResources.length, scenario.resources.length);
+    for (const resource of scenario.resources) {
+      const evaluated = snapshot.predictedResources.filter(({ id }) => id === resourceId(baseline, resource));
+      assert.equal(evaluated.length, 1, "Each intended resource must appear exactly once");
+      const { id, type, name: actualName, apiVersion, ...body } = structuredClone(evaluated[0]);
+      assert.equal(type, resource.type);
+      assert.equal(actualName, resource.name);
+      assert.equal(apiVersion, resource.apiVersion);
+      const expected = structuredClone(resource.body);
+      for (const identity of ["id", "name", "type"])
+        if (expected[identity] === null) delete expected[identity];
+      if (resource.symbol === "vm") {
+        assert.equal(body.properties.osProfile, "[parameters('vm_properties_osProfile')]",
+          "Secure evaluation is intentionally unresolved, not claimed as expanded");
+        delete body.properties.osProfile;
+        delete expected.properties.osProfile;
+      }
+      assert.deepEqual(body, expected, `Independent expanded resource differs: ${resource.symbol}`);
+      const compiledResource = Object.values(template.resources).find((candidate) => candidate.type === resource.type);
+      const dependencies = [...new Set(result.edges.filter(({ from }) => from === resource.symbol).map(({ to }) => {
+        const target = scenario.resources.find(({ symbol }) => symbol === to);
+        return `[resourceId('${target.type}', parameters('${to}_name'))]`;
+      }))];
+      assert.deepEqual([...(compiledResource.dependsOn ?? [])].sort(), dependencies.sort());
+    }
+    for (const id of scenario.existingResources)
+      assert.ok(!snapshot.predictedResources.some((resource) => resource.id === id), "Existing references must not be writable");
+  });
+}
+
+test("all five resource types have independently parameterized, strictly compilable templates", async () => {
+  for (const resource of baseline.scenarios.NewWindows.resources) {
+    const name = `Resource-${resource.symbol}`;
+    const result = compose(baseline, [resource], bridges, [], false);
+    assert.equal(result.source, readFileSync(join(assets, `${name}.bicep`), "utf8"));
+    const template = requireCleanCompilation(await compileBicep(join(assets, `${name}.bicep`)));
+    assert.deepEqual(template, read(join(assets, `${name}.json`)));
+    assert.equal(Object.values(template.resources).length, 1);
+    for (const [parameter, definition] of Object.entries(template.parameters)) {
+      const path = parameter === `${resource.symbol}_name` ? ["name"] :
+        bridges[resource.symbol].bindings.find(({ wirePath }) =>
+          [resource.symbol, ...wirePath].join("_") === parameter).bicepPath;
+      assert.equal(definition.metadata["__bicep_resource_derived_type!"].source,
+        `${resource.type}@${resource.apiVersion}#${path.map((field) => `properties/${field}`).join("/")}`);
+    }
+  }
+});
+
+test("unmapped fields, unresolved references and caller-supplied identity fail explicitly", () => {
+  for (const value of ["", " ", "/subscriptions/other", 0])
+    assert.throws(() => bodyPaths({ id: value }), /deployment identity/);
+  const scenario = structuredClone(baseline.scenarios.NewWindows);
+  scenario.resources.find(({ symbol }) => symbol === "vm").body.unmapped = true;
+  assert.throws(() => compose(baseline, scenario.resources, bridges), /Unmapped normalized input/);
+  assert.throws(() => compose(baseline, baseline.scenarios.ExistingNic.resources, bridges), /Unresolved existing reference/);
+});
+
+test("resource graph rejects cycles, dangling references and duplicate symbols", () => {
+  assert.throws(() => validateGraph(["a", "b"], [{ from: "a", to: "b" }, { from: "b", to: "a" }]), /Cyclic/);
+  assert.throws(() => validateGraph(["a"], [{ from: "a", to: "missing" }]), /Dangling/);
+  assert.throws(() => validateGraph(["a", "a"], []), /Duplicate/);
+});

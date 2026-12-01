@@ -15,7 +15,9 @@
     "test:template": "node --test test/template.test.mjs",
     "template:package": "node package-template.mjs",
     "test:package": "node --test test/package.test.mjs",
-    "test:snapshots": "node --test test/snapshot.test.mjs"
+    "test:snapshots": "node --test test/snapshot.test.mjs",
+    "vm:generate": "node vm-composition.mjs",
+    "test:vm": "node --test test/vm-composition.test.mjs"
   },
   "dependencies": {
     "@azure/bicep-types": "0.6.129",

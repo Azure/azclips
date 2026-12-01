@@ -1,0 +1,52 @@
+{
+  "vnet_properties_addressSpace": {
+    "value": {
+      "addressPrefixes": [
+        "10.0.0.0/16"
+      ],
+      "ipamPoolPrefixAllocations": []
+    }
+  },
+  "vnet_properties_subnets": {
+    "value": [
+      {
+        "name": "default",
+        "id": null,
+        "properties": {
+          "addressPrefix": "10.0.0.0/24",
+          "addressPrefixes": [
+            "10.0.0.0/24"
+          ],
+          "serviceEndpoints": [],
+          "serviceEndpointPolicies": [],
+          "ipAllocations": [],
+          "delegations": [],
+          "privateEndpointNetworkPolicies": "Disabled",
+          "privateLinkServiceNetworkPolicies": "Enabled",
+          "applicationGatewayIPConfigurations": [],
+          "ipamPoolPrefixAllocations": []
+        }
+      }
+    ]
+  },
+  "vnet_properties_virtualNetworkPeerings": {
+    "value": []
+  },
+  "vnet_properties_enableDdosProtection": {
+    "value": false
+  },
+  "vnet_properties_ipAllocations": {
+    "value": []
+  },
+  "vnet_location": {
+    "value": "australiaeast"
+  },
+  "vnet_tags": {
+    "value": {
+      "Owner": "offline-poc"
+    }
+  },
+  "vnet_name": {
+    "value": "poc-vnet"
+  }
+}

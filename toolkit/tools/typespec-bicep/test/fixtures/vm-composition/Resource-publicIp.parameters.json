@@ -1,0 +1,21 @@
+{
+  "publicIp_location": {
+    "value": "australiaeast"
+  },
+  "publicIp_tags": {
+    "value": {
+      "Owner": "offline-poc"
+    }
+  },
+  "publicIp_sku": {
+    "value": {
+      "name": "Standard"
+    }
+  },
+  "publicIp_properties_publicIPAllocationMethod": {
+    "value": "Static"
+  },
+  "publicIp_name": {
+    "value": "poc-vmPublicIP"
+  }
+}

@@ -4,7 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import { before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { buildEmitter, emitCanonical, loadToolchain, projectCommands, requireNoErrors, selectProjectedCreate } from "../project-public-ip.mjs";
-import { classifyPublicIpEligibility, createAuditContract, createBindingFixture, createBindings, sameSource } from "../create-bindings.mjs";
+import { classifyPublicIpEligibility, createAuditContract, createBindingFixture, createBindings, createNormalizedBodyBindings, sameSource } from "../create-bindings.mjs";
 
 const root = resolve(process.env.AZCLIPS_NEWER_TSP_ROOT ??
   join(dirname(fileURLToPath(import.meta.url)), "..", "dist", "newer-network-probe"));
@@ -185,6 +185,20 @@ test("source joins preserve inherited, flattened and reused property paths witho
   const changed = createBindings({ ...bindingInput, ir: renamed });
   assert.deepEqual(changed.bindings.map(({ source, bicepPath, role }) => ({ source, bicepPath, role })),
     bridge.bindings.map(({ source, bicepPath, role }) => ({ source, bicepPath, role })));
+});
+
+test("normalized-body adapters retain canonical identities, source constraints and nested sensitivity", () => {
+  const bridge = createNormalizedBodyBindings(bindingInput,
+    [["properties", "timeout"], ["properties", "inherited"], ["properties", "left"]]);
+  assert.equal(bridge.adapter, "normalized-body");
+  assert.equal(bridge.bindings[0].constraints.maxValue, "100");
+  assert.equal(bridge.bindings[1].sensitive, true);
+  assert.equal(bridge.bindings[2].source.kind, "body");
+  assert.deepEqual(bridge.bindings[2].bicepPath, ["properties", "left"]);
+  assert.throws(() => createNormalizedBodyBindings(bindingInput, [["properties", "missing"]]), /not a canonical input/);
+  assert.throws(() => createNormalizedBodyBindings({ ...bindingInput, correspondence: [] },
+    [["properties", "timeout"]]), /Missing Bicep resource name/);
+  assert.throws(() => createNormalizedBodyBindings(bindingInput, [["properties", "serverOnly"]]), /Read-only/);
 });
 
 test("missing, ambiguous and broken source paths fail rather than drop inputs", () => {

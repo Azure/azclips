@@ -1,0 +1,84 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.49.2.45890",
+      "templateHash": "4172902331677708005"
+    }
+  },
+  "parameters": {
+    "nic_location": {
+      "type": "string",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/networkInterfaces@2025-05-01#properties/location"
+        }
+      }
+    },
+    "nic_tags": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/networkInterfaces@2025-05-01#properties/tags"
+        }
+      }
+    },
+    "nic_properties_networkSecurityGroup": {
+      "type": "object",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/networkInterfaces@2025-05-01#properties/properties/properties/networkSecurityGroup"
+        }
+      }
+    },
+    "nic_properties_ipConfigurations": {
+      "type": "array",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/networkInterfaces@2025-05-01#properties/properties/properties/ipConfigurations"
+        }
+      }
+    },
+    "nic_properties_enableAcceleratedNetworking": {
+      "type": "bool",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/networkInterfaces@2025-05-01#properties/properties/properties/enableAcceleratedNetworking"
+        }
+      }
+    },
+    "nic_properties_enableIPForwarding": {
+      "type": "bool",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/networkInterfaces@2025-05-01#properties/properties/properties/enableIPForwarding"
+        }
+      }
+    },
+    "nic_name": {
+      "type": "string",
+      "metadata": {
+        "__bicep_resource_derived_type!": {
+          "source": "Microsoft.Network/networkInterfaces@2025-05-01#properties/name"
+        }
+      }
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Network/networkInterfaces",
+      "apiVersion": "2025-05-01",
+      "name": "[parameters('nic_name')]",
+      "location": "[parameters('nic_location')]",
+      "tags": "[parameters('nic_tags')]",
+      "properties": {
+        "networkSecurityGroup": "[parameters('nic_properties_networkSecurityGroup')]",
+        "ipConfigurations": "[parameters('nic_properties_ipConfigurations')]",
+        "enableAcceleratedNetworking": "[parameters('nic_properties_enableAcceleratedNetworking')]",
+        "enableIPForwarding": "[parameters('nic_properties_enableIPForwarding')]"
+      }
+    }
+  ]
+}

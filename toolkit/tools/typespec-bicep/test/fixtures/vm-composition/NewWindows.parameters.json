@@ -1,0 +1,230 @@
+{
+  "nic_location": {
+    "value": "australiaeast"
+  },
+  "nic_tags": {
+    "value": {
+      "Owner": "offline-poc"
+    }
+  },
+  "nic_properties_networkSecurityGroup": {
+    "value": {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/vm-template-poc/providers/Microsoft.Network/networkSecurityGroups/poc-vmNSG",
+      "location": null,
+      "tags": null,
+      "properties": {
+        "flushConnection": false,
+        "securityRules": []
+      }
+    }
+  },
+  "nic_properties_ipConfigurations": {
+    "value": [
+      {
+        "name": "ipconfig0",
+        "properties": {
+          "subnet": {
+            "name": null,
+            "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/vm-template-poc/providers/Microsoft.Network/virtualNetworks/poc-vnet/subnets/default",
+            "properties": {
+              "addressPrefix": "",
+              "addressPrefixes": [],
+              "serviceEndpoints": [],
+              "serviceEndpointPolicies": [],
+              "ipAllocations": [],
+              "delegations": [],
+              "privateEndpointNetworkPolicies": "Disabled",
+              "privateLinkServiceNetworkPolicies": "Enabled",
+              "applicationGatewayIPConfigurations": [],
+              "ipamPoolPrefixAllocations": []
+            }
+          },
+          "virtualNetworkTaps": [],
+          "applicationGatewayBackendAddressPools": [],
+          "loadBalancerBackendAddressPools": [],
+          "loadBalancerInboundNatRules": [],
+          "privateIPAllocationMethod": "Dynamic",
+          "primary": true,
+          "publicIPAddress": {
+            "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/vm-template-poc/providers/Microsoft.Network/publicIPAddresses/poc-vmPublicIP"
+          }
+        }
+      }
+    ]
+  },
+  "nic_properties_enableAcceleratedNetworking": {
+    "value": false
+  },
+  "nic_properties_enableIPForwarding": {
+    "value": false
+  },
+  "nic_name": {
+    "value": "poc-vmVMNic"
+  },
+  "nsg_location": {
+    "value": "australiaeast"
+  },
+  "nsg_tags": {
+    "value": {
+      "Owner": "offline-poc"
+    }
+  },
+  "nsg_properties_flushConnection": {
+    "value": false
+  },
+  "nsg_properties_securityRules": {
+    "value": [
+      {
+        "name": "rdp",
+        "properties": {
+          "protocol": "Tcp",
+          "sourcePortRange": "*",
+          "destinationPortRange": "3389",
+          "sourceAddressPrefix": "*",
+          "destinationAddressPrefix": "*",
+          "access": "Allow",
+          "priority": 1000,
+          "direction": "Inbound"
+        }
+      }
+    ]
+  },
+  "nsg_name": {
+    "value": "poc-vmNSG"
+  },
+  "publicIp_location": {
+    "value": "australiaeast"
+  },
+  "publicIp_tags": {
+    "value": {
+      "Owner": "offline-poc"
+    }
+  },
+  "publicIp_sku": {
+    "value": {
+      "name": "Standard"
+    }
+  },
+  "publicIp_properties_publicIPAllocationMethod": {
+    "value": "Static"
+  },
+  "publicIp_name": {
+    "value": "poc-vmPublicIP"
+  },
+  "vm_location": {
+    "value": "australiaeast"
+  },
+  "vm_tags": {
+    "value": {
+      "Owner": "offline-poc"
+    }
+  },
+  "vm_properties_hardwareProfile": {
+    "value": {
+      "vmSize": "Standard_D2s_v5"
+    }
+  },
+  "vm_properties_storageProfile": {
+    "value": {
+      "osDisk": {
+        "createOption": "FromImage",
+        "deleteOption": "Delete",
+        "managedDisk": {
+          "storageAccountType": "Premium_LRS"
+        }
+      },
+      "imageReference": {
+        "publisher": "MicrosoftWindowsServer",
+        "offer": "WindowsServer",
+        "sku": "2022-datacenter-azure-edition",
+        "version": "latest"
+      }
+    }
+  },
+  "vm_properties_osProfile": {
+    "value": {
+      "computerName": "poc-vm",
+      "adminUsername": "pocuser",
+      "adminPassword": "Synthetic-Offline-Only!42",
+      "windowsConfiguration": {}
+    }
+  },
+  "vm_properties_networkProfile": {
+    "value": {
+      "networkInterfaces": [
+        {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/vm-template-poc/providers/Microsoft.Network/networkInterfaces/poc-vmVMNic"
+        }
+      ]
+    }
+  },
+  "vm_properties_securityProfile": {
+    "value": {
+      "uefiSettings": {
+        "secureBootEnabled": true,
+        "vTpmEnabled": true
+      },
+      "securityType": "TrustedLaunch"
+    }
+  },
+  "vm_properties_diagnosticsProfile": {
+    "value": {
+      "bootDiagnostics": {
+        "enabled": false
+      }
+    }
+  },
+  "vm_name": {
+    "value": "poc-vm"
+  },
+  "vnet_properties_addressSpace": {
+    "value": {
+      "addressPrefixes": [
+        "10.0.0.0/16"
+      ],
+      "ipamPoolPrefixAllocations": []
+    }
+  },
+  "vnet_properties_subnets": {
+    "value": [
+      {
+        "name": "default",
+        "id": null,
+        "properties": {
+          "addressPrefix": "10.0.0.0/24",
+          "addressPrefixes": [
+            "10.0.0.0/24"
+          ],
+          "serviceEndpoints": [],
+          "serviceEndpointPolicies": [],
+          "ipAllocations": [],
+          "delegations": [],
+          "privateEndpointNetworkPolicies": "Disabled",
+          "privateLinkServiceNetworkPolicies": "Enabled",
+          "applicationGatewayIPConfigurations": [],
+          "ipamPoolPrefixAllocations": []
+        }
+      }
+    ]
+  },
+  "vnet_properties_virtualNetworkPeerings": {
+    "value": []
+  },
+  "vnet_properties_enableDdosProtection": {
+    "value": false
+  },
+  "vnet_properties_ipAllocations": {
+    "value": []
+  },
+  "vnet_location": {
+    "value": "australiaeast"
+  },
+  "vnet_tags": {
+    "value": {
+      "Owner": "offline-poc"
+    }
+  },
+  "vnet_name": {
+    "value": "poc-vnet"
+  }
+}
