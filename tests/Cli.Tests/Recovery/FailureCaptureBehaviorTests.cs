@@ -17,7 +17,7 @@ using Xunit;
 
 namespace Cli.Tests.Recovery;
 
-[Collection("Cli Process State Tests")]
+[Collection(CliProcessStateCollectionDefinition.Name)]
 public class FailureCaptureBehaviorTests
 {
 

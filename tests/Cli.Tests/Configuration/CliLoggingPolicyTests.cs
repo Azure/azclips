@@ -10,7 +10,7 @@ using Core.Configuration.Schema;
 
 namespace Cli.Tests;
 
-[Collection("Cli Process State Tests")]
+[Collection(CliProcessStateCollectionDefinition.Name)]
 public class CliLoggingPolicyTests
 {
     [Theory]

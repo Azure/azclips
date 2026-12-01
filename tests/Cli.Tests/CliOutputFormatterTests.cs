@@ -22,7 +22,7 @@ namespace Cli.Tests;
 // One test redirects the process-global Console.Out to capture output end-to-end.
 // Join the non-parallel process-state collection so console capture cannot interleave
 // with other tests that redirect process-wide Console streams.
-[Collection("Cli Process State Tests")]
+[Collection(CliProcessStateCollectionDefinition.Name)]
 public class CliOutputFormatterTests
 {
     [Theory]

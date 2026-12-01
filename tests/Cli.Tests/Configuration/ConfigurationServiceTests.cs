@@ -13,7 +13,7 @@ using Moq;
 
 namespace Cli.Tests;
 
-[Collection("Cli Process State Tests")]
+[Collection(CliProcessStateCollectionDefinition.Name)]
 public class ConfigurationServiceTests
 {
     [Fact]

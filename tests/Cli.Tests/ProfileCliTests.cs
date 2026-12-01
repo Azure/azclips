@@ -18,7 +18,7 @@ namespace Cli.Tests;
 /// End-to-end CLI tests for login-profile integration and profile management commands, exercised
 /// through the real Engine with an in-memory profile store and a stub auth service.
 /// </summary>
-[Collection("Azclips Service Provider Tests")]
+[Collection(AzclipsServiceProviderCollectionDefinition.Name)]
 public sealed class ProfileCliTests
 {
     private const string ValidSubscriptionId = "11111111-1111-1111-1111-111111111111";

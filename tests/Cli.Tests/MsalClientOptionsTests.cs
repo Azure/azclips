@@ -15,7 +15,7 @@ namespace Cli.Tests;
 // MSAL HTTP factory, while production caches live alongside profiles in the Azclips home.
 // Shares the serialized collection with the other cache tests, so ForcePlaintextForTests is never
 // observed by a test that did not set it.
-[Collection("Cli Process State Tests")]
+[Collection(CliProcessStateCollectionDefinition.Name)]
 public class MsalClientOptionsTests : IDisposable
 {
     public MsalClientOptionsTests() => MsalTokenCacheFactory.ForcePlaintextForTests = true;

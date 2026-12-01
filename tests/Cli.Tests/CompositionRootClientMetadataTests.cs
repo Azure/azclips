@@ -9,7 +9,7 @@ namespace Cli.Tests;
 /// <summary>
 /// Tests for the composition root (means the central place where dependencies are registered and wired up) of the CLI application.
 /// </summary>
-[Collection("Azclips Service Provider Tests")]
+[Collection(AzclipsServiceProviderCollectionDefinition.Name)]
 public class CompositionRootClientMetadataTests
 {
     [Fact]

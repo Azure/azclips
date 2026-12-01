@@ -11,7 +11,7 @@ using Tests.Common.Stubs;
 
 namespace Cli.Tests;
 
-[Collection("Azclips Service Provider Tests")]
+[Collection(AzclipsServiceProviderCollectionDefinition.Name)]
 public sealed class ExtensionInstallerTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "azclips-installer-tests-" + Guid.NewGuid().ToString("N"));

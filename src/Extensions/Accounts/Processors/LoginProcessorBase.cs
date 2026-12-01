@@ -57,7 +57,8 @@ namespace Microsoft.Azure.Azclips.Extensions.Accounts.Processors
             HttpPipeline = context.HttpPipeline;
             Publisher = context.Publisher;
             WriteOutput = context.OutputHandler.WriteOutput;
-            var accounts = context.Accounts!;
+            var accounts = context.Accounts
+                ?? throw new InvalidOperationException("Accounts processor dependencies were not provided in ProcessorContext.");
             ProfileService = accounts.ProfileService;
             LoggingService = accounts.LoggingService;
             AuthService = accounts.AuthService;

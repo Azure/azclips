@@ -13,7 +13,7 @@ namespace Cli.Tests;
 /// Every service principal shares one app cache, which holds no accounts, so logout can only evict by
 /// emptying the whole file. Accepted trade: credentials remain in the secret store. Pinned to plaintext.
 /// </summary>
-[Collection("Cli Process State Tests")]
+[Collection(CliProcessStateCollectionDefinition.Name)]
 public class FederatedTokenCacheTests : IDisposable
 {
     private const string ClientA = "11111111-1111-1111-1111-111111111111";

@@ -17,7 +17,7 @@ using Xunit;
 
 namespace Cli.Tests;
 
-[Collection("Cli Process State Tests")]
+[Collection(CliProcessStateCollectionDefinition.Name)]
 public class AgentFallbackSkipTelemetryTests
 {
     private const string SensitiveValue = "test-only-private-argument";

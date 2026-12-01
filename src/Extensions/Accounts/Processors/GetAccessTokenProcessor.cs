@@ -69,8 +69,10 @@ namespace Microsoft.Azure.Azclips.Extensions.Accounts.Processors
             _publisher = context.Publisher;
             _writeOutput = context.OutputHandler.WriteOutput;
             _profile = context.Profile;
-            _authService = context.Accounts!.AuthService;
-            _clientMetadata = context.Accounts.ClientMetadata;
+            var accounts = context.Accounts
+                ?? throw new InvalidOperationException("Accounts processor dependencies were not provided in ProcessorContext.");
+            _authService = accounts.AuthService;
+            _clientMetadata = accounts.ClientMetadata;
             return this;
         }
 
