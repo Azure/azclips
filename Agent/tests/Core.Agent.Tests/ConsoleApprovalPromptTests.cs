@@ -110,7 +110,7 @@ public class ConsoleApprovalPromptTests
         DriveKeysAsync(Action<FakeKeySource> type)
     {
         var source = new FakeKeySource();
-        using var keys = new ConsoleKeyReader(source);
+        using var keys = new ConsoleKeyReader(source, () => { });
         type(source);
         keys.Start();
         var prompt = new ConsoleApprovalPrompt(keys: keys);
@@ -158,11 +158,11 @@ public class ConsoleApprovalPromptTests
     }
 
     [Fact]
-    public async Task KeyInput_Esc_IsNo()
+    public async Task KeyInput_Esc_IsIgnored()
     {
-        var (outcome, approved) = await DriveKeysAsync(s => { s.Type("redirect text"); s.Type(Keys.Esc); });
-        Assert.False(approved);
-        Assert.Equal(ConsoleApprovalPrompt.ApprovalOutcome.No, outcome);
+        var (outcome, approved) = await DriveKeysAsync(s => { s.Type("y"); s.Type(Keys.Esc); s.Type("es"); s.Type(Keys.Enter); });
+        Assert.True(approved);
+        Assert.Equal(ConsoleApprovalPrompt.ApprovalOutcome.Yes, outcome);
     }
 
     [Theory]
@@ -176,11 +176,33 @@ public class ConsoleApprovalPromptTests
     }
 
     [Fact]
-    public async Task KeyInput_CtrlC_DeniesAndInterruptsTheTurn()
+    public async Task KeyInput_CtrlC_CallsQuit_AndNeverApproves()
     {
-        var (outcome, approved) = await DriveKeysAsync(s => { s.Type("y"); s.Type(Keys.CtrlC); });
-        Assert.False(approved);
-        Assert.True(outcome.InterruptTurn);
+        var source = new FakeKeySource();
+        var quit = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var keys = new ConsoleKeyReader(source, () => quit.TrySetResult());
+        keys.Start();
+        var prompt = new ConsoleApprovalPrompt(keys: keys);
+        var writer = new PromptSignalWriter();
+        var prevOut = Console.Out;
+        Console.SetOut(writer);
+        try
+        {
+            using var session = new CancellationTokenSource();
+            var toolTask = prompt.RequestRewriteAsync("powershell", "az group delete --yes", CancellationToken.None);
+            var pump = prompt.PumpOneAsync(session.Token);
+            await writer.ApprovalShown.Task.WaitAsync(AgentTestTimeouts.HangGuard);
+            source.Type("y");
+            source.Type(Keys.CtrlC);
+            await quit.Task.WaitAsync(AgentTestTimeouts.HangGuard);
+            session.Cancel();
+            Assert.Equal(ConsoleApprovalPrompt.ApprovalOutcome.NotHandled, await pump.WaitAsync(AgentTestTimeouts.HangGuard));
+            Assert.False(await toolTask.WaitAsync(AgentTestTimeouts.HangGuard));
+        }
+        finally
+        {
+            Console.SetOut(prevOut);
+        }
     }
 
     [Fact]
@@ -213,7 +235,7 @@ public class ConsoleApprovalPromptTests
     public async Task RequestCancelledWhileWaitingToRender_NeverOpensARead()
     {
         var source = new FakeKeySource();
-        using var keys = new ConsoleKeyReader(source);
+        using var keys = new ConsoleKeyReader(source, () => { });
         keys.Start();
         using var turn = new CancellationTokenSource();
         var prompt = new ConsoleApprovalPrompt(renderer: new CallbackRenderer(turn.Cancel), keys: keys);
@@ -263,7 +285,7 @@ public class ConsoleApprovalPromptTests
     public async Task AnsweredApproval_SettlesWithoutUsingADisposedTokenSource()
     {
         var source = new FakeKeySource();
-        using var keys = new ConsoleKeyReader(source);
+        using var keys = new ConsoleKeyReader(source, () => { });
         source.Type("y");
         source.Type(Keys.Enter);
         keys.Start();
@@ -287,7 +309,7 @@ public class ConsoleApprovalPromptTests
     public async Task RequestEndingWhileTheReadIsOpen_StopsTheRead()
     {
         var source = new FakeKeySource();
-        using var keys = new ConsoleKeyReader(source);
+        using var keys = new ConsoleKeyReader(source, () => { });
         keys.Start();
         using var turn = new CancellationTokenSource();
         var prompt = new ConsoleApprovalPrompt(keys: keys);
@@ -313,7 +335,7 @@ public class ConsoleApprovalPromptTests
     public async Task RendererOutput_WhileTheApprovalIsOpen_RedrawsTheApprovalLine()
     {
         var source = new FakeKeySource();
-        using var keys = new ConsoleKeyReader(source);
+        using var keys = new ConsoleKeyReader(source, () => { });
         keys.Start();
         var renderer = new ConsoleAgentRenderer();
         var prompt = new ConsoleApprovalPrompt(renderer: renderer, keys: keys, output: renderer);
@@ -344,32 +366,6 @@ public class ConsoleApprovalPromptTests
         {
             Console.SetOut(prevOut);
         }
-    }
-
-    [Fact]
-    public async Task EscAtApproval_EndsTheApprovalRow()
-    {
-        var source = new FakeKeySource();
-        using var keys = new ConsoleKeyReader(source);
-        source.Type("draft");
-        source.Type(Keys.Esc);
-        keys.Start();
-        var prompt = new ConsoleApprovalPrompt(keys: keys);
-        var writer = new StringWriter();
-        var prevOut = Console.Out;
-        Console.SetOut(writer);
-        try
-        {
-            var toolTask = prompt.RequestRewriteAsync("powershell", "az group delete --yes", CancellationToken.None);
-            Assert.Equal(ConsoleApprovalPrompt.ApprovalOutcome.No,
-                await prompt.PumpOneAsync(CancellationToken.None).WaitAsync(AgentTestTimeouts.HangGuard));
-            Assert.False(await toolTask);
-        }
-        finally
-        {
-            Console.SetOut(prevOut);
-        }
-        Assert.EndsWith(Environment.NewLine, writer.ToString());
     }
 
     [Fact]
@@ -421,7 +417,7 @@ public class ConsoleApprovalPromptTests
     public async Task EndingOpenApproval_EndsItsLine()
     {
         var source = new FakeKeySource();
-        using var keys = new ConsoleKeyReader(source);
+        using var keys = new ConsoleKeyReader(source, () => { });
         keys.Start();
         using var turn = new CancellationTokenSource();
         var prompt = new ConsoleApprovalPrompt(keys: keys);
@@ -493,7 +489,7 @@ public class ConsoleApprovalPromptTests
     public async Task ApprovalKeyEditing_IsSerializedWithRendererRedraw()
     {
         var source = new FakeKeySource();
-        using var keys = new ConsoleKeyReader(source);
+        using var keys = new ConsoleKeyReader(source, () => { });
         keys.Start();
         var inner = new ConsoleAgentRenderer();
         var renderer = new ExclusiveSignalRenderer(inner);
@@ -557,7 +553,7 @@ public class ConsoleApprovalPromptTests
     public async Task RendererOutputBetweenFinishAndUnregister_DoesNotReopenApproval()
     {
         var source = new FakeKeySource();
-        using var keys = new ConsoleKeyReader(source);
+        using var keys = new ConsoleKeyReader(source, () => { });
         keys.Start();
         var inner = new ConsoleAgentRenderer();
         var renderer = new AfterExclusiveRenderer(inner);
@@ -577,7 +573,8 @@ public class ConsoleApprovalPromptTests
                 renderer.After = null;
                 inner.OnText("tool output");
             };
-            source.Type(Keys.Esc);
+            source.Type("n");
+            source.Type(Keys.Enter);
             await pump.WaitAsync(AgentTestTimeouts.HangGuard);
             Assert.False(await tool.WaitAsync(AgentTestTimeouts.HangGuard));
             var afterOutput = writer.ToString().Split("tool output")[1];

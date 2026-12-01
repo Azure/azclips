@@ -71,25 +71,6 @@ internal sealed class FlushSignalWriter(string needle) : StringWriter
 
 public class ConsoleKeyReaderTests
 {
-    [Theory]
-    [InlineData(true, true, true, CtrlCAction.CancelApproval)]
-    [InlineData(true, false, false, CtrlCAction.CancelApproval)]
-    [InlineData(false, true, true, CtrlCAction.ClearDraft)]
-    [InlineData(false, true, false, CtrlCAction.ClearDraft)]
-    [InlineData(false, false, true, CtrlCAction.InterruptTurn)]
-    [InlineData(false, false, false, CtrlCAction.Quit)]
-    public void CtrlC_FollowsApprovalDraftTurnQuitOrder(bool approval, bool draft, bool turn, CtrlCAction expected) =>
-        Assert.Equal(expected, ConsoleKeyReader.DecideCtrlC(approval, draft, turn));
-
-    [Fact]
-    public void ThinkingView_EscAndCtrlCInterruptTheTurn_OtherKeysDoNot()
-    {
-        Assert.True(AbortKeyWatcher.InterruptsTurn(Keys.Esc));
-        Assert.True(AbortKeyWatcher.InterruptsTurn(Keys.CtrlC));
-        Assert.False(AbortKeyWatcher.InterruptsTurn(Keys.Char('y')));
-        Assert.False(AbortKeyWatcher.InterruptsTurn(Keys.Enter));
-    }
-
     [Fact]
     public void KeyInput_OnlyOnARealConsoleWithTheOriginalReader()
     {
@@ -104,7 +85,7 @@ public class ConsoleKeyReaderTests
     public async Task ReadLine_SubmitsTypedText_AndEntersAndRestoresKeyMode()
     {
         var source = new FakeKeySource();
-        var reader = new ConsoleKeyReader(source);
+        var reader = new ConsoleKeyReader(source, () => { });
         reader.Start();
         source.Type("hello");
         source.Type(Keys.Enter);
@@ -119,47 +100,56 @@ public class ConsoleKeyReaderTests
     }
 
     [Fact]
-    public async Task Paste_WithCtrlCInside_StopsAtCtrlC_AndKeepsTheRestQueued()
+    public async Task CtrlC_CallsQuit_AndIsNotQueued()
     {
         var source = new FakeKeySource();
-        using var reader = new ConsoleKeyReader(source);
+        var quit = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var reader = new ConsoleKeyReader(source, () => quit.TrySetResult());
         source.Type("ab");
         source.Type(Keys.CtrlC);
         source.Type("cd");
         source.Type(Keys.Enter);
         reader.Start();
 
-        var editor = new LineEditor();
-        var first = await reader.ReadLineAsync(editor, "> ", TextWriter.Null, CancellationToken.None)
+        await quit.Task.WaitAsync(AgentTestTimeouts.HangGuard);
+        var read = await reader.ReadLineAsync(new LineEditor(), "> ", TextWriter.Null, CancellationToken.None)
             .WaitAsync(AgentTestTimeouts.HangGuard);
-        Assert.Equal(LineReadKind.CtrlC, first.Kind);
-        Assert.Equal("ab", editor.Text);
-
-        editor.Clear();
-        var second = await reader.ReadLineAsync(editor, "> ", TextWriter.Null, CancellationToken.None)
-            .WaitAsync(AgentTestTimeouts.HangGuard);
-        Assert.Equal(new LineRead(LineReadKind.Submitted, "cd"), second);
+        Assert.Equal(new LineRead(LineReadKind.Submitted, "abcd"), read);
     }
 
     [Fact]
-    public async Task Esc_EndsTheRead()
+    public async Task CtrlC_WhileNoViewReads_CallsQuit()
     {
         var source = new FakeKeySource();
-        using var reader = new ConsoleKeyReader(source);
+        var quit = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var reader = new ConsoleKeyReader(source, () => quit.TrySetResult());
+        reader.Start();
+        source.Type(Keys.CtrlC);
+        await quit.Task.WaitAsync(AgentTestTimeouts.HangGuard);
+        Assert.Equal(0, reader.QueuedCount);
+    }
+
+    [Fact]
+    public async Task Esc_AtThePrompt_IsIgnored()
+    {
+        var source = new FakeKeySource();
+        using var reader = new ConsoleKeyReader(source, () => { });
         source.Type("x");
         source.Type(Keys.Esc);
+        source.Type("y");
+        source.Type(Keys.Enter);
         reader.Start();
 
         var read = await reader.ReadLineAsync(new LineEditor(), "> ", TextWriter.Null, CancellationToken.None)
             .WaitAsync(AgentTestTimeouts.HangGuard);
-        Assert.Equal(LineReadKind.Escape, read.Kind);
+        Assert.Equal(new LineRead(LineReadKind.Submitted, "xy"), read);
     }
 
     [Fact]
     public async Task EndOfKeys_IsEndOfInput()
     {
         var source = new FakeKeySource();
-        using var reader = new ConsoleKeyReader(source);
+        using var reader = new ConsoleKeyReader(source, () => { });
         reader.Start();
         source.End();
 
@@ -172,7 +162,7 @@ public class ConsoleKeyReaderTests
     public async Task CancelledRead_LeavesLaterKeysForTheNextView()
     {
         var source = new FakeKeySource();
-        using var reader = new ConsoleKeyReader(source);
+        using var reader = new ConsoleKeyReader(source, () => { });
         reader.Start();
         using var stop = new CancellationTokenSource();
         var pending = reader.ReadLineAsync(new LineEditor(), "> ", TextWriter.Null, stop.Token);
@@ -188,7 +178,7 @@ public class ConsoleKeyReaderTests
     public async Task AltGr_TypesText_NotCtrlCOrEndOfInput()
     {
         var source = new FakeKeySource();
-        using var reader = new ConsoleKeyReader(source);
+        using var reader = new ConsoleKeyReader(source, () => { });
         reader.Start();
         // AltGr arrives as Ctrl+Alt with the typed character.
         source.Type(new ConsoleKeyInfo('©', ConsoleKey.C, false, true, true));
@@ -228,7 +218,7 @@ public class ConsoleKeyReaderTests
     public async Task EachKeyBatch_IsRedrawnBeforeEnter()
     {
         var source = new FakeKeySource();
-        using var reader = new ConsoleKeyReader(source);
+        using var reader = new ConsoleKeyReader(source, () => { });
         reader.Start();
         var output = new FlushSignalWriter("> ab");
         var read = reader.ReadLineAsync(new LineEditor(() => 80), "> ", output, CancellationToken.None);
@@ -244,7 +234,7 @@ public class ConsoleKeyReaderTests
     public async Task ThinkingView_DiscardsTypedKeys_AndKeepsKeysAfterTheInterrupt()
     {
         var source = new FakeKeySource();
-        using var reader = new ConsoleKeyReader(source);
+        using var reader = new ConsoleKeyReader(source, () => { });
         source.Type("zz");
         source.Type(Keys.Esc);
         source.Type("y");
@@ -264,7 +254,7 @@ public class ConsoleKeyReaderTests
     }
 
     [Fact]
-    public void AltGrControlC_IsNotInterrupt()
+    public void AltGrControlC_IsNotCtrlC()
     {
         Assert.False(ConsoleKeyReader.IsCtrlC(new ConsoleKeyInfo('\x03', ConsoleKey.C, false, true, true)));
     }

@@ -71,11 +71,11 @@ internal sealed class PromptSignalWriter : StringWriter
 [Collection("Console")]
 public class AgentModeEntryInputTests
 {
-    private static async Task<(AgentModeEntry.ChatLoopEnd end, string output)> RunLoopAsync(
+    private static async Task<string> RunLoopAsync(
         ScriptedTurns turns, FakeKeySource? source, ConsoleApprovalPrompt? approval = null,
         bool interactive = true, Func<PromptSignalWriter, Task>? whileRunning = null)
     {
-        using var keys = source is null ? null : new ConsoleKeyReader(source);
+        using var keys = source is null ? null : new ConsoleKeyReader(source, () => { });
         keys?.Start();
         approval ??= new ConsoleApprovalPrompt(keys: keys);
         var writer = new PromptSignalWriter();
@@ -87,8 +87,8 @@ public class AgentModeEntryInputTests
                 "first", interactive, CancellationToken.None);
             if (whileRunning is not null)
                 await whileRunning(writer).WaitAsync(AgentTestTimeouts.HangGuard);
-            var end = await loop.WaitAsync(AgentTestTimeouts.HangGuard);
-            return (end, writer.ToString());
+            await loop.WaitAsync(AgentTestTimeouts.HangGuard);
+            return writer.ToString();
         }
         finally
         {
@@ -98,69 +98,185 @@ public class AgentModeEntryInputTests
 
     private static ConsoleApprovalPrompt NewApproval(FakeKeySource source, out ConsoleKeyReader keys)
     {
-        keys = new ConsoleKeyReader(source);
+        keys = new ConsoleKeyReader(source, () => { });
         return new ConsoleApprovalPrompt(keys: keys);
     }
 
-    [Fact]
-    public async Task IdleCtrlC_WithEmptyDraft_QuitsTheLoop()
+    /// <summary>
+    /// Runs the interactive loop inside a session whose key reader cancels the session on
+    /// Ctrl+C, as RunAsync wires it. Returns the session exit code.
+    /// </summary>
+    private static async Task<int> RunSessionWithKeysAsync(ScriptedTurns turns, FakeKeySource source,
+        Func<ConsoleKeyReader, ConsoleApprovalPrompt>? approval = null,
+        Func<PromptSignalWriter, Task>? whileRunning = null)
     {
-        var source = new FakeKeySource();
-        source.Type(Keys.CtrlC);
-        var (end, _) = await RunLoopAsync(new ScriptedTurns(), source);
-        Assert.Equal(AgentModeEntry.ChatLoopEnd.CtrlCQuit, end);
-    }
-
-    [Fact]
-    public async Task CtrlC_WithDraft_ClearsTheDraftOnly()
-    {
-        var source = new FakeKeySource();
-        source.Type("draft");
-        source.Type(Keys.CtrlC);
-        source.Type("next");
-        source.Type(Keys.Enter);
-        source.Type("exit");
-        source.Type(Keys.Enter);
-        var turns = new ScriptedTurns();
-        var (end, _) = await RunLoopAsync(turns, source);
-        Assert.Equal(AgentModeEntry.ChatLoopEnd.Finished, end);
-        Assert.Equal(["first", "next"], turns.Prompts);
-    }
-
-    [Fact]
-    public async Task IdleCtrlCQuit_ExitsWith130()
-    {
+        var code = -1;
         await AgentLayerTestHarness.RunAsync(new AgentLayerTestHarness(), async harness =>
         {
             var scope = harness.CreateScope();
-            var source = new FakeKeySource();
-            source.Type(Keys.CtrlC);
-            var code = await AgentModeEntry.RunSessionAsync(() => scope, async (_, _) =>
+            using var session = new CancellationTokenSource();
+            var keys = new ConsoleKeyReader(source, session.Cancel);
+            keys.Start();
+            code = await AgentModeEntry.RunSessionAsync(() => scope, async (_, _) =>
             {
-                var (end, _) = await RunLoopAsync(new ScriptedTurns(), source);
-                AgentModeEntry.ThrowIfQuitByCtrlC(end);
-            }, () => { }, harness.Clock);
-            Assert.Equal(130, code);
+                var writer = new PromptSignalWriter();
+                var prevOut = Console.Out;
+                Console.SetOut(writer);
+                try
+                {
+                    var loop = AgentModeEntry.RunChatLoopAsync(turns,
+                        approval?.Invoke(keys) ?? new ConsoleApprovalPrompt(keys: keys),
+                        keys, null, "first", true, session.Token);
+                    if (whileRunning is not null)
+                        await whileRunning(writer).WaitAsync(AgentTestTimeouts.HangGuard);
+                    await loop.WaitAsync(AgentTestTimeouts.HangGuard);
+                }
+                finally
+                {
+                    Console.SetOut(prevOut);
+                }
+                AgentModeEntry.ThrowForSessionEnd(true, turns.LastError, hasOutcome: false, session.Token);
+            }, () => { }, harness.Clock, restoreTerminal: keys.Dispose).WaitAsync(AgentTestTimeouts.HangGuard);
+            Assert.Equal(1, source.RestoreCount);
         });
+        return code;
+    }
+
+    /// <summary>A turn that runs until the session token is cancelled.</summary>
+    private static Func<CancellationToken, Task> UntilCancelled(TaskCompletionSource? started = null) =>
+        async ct =>
+        {
+            started?.TrySetResult();
+            await Task.Delay(Timeout.Infinite, ct);
+        };
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("some draft")]
+    public async Task CtrlC_AtThePrompt_ExitsWith130(string draft)
+    {
+        var source = new FakeKeySource();
+        source.Type(draft);
+        source.Type(Keys.CtrlC);
+        var turns = new ScriptedTurns();
+        Assert.Equal(130, await RunSessionWithKeysAsync(turns, source));
+        Assert.Equal(["first"], turns.Prompts);
+    }
+
+    [Fact]
+    public async Task CtrlC_WhileThinking_ExitsWith130()
+    {
+        var source = new FakeKeySource();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var turns = new ScriptedTurns().Then(UntilCancelled(started));
+        var code = await RunSessionWithKeysAsync(turns, source, whileRunning: async _ =>
+        {
+            await started.Task;
+            source.Type(Keys.CtrlC);
+        });
+        Assert.Equal(130, code);
+        Assert.Equal(0, turns.Aborts);
+    }
+
+    [Fact]
+    public async Task CtrlC_AtApproval_NeverApproves_AndExitsWith130()
+    {
+        var source = new FakeKeySource();
+        ConsoleApprovalPrompt? approval = null;
+        Task<bool>? tool = null;
+        var turns = new ScriptedTurns().Then(async ct =>
+        {
+            tool = approval!.RequestRewriteAsync("powershell", "az group delete", CancellationToken.None);
+            await Task.Delay(Timeout.Infinite, ct);
+        });
+        var code = await RunSessionWithKeysAsync(turns, source,
+            keys => approval = new ConsoleApprovalPrompt(keys: keys),
+            async writer =>
+            {
+                await writer.ApprovalShown.Task;
+                source.Type("y");
+                source.Type(Keys.CtrlC);
+            });
+        Assert.Equal(130, code);
+        Assert.False(await tool!.WaitAsync(AgentTestTimeouts.HangGuard));
+    }
+
+    [Fact]
+    public async Task CtrlC_PressedRepeatedly_ExitsOnceWith130()
+    {
+        var source = new FakeKeySource();
+        source.Type(Keys.CtrlC, Keys.CtrlC, Keys.CtrlC);
+        Assert.Equal(130, await RunSessionWithKeysAsync(new ScriptedTurns(), source));
+    }
+
+    [Fact]
+    public async Task CtrlC_AfterAnSdkError_ExitsWith130()
+    {
+        var source = new FakeKeySource();
+        var errored = new ScriptedTurns();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        errored.Then(_ =>
+        {
+            errored.LastError = new SessionErrored("rate_limit", "offline failure", null, 429, null, DateTimeOffset.UtcNow);
+            started.TrySetResult();
+            return Task.FromException(new OperationCanceledException());
+        });
+        var code = await RunSessionWithKeysAsync(errored, source, whileRunning: async writer =>
+        {
+            await started.Task;
+            while (!writer.ToString().Contains("offline failure", StringComparison.Ordinal))
+                await Task.Yield();
+            source.Type(Keys.CtrlC);
+        });
+        Assert.Equal(130, code);
+    }
+
+    [Fact]
+    public async Task CtrlC_WhileTheAbortRpcHasNoReply_ExitsWith130()
+    {
+        var source = new FakeKeySource();
+        var turns = new ScriptedTurns { AbortReply = new TaskCompletionSource().Task };
+        turns.Then(_ => turns.UntilAborted());
+        source.Type(Keys.Esc);
+        var code = await RunSessionWithKeysAsync(turns, source, whileRunning: async _ =>
+        {
+            await turns.Aborted;
+            source.Type(Keys.CtrlC);
+        });
+        Assert.Equal(130, code);
     }
 
     [Theory]
-    [InlineData(true)]
     [InlineData(false)]
-    public async Task EscOrCtrlC_WhileThinking_InterruptsOnlyTheTurn_AndReturnsToPrompt(bool esc)
+    [InlineData(true)]
+    public async Task LeavingAtThePrompt_ExitsWith0_AfterAnErrorAndWithoutAPlan(bool endOfInput)
+    {
+        var source = new FakeKeySource();
+        var turns = new ScriptedTurns().Then(_ => Task.FromException(new IOException("connection dropped")));
+        if (endOfInput)
+            source.Type(Keys.CtrlD);
+        else
+        {
+            source.Type("exit");
+            source.Type(Keys.Enter);
+        }
+        Assert.Equal(0, await RunSessionWithKeysAsync(turns, source));
+    }
+
+    [Fact]
+    public async Task Esc_WhileThinking_InterruptsOnlyTheTurn_AndReturnsToPrompt()
     {
         var source = new FakeKeySource();
         var turns = new ScriptedTurns();
         turns.Then(_ => turns.UntilAborted());
-        source.Type(esc ? Keys.Esc : Keys.CtrlC);
+        source.Type(Keys.Esc);
         source.Type("again");
         source.Type(Keys.Enter);
         source.Type("exit");
         source.Type(Keys.Enter);
 
-        var (end, output) = await RunLoopAsync(turns, source);
+        var output = await RunLoopAsync(turns, source);
 
-        Assert.Equal(AgentModeEntry.ChatLoopEnd.Finished, end);
         Assert.Equal(1, turns.Aborts);
         Assert.Equal(["first", "again"], turns.Prompts);
         Assert.Contains("aborted by user", output);
@@ -181,84 +297,10 @@ public class AgentModeEntryInputTests
         source.Type("exit");
         source.Type(Keys.Enter);
 
-        var (end, output) = await RunLoopAsync(turns, source);
+        var output = await RunLoopAsync(turns, source);
 
-        Assert.Equal(AgentModeEntry.ChatLoopEnd.Finished, end);
         Assert.Equal(["first", "retry"], turns.Prompts);
         Assert.Contains("offline failure", output);
-    }
-
-    [Fact]
-    public async Task CtrlC_AtApproval_DeniesAndInterruptsTheTurn()
-    {
-        var source = new FakeKeySource();
-        var approval = NewApproval(source, out var keys);
-        using var _ = keys;
-        keys.Start();
-        var turns = new ScriptedTurns();
-        Task<bool>? tool = null;
-        turns.Then(_ =>
-        {
-            tool = approval.RequestRewriteAsync("powershell", "az group delete", CancellationToken.None);
-            return turns.UntilAborted();
-        });
-
-        var prevOut = Console.Out;
-        var writer = new PromptSignalWriter();
-        Console.SetOut(writer);
-        try
-        {
-            var loop = AgentModeEntry.RunChatLoopAsync(turns, approval, keys, null, "first", true, CancellationToken.None);
-            await writer.ApprovalShown.Task.WaitAsync(AgentTestTimeouts.HangGuard);
-            source.Type(Keys.CtrlC);
-            await turns.Aborted.WaitAsync(AgentTestTimeouts.HangGuard);
-            source.Type("exit");
-            source.Type(Keys.Enter);
-            Assert.Equal(AgentModeEntry.ChatLoopEnd.Finished, await loop.WaitAsync(AgentTestTimeouts.HangGuard));
-        }
-        finally
-        {
-            Console.SetOut(prevOut);
-        }
-
-        Assert.False(await tool!.WaitAsync(AgentTestTimeouts.HangGuard));
-        Assert.Equal(1, turns.Aborts);
-    }
-
-    [Fact]
-    public async Task EscTypedBeforeApprovalOpens_IsNotLost()
-    {
-        var source = new FakeKeySource();
-        var approval = NewApproval(source, out var keys);
-        using var _ = keys;
-        var turns = new ScriptedTurns();
-        Task<bool>? tool = null;
-        source.Type(Keys.Esc);
-        source.Type("exit");
-        source.Type(Keys.Enter);
-        keys.Start();
-        await keys.WaitToReadAsync(CancellationToken.None).AsTask().WaitAsync(AgentTestTimeouts.HangGuard);
-        turns.Then(_ =>
-        {
-            tool = approval.RequestRewriteAsync("powershell", "az group delete", CancellationToken.None);
-            return turns.UntilAborted();
-        });
-
-        var prevOut = Console.Out;
-        Console.SetOut(TextWriter.Null);
-        try
-        {
-            var end = await AgentModeEntry.RunChatLoopAsync(turns, approval, keys, null, "first", true, CancellationToken.None)
-                .WaitAsync(AgentTestTimeouts.HangGuard);
-            Assert.Equal(AgentModeEntry.ChatLoopEnd.Finished, end);
-        }
-        finally
-        {
-            Console.SetOut(prevOut);
-        }
-
-        Assert.Equal(1, turns.Aborts);
-        Assert.False(await tool!.WaitAsync(AgentTestTimeouts.HangGuard));
     }
 
     [Fact]
@@ -276,9 +318,8 @@ public class AgentModeEntryInputTests
             return Task.FromException(new OperationCanceledException());
         });
 
-        var (end, output) = await RunLoopAsync(turns, source: null, approval, interactive: false);
+        var output = await RunLoopAsync(turns, source: null, approval, interactive: false);
 
-        Assert.Equal(AgentModeEntry.ChatLoopEnd.Finished, end);
         Assert.DoesNotContain("[y]es", output);
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => tool!);
     }
@@ -307,8 +348,10 @@ public class AgentModeEntryInputTests
             source.Type("zzzzzzzz");
             var loop = AgentModeEntry.RunChatLoopAsync(turns, approval, keys, null, "first", true, CancellationToken.None);
             await writer.ApprovalShown.Task.WaitAsync(AgentTestTimeouts.HangGuard);
-            // Esc at the approval is "n"; the turn keeps running until Esc in the thinking view.
-            source.Type(Keys.Esc);
+            // Typed text before the approval opened is discarded; "n" answers it, and the
+            // turn keeps running until Esc in the thinking view.
+            source.Type("n");
+            source.Type(Keys.Enter);
             Assert.False(await tool!.WaitAsync(AgentTestTimeouts.HangGuard));
             Assert.Equal(0, turns.Aborts);
             source.Type(Keys.Esc);
@@ -327,8 +370,7 @@ public class AgentModeEntryInputTests
     public async Task Oneshot_ReadsNoKeys()
     {
         var turns = new ScriptedTurns();
-        var (end, _) = await RunLoopAsync(turns, source: null, interactive: false);
-        Assert.Equal(AgentModeEntry.ChatLoopEnd.Finished, end);
+        await RunLoopAsync(turns, source: null, interactive: false);
         Assert.Equal(0, turns.Aborts);
     }
 
@@ -358,28 +400,6 @@ public class AgentModeEntryInputTests
     public void OneshotOrTerminal_DoesNotThrow(bool interactive, bool inputRedirected, bool outputRedirected) =>
         AgentModeEntry.RequireTerminal(interactive, inputRedirected, outputRedirected);
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task CtrlCOrEsc_DuringStartup_CancelsTheStartup(bool ctrlC)
-    {
-        var source = new FakeKeySource();
-        using var keys = new ConsoleKeyReader(source);
-        keys.Start();
-        using var cts = new CancellationTokenSource();
-        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var startup = AgentModeEntry.RunWithStartupKeysAsync(keys, cts.Cancel, async () =>
-        {
-            entered.SetResult();
-            await Task.Delay(Timeout.Infinite, cts.Token);
-            return 0;
-        });
-        await entered.Task.WaitAsync(AgentTestTimeouts.HangGuard);
-        source.Type("zz");
-        source.Type(ctrlC ? Keys.CtrlC : Keys.Esc);
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => startup.WaitAsync(AgentTestTimeouts.HangGuard));
-    }
-
     [Fact]
     public async Task CtrlC_DuringStartup_ExitsWith130_AndRestoresTheTerminal()
     {
@@ -387,39 +407,18 @@ public class AgentModeEntryInputTests
         {
             var scope = harness.CreateScope();
             var source = new FakeKeySource();
-            var keys = new ConsoleKeyReader(source);
+            using var cts = new CancellationTokenSource();
+            var keys = new ConsoleKeyReader(source, cts.Cancel);
             keys.Start();
             source.Type(Keys.CtrlC);
-            using var cts = new CancellationTokenSource();
             var code = await AgentModeEntry.RunSessionAsync(() => scope, async (_, _) =>
             {
-                await AgentModeEntry.RunWithStartupKeysAsync(keys, cts.Cancel, async () =>
-                {
-                    await Task.Delay(Timeout.Infinite, cts.Token);
-                    return 0;
-                });
+                // Startup steps observe the session token.
+                await Task.Delay(Timeout.Infinite, cts.Token);
             }, () => { }, harness.Clock, restoreTerminal: keys.Dispose).WaitAsync(AgentTestTimeouts.HangGuard);
             Assert.Equal(130, code);
             Assert.Equal(1, source.RestoreCount);
         });
-    }
-
-    [Fact]
-    public async Task EscAtPrompt_KeepsTheDraftWithoutReprinting()
-    {
-        var source = new FakeKeySource();
-        source.Type("hello");
-        source.Type(Keys.Esc);
-        source.Type(Keys.Backspace);
-        source.Type(Keys.Enter);
-        source.Type("exit");
-        source.Type(Keys.Enter);
-        var turns = new ScriptedTurns();
-        var (end, output) = await RunLoopAsync(turns, source);
-        Assert.Equal(AgentModeEntry.ChatLoopEnd.Finished, end);
-        Assert.Equal(["first", "hell"], turns.Prompts);
-        // The redraw after Esc stays on the draft's row: no new row is started for it.
-        Assert.DoesNotContain(Environment.NewLine + "\r\x1b[J> hello", output);
     }
 
     [Fact]
@@ -438,9 +437,9 @@ public class AgentModeEntryInputTests
             var output = "";
             var code = await AgentModeEntry.RunSessionAsync(() => scope, async (_, _) =>
             {
-                var (end, text) = await RunLoopAsync(turns, source);
+                var text = await RunLoopAsync(turns, source);
                 output = text;
-                AgentModeEntry.ThrowForSessionEnd(end, interactive: true, turns.LastError, hasOutcome: false, CancellationToken.None);
+                AgentModeEntry.ThrowForSessionEnd(interactive: true, turns.LastError, hasOutcome: false, CancellationToken.None);
             }, () => { }, harness.Clock);
             Assert.Equal(0, code);
             Assert.Contains("connection dropped", output);
@@ -457,7 +456,7 @@ public class AgentModeEntryInputTests
             var error = new SessionErrored("rate_limit", "failed", null, 429, null, DateTimeOffset.UtcNow);
             var code = await AgentModeEntry.RunSessionAsync(() => scope, (_, _) =>
             {
-                AgentModeEntry.ThrowForSessionEnd(AgentModeEntry.ChatLoopEnd.Finished, interactive: true, error,
+                AgentModeEntry.ThrowForSessionEnd(interactive: true, error,
                     hasOutcome: false, CancellationToken.None);
                 return Task.CompletedTask;
             }, () => { }, harness.Clock);
@@ -466,58 +465,13 @@ public class AgentModeEntryInputTests
     }
 
     [Fact]
-    public void SessionEnd_CtrlCQuitIs130_OneshotReportsItsError()
+    public void SessionEnd_CancellationIs130_OneshotReportsItsError()
     {
         var error = new SessionErrored("rate_limit", "failed", null, 429, null, DateTimeOffset.UtcNow);
         Assert.Throws<OperationCanceledException>(() =>
-            AgentModeEntry.ThrowForSessionEnd(AgentModeEntry.ChatLoopEnd.CtrlCQuit, true, error, false, CancellationToken.None));
+            AgentModeEntry.ThrowForSessionEnd(true, error, false, new CancellationToken(canceled: true)));
         Assert.Throws<AgentSessionFailedException>(() =>
-            AgentModeEntry.ThrowForSessionEnd(AgentModeEntry.ChatLoopEnd.Finished, false, error, true, CancellationToken.None));
-    }
-
-    [Fact]
-    public async Task CtrlC_WhileTheAbortRpcHasNoReply_Quits()
-    {
-        var source = new FakeKeySource();
-        var turns = new ScriptedTurns { AbortReply = new TaskCompletionSource().Task };
-        turns.Then(_ => turns.UntilAborted());
-        source.Type(Keys.Esc);
-        source.Type(Keys.CtrlC);
-        var (end, _) = await RunLoopAsync(turns, source);
-        Assert.Equal(AgentModeEntry.ChatLoopEnd.CtrlCQuit, end);
-    }
-
-    [Fact]
-    public async Task AbortWaitQuit_DoesNotAwaitStalledSend()
-    {
-        var source = new FakeKeySource();
-        var turns = new ScriptedTurns { AbortReply = new TaskCompletionSource().Task };
-        turns.Then(_ => new TaskCompletionSource().Task);
-        source.Type(Keys.Esc);
-        source.Type(Keys.CtrlC);
-        var (end, _) = await RunLoopAsync(turns, source);
-        Assert.Equal(AgentModeEntry.ChatLoopEnd.CtrlCQuit, end);
-        Assert.Equal(1, turns.Aborts);
-    }
-
-    [Fact]
-    public async Task CtrlC_DuringTheAbortWait_ExitsWith130()
-    {
-        await AgentLayerTestHarness.RunAsync(new AgentLayerTestHarness(), async harness =>
-        {
-            var scope = harness.CreateScope();
-            var source = new FakeKeySource();
-            var turns = new ScriptedTurns { AbortReply = new TaskCompletionSource().Task };
-            turns.Then(_ => turns.UntilAborted());
-            source.Type(Keys.Esc);
-            source.Type(Keys.CtrlC);
-            var code = await AgentModeEntry.RunSessionAsync(() => scope, async (_, _) =>
-            {
-                var (end, _) = await RunLoopAsync(turns, source);
-                AgentModeEntry.ThrowIfQuitByCtrlC(end);
-            }, () => { }, harness.Clock).WaitAsync(AgentTestTimeouts.HangGuard);
-            Assert.Equal(130, code);
-        });
+            AgentModeEntry.ThrowForSessionEnd(false, error, true, CancellationToken.None));
     }
 
     [Fact]
@@ -528,64 +482,10 @@ public class AgentModeEntryInputTests
         turns.Then(_ => Task.FromException(new IOException("rpc failed")));
         source.Type("exit");
         source.Type(Keys.Enter);
-        var (end, output) = await RunLoopAsync(turns, source);
-        Assert.Equal(AgentModeEntry.ChatLoopEnd.Finished, end);
+        var output = await RunLoopAsync(turns, source);
         Assert.Equal(["first"], turns.Prompts);
         Assert.Contains("rpc failed", output);
         Assert.DoesNotContain("asking it to use a tool", output);
-    }
-
-    [Fact]
-    public async Task OneshotRedirect_CtrlCQuit_ExitsWith130()
-    {
-        await AgentLayerTestHarness.RunAsync(new AgentLayerTestHarness(), async harness =>
-        {
-            var scope = harness.CreateScope();
-            var source = new FakeKeySource();
-            var approval = NewApproval(source, out var keys);
-            using var _ = keys;
-            keys.Start();
-            var turns = new ScriptedTurns();
-            var redirectStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            turns.Then(_ =>
-            {
-                approval.RequestRewriteAsync("powershell", "az group delete", CancellationToken.None);
-                return turns.UntilAborted();
-            });
-            turns.Then(_ =>
-            {
-                turns.AbortReply = new TaskCompletionSource().Task;
-                redirectStarted.TrySetResult();
-                return turns.UntilAborted();
-            });
-
-            var code = await AgentModeEntry.RunSessionAsync(() => scope, async (_, _) =>
-            {
-                var prevOut = Console.Out;
-                var writer = new PromptSignalWriter();
-                Console.SetOut(writer);
-                AgentModeEntry.ChatLoopEnd end;
-                try
-                {
-                    var loop = AgentModeEntry.RunChatLoopAsync(turns, approval, keys, null, "first",
-                        interactive: false, CancellationToken.None);
-                    await writer.ApprovalShown.Task.WaitAsync(AgentTestTimeouts.HangGuard);
-                    source.Type("use rg2");
-                    source.Type(Keys.Enter);
-                    await redirectStarted.Task.WaitAsync(AgentTestTimeouts.HangGuard);
-                    source.Type(Keys.Esc);
-                    source.Type(Keys.CtrlC);
-                    end = await loop.WaitAsync(AgentTestTimeouts.HangGuard);
-                }
-                finally
-                {
-                    Console.SetOut(prevOut);
-                }
-                Assert.Equal(["first", "use rg2"], turns.Prompts);
-                AgentModeEntry.ThrowIfQuitByCtrlC(end);
-            }, () => { }, harness.Clock).WaitAsync(AgentTestTimeouts.HangGuard);
-            Assert.Equal(130, code);
-        });
     }
 
     [Fact]
@@ -613,50 +513,12 @@ public class AgentModeEntryInputTests
             Assert.False(await tool!.WaitAsync(AgentTestTimeouts.HangGuard));
             source.Type("exit");
             source.Type(Keys.Enter);
-            Assert.Equal(AgentModeEntry.ChatLoopEnd.Finished, await loop.WaitAsync(AgentTestTimeouts.HangGuard));
+            await loop.WaitAsync(AgentTestTimeouts.HangGuard);
         }
         finally
         {
             Console.SetOut(prevOut);
         }
-        Assert.Equal(["first"], turns.Prompts);
-    }
-
-    [Fact]
-    public async Task CtrlC_AtApprovalWithADraft_CancelsTheApproval_BeforeAnythingElse()
-    {
-        var source = new FakeKeySource();
-        var approval = NewApproval(source, out var keys);
-        using var _ = keys;
-        keys.Start();
-        var turns = new ScriptedTurns();
-        Task<bool>? tool = null;
-        turns.Then(_ =>
-        {
-            tool = approval.RequestRewriteAsync("powershell", "az group delete", CancellationToken.None);
-            return turns.UntilAborted();
-        });
-
-        var prevOut = Console.Out;
-        var writer = new PromptSignalWriter();
-        Console.SetOut(writer);
-        try
-        {
-            var loop = AgentModeEntry.RunChatLoopAsync(turns, approval, keys, null, "first", true, CancellationToken.None);
-            await writer.ApprovalShown.Task.WaitAsync(AgentTestTimeouts.HangGuard);
-            source.Type("some draft");
-            source.Type(Keys.CtrlC);
-            Assert.False(await tool!.WaitAsync(AgentTestTimeouts.HangGuard));
-            await turns.Aborted.WaitAsync(AgentTestTimeouts.HangGuard);
-            source.Type("exit");
-            source.Type(Keys.Enter);
-            Assert.Equal(AgentModeEntry.ChatLoopEnd.Finished, await loop.WaitAsync(AgentTestTimeouts.HangGuard));
-        }
-        finally
-        {
-            Console.SetOut(prevOut);
-        }
-        Assert.Equal(1, turns.Aborts);
         Assert.Equal(["first"], turns.Prompts);
     }
 
@@ -668,8 +530,7 @@ public class AgentModeEntryInputTests
         Console.SetIn(new StringReader("second\nexit\n"));
         try
         {
-            var (end, _) = await RunLoopAsync(turns, source: null);
-            Assert.Equal(AgentModeEntry.ChatLoopEnd.Finished, end);
+            await RunLoopAsync(turns, source: null);
         }
         finally
         {
@@ -686,7 +547,7 @@ public class AgentModeEntryInputTests
         {
             var scope = harness.CreateScope();
             var source = new FakeKeySource();
-            var keys = new ConsoleKeyReader(source);
+            var keys = new ConsoleKeyReader(source, () => { });
             keys.Start();
             var cleanupEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -742,7 +603,7 @@ public class AgentModeEntryInputTests
             var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var scope = new StallingDisposeScope(harness.CreateScope(), release.Task, entered);
             var source = new FakeKeySource();
-            var keys = new ConsoleKeyReader(source);
+            var keys = new ConsoleKeyReader(source, () => { });
             keys.Start();
             var running = AgentModeEntry.RunSessionAsync(() => scope, (_, _) => Task.CompletedTask,
                 () => { }, clock, restoreTerminal: keys.Dispose);
@@ -843,7 +704,7 @@ public class AgentModeEntryInputTests
             var tool = approval.RequestRewriteAsync("powershell", "az group delete", CancellationToken.None);
             sendEnd.TrySetResult();
 
-            Assert.Equal(AgentModeEntry.ChatLoopEnd.Finished, await loop.WaitAsync(AgentTestTimeouts.HangGuard));
+            await loop.WaitAsync(AgentTestTimeouts.HangGuard);
             Assert.False(await tool.WaitAsync(AgentTestTimeouts.HangGuard));
             Assert.DoesNotContain("[y]es", writer.ToString());
         }
@@ -872,9 +733,8 @@ public class AgentModeEntryInputTests
         var turns = new ScriptedTurns();
         turns.Then(_ => Task.FromException(new IOException("pipe closed")));
 
-        var (end, output) = await RunLoopAsync(turns, source);
+        var output = await RunLoopAsync(turns, source);
 
-        Assert.Equal(AgentModeEntry.ChatLoopEnd.Finished, end);
         Assert.Equal(["first"], turns.Prompts);
         Assert.Contains("session.error pipe closed", output);
     }

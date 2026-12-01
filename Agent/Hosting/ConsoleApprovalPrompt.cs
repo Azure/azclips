@@ -88,12 +88,9 @@ public sealed class ConsoleApprovalPrompt
     // Outcome of one approval prompt. When Approved=false and FeedbackPrompt is
     // set, the user typed free-form text at the y/n prompt — the host treats it
     // as a rejection of the current tool plus the next chat-loop input.
-    // InterruptTurn is set when the user pressed Ctrl+C at the prompt: the tool is
-    // denied and the host interrupts the running turn.
-    public sealed record ApprovalOutcome(bool Handled, bool Approved, string? FeedbackPrompt, bool InterruptTurn = false)
+    public sealed record ApprovalOutcome(bool Handled, bool Approved, string? FeedbackPrompt)
     {
         public static readonly ApprovalOutcome NotHandled = new(false, false, null);
-        public static readonly ApprovalOutcome Interrupted = new(true, false, null, InterruptTurn: true);
         public static readonly ApprovalOutcome Yes = new(true, true, null);
         public static readonly ApprovalOutcome No = new(true, false, null);
         public static ApprovalOutcome Redirect(string feedback) => new(true, false, feedback);
@@ -385,8 +382,7 @@ public sealed class ConsoleApprovalPrompt
     /// </summary>
     /// <returns>
     /// <see cref="ApprovalOutcome.NotHandled"/> on cancellation or when the request
-    /// was already cancelled; otherwise Yes / No / Redirect, or
-    /// <see cref="ApprovalOutcome.Interrupted"/> for Ctrl+C. The SDK tool call is
+    /// was already cancelled; otherwise Yes / No / Redirect. The SDK tool call is
     /// settled (true only for Yes) before this method returns.
     /// </returns>
     /// <param name="turnEnded">A task that completes when the turn ends; an answer read after that is denied.</param>
@@ -513,8 +509,6 @@ public sealed class ConsoleApprovalPrompt
                 exclusive(finish);
                 throw;
             }
-            if (answer.Kind is LineReadKind.Escape or LineReadKind.CtrlC)
-                exclusive(finish);
             return answer;
         }
         finally
@@ -525,7 +519,7 @@ public sealed class ConsoleApprovalPrompt
 
     // Reads one line key by key. Each batch of queued keys is taken, applied and
     // redrawn under the renderer lock, so a renderer redraw never sees a half-applied
-    // edit. Ctrl+C and Esc end the read; the keys after them stay queued.
+    // edit.
     private async Task<LineRead> ReadKeysAsync(
         LineEditor editor, string prompt, TextWriter output, Action<Action> exclusive, Action finish,
         CancellationToken ct)
@@ -545,16 +539,6 @@ public sealed class ConsoleApprovalPrompt
             {
                 while (keys.TryRead(out var key))
                 {
-                    if (ConsoleKeyReader.IsCtrlC(key))
-                    {
-                        done = new LineRead(LineReadKind.CtrlC, editor.Text);
-                        return;
-                    }
-                    if (ConsoleKeyReader.IsEscape(key))
-                    {
-                        done = new LineRead(LineReadKind.Escape, editor.Text);
-                        return;
-                    }
                     switch (editor.Apply(key))
                     {
                         case LineEditResult.Submit:
@@ -575,21 +559,16 @@ public sealed class ConsoleApprovalPrompt
     }
 
     /// <summary>
-    /// Maps an answer to an outcome: y/yes approves; n/no/empty, Esc and end of input
-    /// deny; Ctrl+C denies and interrupts the turn; any other text denies and is
+    /// Maps an answer to an outcome: y/yes approves; n/no/empty and end of input
+    /// deny; any other text denies and is
     /// returned as feedback for the next turn.
     /// </summary>
     internal static ApprovalOutcome Settle(TaskCompletionSource<bool> result, LineRead answer)
     {
-        switch (answer.Kind)
+        if (answer.Kind == LineReadKind.EndOfInput)
         {
-            case LineReadKind.CtrlC:
-                result.TrySetResult(false);
-                return ApprovalOutcome.Interrupted;
-            case LineReadKind.Escape:
-            case LineReadKind.EndOfInput:
-                result.TrySetResult(false);
-                return ApprovalOutcome.No;
+            result.TrySetResult(false);
+            return ApprovalOutcome.No;
         }
 
         var trimmed = answer.Text.Trim();

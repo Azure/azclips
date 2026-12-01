@@ -15,43 +15,34 @@ public interface IConsoleKeySource
     void RestoreMode();
 }
 
-/// <summary>What a Ctrl+C press does in the current state.</summary>
-public enum CtrlCAction
-{
-    CancelApproval,
-    ClearDraft,
-    InterruptTurn,
-    Quit,
-}
-
 /// <summary>How a line read ended.</summary>
 public enum LineReadKind
 {
     Submitted,
     EndOfInput,
-    Escape,
-    CtrlC,
 }
 
 public readonly record struct LineRead(LineReadKind Kind, string Text = "");
 
 /// <summary>
-/// The only reader of stdin on a real console. A dedicated thread reads keys and
-/// queues them; the host loop takes them from the queue and dispatches each key to
-/// the active view (thinking, <c>&gt; </c> input, or approval). Waiting for a key
-/// never removes it from the queue, so a view that stops waiting loses nothing.
+/// The only reader of stdin on a real console. A dedicated thread reads keys. Ctrl+C
+/// calls the quit callback at once and is not queued; every other key is queued, and
+/// the host loop dispatches it to the active view (thinking, <c>&gt; </c> input, or
+/// approval). Waiting for a key never removes it from the queue.
 /// </summary>
 public sealed class ConsoleKeyReader : IDisposable
 {
     private readonly IConsoleKeySource _source;
+    private readonly Action _onCtrlC;
     private readonly Channel<ConsoleKeyInfo> _keys =
         Channel.CreateUnbounded<ConsoleKeyInfo>(new UnboundedChannelOptions { SingleWriter = true });
     private int _started;
     private int _disposed;
 
-    public ConsoleKeyReader(IConsoleKeySource source)
+    public ConsoleKeyReader(IConsoleKeySource source, Action onCtrlC)
     {
         _source = source;
+        _onCtrlC = onCtrlC;
     }
 
     /// <summary>
@@ -61,15 +52,6 @@ public sealed class ConsoleKeyReader : IDisposable
     /// </summary>
     public static bool UsesKeyInput(bool inputRedirected, TextReader current, TextReader standardIn) =>
         !inputRedirected && ReferenceEquals(current, standardIn);
-
-    /// <summary>Ctrl+C order: approval, draft, running turn, then quit.</summary>
-    public static CtrlCAction DecideCtrlC(bool approvalOpen, bool draftNonEmpty, bool turnRunning)
-    {
-        if (approvalOpen) return CtrlCAction.CancelApproval;
-        if (draftNonEmpty) return CtrlCAction.ClearDraft;
-        if (turnRunning) return CtrlCAction.InterruptTurn;
-        return CtrlCAction.Quit;
-    }
 
     /// <summary>Ctrl+C, but not Ctrl+Alt+C: Ctrl+Alt is AltGr and types text.</summary>
     public static bool IsCtrlC(ConsoleKeyInfo key) =>
@@ -96,7 +78,10 @@ public sealed class ConsoleKeyReader : IDisposable
             {
                 var key = _source.ReadKey();
                 if (key is null) break;
-                _keys.Writer.TryWrite(key.Value);
+                if (IsCtrlC(key.Value))
+                    _onCtrlC();
+                else
+                    _keys.Writer.TryWrite(key.Value);
             }
         }
         catch (InvalidOperationException) { }
@@ -114,8 +99,7 @@ public sealed class ConsoleKeyReader : IDisposable
 
     /// <summary>
     /// Reads one line through <paramref name="editor"/>. Every queued key is applied
-    /// before the line is redrawn, so a paste redraws once; Ctrl+C and Esc end the
-    /// read wherever they appear and the keys after them stay queued.
+    /// before the line is redrawn, so a paste redraws once.
     /// </summary>
     public async Task<LineRead> ReadLineAsync(
         LineEditor editor, string prompt, TextWriter output, CancellationToken ct,
@@ -138,8 +122,6 @@ public sealed class ConsoleKeyReader : IDisposable
 
             while (_keys.Reader.TryRead(out var key))
             {
-                if (IsCtrlC(key)) return new LineRead(LineReadKind.CtrlC, editor.Text);
-                if (IsEscape(key)) return new LineRead(LineReadKind.Escape, editor.Text);
                 switch (editor.Apply(key))
                 {
                     case LineEditResult.Submit:

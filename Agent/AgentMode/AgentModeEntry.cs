@@ -111,10 +111,10 @@ public static class AgentModeEntry
             RequireTerminal(recoverySettings.IsInteractive, Console.IsInputRedirected, Console.IsOutputRedirected);
             var interactive = recoverySettings.IsInteractive;
             // The key reader is the only stdin reader of an interactive session. It starts
-            // before authentication so Ctrl+C and Esc reach the startup steps below.
+            // before authentication so Ctrl+C cancels the startup steps below.
             if (StartsKeyReader(interactive, Console.IsInputRedirected, Console.In, originalInput))
             {
-                keyReader = new ConsoleKeyReader(new SystemConsoleKeySource());
+                keyReader = new ConsoleKeyReader(new SystemConsoleKeySource(), RequestCancellation);
                 keyReader.Start();
             }
             session?.SetTag(TelemetryTags.RecoverySessionStyle, recoverySettings.SessionStyle);
@@ -174,43 +174,39 @@ public static class AgentModeEntry
             // Reuse one Azure token for the builtin provider and the boundary lookup.
             // The boundary also selects the model endpoint (see BuiltinEndpointResolver).
             // Do not add a second concurrent MSAL acquisition over the shared token cache.
-            var (startup, agent) = await RunWithStartupKeysAsync(keyReader, RequestCancellation, async () =>
-            {
-                var resolved = await AgentStartupBoundary.ResolveAsync(
-                    agentOpts, auth, profileService, handedOverBoundary: null,
-                    (tenant, token, ct) => AgentStartupBoundary.LookupDataBoundary(
-                        AzclipsServiceProvider.GetRequiredService<DataBoundaryResolver>(), tenant, token, ct),
-                    session, cts.Token, request?.ModelProfileName);
+            var startup = await AgentStartupBoundary.ResolveAsync(
+                agentOpts, auth, profileService, handedOverBoundary: null,
+                (tenant, token, ct) => AgentStartupBoundary.LookupDataBoundary(
+                    AzclipsServiceProvider.GetRequiredService<DataBoundaryResolver>(), tenant, token, ct),
+                session, cts.Token, request?.ModelProfileName);
 
-                // Telemetry retains the launch upload region; this lookup only selects the model endpoint.
-                trace?.Note("data_boundary", new { boundary = resolved.DataBoundary });
+            // Telemetry retains the launch upload region; this lookup only selects the model endpoint.
+            trace?.Note("data_boundary", new { boundary = startup.DataBoundary });
 
-                var azureAuth = resolved.Auth;
-                // Preserves today's behavior exactly: a signed-out user still gets
-                // BuildAuthErrorMessage()'s actionable "run az login", with its original stack, and
-                // recovery still stops here — only now the outcome was recorded first.
-                resolved.Failure?.Throw();
+            var azureAuth = startup.Auth;
+            // Preserves today's behavior exactly: a signed-out user still gets
+            // BuildAuthErrorMessage()'s actionable "run az login", with its original stack, and
+            // recovery still stops here — only now the outcome was recorded first.
+            startup.Failure?.Throw();
 
-                var created = await ChatAgent.CreateAsync(
-                    flavor: flavor,
-                    auth: auth,
-                    profileService: profileService,
-                    configurationService: config,
-                    boundaryResolver: AzclipsServiceProvider.GetRequiredService<DataBoundaryResolver>(),
-                    azExePath: az,
-                    approvalSink: approval,
-                    renderer: renderer,
-                    options: agentOpts,
-                    entrypoint: entrypoint,
-                    lifetime: lifetime,
-                    spinner: spinner,
-                    failedCommand: failedCommand,
-                    preAcquiredAuth: azureAuth,
-                    recoverySettings: recoverySettings,
-                    ct: cts.Token,
-                    dataBoundary: resolved.DataBoundary);
-                return (resolved, created);
-            });
+            var agent = await ChatAgent.CreateAsync(
+                flavor: flavor,
+                auth: auth,
+                profileService: profileService,
+                configurationService: config,
+                boundaryResolver: AzclipsServiceProvider.GetRequiredService<DataBoundaryResolver>(),
+                azExePath: az,
+                approvalSink: approval,
+                renderer: renderer,
+                options: agentOpts,
+                entrypoint: entrypoint,
+                lifetime: lifetime,
+                spinner: spinner,
+                failedCommand: failedCommand,
+                preAcquiredAuth: azureAuth,
+                recoverySettings: recoverySettings,
+                ct: cts.Token,
+                dataBoundary: startup.DataBoundary);
             agent.RecordModel(session);
             // Always-on prose suppression: after the final outcome renders,
             // ConsoleAgentRenderer drops any trailing prose the model streams past
@@ -235,8 +231,8 @@ public static class AgentModeEntry
 
             try
             {
-                var end = await RunChatLoopAsync(agent, approval, keyReader, spinner, firstPrompt, interactive, cts.Token);
-                ThrowForSessionEnd(end, interactive, agent.LastError,
+                await RunChatLoopAsync(agent, approval, keyReader, spinner, firstPrompt, interactive, cts.Token);
+                ThrowForSessionEnd(interactive, agent.LastError,
                     agent.SubmitRendered || agent.HasPendingPlan, cts.Token);
             }
             finally
@@ -277,44 +273,6 @@ public static class AgentModeEntry
     {
         if (interactive && (inputRedirected || outputRedirected))
             throw new InvalidOperationException("Interactive recovery requires a terminal. Use --style oneshot when input or output is redirected.");
-    }
-
-    /// <summary>
-    /// Runs the startup steps while keys go to the startup view: Esc or Ctrl+C calls
-    /// <paramref name="cancel"/>, other keys are discarded. Keys after the interrupt stay queued.
-    /// </summary>
-    internal static async Task<T> RunWithStartupKeysAsync<T>(
-        ConsoleKeyReader? keys, Action cancel, Func<Task<T>> startup)
-    {
-        if (keys is null)
-            return await startup().ConfigureAwait(false);
-        using var stop = new CancellationTokenSource();
-        var watch = WatchStartupKeysAsync(keys, cancel, stop.Token);
-        try
-        {
-            return await startup().ConfigureAwait(false);
-        }
-        finally
-        {
-            stop.Cancel();
-            await watch.ConfigureAwait(false);
-        }
-    }
-
-    private static async Task WatchStartupKeysAsync(ConsoleKeyReader keys, Action cancel, CancellationToken ct)
-    {
-        try
-        {
-            while (await keys.WaitToReadAsync(ct).ConfigureAwait(false))
-            {
-                if (AbortKeyWatcher.TakeTurnKeys(keys))
-                {
-                    cancel();
-                    return;
-                }
-            }
-        }
-        catch (OperationCanceledException) { }
     }
 
     internal static Task<int> RunSessionAsync(
@@ -431,13 +389,6 @@ public static class AgentModeEntry
         _                 => RecoveryFailure.SdkOther,
     };
 
-    /// <summary>How the chat loop ended.</summary>
-    internal enum ChatLoopEnd
-    {
-        Finished,
-        CtrlCQuit,
-    }
-
     /// <summary>The parts of <see cref="ChatAgent"/> the chat loop drives.</summary>
     internal interface IChatTurns
     {
@@ -459,22 +410,14 @@ public static class AgentModeEntry
         public Activity? StartActivity(string name) => agent.Telemetry.StartActivity(name);
     }
 
-    /// <summary>Throws the cancellation that exits 130 when Ctrl+C quit the loop.</summary>
-    internal static void ThrowIfQuitByCtrlC(ChatLoopEnd end)
-    {
-        if (end == ChatLoopEnd.CtrlCQuit)
-            throw new OperationCanceledException();
-    }
-
     /// <summary>
-    /// Decides how the session ends. Ctrl+C quit and cancellation end with 130. An
-    /// interactive session that the user quit otherwise succeeds, whatever earlier
+    /// Decides how the session ends. Cancellation (Ctrl+C) ends with 130. An
+    /// interactive session that the user left otherwise succeeds, whatever earlier
     /// turns did. A oneshot session reports its last SDK error, or fails without an outcome.
     /// </summary>
     internal static void ThrowForSessionEnd(
-        ChatLoopEnd end, bool interactive, SessionErrored? lastError, bool hasOutcome, CancellationToken ct)
+        bool interactive, SessionErrored? lastError, bool hasOutcome, CancellationToken ct)
     {
-        ThrowIfQuitByCtrlC(end);
         if (interactive)
         {
             ct.ThrowIfCancellationRequested();
@@ -485,7 +428,7 @@ public static class AgentModeEntry
             throw new InvalidOperationException("AI diagnosis ended without a recovery plan or final response.");
     }
 
-    private static async Task<ChatLoopEnd> RunChatLoopAsync(
+    private static async Task RunChatLoopAsync(
         ChatAgent agent,
         ConsoleApprovalPrompt approval,
         ConsoleKeyReader? keys,
@@ -494,7 +437,7 @@ public static class AgentModeEntry
         bool interactive,
         CancellationToken ct)
     {
-        var end = await RunChatLoopAsync(new ChatAgentTurns(agent), approval, keys, spinner,
+        await RunChatLoopAsync(new ChatAgentTurns(agent), approval, keys, spinner,
             firstPrompt, interactive, ct).ConfigureAwait(false);
 
         // Fallback render: if a oneshot plan is still pending (nothing rendered it),
@@ -502,10 +445,9 @@ public static class AgentModeEntry
         if (!interactive && !agent.SubmitRendered && agent.HasPendingPlan)
             approval.ShowPlan(new ConsoleApprovalPrompt.PlanContent(
                 agent.PendingIssues, agent.PendingPlanSteps, agent.PendingNeeds, agent.PendingDefaults));
-        return end;
     }
 
-    internal static async Task<ChatLoopEnd> RunChatLoopAsync(
+    internal static async Task RunChatLoopAsync(
         IChatTurns agent,
         ConsoleApprovalPrompt approval,
         ConsoleKeyReader? keys,
@@ -523,7 +465,6 @@ public static class AgentModeEntry
         // that says so. Later turns (and any redirect) fall back to "thinking".
         var first = await SendWithToolEnforcementAsync(agent, approval, keys, spinner, firstPrompt, interactive, ct,
             initialVerb: "Analyzing error root cause using AI");
-        if (first.Quit) return ChatLoopEnd.CtrlCQuit;
         var nextPrompt = first.Redirect;
 
         // oneshot closes on its first valid plan (rendered by the plan hook) or on
@@ -534,15 +475,12 @@ public static class AgentModeEntry
             while (!agent.SessionClosed && nextPrompt is not null && !ct.IsCancellationRequested)
             {
                 var redirected = await SendWithToolEnforcementAsync(agent, approval, keys, spinner, nextPrompt, interactive, ct);
-                if (redirected.Quit) return ChatLoopEnd.CtrlCQuit;
                 nextPrompt = redirected.Redirect;
             }
-            return ChatLoopEnd.Finished;
+            return;
         }
 
         var draft = new LineEditor();
-        // False while the same prompt is redrawn in place (Esc, Ctrl+C clearing the draft).
-        var freshPrompt = true;
         while (!ct.IsCancellationRequested)
         {
             // The session ends when the agent submits its final response.
@@ -559,9 +497,7 @@ public static class AgentModeEntry
             }
             else
             {
-                if (freshPrompt)
-                    Console.WriteLine();
-                freshPrompt = true;
+                Console.WriteLine();
                 string? read;
                 if (keys is null)
                 {
@@ -571,24 +507,6 @@ public static class AgentModeEntry
                 else
                 {
                     var result = await keys.ReadLineAsync(draft, "> ", Console.Out, ct).ConfigureAwait(false);
-                    if (result.Kind == LineReadKind.CtrlC)
-                    {
-                        var action = ConsoleKeyReader.DecideCtrlC(
-                            approvalOpen: false, draftNonEmpty: !draft.IsEmpty, turnRunning: false);
-                        if (action == CtrlCAction.Quit)
-                        {
-                            Console.WriteLine();
-                            return ChatLoopEnd.CtrlCQuit;
-                        }
-                        draft.Clear();
-                        freshPrompt = false;
-                        continue;
-                    }
-                    if (result.Kind == LineReadKind.Escape)
-                    {
-                        freshPrompt = false;
-                        continue;
-                    }
                     read = result.Kind == LineReadKind.Submitted ? result.Text : null;
                     draft.Clear();
                 }
@@ -611,10 +529,8 @@ public static class AgentModeEntry
             }
 
             var turn = await SendWithToolEnforcementAsync(agent, approval, keys, spinner, line, interactive, ct);
-            if (turn.Quit) return ChatLoopEnd.CtrlCQuit;
             nextPrompt = turn.Redirect;
         }
-        return ChatLoopEnd.Finished;
     }
 
     /// <summary>Reports a final-turn SDK failure or caller cancellation after the chat loop.</summary>
@@ -664,7 +580,7 @@ public static class AgentModeEntry
             // A redirect means the user steered the turn — respect it, don't enforce.
             if (result.Redirect is not null) break;
             // A turn the user interrupted returns to the prompt.
-            if (result.Interrupted || result.Quit) break;
+            if (result.Interrupted) break;
             // One-shot already showed its final outcome (a valid plan ends the session).
             if (agent.SessionClosed) break;
             // Compliant turn: it closed with propose_plan or submit_response.
@@ -687,10 +603,10 @@ public static class AgentModeEntry
         return result;
     }
 
-    private readonly record struct TurnResult(string? Redirect, bool Interrupted, bool Quit = false, bool Errored = false);
+    private readonly record struct TurnResult(string? Redirect, bool Interrupted, bool Errored = false);
 
-    // Runs one turn. While it runs, keys go to the thinking view (Esc and Ctrl+C
-    // interrupt the turn) and approval requests open the approval view. Keys queued
+    // Runs one turn. While it runs, keys go to the thinking view (Esc interrupts
+    // the turn) and approval requests open the approval view. Keys queued
     // before an approval request are handled first. Redirect is the free text the
     // user typed at an approval; the caller replays it as the next turn.
     private static async Task<TurnResult> SendAndPumpAsync(
@@ -744,11 +660,6 @@ public static class AgentModeEntry
                 {
                     requestWait = null;
                     var outcome = await PumpUntilSendEndsAsync(approval, sendTask, ct).ConfigureAwait(false);
-                    if (outcome.InterruptTurn)
-                    {
-                        interrupted = true;
-                        break;
-                    }
                     if (outcome.FeedbackPrompt is { } feedback)
                     {
                         // Reject + redirect: abort the in-flight turn so the SDK
@@ -766,21 +677,13 @@ public static class AgentModeEntry
             spinner?.Stop();
         }
 
-        var quit = false;
         if (interrupted || redirect is not null)
         {
-            quit = await AbortWhileDispatchingKeysAsync(agent, keys, ct).ConfigureAwait(false);
+            // Ctrl+C cancels ct, which ends this wait even when the abort RPC never replies.
+            await agent.AbortAsync(ct).WaitAsync(ct).ConfigureAwait(false);
             WriteColor(ConsoleColor.DarkGray, redirect is not null
                 ? $"  ↯ told to do differently: {Truncate(redirect, 60)}"
                 : "  ↯ aborted by user");
-            if (quit)
-            {
-                // Quitting does not wait for a send that has not ended.
-                _ = sendTask.ContinueWith(static t => _ = t.Exception, CancellationToken.None,
-                    TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
-                approval.DenyPending();
-                return new TurnResult(redirect, interrupted, Quit: true);
-            }
         }
 
         var errored = false;
@@ -820,44 +723,6 @@ public static class AgentModeEntry
         if (await Task.WhenAny(pump, sendTask).ConfigureAwait(false) != pump)
             pumpCts.Cancel();
         return await pump.ConfigureAwait(false);
-    }
-
-    // Aborts the turn while keys still go to the thinking view. Ctrl+C there quits,
-    // since the turn is already interrupted and no draft exists. Returns true on quit.
-    private static async Task<bool> AbortWhileDispatchingKeysAsync(
-        IChatTurns agent, ConsoleKeyReader? keys, CancellationToken ct)
-    {
-        var abort = agent.AbortAsync(ct);
-        if (keys is null)
-        {
-            await abort.ConfigureAwait(false);
-            return false;
-        }
-
-        using var waitCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        try
-        {
-            while (!abort.IsCompleted)
-            {
-                var keyWait = keys.WaitToReadAsync(waitCts.Token).AsTask();
-                await Task.WhenAny(abort, keyWait).ConfigureAwait(false);
-                if (abort.IsCompleted || !keyWait.IsCompletedSuccessfully || !keyWait.Result)
-                    break;
-                while (keys.TryRead(out var key))
-                {
-                    if (ConsoleKeyReader.IsCtrlC(key) &&
-                        ConsoleKeyReader.DecideCtrlC(approvalOpen: false, draftNonEmpty: false, turnRunning: false)
-                            == CtrlCAction.Quit)
-                        return true;
-                }
-            }
-        }
-        finally
-        {
-            waitCts.Cancel();
-        }
-        await abort.ConfigureAwait(false);
-        return false;
     }
 
     // The CLI passes the failed command without the program name ("rest --method fetch
