@@ -12,13 +12,13 @@ using Xunit;
 namespace Cli.Tests;
 
 // Guards the benchmark seam: MsalAuthService must honour the injected cache directory and
-// MSAL HTTP factory, while production caches live alongside profiles in the Azclips home.
-// Shares the serialized collection with the other cache tests, so ForcePlaintextForTests is never
-// observed by a test that did not set it.
+// MSAL HTTP factory. These run the real MsalAuthService and MSAL against token cache files in a
+// temp directory, with the network blocked. Shares the serialized collection with the other cache
+// tests, so ForcePlaintextForTests is never observed by a test that did not set it.
 [Collection("Azclips Service Provider Tests")]
-public class MsalClientOptionsTests : IDisposable
+public class MsalClientOptionsIntegrationTests : IDisposable
 {
-    public MsalClientOptionsTests() => MsalTokenCacheFactory.ForcePlaintextForTests = true;
+    public MsalClientOptionsIntegrationTests() => MsalTokenCacheFactory.ForcePlaintextForTests = true;
 
     public void Dispose()
     {
@@ -139,39 +139,6 @@ public class MsalClientOptionsTests : IDisposable
 
     /// <summary>What the factory resolves to once these tests force an unprotected cache.</summary>
     private static string UserCacheFileName => MsalTokenCacheFactory.GetCacheFileName(plaintextUnsafe: true);
-
-    [Fact]
-    public void Persistence_ShouldUseInjectedStore()
-    {
-        var persistence = new FilePersistenceStore();
-        var options = new MsalClientOptions(persistence);
-
-        Assert.Same(persistence, options.Persistence);
-        Assert.Null(options.HttpClientFactory);
-    }
-
-    [Fact]
-    public void GetCacheFileName_ShouldUseTheAzurePowerShellCasing()
-    {
-        // Azure PowerShell names its cache 'msal.cache' and Azure CLI 'msal_token_cache'; neither uses
-        // upper case, so a user of all three sees one convention on disk and in the keyring.
-        Assert.StartsWith("msal.cache.user", MsalTokenCacheFactory.GetCacheFileName(plaintextUnsafe: false), StringComparison.Ordinal);
-        Assert.StartsWith("msal.cache.app", MsalTokenCacheFactory.AppCachePrefix, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void GetCacheFileName_ShouldPartitionByPrefixAndProtection()
-    {
-        // Credential stores key records by attributes rather than path, so the prefix has to reach those
-        // too, and MSAL rejects a flat file shared between the app and user caches.
-        Assert.NotEqual(
-            MsalTokenCacheFactory.GetCacheFileName(plaintextUnsafe: false, MsalTokenCacheFactory.AppCachePrefix),
-            MsalTokenCacheFactory.GetCacheFileName(plaintextUnsafe: false, MsalTokenCacheFactory.UserCachePrefix));
-
-        Assert.NotEqual(
-            MsalTokenCacheFactory.GetCacheFileName(plaintextUnsafe: false),
-            MsalTokenCacheFactory.GetCacheFileName(plaintextUnsafe: true));
-    }
 
     [Fact]
     public async Task AcquireTokenSilentlyAsync_ShouldUseConfiguredCacheDirectory_WhenOptionsOverrideIt()
