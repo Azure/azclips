@@ -57,6 +57,16 @@ public sealed class AccountsCommandTests : IDisposable
 
     public AccountsCommandTests()
     {
+        var clientMetadata = new ClientMetadata(ClientType.CLI, "00000000-0000-0000-0000-000000000000");
+        var accountsDependencies = CreateAccountsDependencies(
+            auth: _mockAuth.Object,
+            profiles: _mockProfiles.Object,
+            subscriptions: _mockSubscriptions.Object,
+            servicePrincipalSecrets: Mock.Of<IServicePrincipalSecretStore>(),
+            logging: _mockLogging.Object,
+            assemblyLoading: Mock.Of<IAssemblyLoadingService>(),
+            clientMetadata: clientMetadata);
+
         // The Accounts processors resolve these services from AzclipsServiceProvider, not from the engine.
         AzclipsServiceProvider.Dispose();
         AzclipsServiceProvider.OverrideRegistration(services =>
@@ -66,8 +76,8 @@ public sealed class AccountsCommandTests : IDisposable
             services.AddSingleton(_mockSubscriptions.Object);
             services.AddSingleton(_mockLogging.Object);
         });
-        AzclipsServiceProvider.Initialize(new ClientMetadata(ClientType.CLI, "00000000-0000-0000-0000-000000000000"));
-        _engine = CreateEngine(typeof(AccountsIndex).Assembly, _mockWire);
+        AzclipsServiceProvider.Initialize(clientMetadata);
+        _engine = CreateEngine(typeof(AccountsIndex).Assembly, _mockWire, accountsDependencies: accountsDependencies);
     }
 
     public void Dispose()

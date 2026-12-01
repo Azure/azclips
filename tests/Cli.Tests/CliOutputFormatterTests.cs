@@ -20,8 +20,9 @@ namespace Cli.Tests;
 /// correctly renders strings, primitives, complex objects, and collections.
 /// </summary>
 // One test redirects the process-global Console.Out to capture output end-to-end.
-// Join the non-parallel "Azclips Service Provider Tests" collection so it never runs
-// concurrently with engine-based tests that write log lines to Console.
+// Join the non-parallel process-state collection so console capture cannot interleave
+// with other tests that redirect process-wide Console streams.
+[Collection("Cli Process State Tests")]
 public class CliOutputFormatterTests
 {
     [Theory]

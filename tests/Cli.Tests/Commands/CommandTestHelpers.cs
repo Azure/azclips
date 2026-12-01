@@ -30,7 +30,11 @@ internal static class CommandTestHelpers
     /// HTTP request to <paramref name="mockWire"/>. Create the wire mock with <see cref="MockBehavior.Strict"/>
     /// so a request the test did not set up throws <see cref="MockException"/>. With <paramref name="signedIn"/> false there is no active profile.
     /// </summary>
-    internal static Engine CreateEngine(Assembly extension, Mock<ISendAsync> mockWire, bool signedIn = true)
+    internal static Engine CreateEngine(
+        Assembly extension,
+        Mock<ISendAsync> mockWire,
+        bool signedIn = true,
+        IAccountsProcessorDependencies? accountsDependencies = null)
     {
         var profile = new Profile { Name = "test", TenantId = TenantId, SubscriptionId = SubscriptionId };
         var mockProfiles = new Mock<IProfileService>();
@@ -70,8 +74,18 @@ internal static class CommandTestHelpers
         var logging = new ConsoleLoggingService();
         var binder = new ArgumentParsingService(new CLIArgumentParsingProvider(new PropertyParser(logging), logging), mockProfiles.Object);
 
+        var clientMetadata = new ClientMetadata(ClientType.CLI, "00000000-0000-0000-0000-000000000000");
+        accountsDependencies ??= CreateAccountsDependencies(
+            auth: mockAuth.Object,
+            profiles: mockProfiles.Object,
+            subscriptions: Mock.Of<ISubscriptionService>(),
+            servicePrincipalSecrets: Mock.Of<IServicePrincipalSecretStore>(),
+            logging: Mock.Of<ILoggingService>(),
+            assemblyLoading: mockLoader.Object,
+            clientMetadata: clientMetadata);
+
         return new Engine(
-            new ClientMetadata(ClientType.CLI, "00000000-0000-0000-0000-000000000000"),
+            clientMetadata,
             mockWireFactory.Object,
             mockProfiles.Object,
             mockAuth.Object,
@@ -81,7 +95,28 @@ internal static class CommandTestHelpers
             binder,
             mockConfiguration.Object,
             mockPipelineSteps.Object,
-            new DataBoundaryResolver(mockPersistence.Object, mockProfiles.Object));
+            new DataBoundaryResolver(mockPersistence.Object, mockProfiles.Object),
+            accountsProcessorDependencies: accountsDependencies);
+    }
+
+    internal static IAccountsProcessorDependencies CreateAccountsDependencies(
+        IAuthService auth,
+        IProfileService profiles,
+        ISubscriptionService subscriptions,
+        IServicePrincipalSecretStore servicePrincipalSecrets,
+        ILoggingService logging,
+        IAssemblyLoadingService assemblyLoading,
+        ClientMetadata clientMetadata)
+    {
+        var dependencies = new Mock<IAccountsProcessorDependencies>(MockBehavior.Strict);
+        dependencies.SetupGet(value => value.AuthService).Returns(auth);
+        dependencies.SetupGet(value => value.ProfileService).Returns(profiles);
+        dependencies.SetupGet(value => value.SubscriptionService).Returns(subscriptions);
+        dependencies.SetupGet(value => value.ServicePrincipalSecretStore).Returns(servicePrincipalSecrets);
+        dependencies.SetupGet(value => value.LoggingService).Returns(logging);
+        dependencies.SetupGet(value => value.AssemblyLoadingService).Returns(assemblyLoading);
+        dependencies.SetupGet(value => value.ClientMetadata).Returns(clientMetadata);
+        return dependencies.Object;
     }
 
     /// <summary>
