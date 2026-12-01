@@ -67,6 +67,28 @@ public class LocalCollectorLayerTests
         Assert.False(Directory.Exists(test.Root));
     }
 
+    [Fact]
+    public async Task Publish_DropsTheRecordsAndReports_WhenTheExportThrows()
+    {
+        var layer = NewLayer();
+        var reports = new List<string>();
+        await using var test = new TelemetryLayerTestEnvironment(clock => new TelemetryLayerScopeOptions
+        {
+            TimeProvider = clock, Diagnostic = _ => { },
+            FileSystem = new LocalCollectorLayerFileSystem(
+                [layer], new LocalCollector(Endpoint, _ => true, reports.Add), new ThrowingSink()),
+        }, layer);
+        var scope = test.Create();
+
+        Assert.Equal(TelemetryLayerCompletion.Published, await EmitAsync(scope));
+
+        Assert.Equal(
+            $"Local {layer.ServiceName} telemetry couldn't be exported; it was dropped.",
+            Assert.Single(reports));
+        Assert.DoesNotContain("rename_failed", scope.Diagnostics);
+        Assert.False(Directory.Exists(test.Root));
+    }
+
     [Theory]
     [InlineData(false, typeof(LayerTraceFileSystem))]
     [InlineData(true, typeof(LocalCollectorLayerFileSystem))]
@@ -109,5 +131,14 @@ public class LocalCollectorLayerTests
             Entries.AddRange(entries);
             return true;
         }
+    }
+
+    private sealed class ThrowingSink : ITraceExportSink
+    {
+        public bool TryExport(
+            string serviceName, IReadOnlyList<TraceEntry> entries,
+            UploadRegion? uploadRegion = null, TraceReplayProfile profile = TraceReplayProfile.Legacy,
+            TraceReplayContext? replayContext = null) =>
+            throw new IOException("The exporter failed.");
     }
 }

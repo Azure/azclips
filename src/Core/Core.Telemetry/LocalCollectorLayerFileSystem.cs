@@ -12,8 +12,8 @@ namespace Core.Telemetry;
 /// </summary>
 /// <remarks>
 /// Replaying the finished records, rather than exporting live spans, keeps details that exist only
-/// in the records, such as terminal outcome tags. It also keeps their original span IDs, so the
-/// spans join the command's trace.
+/// in the records, such as terminal outcome tags. Replay works as the uploader's does: spans get
+/// new IDs but keep their trace ID and any parent outside the layer.
 /// </remarks>
 internal sealed class LocalCollectorLayerFileSystem : ILayerTraceFileSystem
 {
@@ -84,9 +84,16 @@ internal sealed class LocalCollectorLayerFileSystem : ILayerTraceFileSystem
         }
         if (!_collector.TryReach())
             return;
-        if (!_sink.TryExport(layer.ServiceName, entries, entries[0].GetUploadRegion(),
-                TraceReplayProfile.ManagedLayer, new TraceReplayContext()))
-            _collector.ReportDebug($"The local telemetry collector didn't confirm {layer.ServiceName} telemetry; some spans may be missing.");
+        try
+        {
+            if (!_sink.TryExport(layer.ServiceName, entries, entries[0].GetUploadRegion(),
+                    TraceReplayProfile.ManagedLayer, new TraceReplayContext()))
+                _collector.ReportDebug($"The local telemetry collector didn't confirm {layer.ServiceName} telemetry; some spans may be missing.");
+        }
+        catch
+        {
+            _collector.ReportDebug($"Local {layer.ServiceName} telemetry couldn't be exported; it was dropped.");
+        }
     }
 
     private sealed class BufferStream(string path) : MemoryStream

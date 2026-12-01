@@ -57,16 +57,17 @@ internal sealed class LocalCollector
 
     internal static bool IsListening(Uri endpoint, TimeSpan timeout)
     {
-        using var client = new TcpClient();
-        using var cancellation = new CancellationTokenSource(timeout);
         try
         {
+            using var client = new TcpClient();
+            using var cancellation = new CancellationTokenSource(timeout);
             client.ConnectAsync(endpoint.DnsSafeHost, endpoint.Port, cancellation.Token)
                 .AsTask().GetAwaiter().GetResult();
             return true;
         }
-        catch (Exception ex) when (ex is SocketException or OperationCanceledException)
+        catch
         {
+            // Any failure means the collector can't be used; the probe must never fail the command.
             return false;
         }
     }
