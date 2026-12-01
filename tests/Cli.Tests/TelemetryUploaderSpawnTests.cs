@@ -1,8 +1,11 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
+using System.Diagnostics;
 using Xunit;
 using Core.Abstractions;
+using Core.Runtime.Persistence;
+using Core.Telemetry;
 
 namespace Cli.Tests;
 
@@ -22,6 +25,33 @@ public class TelemetryUploaderSpawnTests
         Assert.NotNull(startInfo);
         Assert.Equal(root, startInfo.Environment[HomePaths.HomeOverrideVariable]);
         Assert.Equal("--upload-telemetry", startInfo.Arguments);
+    }
+
+    [Fact]
+    public void BuildTelemetryUploaderStartInfo_ReturnsNull_WhenNoUploadIsNeeded()
+    {
+        Assert.Null(Core.Cli.Program.BuildTelemetryUploaderStartInfo(
+            Path.Combine(AppContext.BaseDirectory, "az.exe"), uploadNeeded: false));
+    }
+
+    [Fact]
+    public void BeginCommandUploadReservation_TakesNoHold_WhenNoUploadIsNeeded()
+    {
+        var home = Path.Combine(Path.GetTempPath(), "cli-no-upload-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            using var command = new Activity("command").Start();
+            var reservation = new TelemetryUploadReservation(new FilePersistenceStore(home));
+
+            Assert.Null(Core.Cli.Program.BeginCommandUploadReservation(
+                command, true, reservation, uploadNeeded: false));
+            Assert.False(Directory.Exists(home));
+        }
+        finally
+        {
+            if (Directory.Exists(home))
+                Directory.Delete(home, recursive: true);
+        }
     }
 
     [Theory]
