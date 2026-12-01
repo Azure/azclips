@@ -53,13 +53,15 @@ Describe 'Preview docs promotion' {
         $env:TMP = $script:Root
         $env:GH_TOKEN = 'fixture-token'
         $env:GIT_CONFIG_COUNT = '4'
-        $env:GIT_CONFIG_KEY_0 = "url.$(([uri]$script:Remote).AbsoluteUri).insteadOf"
+        $targetUri = [System.Uri]::new($script:Remote, [System.UriKind]::Absolute).AbsoluteUri
+        $forkUri = [System.Uri]::new($script:Fork, [System.UriKind]::Absolute).AbsoluteUri
+        $env:GIT_CONFIG_KEY_0 = "url.$targetUri.insteadOf"
         $env:GIT_CONFIG_VALUE_0 = 'https://github.com/MicrosoftDocs/azure-docs-cli.git'
-        $env:GIT_CONFIG_KEY_1 = "url.$(([uri]$script:Fork).AbsoluteUri).insteadOf"
+        $env:GIT_CONFIG_KEY_1 = "url.$forkUri.insteadOf"
         $env:GIT_CONFIG_VALUE_1 = 'https://github.com/azclibot/azure-docs-cli.git'
-        $env:GIT_CONFIG_KEY_2 = "url.$(([uri]$script:Remote).AbsoluteUri).insteadOf"
+        $env:GIT_CONFIG_KEY_2 = "url.$targetUri.insteadOf"
         $env:GIT_CONFIG_VALUE_2 = 'https://github.com/MicrosoftDocs/azure-docs-powershell.git'
-        $env:GIT_CONFIG_KEY_3 = "url.$(([uri]$script:Fork).AbsoluteUri).insteadOf"
+        $env:GIT_CONFIG_KEY_3 = "url.$forkUri.insteadOf"
         $env:GIT_CONFIG_VALUE_3 = 'https://github.com/azure-powershell-bot/azure-docs-powershell.git'
         Mock gh {
             $global:LASTEXITCODE = 0
