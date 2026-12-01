@@ -164,6 +164,33 @@ The snapshot evaluator deliberately leaves secure `osProfile` parameters unresol
 
 The newer isolated ARM 0.74.0 closure is locally exercised, not upstream-peer-range certified. Full writable-schema/constraint parity, arbitrary VM options, other graph shapes, multiple NIC/IP-configuration cardinalities, create/update races, and service acceptance are not implied by the four cases. Parameterized values do not make topology runtime-dynamic: resource create/reference/omit modes and arrays containing symbolic links are compiled for the captured plan. Unknown new top-level fields require regeneration/source verification.
 
+### Command output parity extension (2026-12-02)
+
+The user requested full output comparison in addition to normalized request comparison. The explicitly selected [output fixture](../../../tests/Scenario.Tests/Compute/Fixtures/VmBicepOutputFixture.cs) lives only in the scenario test assembly. It preserves the current CLI/PowerShell command metadata except for the selected processor type; normal hosts still load the product Compute index and direct customization.
+
+For each fixed captured plan, the fixture submits the actual compiled ARM JSON and parameter file through the existing `NewResourceGroupDeploymentProcessor`, waits for simulated asynchronous deployment completion, then invokes `GetVMProcessor_Orchestrator` with `ShowDetails = true`. That read uses the same `VirtualMachineDetailEnricher` helpers and instance-view expansion as the current VM-create output hook. Deployment metadata/outputs are captured internally, not returned as the VM. The fixture verifies final resource identity and emits only the enriched `VirtualMachine`.
+
+The fake deployment service constructs its resource state from the frozen independent Bicep snapshot, **not from the direct command's output or normalization baseline**. Both template and parameter bytes are SHA-256-associated with that snapshot. The existing snapshot resources are unchanged; parameter digests additionally identify the already evaluated inputs. The service explicitly supplies the unresolved synthetic secure OS profile from the submitted parameters; this is simulated ARM parameter binding, not new independent secure-profile evaluation.
+
+The direct service constructs its state from real customization PUT bodies. Both services then apply the same small service-response model: provisioning state, VM instance-view statuses, assigned NIC IP/MAC addresses, Public IP/DNS data, and password omission. Their resulting VM objects are independently read and enriched by product processors. The normalization baseline remains a request baseline; output comparison runs fresh against current customization, without copying an expected VM object into either response.
+
+`TemplateDeployment_MatchesCompleteCustomizationOutput` compares the complete typed result and its entire serialized JSON with no field exclusions for NewWindows, NewLinux, ExistingNic and ExistingDependencies, separately on CLI and on the real `New-AzVM` cmdlet runspace (eight paired comparisons). It additionally requires populated power state/private IP/MAC/provisioning fields, public IP/FQDN or their expected absence, a cleared nested instance view, and no administrator password. This certifies the returned public VM object and JSON serialization for these fixtures, not a spawned CLI process, every console output format/query, or PowerShell display formatting.
+
+Six failure cases cover failed deployment, forbidden/empty/wrong-identity final VM reads, and failed NIC/Public IP enrichment. Each requires failure with no VM output and no direct-create fallback; failed deployment must not trigger the final VM read. Four further cases reject changed size, password, zone or tags before any HTTP. The fixture validates all bound command properties against the selected captured plan (including the fixed PowerShell JSON encoding of tags), and deliberately does not implement general parameter binding/planning for arbitrary VM inputs.
+
+**Verdict:** the template-backed fixture can return the same complete output as current customization for all four plans on both surfaces under this service-response model. Actual Azure provisioning/assigned values, service-side defaults/redaction, deployment permissions/failure ownership, arbitrary options and live output parity remain unqualified. No product processor, normal command registration, source pin or package/project dependency changed.
+
+### Output parity validation (2026-12-02)
+
+| Exact command/check | Result |
+| --- | --- |
+| `dotnet test tests\Scenario.Tests\Scenario.Tests.csproj --no-restore --filter FullyQualifiedName~VmBicepCompositionTests --logger 'console;verbosity=minimal' --verbosity quiet` with `AZURE_TEST_MODE=Playback` | 19 passed: original request baseline, eight complete-output comparisons, six output failure cases and four fixed-plan guards |
+| `node --test --test-concurrency=1 toolkit\tools\typespec-bicep\test\vm-composition.test.mjs` | 7 passed, including exact template/parameter snapshot association, all composed/standalone assets and existing ownership/negative checks |
+| `dotnet build azclips.slnx --no-restore --verbosity quiet` | Passed, zero errors; 15 unrelated existing nullable/platform/test-analyzer warnings |
+| `dotnet test tests\Scenario.Tests\Scenario.Tests.csproj --no-restore --no-build --filter 'FullyQualifiedName~VmBicepCompositionTests\|FullyQualifiedName~VMNetworkScenarioTests\|FullyQualifiedName~PublicIpBicepPilotScenarioTests\|FullyQualifiedName~PublicIpBicepLiveScenarioTests' --logger 'console;verbosity=minimal' --verbosity quiet` with `AZURE_TEST_MODE=Playback` | 43 passed, including the 19 focused VM checks and unchanged Network/Public IP playback regressions |
+
+This adds 18 tests to the original scenario selection. The final regression selection and asset run cover 50 distinct passing tests; the 19-test focused run is a subset, not an additional 19 tests. No live Azure request or resource provisioning was performed.
+
 ### Reproduction
 
 Use the already prepared isolated toolchain/source checkout from the Public IP experiment. The pinned checkout must also contain the Compute `.tsp` subtree under `specification/compute/resource-manager/Microsoft.Compute/Compute`. No dependency restoration, source-pin upgrade or Azure call is part of these commands.
@@ -196,8 +223,8 @@ NewWindows and NewLinux compile to byte-identical ARM templates: OS/image/NSG-ru
 
 ### Feasibility verdict and next boundary
 
-The offline result establishes that five source-qualified resource types can produce individual parameterized ARM assets and a composed graph reproducing four existing customization request plans, with the secure-evaluation qualification above. No product processor was switched, no runtime compiler/planner was added and no VM was deployed.
+The offline result establishes that five source-qualified resource types can produce individual parameterized ARM assets and a composed graph reproducing four existing customization request plans, with the secure-evaluation qualification above. The approved output extension additionally establishes full returned-object/JSON parity for those four plans on both surfaces under the recorded fake service model. No product processor was switched, no runtime compiler/planner was added and no VM was deployed.
 
 The next runtime design should introduce a reviewed read-only planning seam: preserve the existing image/auth/security/network policy and read lookups, but collect normalized resource inputs and explicit create/reference/omit decisions **without running their direct PUT orchestration**. Feed that plan to qualified generated assets, then reuse the existing enriched final VM read. The fake capture backend is a test oracle, not that production planning seam.
 
-Before any runtime fixture, review API/option coverage, template/parameter sensitivity, deployment permissions/history, existing-resource ownership, error/cancellation behavior, partial creation and non-transactional cleanup. Existing references must stay non-writable; no automatic direct fallback, rollback deletion, backend activation or VM live-cost authorization follows from this POC.
+Before a general runtime fixture or product adoption, review API/option coverage, template/parameter sensitivity, deployment permissions/history, existing-resource ownership, error/cancellation behavior, partial creation and non-transactional cleanup. The output fixture is fixed-plan and offline only. Existing references must stay non-writable; no automatic direct fallback, rollback deletion, backend activation or VM live-cost authorization follows from this POC.

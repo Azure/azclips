@@ -2,6 +2,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Compute\Fixtures\VmBicepNormalizedRequests.json" LogicalName="VmBicepNormalizedRequests.json" />
+    <EmbeddedResource Include="..\..\toolkit\tools\typespec-bicep\test\fixtures\vm-composition\New*.json;..\..\toolkit\tools\typespec-bicep\test\fixtures\vm-composition\Existing*.json" LogicalName="VmComposition.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\toolkit\tools\typespec-bicep\test\fixtures\vm-composition-snapshots.json" LogicalName="VmComposition.Snapshots.json" />
   </ItemGroup>
 
   <ItemGroup>

@@ -24,6 +24,8 @@ for (const [name, scenario] of Object.entries(baseline.scenarios)) {
     assert.equal(result.source, readFileSync(join(assets, `${name}.bicep`), "utf8"));
     const bytes = readFileSync(join(assets, `${name}.json`));
     assert.equal(hash(bytes), snapshots.templateSha256[name], "Snapshot must evaluate this exact compiled asset");
+    assert.equal(hash(readFileSync(join(assets, `${name}.parameters.json`))), snapshots.parametersSha256[name],
+      "Snapshot must evaluate these exact parameter values");
     const template = requireCleanCompilation(await compileBicep(join(assets, `${name}.bicep`)));
     assert.deepEqual(template, JSON.parse(bytes.toString("utf8")));
     const parameters = await compileParameters(join(assets, `${name}.bicepparam`));

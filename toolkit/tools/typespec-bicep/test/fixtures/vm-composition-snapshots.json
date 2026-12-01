@@ -8,6 +8,12 @@
     "ExistingNic": "8f961486e8a123e3ed95a8588b0463a48b671b9be4feaf68e1bdcc709d57d312",
     "ExistingDependencies": "344d11ee77d826fb6b7a5bfe375009f42e9b68b9056ced5b8a11368f2ff4ebc7"
   },
+  "parametersSha256": {
+    "NewWindows": "58fdd5fb182a9ab50f8b585610f2d99a002e0b29eae82eca746be914e7bf71ed",
+    "NewLinux": "6f05e36078c5058099a7390c9b5ff72777c351161db7937bff19e7878118a330",
+    "ExistingNic": "d1697210c9dace1e9a30f2c7b07d065a25340b7e411488cebb919cdcc04be861",
+    "ExistingDependencies": "60024090ee2bdd1fc70aeaf7fe3f7db29b4bf728f7903df5d659233acbc25eca"
+  },
   "cases": {
     "NewWindows": {
       "predictedResources": [

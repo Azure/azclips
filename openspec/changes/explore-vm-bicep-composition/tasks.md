@@ -23,4 +23,11 @@
 - [x] 4.1 Publish the proven generation/composition boundary, manual policy still required, exact offline commands/results and unresolved blockers in the design; do not recreate the deleted walkthrough plan or treat compilation as live parity.
 - [x] 4.2 Recommend whether and how to proceed to a separately reviewed runtime fixture, including shared-helper seams, permissions, partial-failure ownership and existing-resource/race limits. Do not implement product activation or provision VMs; live execution requires fresh explicit scope/quota/cost/cleanup authorization.
 
-All 13 isolated offline POC tasks are complete, with the secure-evaluator and option-coverage limitations recorded in the design. This is not product activation, a production VM planning seam, or live VM certification. The original single-resource Public IP pilot remains complete and unchanged.
+## 5. Offline Command Output Parity (approved 2026-12-02)
+
+- [x] 5.1 Add a test-only template execution fixture for the four captured plans, using existing deployment transport and detailed VM read/enrichment; keep all product defaults and direct customization unchanged.
+- [x] 5.2 Compare the complete typed VM and serialized JSON from direct and template-backed CLI/PowerShell execution, including populated service-computed network/status fields, ownership and absence of administrator passwords.
+- [x] 5.3 Verify deployment, final VM read and network enrichment failures produce no VM output or direct-create fallback; pin the independent snapshot parameter inputs as well as templates.
+- [x] 5.4 Run focused asset/scenario checks and the solution build; record exact results and the offline/fixed-plan/live-service boundaries.
+
+All 17 isolated offline POC tasks are complete. Output parity extends the original scope without authorizing product activation, a production VM planning seam, or live VM certification. The original single-resource Public IP pilot remains complete and unchanged.

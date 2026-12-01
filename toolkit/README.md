@@ -133,6 +133,14 @@ capture, dependency checks and independent snapshots. Secure OS-profile
 parameters remain unresolved by the independent evaluator; their binding and
 compiled values are verified separately. Full live parity is not claimed.
 
+The [output parity tests](../tests/Scenario.Tests/Compute/VmBicepCompositionTests.cs)
+also compare full returned VM objects and serialized JSON against direct
+customization for all four plans on CLI and the real PowerShell cmdlet. An
+explicitly selected test-only fixture submits the compiled assets to a fake
+deployment service, then reuses existing detailed VM read/enrichment. It is
+fixed-plan offline evidence, not general runtime binding or live output parity;
+the design records the service-response model and failure/input guards.
+
 Run the focused asset checks from the repository root:
 
 ```powershell

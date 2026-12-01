@@ -12,6 +12,7 @@ The Public IP pilot demonstrates TypeSpec-derived resource-type generation and s
 - Select a bounded VM topology after inspecting coverage and existing behavior. Evaluate explicit creation/reference modes and parameter fan-out without promising arbitrary VM option support.
 - Define offline compilation, evaluated-body, dependency, omission, credential-handling and existing-resource protection evidence before proposing runtime integration.
 - Compare offline template resource bodies with requests captured from the unchanged VM-create customization, including creation and existing-resource-reference cases. Keep future runtime execution and any live VM tests behind separate design review and explicit scope/cost/cleanup authorization.
+- The user additionally requested output parity on 2026-12-02. Add an explicitly selected test-only template execution fixture for the four captured plans, compare complete returned VM objects and serialized JSON against direct customization on CLI and PowerShell, and check that deployment/final-read/enrichment failures produce no VM output. This does not authorize a general runtime planner, product activation or live provisioning.
 
 ## Capabilities
 
