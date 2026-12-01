@@ -37,7 +37,10 @@ internal static class CommandTestHelpers
     /// HTTP request to <paramref name="mockWire"/>. Create the wire mock with <see cref="MockBehavior.Strict"/>
     /// so a request the test did not set up throws <see cref="MockException"/>.
     /// </summary>
-    internal static Engine CreateEngine(Assembly extension, Mock<ISendAsync> mockWire)
+    internal static Engine CreateEngine(
+        Assembly extension,
+        Mock<ISendAsync> mockWire,
+        IAccountsProcessorDependencies? accountsDependencies = null)
     {
         var clientMetadata = new ClientMetadata(ClientType.PowerShell, FirstPartyApplicationId);
         var profile = new Profile { Name = ProfileName, TenantId = TenantId, SubscriptionId = SubscriptionId };
@@ -77,14 +80,14 @@ internal static class CommandTestHelpers
 
         var binder = new ArgumentParsingService(new PSArgumentParsingProvider(), mockProfiles.Object);
 
-        var mockAccountsDependencies = new Mock<IAccountsProcessorDependencies>();
-        mockAccountsDependencies.SetupGet(d => d.AuthService).Returns(mockAuth.Object);
-        mockAccountsDependencies.SetupGet(d => d.ProfileService).Returns(mockProfiles.Object);
-        mockAccountsDependencies.SetupGet(d => d.SubscriptionService).Returns(Mock.Of<ISubscriptionService>());
-        mockAccountsDependencies.SetupGet(d => d.ServicePrincipalSecretStore).Returns(Mock.Of<IServicePrincipalSecretStore>());
-        mockAccountsDependencies.SetupGet(d => d.LoggingService).Returns(Mock.Of<ILoggingService>());
-        mockAccountsDependencies.SetupGet(d => d.AssemblyLoadingService).Returns(mockLoader.Object);
-        mockAccountsDependencies.SetupGet(d => d.ClientMetadata).Returns(clientMetadata);
+        accountsDependencies ??= CreateAccountsDependencies(
+            auth: mockAuth.Object,
+            profiles: mockProfiles.Object,
+            subscriptions: Mock.Of<ISubscriptionService>(),
+            servicePrincipalSecrets: Mock.Of<IServicePrincipalSecretStore>(),
+            logging: Mock.Of<ILoggingService>(),
+            assemblyLoading: mockLoader.Object,
+            clientMetadata: clientMetadata);
 
         return new Engine(
             clientMetadata,
@@ -98,7 +101,27 @@ internal static class CommandTestHelpers
             mockConfiguration.Object,
             mockPipelineSteps.Object,
             new DataBoundaryResolver(mockPersistence.Object, mockProfiles.Object),
-            accountsProcessorDependencies: mockAccountsDependencies.Object);
+            accountsProcessorDependencies: accountsDependencies);
+    }
+
+    internal static IAccountsProcessorDependencies CreateAccountsDependencies(
+        IAuthService auth,
+        IProfileService profiles,
+        ISubscriptionService subscriptions,
+        IServicePrincipalSecretStore servicePrincipalSecrets,
+        ILoggingService logging,
+        IAssemblyLoadingService assemblyLoading,
+        ClientMetadata clientMetadata)
+    {
+        var dependencies = new Mock<IAccountsProcessorDependencies>(MockBehavior.Strict);
+        dependencies.SetupGet(value => value.AuthService).Returns(auth);
+        dependencies.SetupGet(value => value.ProfileService).Returns(profiles);
+        dependencies.SetupGet(value => value.SubscriptionService).Returns(subscriptions);
+        dependencies.SetupGet(value => value.ServicePrincipalSecretStore).Returns(servicePrincipalSecrets);
+        dependencies.SetupGet(value => value.LoggingService).Returns(logging);
+        dependencies.SetupGet(value => value.AssemblyLoadingService).Returns(assemblyLoading);
+        dependencies.SetupGet(value => value.ClientMetadata).Returns(clientMetadata);
+        return dependencies.Object;
     }
 
     /// <summary>

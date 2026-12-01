@@ -7,7 +7,6 @@ using Core.Abstractions.Runtime;
 using Core.DependencyInjection;
 using Core.Engine;
 using Microsoft.Azure.Azclips.Cmdlets.Accounts;
-using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using static Cmdlets.Tests.Commands.CommandTestHelpers;
 using AccountsIndex = Microsoft.Azure.Azclips.Extensions.Accounts.ExtensionIndex;
@@ -53,20 +52,23 @@ public sealed class AccountsCommandTests : IDisposable
     private readonly Mock<IAuthService> _mockAuth = new(MockBehavior.Strict);
     private readonly Mock<ISubscriptionService> _mockSubscriptions = new(MockBehavior.Strict);
     private readonly Mock<ILoggingService> _mockLogging = new(MockBehavior.Strict);
+    private readonly Mock<IServicePrincipalSecretStore> _mockServicePrincipalSecrets = new(MockBehavior.Strict);
+    private readonly Mock<IAssemblyLoadingService> _mockAssemblyLoading = new(MockBehavior.Strict);
     private readonly Engine _engine;
 
     public AccountsCommandTests()
     {
-        _engine = CreateEngine(typeof(AccountsIndex).Assembly, _mockWire);
-
-        // The Accounts processors resolve these services from AzclipsServiceProvider, not from the engine.
-        RegisterEngine(_engine, services =>
-        {
-            services.AddSingleton(_mockProfiles.Object);
-            services.AddSingleton(_mockAuth.Object);
-            services.AddSingleton(_mockSubscriptions.Object);
-            services.AddSingleton(_mockLogging.Object);
-        });
+        var clientMetadata = new ClientMetadata(ClientType.PowerShell, "22222222-2222-2222-2222-222222222222");
+        var accountsDependencies = CreateAccountsDependencies(
+            auth: _mockAuth.Object,
+            profiles: _mockProfiles.Object,
+            subscriptions: _mockSubscriptions.Object,
+            servicePrincipalSecrets: _mockServicePrincipalSecrets.Object,
+            logging: _mockLogging.Object,
+            assemblyLoading: _mockAssemblyLoading.Object,
+            clientMetadata: clientMetadata);
+        _engine = CreateEngine(typeof(AccountsIndex).Assembly, _mockWire, accountsDependencies: accountsDependencies);
+        RegisterEngine(_engine);
     }
 
     public void Dispose()
