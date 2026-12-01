@@ -40,8 +40,8 @@ Describe 'Preview docs promotion' {
         git -C $work commit --quiet -m source
         $script:Source = (git -C $work rev-parse HEAD).Trim()
         $global:PromotionTestSource = $script:Source
-        $global:PromotionTestBase = $script:Base
-        $global:PromotionTestRemote = $script:Remote
+        $global:PromotionTestRepository = 'MicrosoftDocs/azure-docs-cli'
+        $global:PromotionTestPrNumber = '43'
         git -C $work switch --quiet live
         git clone --quiet --bare $work $script:Remote
         git clone --quiet --bare $work $script:Fork
@@ -66,19 +66,17 @@ Describe 'Preview docs promotion' {
             if ($args[0] -eq 'api' -and $args[1] -match '/commits/main') {
                 $global:PromotionTestSource
             } elseif ($args[0] -eq 'api' -and $args[1] -match '/compare/') {
-                @{ status = 'behind'; base = $global:PromotionTestBase } | ConvertTo-Json -Compress
-            } elseif ($args[0] -eq 'api' -and $args[1] -match '/commits/live') {
-                (git --git-dir $global:PromotionTestRemote rev-parse refs/heads/live).Trim()
+                'behind'
             } elseif ($args[0] -eq 'pr' -and $args[1] -eq 'create') {
                 $global:PromotionPrArgs = @($args)
-                'https://github.com/MicrosoftDocs/azure-docs-cli/pull/43'
+                "https://github.com/$global:PromotionTestRepository/pull/$global:PromotionTestPrNumber"
             } else { throw 'Unexpected GitHub invocation' }
         }
     }
 
     AfterEach {
         foreach ($name in $script:Saved.Keys) { [Environment]::SetEnvironmentVariable($name, $script:Saved[$name]) }
-        Remove-Variable -Name PromotionPrArgs, PromotionTestSource, PromotionTestBase, PromotionTestRemote -Scope Global -ErrorAction SilentlyContinue
+        Remove-Variable -Name PromotionPrArgs, PromotionTestSource, PromotionTestRepository, PromotionTestPrNumber -Scope Global -ErrorAction SilentlyContinue
     }
 
     It 'promotes main preview folders with source PR context <Sync>' -ForEach @(@{ Sync = '42' }, @{ Sync = 'none' }) {
@@ -113,12 +111,21 @@ Describe 'Preview docs promotion' {
             if ($args[1] -match '/commits/main') {
                 $global:PromotionTestSource
             } else {
-                '{"status":"ahead","base":"0000000000000000000000000000000000000000"}'
+                'ahead'
             }
         }
         $output = & $script:PromotionScript -PullRequestNumber 42 6>&1
         ($output -join "`n") | Should -Match 'already in live'
         $output[-1] | Should -Be 'none'
+        Should -Invoke gh -Times 0 -Exactly -ParameterFilter { $args[0] -eq 'pr' -and $args[1] -eq 'create' }
+    }
+
+    It 'rejects an unrecognized comparison result' {
+        Mock gh {
+            $global:LASTEXITCODE = 0
+            if ($args[1] -match '/commits/main') { $global:PromotionTestSource } else { 'unknown' }
+        }
+        { & $script:PromotionScript -PullRequestNumber 42 } | Should -Throw '*relationship between main and live*'
         Should -Invoke gh -Times 0 -Exactly -ParameterFilter { $args[0] -eq 'pr' -and $args[1] -eq 'create' }
     }
 
@@ -130,30 +137,40 @@ Describe 'Preview docs promotion' {
         Should -Invoke gh -Times 0 -Exactly -ParameterFilter { $args[0] -eq 'pr' -and $args[1] -eq 'create' }
     }
 
-    It 'rejects independent live preview changes' {
+    It 'promotes successive snapshots after a preview-only promotion is merged' {
         $work = Join-Path $script:Root 'work'
-        Set-Content (Join-Path $work 'docs-ref-autogen/preview-version/latest/a.yml') 'live edit'
-        git -C $work add --all
-        git -C $work commit --quiet -m 'live edit'
+        & $script:PromotionScript -PullRequestNumber 42 | Should -Be '43'
+        $firstBranch = (git --git-dir $script:Fork for-each-ref --format='%(refname:short)' refs/heads/azclips-cli-preview-promotion-*)
+        git -C $work fetch --quiet $script:Fork "refs/heads/${firstBranch}:refs/remotes/promotion/first"
+        if ($LASTEXITCODE -ne 0) { throw 'Could not fetch first promotion.' }
+        git -C $work merge --quiet --no-ff -m 'merge first promotion' refs/remotes/promotion/first
+        if ($LASTEXITCODE -ne 0) { throw 'Could not merge first promotion.' }
         git -C $work push --quiet $script:Remote live
-        { & $script:PromotionScript -PullRequestNumber 42 } | Should -Throw '*independent changes*'
-        Should -Invoke gh -Times 0 -Exactly -ParameterFilter { $args[0] -eq 'pr' -and $args[1] -eq 'create' }
+        if ($LASTEXITCODE -ne 0) { throw 'Could not update live.' }
+        $mergedLive = (git -C $work rev-parse HEAD).Trim()
+
+        git -C $work switch --quiet main
+        Set-Content (Join-Path $work 'docs-ref-autogen/preview-version/latest/a.yml') 'next release'
+        git -C $work add --all
+        git -C $work commit --quiet -m 'next release'
+        $global:PromotionTestSource = (git -C $work rev-parse HEAD).Trim()
+        git -C $work push --quiet $script:Remote main
+        if ($LASTEXITCODE -ne 0) { throw 'Could not update main.' }
+
+        & $script:PromotionScript -PullRequestNumber 44 | Should -Be '43'
+        $headIndex = [array]::IndexOf($global:PromotionPrArgs, '--head')
+        $headIndex | Should -BeGreaterOrEqual 0
+        $secondBranch = $global:PromotionPrArgs[$headIndex + 1] -replace '^azclibot:', ''
+        $secondBranch | Should -Not -Be $firstBranch
+        (git --git-dir $script:Fork show "${secondBranch}:docs-ref-autogen/preview-version/latest/a.yml").Trim() | Should -Be 'next release'
+        $changed = @(git --git-dir $script:Fork diff --name-only "${mergedLive}...$secondBranch")
+        $changed | Should -Contain 'docs-ref-autogen/preview-version/latest/a.yml'
+        $changed.Count | Should -Be 1
     }
 
     It 'promotes only PowerShell preview content and mapping from the bot fork' {
-        Mock gh {
-            $global:LASTEXITCODE = 0
-            if ($args[0] -eq 'api' -and $args[1] -match '/commits/main') {
-                $global:PromotionTestSource
-            } elseif ($args[0] -eq 'api' -and $args[1] -match '/compare/') {
-                @{ status = 'behind'; base = $global:PromotionTestBase } | ConvertTo-Json -Compress
-            } elseif ($args[0] -eq 'api' -and $args[1] -match '/commits/live') {
-                (git --git-dir $global:PromotionTestRemote rev-parse refs/heads/live).Trim()
-            } elseif ($args[0] -eq 'pr' -and $args[1] -eq 'create') {
-                $global:PromotionPrArgs = @($args)
-                'https://github.com/MicrosoftDocs/azure-docs-powershell/pull/44'
-            } else { throw 'Unexpected GitHub invocation' }
-        }
+        $global:PromotionTestRepository = 'MicrosoftDocs/azure-docs-powershell'
+        $global:PromotionTestPrNumber = '44'
         $result = & $script:SharedPromotionScript -Product PowerShell -PullRequestNumber none
         $result | Should -Be '44'
         $branch = (git --git-dir $script:Fork for-each-ref --format='%(refname:short)' refs/heads/azclips-ps-preview-promotion-*)
@@ -174,14 +191,18 @@ Describe 'Preview docs promotion' {
         ($global:PromotionPrArgs -join ' ') | Should -Match 'sync reported no documentation changes'
     }
 
-    It 'rejects an independent live PowerShell mapping change' {
+    It 'prepares a PowerShell promotion from main even when live mapping differs' {
+        $global:PromotionTestRepository = 'MicrosoftDocs/azure-docs-powershell'
+        $global:PromotionTestPrNumber = '44'
         $work = Join-Path $script:Root 'work'
         Set-Content (Join-Path $work 'mapping/az-groupMapping-preview.json') 'live edit'
         git -C $work add --all
         git -C $work commit --quiet -m 'live mapping edit'
         git -C $work push --quiet $script:Remote live
-        { & $script:SharedPromotionScript -Product PowerShell -PullRequestNumber 42 } | Should -Throw '*independent changes*'
-        Should -Invoke gh -Times 0 -Exactly -ParameterFilter { $args[0] -eq 'pr' -and $args[1] -eq 'create' }
+        & $script:SharedPromotionScript -Product PowerShell -PullRequestNumber 42 | Should -Be '44'
+        $branch = (git --git-dir $script:Fork for-each-ref --format='%(refname:short)' refs/heads/azclips-ps-preview-promotion-*)
+        (git --git-dir $script:Fork show "${branch}:mapping/az-groupMapping-preview.json").Trim() | Should -Be 'new'
+        @(git --git-dir $script:Fork diff --name-only "live...$branch") | Should -Contain 'mapping/az-groupMapping-preview.json'
     }
 
     It 'does not create a PowerShell promotion PR when preview content matches live' {

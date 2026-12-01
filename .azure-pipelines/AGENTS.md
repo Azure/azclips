@@ -62,8 +62,9 @@ guide in the same PR so it stays accurate.
   `live`. CLI copies only `docs-ref-autogen/preview-version` and
   `docs-ref-conceptual/preview-version`; PowerShell copies only `azps-preview`,
   `docs-conceptual/azps-preview`, and `mapping/az-groupMapping-preview.json`.
-  It can include other preview changes and omit an unmerged source PR, and
-  refuses to overwrite independent live changes in those paths. No PR is created
+  It can include other preview changes and omit an unmerged source PR. `main` is
+  the source of truth for these paths; reviewers must check the PR diff, including
+  any changes that would overwrite live-only edits. No PR is created
   if main is already in live or the preview content matches. If a promotion PR is
   created, a second manual gate asks for its review and merge; after resume the
   pipeline verifies that exact PR was merged to `live`. If no promotion PR is

@@ -24,35 +24,28 @@ if ($Product -eq 'Cli') {
 
 $sourceCommit = & gh api "repos/$repository/commits/main" --jq .sha
 if ($LASTEXITCODE -ne 0 -or $sourceCommit -notmatch '^[a-f0-9]{40}$') { throw 'Could not resolve the main docs commit.' }
-$comparison = & gh api "repos/$repository/compare/$sourceCommit...live" --jq '{status:.status,base:.merge_base_commit.sha}'
+$comparison = & gh api "repos/$repository/compare/$sourceCommit...live" --jq .status
 if ($LASTEXITCODE -ne 0) { throw 'Could not compare the source commit with live.' }
-$comparison = $comparison | ConvertFrom-Json
-if ($comparison.status -in @('ahead', 'identical')) {
+if ($comparison -notin @('ahead', 'behind', 'diverged', 'identical')) { throw 'Could not determine the relationship between main and live.' }
+if ($comparison -in @('ahead', 'identical')) {
     Write-Host 'The main commit is already in live; no promotion PR created.'
     return 'none'
 }
-if ($comparison.base -notmatch '^[a-f0-9]{40}$') { throw 'Could not resolve the common docs ancestor.' }
 
 $workspace = Join-Path ([System.IO.Path]::GetTempPath()) ("azclips-docs-promotion-" + [guid]::NewGuid().ToString('N'))
 $success = $false
 try {
-    & git clone --quiet --depth=1 --single-branch --branch live "https://github.com/$repository.git" $workspace
+    # The fork may not yet have the live commit or its recent history.
+    & git clone --quiet --filter=blob:none --single-branch --branch live "https://github.com/$repository.git" $workspace
     if ($LASTEXITCODE -ne 0) { throw 'Could not clone the live docs branch.' }
     $liveCommit = (& git -C $workspace rev-parse HEAD).Trim()
     if ($LASTEXITCODE -ne 0) { throw 'Could not resolve the live docs commit.' }
-    foreach ($commit in @($sourceCommit, $comparison.base)) {
-        & git -C $workspace fetch --quiet --depth=1 origin $commit
-        if ($LASTEXITCODE -ne 0) { throw "Could not fetch docs commit $commit." }
-    }
+    & git -C $workspace fetch --quiet --depth=1 origin $sourceCommit
+    if ($LASTEXITCODE -ne 0) { throw "Could not fetch docs commit $sourceCommit." }
     foreach ($path in $paths) {
-        $trees = @()
-        foreach ($commit in @($comparison.base, $sourceCommit, $liveCommit)) {
-            $tree = & git -C $workspace rev-parse --verify "${commit}:$path"
+        foreach ($commit in @($sourceCommit, $liveCommit)) {
+            $null = & git -C $workspace rev-parse --verify "${commit}:$path"
             if ($LASTEXITCODE -ne 0) { throw "Preview path '$path' is missing at docs commit $commit." }
-            $trees += $tree.Trim()
-        }
-        if ($trees[2] -ne $trees[0] -and $trees[2] -ne $trees[1]) {
-            throw "Live contains independent changes in '$path'; refusing to overwrite them."
         }
     }
 
@@ -76,10 +69,6 @@ try {
     }
     & git -C $workspace -c 'user.name=Azclips Release Automation' -c 'user.email=azclips-release-automation@microsoft.com' commit --quiet -m "Promote AzClips $label preview docs"
     if ($LASTEXITCODE -ne 0) { throw 'Could not commit preview promotion.' }
-    $currentLive = & gh api "repos/$repository/commits/live" --jq .sha
-    if ($LASTEXITCODE -ne 0 -or $currentLive.Trim() -ne $liveCommit) {
-        throw 'The live branch changed while preparing promotion; retry after reviewing its contents.'
-    }
     $templatePath = Join-Path $workspace '.github/PULL_REQUEST_TEMPLATE.md'
     if (-not (Test-Path -LiteralPath $templatePath -PathType Leaf)) { throw 'Docs PR template not found.' }
     $template = Get-Content -Raw -LiteralPath $templatePath
