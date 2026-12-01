@@ -46,19 +46,21 @@ Describe 'Preview docs promotion' {
         git clone --quiet --bare $work $script:Remote
         git clone --quiet --bare $work $script:Fork
         $script:Saved = @{}
-        foreach ($name in 'TEMP', 'TMP', 'GH_TOKEN', 'GIT_CONFIG_COUNT', 'GIT_CONFIG_KEY_0', 'GIT_CONFIG_VALUE_0', 'GIT_CONFIG_KEY_1', 'GIT_CONFIG_VALUE_1', 'GIT_CONFIG_KEY_2', 'GIT_CONFIG_VALUE_2') {
+        foreach ($name in 'TEMP', 'TMP', 'GH_TOKEN', 'GIT_CONFIG_COUNT', 'GIT_CONFIG_KEY_0', 'GIT_CONFIG_VALUE_0', 'GIT_CONFIG_KEY_1', 'GIT_CONFIG_VALUE_1', 'GIT_CONFIG_KEY_2', 'GIT_CONFIG_VALUE_2', 'GIT_CONFIG_KEY_3', 'GIT_CONFIG_VALUE_3') {
             $script:Saved[$name] = [Environment]::GetEnvironmentVariable($name)
         }
         $env:TEMP = $script:Root
         $env:TMP = $script:Root
         $env:GH_TOKEN = 'fixture-token'
-        $env:GIT_CONFIG_COUNT = '3'
+        $env:GIT_CONFIG_COUNT = '4'
         $env:GIT_CONFIG_KEY_0 = "url.$(([uri]$script:Remote).AbsoluteUri).insteadOf"
         $env:GIT_CONFIG_VALUE_0 = 'https://github.com/MicrosoftDocs/azure-docs-cli.git'
         $env:GIT_CONFIG_KEY_1 = "url.$(([uri]$script:Fork).AbsoluteUri).insteadOf"
         $env:GIT_CONFIG_VALUE_1 = 'https://github.com/azclibot/azure-docs-cli.git'
         $env:GIT_CONFIG_KEY_2 = "url.$(([uri]$script:Remote).AbsoluteUri).insteadOf"
         $env:GIT_CONFIG_VALUE_2 = 'https://github.com/MicrosoftDocs/azure-docs-powershell.git'
+        $env:GIT_CONFIG_KEY_3 = "url.$(([uri]$script:Fork).AbsoluteUri).insteadOf"
+        $env:GIT_CONFIG_VALUE_3 = 'https://github.com/azure-powershell-bot/azure-docs-powershell.git'
         Mock gh {
             $global:LASTEXITCODE = 0
             if ($args[0] -eq 'api' -and $args[1] -match '/commits/main') {
@@ -138,7 +140,7 @@ Describe 'Preview docs promotion' {
         Should -Invoke gh -Times 0 -Exactly -ParameterFilter { $args[0] -eq 'pr' -and $args[1] -eq 'create' }
     }
 
-    It 'promotes only PowerShell preview content and mapping from main to a direct PR' {
+    It 'promotes only PowerShell preview content and mapping from the bot fork' {
         Mock gh {
             $global:LASTEXITCODE = 0
             if ($args[0] -eq 'api' -and $args[1] -match '/commits/main') {
@@ -154,16 +156,20 @@ Describe 'Preview docs promotion' {
         }
         $result = & $script:SharedPromotionScript -Product PowerShell -PullRequestNumber none
         $result | Should -Be '44'
-        $branch = (git --git-dir $script:Remote for-each-ref --format='%(refname:short)' refs/heads/azclips-ps-preview-promotion-*)
-        $files = @(git --git-dir $script:Remote diff --name-only "live...$branch")
+        $branch = (git --git-dir $script:Fork for-each-ref --format='%(refname:short)' refs/heads/azclips-ps-preview-promotion-*)
+        $branch | Should -Not -BeNullOrEmpty
+        $targetBranch = @(git --git-dir $script:Remote for-each-ref --format='%(refname:short)' refs/heads/azclips-ps-preview-promotion-*)
+        $targetBranch.Count | Should -Be 0
+        $files = @(git --git-dir $script:Fork diff --name-only "live...$branch")
         $files | Should -Contain 'azps-preview/Az.Config/removed.md'
         $files | Should -Contain 'docs-conceptual/azps-preview/a.md'
         $files | Should -Contain 'mapping/az-groupMapping-preview.json'
         $files | Should -Not -Contain 'mapping/unrelated.json'
         $files | Should -Not -Contain 'unrelated.txt'
         $files.Count | Should -Be 3
-        $global:PromotionPrArgs | Should -Contain $branch
+        $global:PromotionPrArgs | Should -Contain "azure-powershell-bot:$branch"
         $global:PromotionPrArgs | Should -Contain 'MicrosoftDocs/azure-docs-powershell'
+        $global:PromotionPrArgs | Should -Contain 'live'
         $global:PromotionPrArgs | Should -Not -Contain '--draft'
         ($global:PromotionPrArgs -join ' ') | Should -Match 'sync reported no documentation changes'
     }

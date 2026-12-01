@@ -260,7 +260,7 @@ Write-Host 'https://github.com/MicrosoftDocs/azure-docs-powershell/pull/123'
             $global:CapturedSyncArgs.Push | Should -BeTrue
             $global:CapturedSyncArgs.TargetBranch | Should -Be 'main'
             $global:CapturedSyncArgs.TargetRepository | Should -Be 'MicrosoftDocs/azure-docs-powershell'
-            $global:CapturedSyncArgs.HeadRepository | Should -Be 'MicrosoftDocs/azure-docs-powershell'
+            $global:CapturedSyncArgs.HeadRepository | Should -Be 'azure-powershell-bot/azure-docs-powershell'
             $global:CapturedSyncArgs.ContainsKey('FetchIfMissing') | Should -BeFalse
             $env:DOCS_REPOSITORY = 'MicrosoftDocs/azure-docs-cli'
             { & $script:RunSync } | Should -Throw '*Could not determine whether the docs sync created a PR*'

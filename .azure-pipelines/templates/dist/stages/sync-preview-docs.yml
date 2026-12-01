@@ -79,7 +79,7 @@ stages:
         ubuntu_pool: ${{ parameters.ubuntu_pool }}
         sync_script: Sync-AzclipsPowerShellDocs.ps1
         target_repository: MicrosoftDocs/azure-docs-powershell
-        head_repository: MicrosoftDocs/azure-docs-powershell
+        head_repository: azure-powershell-bot/azure-docs-powershell
         release_tag: ${{ parameters.release_tag }}
         sync_mode: ${{ parameters.sync_mode }}
         cli2yaml_feed_service_connection: ${{ parameters.cli2yaml_feed_service_connection }}

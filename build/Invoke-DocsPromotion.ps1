@@ -16,7 +16,7 @@ if ($Product -eq 'Cli') {
     $branchPrefix = 'azclips-cli-preview-promotion-'
 } else {
     $repository = 'MicrosoftDocs/azure-docs-powershell'
-    $headRepository = $repository
+    $headRepository = 'azure-powershell-bot/azure-docs-powershell'
     $paths = @('azps-preview', 'docs-conceptual/azps-preview', 'mapping/az-groupMapping-preview.json')
     $label = 'PowerShell'
     $branchPrefix = 'azclips-ps-preview-promotion-'
