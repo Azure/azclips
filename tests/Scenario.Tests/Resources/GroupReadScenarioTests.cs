@@ -18,13 +18,15 @@ public class GroupReadScenarioTests
     private const string Location = "westus2";
 
     [Fact]
+    [Trait("Category", "Live")]
+    [Trait("Module", "Resources")]
     public void ShowsAndListsResourceGroup()
     {
         var recording = SessionRecordFiles.OpenSession(
             typeof(GroupReadScenarioTests), nameof(ShowsAndListsResourceGroup),
             sanitizers: RecordingSanitizers.Default.With([new ResourceGroupListSanitizer(ResourceGroupName)]));
 
-        if (recording.Mode == RecorderMode.Record)
+        if (recording.UsesLiveServices)
         {
             using var host = new ScenarioHost(ClientType.CLI, recording.CreateInterceptor(), useLiveAuth: true);
             string subscriptionId = host.LiveSubscriptionId();

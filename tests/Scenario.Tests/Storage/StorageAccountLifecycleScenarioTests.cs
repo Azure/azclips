@@ -33,6 +33,8 @@ public class StorageAccountLifecycleScenarioTests
     private static readonly ExtensionUnderTest[] s_extensions = [ExtensionUnderTest.Resources, ExtensionUnderTest.Storage];
 
     [Fact]
+    [Trait("Category", "Live")]
+    [Trait("Module", "Storage")]
     public void CreateShowListDeleteStorageAccount()
     {
         var recording = SessionRecordFiles.OpenSession(
@@ -42,7 +44,7 @@ public class StorageAccountLifecycleScenarioTests
             // only this scenario's group so nobody else's accounts reach the committed recording.
             sanitizers: RecordingSanitizers.Default.With([new ResourceGroupListSanitizer(ResourceGroupName)]));
 
-        if (recording.Mode == RecorderMode.Record)
+        if (recording.UsesLiveServices)
         {
             // Live ARM, one surface; the subscription comes from the signed-in profile.
             using var host = new ScenarioHost(ClientType.CLI, recording.CreateInterceptor(), useLiveAuth: true, extensions: s_extensions);

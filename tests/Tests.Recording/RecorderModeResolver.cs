@@ -4,7 +4,7 @@
 namespace Tests.Recording;
 
 /// <summary>
-/// Resolves the record/playback mode from <c>AZURE_TEST_MODE</c>, mirroring the Azure PowerShell
+/// Resolves Record, Playback, or explicit Live from <c>AZURE_TEST_MODE</c>, mirroring the Azure PowerShell
 /// test framework. Unset (the CI/default) means Playback; see the project README for local use.
 /// </summary>
 public static class RecorderModeResolver

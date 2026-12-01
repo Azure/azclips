@@ -34,11 +34,13 @@ public class VmLifecycleScenarioTests
     private static readonly ExtensionUnderTest[] s_extensions = [ExtensionUnderTest.Resources, ExtensionUnderTest.Compute, ExtensionUnderTest.Network];
 
     [Fact]
+    [Trait("Category", "Live")]
+    [Trait("Module", "Compute")]
     public void CreateListShowStopDeallocateStartDeleteVirtualMachine()
     {
         var recording = SessionRecordFiles.OpenSession(typeof(VmLifecycleScenarioTests), nameof(CreateListShowStopDeallocateStartDeleteVirtualMachine));
 
-        if (recording.Mode == RecorderMode.Record)
+        if (recording.UsesLiveServices)
         {
             // Live ARM, one surface; the subscription comes from the signed-in profile.
             var groupName = TestRun.ScopedName(ResourceGroupName, recording.Mode);
