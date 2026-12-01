@@ -39,7 +39,7 @@ guide in the same PR so it stays accurate.
   stale files, and service-map status. This is not a full content diff.
   Runs require the selected tag to contain the tag-aware sync scripts.
   Following validation, CLI and PowerShell sync run in separate parallel stages;
-  CLI promotion depends only on the CLI stage. `create-pr` is a manual test:
+  each product's promotion depends only on its own sync. `create-pr` is a manual test:
   the CLI stage fetches `azclibot-pat` from
   `kv-azuresdk` using the `Azure CLI release` service connection, pushes a branch
   to `azclibot/azure-docs-cli`, and opens a PR against MicrosoftDocs `main`.
@@ -53,21 +53,22 @@ guide in the same PR so it stays accurate.
   if that conversion fails.
   Custom notifications and safe reruns are not implemented; repeated
   runs can create multiple PRs. Review and close test PRs and their branches
-  manually. After CLI sync, including when it reports no changes, the promotion
-  stage pauses for manual review. Its instructions link the source PR or say none
+  manually. After each sync, including when it reports no changes, that product's
+  promotion stage pauses for manual review. Its instructions link the source PR or say none
   was created. Resume confirms readiness to promote; the source PR merge status
   is not checked. Promotion snapshots current `main` and opens a PR against
-  `live`, copying only
-  `docs-ref-autogen/preview-version` and `docs-ref-conceptual/preview-version`
-  from that snapshot. It can include other preview changes and omit an unmerged
-  source PR, and refuses to overwrite independent live changes. No PR is created
+  `live`. CLI copies only `docs-ref-autogen/preview-version` and
+  `docs-ref-conceptual/preview-version`; PowerShell copies only `azps-preview`,
+  `docs-conceptual/azps-preview`, and `mapping/az-groupMapping-preview.json`.
+  It can include other preview changes and omit an unmerged source PR, and
+  refuses to overwrite independent live changes in those paths. No PR is created
   if main is already in live or the preview content matches. If a promotion PR is
   created, a second manual gate asks for its review and merge; after resume the
   pipeline verifies that exact PR was merged to `live`. If no promotion PR is
   needed, the verification stage is skipped.
   This gate does not stop independent Learn Auto Publish or classic CLI promotions;
   either may publish `main` before approval. Shared configuration and dependencies
-  outside the selected directories require separate review. Promotion PRs are not
+  outside the selected paths require separate review. Promotion PRs are not
   merged automatically.
 - `templates/variables.yml` — top-level shared variables (pools, project names, repo, service connections, pipeline names).
 - `templates/dist/variables/` — `common.yml`, `packaging.yml` (script/out roots, RIDs), `release.yml` (ESRP keycodes).

@@ -13,9 +13,10 @@ BeforeAll {
 
     $script:ValidateTag = Get-PipelineScript "$PSScriptRoot/../../.azure-pipelines/templates/dist/stages/sync-preview-docs.yml" 'name: ValidateTag'
     $script:StageYaml = Get-Content -Raw "$PSScriptRoot/../../.azure-pipelines/templates/dist/stages/sync-preview-docs.yml"
-    $verifyMatch = [regex]::Match($script:StageYaml, '(?m)^      - pwsh: \|\r?\n(?<body>(?: {10}[^\r\n]*\r?\n)+?)        displayName: Verify Promotion Merge')
-    if (-not $verifyMatch.Success) { throw 'Cannot find promotion verification script' }
-    $script:VerifyPromotion = [scriptblock]::Create([regex]::Replace($verifyMatch.Groups['body'].Value, '(?m)^ {10}', ''))
+    $verifyMatches = [regex]::Matches($script:StageYaml, '(?m)^      - pwsh: \|\r?\n(?<body>(?: {10}[^\r\n]*\r?\n)+?)        displayName: Verify Promotion Merge')
+    if ($verifyMatches.Count -ne 2) { throw 'Cannot find both promotion verification scripts' }
+    $script:VerifyPromotion = [scriptblock]::Create([regex]::Replace($verifyMatches[0].Groups['body'].Value, '(?m)^ {10}', ''))
+    $script:VerifyPowerShellPromotion = [scriptblock]::Create([regex]::Replace($verifyMatches[1].Groups['body'].Value, '(?m)^ {10}', ''))
     $jobYaml = Get-Content -Raw "$PSScriptRoot/../../.azure-pipelines/templates/dist/jobs/sync-preview-docs.yml"
     $jobMatch = [regex]::Match($jobYaml, '(?m)^      script: \|\r?\n(?<body>(?: {8}[^\r\n]*\r?\n)+?)    env:')
     if (-not $jobMatch.Success) { throw 'Cannot find docs sync job script' }
@@ -135,6 +136,21 @@ Write-Host 'No documentation changes; no PR created.'
         { & $script:VerifyPromotion } | Should -Throw '*must be merged into live*'
         $env:PROMOTION_PULL_REQUEST = 'none'
         { & $script:VerifyPromotion } | Should -Throw '*valid promotion PR number*'
+    }
+
+    It 'verifies the exact PowerShell promotion PR in the PowerShell repository' {
+        $env:PROMOTION_PULL_REQUEST = '44'
+        Mock gh {
+            $global:LASTEXITCODE = 0
+            '{"state":"MERGED","baseRefName":"live","url":"https://github.com/MicrosoftDocs/azure-docs-powershell/pull/44"}'
+        }
+        $output = & $script:VerifyPowerShellPromotion 6>&1
+        ($output -join "`n") | Should -Match 'azure-docs-powershell/pull/44'
+        Should -Invoke gh -Times 1 -Exactly -ParameterFilter { $args[0] -eq 'pr' -and $args[1] -eq 'view' -and $args[2] -eq '44' -and $args[3] -eq '--repo' -and $args[4] -eq 'MicrosoftDocs/azure-docs-powershell' }
+        Mock gh { $global:LASTEXITCODE = 0; '{"state":"OPEN","baseRefName":"live"}' }
+        { & $script:VerifyPowerShellPromotion } | Should -Throw '*must be merged into live*'
+        Mock gh { $global:LASTEXITCODE = 0; '{"state":"MERGED","baseRefName":"main"}' }
+        { & $script:VerifyPowerShellPromotion } | Should -Throw '*must be merged into live*'
     }
 
     It 'stages generated CLI docs without Push and rejects a different tag commit' {
