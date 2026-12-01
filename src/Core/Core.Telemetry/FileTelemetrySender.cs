@@ -8,7 +8,7 @@ namespace Core.Telemetry;
 
 /// <summary>
 /// Buffers traces to local files. A detached process replays them via
-/// <see cref="TelemetryUpload"/>.
+/// <see cref="TelemetryUpload"/>. Writes nothing when the telemetry rules are bypassed.
 /// </summary>
 public class FileTelemetrySender : ITelemetrySender
 {
@@ -28,9 +28,14 @@ public class FileTelemetrySender : ITelemetrySender
 
     public void ConfigureExporter(TracerProviderBuilder builder)
     {
+        // Local mode keeps unfiltered telemetry off disk. AddClientTelemetrySender exports it
+        // directly, so a host that still registers this sender writes nothing.
+        if (_bypassRules)
+            return;
+
         // Resolved per export, so the destination can differ between exports from one sender.
         builder.AddProcessor(
             new SimpleActivityExportProcessor(
-                new FileExporter(_traceDirectory.GetTraceDirectory(), keepAllData: _bypassRules)));
+                new FileExporter(_traceDirectory.GetTraceDirectory())));
     }
 }

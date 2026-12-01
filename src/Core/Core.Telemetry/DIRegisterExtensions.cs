@@ -37,4 +37,23 @@ public static class DIRegisterExtensions
         }
         return services;
     }
+
+    /// <summary>
+    /// Registers the CLI and TUI telemetry sender: trace files for the detached uploader, or in
+    /// local mode, direct export to the local collector with nothing written to disk.
+    /// </summary>
+    public static IServiceCollection AddClientTelemetrySender(this IServiceCollection services) =>
+        services.AddClientTelemetrySender(TelemetryTargetResolver.BypassesRules);
+
+    internal static IServiceCollection AddClientTelemetrySender(
+        this IServiceCollection services, bool bypassRules, LocalCollector? localCollector = null)
+    {
+        if (!bypassRules)
+            return services.AddSingleton<ITelemetrySender, FileTelemetrySender>();
+
+        return services.AddSingleton<ITelemetrySender>(provider => new DirectTelemetrySender(
+            localCollector ?? LocalCollector.Create(
+                message => provider.GetRequiredService<ILoggingService>().Debug(message)),
+            provider.GetRequiredService<ClientMetadata>().ClientType.ToString()));
+    }
 }

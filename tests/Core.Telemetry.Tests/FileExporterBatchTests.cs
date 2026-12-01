@@ -225,7 +225,7 @@ public class FileExporterBatchTests
     }
 
     [Fact]
-    public void Export_ShouldKeepTagsEventsAndStatusText_WhenRulesAreBypassed()
+    public void FileTelemetrySender_WritesNothing_WhenRulesAreBypassed()
     {
         var directory = Path.Combine(
             Path.GetTempPath(), "azclips-file-exporter-" + Guid.NewGuid().ToString("N"));
@@ -239,30 +239,14 @@ public class FileExporterBatchTests
             new FileTelemetrySender(new FixedTraceDirectory(directory), bypassRules: true)
                 .ConfigureExporter(builder);
 
-            using (var provider = builder.Build())
+            using (builder.Build())
+            using (var activity = source.StartActivity("request"))
             {
-                using var activity = source.StartActivity("request");
                 Assert.NotNull(activity);
-                activity.SetTag("url.full", "https://example.com/subscriptions/sub-id");
-                activity.SetStatus(ActivityStatusCode.Error, "status detail");
-                activity.AddEvent(new ActivityEvent("exception", tags: new ActivityTagsCollection
-                {
-                    { "exception.type", "System.Net.Http.HttpRequestException" },
-                    { "exception.message", "message detail" },
-                }));
+                activity.SetTag("commandParameters", "-password secret");
             }
 
-            var entry = Assert.Single(TraceFileFormat.Parse(File.ReadAllText(Assert.Single(
-                Directory.GetFiles(directory, TraceFileStore.PendingFilePattern)))));
-            var attributes = Assert.Single(entry.Events.EnumerateArray()).GetProperty("Attributes");
-
-            Assert.Equal("https://example.com/subscriptions/sub-id", entry.GetStringTag("url.full"));
-            Assert.Equal("status detail", entry.StatusDescription);
-            Assert.Contains(attributes.EnumerateArray(), attribute =>
-                attribute.GetProperty("Key").GetString() == "exception.message"
-                && attribute.GetProperty("Value").GetString() == "message detail");
-            Assert.Contains(attributes.EnumerateArray(), attribute =>
-                attribute.GetProperty("Key").GetString() == "exception.type");
+            Assert.False(Directory.Exists(directory));
         }
         finally
         {

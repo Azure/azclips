@@ -95,7 +95,7 @@ public class Program
             {
                 services.AddSingleton<IAssemblyLoadingProvider, CLIAssemblyLoadingProvider>();
                 services.AddSingleton<IArgumentParsingProvider, CLIArgumentParsingProvider>();
-                services.AddSingleton<ITelemetrySender, FileTelemetrySender>();
+                services.AddClientTelemetrySender();
                 services.AddSingleton<ITelemetryProvider, CLITelemetryProvider>();
                 services.AddSingleton<ITelemetryLayerScopeFactory, TelemetryLayerScopeFactory>();
                 services.AddSingleton<ICommandTelemetryContext, CommandTelemetryContext>();
@@ -157,7 +157,6 @@ public class Program
             using (performance.Measure("AzureCLI.Startup.Telemetry"))
             using (debugTiming.MeasureLocal("AzureCLI.Startup.Telemetry"))
             {
-                _telemetryService = AzclipsServiceProvider.GetRequiredService<ITelemetryService>();
                 invocationTelemetryEnabled = _configurationService.GetConfiguration<TelemetryOptions>().Enabled;
                 var coreOptions = _configurationService.GetConfiguration<CoreOptions>();
                 var clientsOptions = _configurationService.GetConfiguration<ClientsOptions>();
@@ -174,6 +173,9 @@ public class Program
                 // Startup/profile reads happen before the session logger is set in ExecutionSession.
                 startupLoggingScope = ScopedLoggingService.UseScope(new OutputStreamAdapter(streams, _cancellationTokenSource.Token));
 
+                // Build the pipeline inside the logging scope. In local mode it checks the collector's
+                // port, and only --debug shows that a stopped collector dropped this command's telemetry.
+                _telemetryService = AzclipsServiceProvider.GetRequiredService<ITelemetryService>();
                 activity = _telemetryService.StartRootActivity(performance.StartedAt);
                 uploadReservationId = BeginCommandUploadReservation(activity, invocationTelemetryEnabled, uploadReservation);
                 AzclipsServiceProvider.GetRequiredService<ICommandTelemetryContext>().BindCommand(activity);
