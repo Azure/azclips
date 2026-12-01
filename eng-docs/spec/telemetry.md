@@ -486,8 +486,8 @@ Traces are saved to:
 ~/.azclips/traces/traces-agent-{guid}.partial
 ```
 
-In [local mode](../../wiki/02-deep-dive/telemetry.md#local-mode), Debug builds use
-`~/.azclips/traces-local` instead. Only local-mode uploaders read that folder.
+In [local mode](../../wiki/02-deep-dive/telemetry.md#local-mode), Debug builds save no traces:
+they export straight to the local collector.
 
 On Windows, `~` is `%USERPROFILE%`. Confirmed tenant boundaries are cached in
 `~/.azclips/data-boundary-cache.json`, alongside profiles and authentication state.

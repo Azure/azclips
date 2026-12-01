@@ -146,24 +146,29 @@ with a build-configuration tag is deferred: the value is available from
 ### Local mode
 
 `local` also switches the privacy rules off, because the local collector is then the process's
-only destination. `TelemetryTargetResolver` resolves the targets once per process and derives two
-values from them: `BypassesRules`, which is true only for exactly `[Local]` and always false in
-Release, and the trace folder. PowerShell keeps the module's assemblies loaded after
-`Remove-Module`, so there the mode stays fixed until the session ends. When the rules are bypassed:
+only destination. `TelemetryTargetResolver` resolves the targets once per process and derives
+`BypassesRules` from them: true only for exactly `[Local]`, and always false in Release.
+PowerShell keeps the module's assemblies loaded after `Remove-Module`, so there the mode stays
+fixed until the session ends. When the rules are bypassed:
 
 - `RegisterTelemetryServices` doesn't register the name and property filter processors, so the
   CLI, TUI and PowerShell pipelines keep every span, tag and status description.
 - `HttpActivityEnricher` leaves HTTP exception messages and stack traces in place.
 - `commandParameters` holds real values (`-name value`) instead of `-name ***`.
-- `FileExporter` writes every tag a span sets, every event attribute, and the status description.
-- The CLI/TUI trace files, upload holds and uploader use `traces-local` instead of `traces`.
+- The CLI and TUI register `DirectTelemetrySender` through `AddClientTelemetrySender` instead of
+  `FileTelemetrySender`. It checks the collector's port once (50 ms timeout) when the pipeline is
+  built, then exports over OTLP in 50 ms batches under the service name `CLI` or `TUI`. If nothing
+  listens, it adds no exporter, the spans are dropped, and `--debug` says so.
+- `FileTelemetrySender` adds no exporter, so no host writes unfiltered trace files.
+- The CLI takes no upload hold and starts no uploader, and `az --upload-telemetry` does nothing.
+- Agent-layer scopes keep their records in memory (`LocalCollectorLayerFileSystem`) and replay
+  them to the collector in-process when they publish. Replay keeps their links to the command's
+  spans, so they join the command's trace.
 
-Agent-layer telemetry (`TelemetryLayers.Agent`) keeps its own name and property allowlists, so its
-files in `traces-local` stay filtered.
+Agent-layer telemetry (`TelemetryLayers.Agent`) keeps its own name and property allowlists.
 
-The separate folder is what keeps this data local. Every uploader drains `traces` and sends it to
-its own targets, and `commandParameters` is on Aria's allow-list. A Release `az`, an older build,
-or a Debug build in `both` mode never reads `traces-local`. .NET's own query-string redaction in
+Nothing unfiltered is written to disk, and a local-mode process never drains the shared `traces`
+queue, which every uploader sends to its own targets. .NET's own query-string redaction in
 `url.full` still applies; set `DOTNET_SYSTEM_NET_HTTP_DISABLEURIREDACTION=1` to see query values.
 
 ## Privacy model — the allow-list processors
@@ -194,7 +199,7 @@ Even parameter **values** are masked at the source: `TelemetryService.FormatPara
 
 ## Async export path
 
-For the CLI/TUI, `FileTelemetrySender.ConfigureExporter` attaches a `SimpleActivityExportProcessor` wrapping a custom `FileExporter` — export happens **synchronously inline** on activity end (which is why `TelemetryService.Dispose` skips `ForceFlush`) (`src/Core/Core.Telemetry/FileTelemetrySender.cs`; `src/Core/Core.Telemetry/TelemetryService.cs`). The sender receives an `ITraceDirectoryProvider`, so a host can redirect buffering without replacing the exporter. The default provider resolves `traces` through the injected `IPersistenceStore.GetFilePath`; CLI benchmarks override it to isolate their traces (`src/Core/Core.Telemetry/ITraceDirectoryProvider.cs`). `FileExporter` writes timestamped JSON batches to `traces-{traceId}.log`, using `TraceFileStore.FileNameFor`, under the store's `traces` directory (`~/.azclips/traces` by default). In [local mode](#local-mode) the same files, holds and uploads use `traces-local` instead.
+For the CLI/TUI, `FileTelemetrySender.ConfigureExporter` attaches a `SimpleActivityExportProcessor` wrapping a custom `FileExporter` — export happens **synchronously inline** on activity end (which is why `TelemetryService.Dispose` skips `ForceFlush`) (`src/Core/Core.Telemetry/FileTelemetrySender.cs`; `src/Core/Core.Telemetry/TelemetryService.cs`). The sender receives an `ITraceDirectoryProvider`, so a host can redirect buffering without replacing the exporter. The default provider resolves `traces` through the injected `IPersistenceStore.GetFilePath`; CLI benchmarks override it to isolate their traces (`src/Core/Core.Telemetry/ITraceDirectoryProvider.cs`). `FileExporter` writes timestamped JSON batches to `traces-{traceId}.log`, using `TraceFileStore.FileNameFor`, under the store's `traces` directory (`~/.azclips/traces` by default). In [local mode](#local-mode) the CLI and TUI write no files: `DirectTelemetrySender` exports straight to the local collector.
 
 The confirmed tenant-boundary cache uses `IPersistenceStore.ReadAsync` and `WriteAsync` with
 the relative name `data-boundary-cache.json`. Its memory cache is scoped to the injected

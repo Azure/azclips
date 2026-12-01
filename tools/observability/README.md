@@ -29,8 +29,8 @@ This switch is intentionally **not** part of `az config` — it never appears in
 whether telemetry is emitted at all.
 
 > CLI/TUI buffer spans to disk and replay them after each command exits, so local
-> traces appear within the per-command replay cadence (near-real-time).
-> PowerShell/Agent export inline (immediate).
+> traces appear within the per-command replay cadence (near-real-time). In `local` mode
+> they skip the disk and export straight to Jaeger. PowerShell/Agent export inline (immediate).
 
 ## Local mode is unfiltered
 
@@ -39,15 +39,15 @@ the telemetry privacy rules off. Jaeger then shows every span, every tag (includ
 status descriptions, exception messages and stack traces, and real parameter values in
 `commandParameters`. Telemetry recorded through `TelemetryLayers.Agent` keeps its own allowlists,
 but the CLI's own spans for `az agent` commands and AI recovery don't. Secret values such as
-`--password` appear in Jaeger and sit in plain text in `traces-local` until they're uploaded, and
-TUI files stay there until the next local-mode `az` run. Take care when screen sharing or
-recording.
+`--password` appear in Jaeger. Take care when screen sharing or recording.
 
 - The default `both` mode and `remote` mode stay filtered. Release builds never bypass the rules.
-- The CLI and TUI buffer local-mode traces in `~/.azclips/traces-local` (or
-  `$AZCLIPS_HOME/traces-local`) instead of `~/.azclips/traces`. Only local-mode `az` processes
-  read that folder, and they only send to Jaeger. TUI never uploads its own files, so they go out
-  with the next local-mode `az` command. The folder is safe to delete.
+- The CLI, TUI and Agent send local-mode telemetry straight to Jaeger and write no trace files.
+  Start Jaeger first: if nothing listens on the OTLP port, the command's telemetry is dropped.
+  Run with `--debug` to see `Local telemetry collector isn't reachable at localhost:4317;
+  telemetry from this command was dropped.`
+- Earlier builds of this feature kept local-mode traces in `~/.azclips/traces-local`. Nothing
+  reads that folder now, so you can delete it.
 - The mode is read once per process. In PowerShell, set the variable before `Import-Module`, and
   start a new session to change it.
 - .NET still replaces query-string values in `url.full` with `*`. To see them too, set
@@ -105,7 +105,9 @@ wordmark or styling, edit the `sub_filter` rule in `nginx.conf`.
    the root span shows the error as its status description and the real value
    `azclips-does-not-exist` in `commandParameters`. Failures that record an exception event also
    show `exception.message` and `exception.stacktrace`.
-8. Confirm the new files went to `~/.azclips/traces-local` and nothing new appeared in
-   `~/.azclips/traces`.
+8. Confirm nothing new appeared in `~/.azclips/traces`: local mode writes no trace files.
 9. In a new PowerShell session, set `$env:AZCLIPS_TELEMETRY_TARGET = 'local'` before
    `Import-Module`, run a cmdlet, and confirm its trace is unfiltered too.
+10. Stop the stack (`docker compose -f tools/observability/docker-compose.yml down`), run
+    `az group list --debug` with `AZCLIPS_TELEMETRY_TARGET=local`, and confirm the debug output says
+    the local telemetry collector isn't reachable. Nothing new appears in `~/.azclips/traces`.
