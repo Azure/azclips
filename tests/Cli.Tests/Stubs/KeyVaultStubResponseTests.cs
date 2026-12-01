@@ -3,9 +3,9 @@ using Core.Abstractions.Runtime;
 using Moq;
 using Tests.Common.Stubs;
 
-namespace Cli.Tests;
+namespace Cli.Tests.Stubs;
 
-public class KeyVaultBenchmarkFixtureTests
+public class KeyVaultStubResponseTests
 {
     [Theory]
     [InlineData("secrets")]
