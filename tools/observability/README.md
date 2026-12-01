@@ -28,9 +28,9 @@ This switch is intentionally **not** part of `az config` — it never appears in
 `config get/list/set` or tab-completion. `telemetry.enabled` still controls
 whether telemetry is emitted at all.
 
-> CLI/TUI buffer spans to disk and replay them after each command exits, so local
-> traces appear within the per-command replay cadence (near-real-time). In `local` mode
-> they skip the disk and export straight to Jaeger. PowerShell/Agent export inline (immediate).
+> In `both` mode the CLI, TUI and Agent buffer spans to disk and replay them after each command
+> exits, so local traces appear within the per-command replay cadence (near-real-time). In `local`
+> mode they skip the disk and export straight to Jaeger. PowerShell exports inline (immediate).
 
 ## Local mode is unfiltered
 
@@ -44,8 +44,9 @@ but the CLI's own spans for `az agent` commands and AI recovery don't. Secret va
 - The default `both` mode and `remote` mode stay filtered. Release builds never bypass the rules.
 - The CLI, TUI and Agent send local-mode telemetry straight to Jaeger and write no trace files.
   Start Jaeger first: if nothing listens on the OTLP port, the command's telemetry is dropped.
-  Run with `--debug` to see `Local telemetry collector isn't reachable at localhost:4317;
-  telemetry from this command was dropped.`
+  Run the CLI with `--debug` to see `Local telemetry collector isn't reachable at localhost:4317;
+  telemetry from this command was dropped.` (the address follows `AZCLIPS_OTLP_PORT` when it's
+  set). The TUI checks once when it starts and drops its spans silently if Jaeger isn't running.
 - Earlier builds of this feature kept local-mode traces in `~/.azclips/traces-local`. Nothing
   reads that folder now, so you can delete it.
 - The mode is read once per process. In PowerShell, set the variable before `Import-Module`, and

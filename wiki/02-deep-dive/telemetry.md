@@ -105,11 +105,11 @@ emits nothing — such a session runs no cmdlets, so it produces no telemetry ei
 
 | Provider | Client | Exporter | Source |
 | --- | --- | --- | --- |
-| `CLITelemetryProvider` | `ClientType.CLI` | `FileTelemetrySender` (file buffer) | `src/CLI/Telemetry/CLITelemetryProvider.cs:16-45` |
-| `TUITelemetryProvider` | `ClientType.TUI` | `FileTelemetrySender` (file buffer) | `TUI/Telemetry/TUITelemetryProvider.cs:14-45` |
+| `CLITelemetryProvider` | `ClientType.CLI` | `FileTelemetrySender` (file buffer); `DirectTelemetrySender` in [local mode](#local-mode) | `src/CLI/Telemetry/CLITelemetryProvider.cs:16-45` |
+| `TUITelemetryProvider` | `ClientType.TUI` | `FileTelemetrySender` (file buffer); `DirectTelemetrySender` in [local mode](#local-mode) | `TUI/Telemetry/TUITelemetryProvider.cs:14-45` |
 | `DirectTelemetrySender` (PowerShell) | — | Resolved targets inline, no buffering | `src/Core/Core.Telemetry/DirectTelemetrySender.cs` |
 
-The `telemetry.enabled` opt-out is enforced in `TelemetryService.StartActivity` / `StartRootActivity` at call time — the service reads `TelemetryOptions.Enabled` via `IConfigurationService` on every span and returns `null` when disabled, so `Set-AzConfig` / `az config set` take effect on the very next cmdlet without a module reload (`src/Core/Core.Telemetry/TelemetryService.cs`, `src/Core/Core.Abstractions/Config/TelemetryOptions.cs:6-8`). Providers always build the full pipeline regardless of the config value, so the opt-out is symmetric in both directions. All providers register the same filter processors, HTTP-client instrumentation, and resource service name via `ProcessUtils.GetRunningProcess()` (`src/CLI/Telemetry/CLITelemetryProvider.cs:25-44`).
+The `telemetry.enabled` opt-out is enforced in `TelemetryService.StartActivity` / `StartRootActivity` at call time — the service reads `TelemetryOptions.Enabled` via `IConfigurationService` on every span and returns `null` when disabled, so `Set-AzConfig` / `az config set` take effect on the very next cmdlet without a module reload (`src/Core/Core.Telemetry/TelemetryService.cs`, `src/Core/Core.Abstractions/Config/TelemetryOptions.cs:6-8`). Providers always build the full pipeline regardless of the config value, so the opt-out is symmetric in both directions. All providers register the same filter processors, HTTP-client instrumentation, and resource service name via `ProcessUtils.GetRunningProcess()` (`src/CLI/Telemetry/CLITelemetryProvider.cs:25-44`); in local mode the CLI and TUI use the service name `CLI` or `TUI` instead.
 
 ## Export targets
 
@@ -158,12 +158,17 @@ fixed until the session ends. When the rules are bypassed:
 - The CLI and TUI register `DirectTelemetrySender` through `AddClientTelemetrySender` instead of
   `FileTelemetrySender`. It checks the collector's port once (50 ms timeout) when the pipeline is
   built, then exports over OTLP in 50 ms batches under the service name `CLI` or `TUI`. If nothing
-  listens, it adds no exporter, the spans are dropped, and `--debug` says so.
-- `FileTelemetrySender` adds no exporter, so no host writes unfiltered trace files.
+  listens, it adds no exporter and the spans are dropped. The CLI reports this under `--debug`,
+  with the address from `AZCLIPS_OTLP_PORT` when it's set. The TUI checks once when it starts and
+  drops its spans silently if Jaeger isn't running.
+- `FileTelemetrySender` is a fallback guard for any host that still registers it: it adds no
+  exporter, so no host writes unfiltered trace files.
 - The CLI takes no upload hold and starts no uploader, and `az --upload-telemetry` does nothing.
 - Agent-layer scopes keep their records in memory (`LocalCollectorLayerFileSystem`) and replay
-  them to the collector in-process when they publish. Replay keeps their links to the command's
-  spans, so they join the command's trace.
+  them to the collector in-process when they publish, exactly as the uploader replays layer files:
+  spans get new IDs but keep their trace ID and any parent outside the layer. An AI recovery
+  session therefore nests under the CLI's `CLI.Activity.AiRecovery` span, while `az agent tool`
+  spans are separate traces linked to their command by the `command.traceId` tag.
 
 Agent-layer telemetry (`TelemetryLayers.Agent`) keeps its own name and property allowlists.
 
