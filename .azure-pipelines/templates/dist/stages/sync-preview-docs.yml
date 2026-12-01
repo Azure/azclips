@@ -106,7 +106,14 @@ stages:
         timeoutInMinutes: 2880
         inputs:
           notifyUsers: ''
-          instructions: '$(CliDocsReviewMessage) Review the source PR or confirm there were no changes or it was merged previously. Resume to promote the current main preview content, which may omit an unmerged PR or include other changes. The source PR merge status is not checked. Learn Auto Publish operates independently.'
+          instructions: |-
+            $(CliDocsReviewMessage)
+
+            Review the source PR or confirm there were no changes or it was merged previously.
+
+            Resume to promote the current main preview content, which may omit an unmerged PR or include other changes. The source PR merge status is not checked.
+
+            Learn Auto Publish operates independently.
           onTimeout: reject
     - job: CreateCliPromotion
       displayName: Create CLI Preview Promotion PR
@@ -204,7 +211,14 @@ stages:
         timeoutInMinutes: 2880
         inputs:
           notifyUsers: ''
-          instructions: '$(PowerShellDocsReviewMessage) Review the source PR or confirm there were no changes or it was merged previously. Resume to promote the current main preview content, which may omit an unmerged PR or include other changes. The source PR merge status is not checked. Learn Auto Publish operates independently.'
+          instructions: |-
+            $(PowerShellDocsReviewMessage)
+
+            Review the source PR or confirm there were no changes or it was merged previously.
+
+            Resume to promote the current main preview content, which may omit an unmerged PR or include other changes. The source PR merge status is not checked.
+
+            Learn Auto Publish operates independently.
           onTimeout: reject
     - job: CreatePowerShellPromotion
       displayName: Create PowerShell Preview Promotion PR
