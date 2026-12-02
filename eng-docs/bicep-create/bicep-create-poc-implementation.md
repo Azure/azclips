@@ -11,6 +11,12 @@ The [POC design](bicep-create-poc-design.md) explains the central approach and i
 validation targets. For an executable explanation/command/result presentation, use the
 [three-target demo](bicep-create-demo.md).
 
+The current demo uses one Public IP building block at API `2025-05-01`: steps 1-2
+generate its schema, normalized-resource bindings, and template; step 3 verifies and reuses
+that block when composing the VM. All offline artifacts share `generated\resources`.
+The original `2026-03-01` standalone pilot and scalar-input binding qualification described
+below remain independent evidence, not a second generation path in the demo.
+
 ## Guided implementation walkthrough
 
 The three targets are **capabilities**, not three different resource types. Public IP proves

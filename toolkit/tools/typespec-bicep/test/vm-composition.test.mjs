@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { baselinePath, bodyPaths, compose, resourceId, selections, validateGraph } from "../vm-composition.mjs";
+import { baselinePath, bodyPaths, compose, generate, readResourceBlock, resourceId, selections, validateGraph } from "../vm-composition.mjs";
 import { compileBicep, compileParameters, requireCleanCompilation } from "../compiler.mjs";
 import { compileCapturedPlan } from "../vm-live-compose.mjs";
 
@@ -109,6 +109,39 @@ test("live composition rejects altered bindings supplied by a demo output direct
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test("staged composition accepts the qualified Public IP block and rejects altered prerequisites", (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "azclips-resource-block-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const files = ["publicIp.bindings.json", "Resource-publicIp.bicep", "Resource-publicIp.json", "Resource-publicIp.parameters.json"];
+  for (const file of files) copyFileSync(join(assets, file), join(directory, file));
+  const block = readResourceBlock(directory, "publicIp");
+  assert.deepEqual(block.bridge, bridges.publicIp);
+  assert.deepEqual(block.template, report.cases["Resource-publicIp"]);
+  const composition = compose(baseline, baseline.scenarios.NewWindows.resources, { ...bridges, publicIp: block.bridge });
+  assert.equal(composition.source, readFileSync(join(assets, "NewWindows.bicep"), "utf8"));
+  const standalone = readFileSync(join(directory, "Resource-publicIp.bicep"), "utf8");
+  assert.ok(composition.source.includes(standalone.slice(standalone.indexOf("resource publicIp "))),
+    "The composed Public IP declaration must retain the standalone building block");
+  for (const file of files) {
+    const original = readFileSync(join(directory, file));
+    const modified = file === "publicIp.bindings.json" ? JSON.stringify({ ...bridges.publicIp, resourceType: "unqualified" })
+      : file.endsWith(".parameters.json") ? JSON.stringify({}) : original.toString("utf8") + "\n";
+    writeFileSync(join(directory, file), modified);
+    assert.throws(() => readResourceBlock(directory, "publicIp"), /Source-qualified/);
+    writeFileSync(join(directory, file), original);
+  }
+});
+
+test("staged composition requires a completed Public IP template before source generation", async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "azclips-incomplete-block-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  await assert.rejects(generate("unused-toolchain", "unused-source", directory, ["publicIp"]),
+    (error) => error.code === "ENOENT" && error.path.endsWith("publicIp.bindings.json"));
+  copyFileSync(join(assets, "publicIp.bindings.json"), join(directory, "publicIp.bindings.json"));
+  await assert.rejects(generate("unused-toolchain", "unused-source", directory, ["publicIp"]),
+    (error) => error.code === "ENOENT" && error.path.endsWith("Resource-publicIp.bicep"));
 });
 
 test("captured null fields remain explicit null values in nullable ARM parameters", async () => {

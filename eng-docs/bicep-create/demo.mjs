@@ -1,31 +1,21 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { compileBicep, requireCleanCompilation } from "../../toolkit/tools/typespec-bicep/compiler.mjs";
-import { generateTemplates } from "../../toolkit/tools/typespec-bicep/generate-template.mjs";
-import { generate } from "../../toolkit/tools/typespec-bicep/vm-composition.mjs";
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { baselinePath, compose, generate, generateBindings, readResourceBindings, writeTemplate } from "../../toolkit/tools/typespec-bicep/vm-composition.mjs";
 
-const directory = dirname(fileURLToPath(import.meta.url));
-const tools = resolve(directory, "..", "..", "toolkit", "tools", "typespec-bicep");
 const [step, root, source, output, ...rest] = process.argv.slice(2);
 assert.ok(["Schema", "Mapping", "Compose"].includes(step) && root && source && output && !rest.length,
   "Use demo.mjs <Schema|Mapping|Compose> <isolated-toolchain> <pinned-source> <output>");
-const destination = resolve(output);
-const publicIp = join(destination, "public-ip");
+const resources = join(resolve(output), "resources");
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
 const save = (path, value) => writeFileSync(path, JSON.stringify(value, null, 2) + "\n");
-mkdirSync(publicIp, { recursive: true });
+mkdirSync(resources, { recursive: true });
 
 if (step === "Schema") {
-  const command = [join(tools, "project-public-ip.mjs"), resolve(root), resolve(source),
-    join(publicIp, "bindings.json")];
-  console.log("Run:", process.execPath, ...command);
-  execFileSync(process.execPath, command, { stdio: "inherit", timeout: 600_000 });
-  for (const name of ["types.json", "report.json"])
-    copyFileSync(join(resolve(root), "public-ip-create", name), join(publicIp, name));
-  const types = read(join(publicIp, "types.json"));
+  const { report } = await generateBindings(root, source, resources, ["publicIp"]);
+  save(join(resources, "publicIp.source-report.json"), report);
+  const types = read(join(resources, "publicIp.types.json"));
   const resource = types.find((type) => type.$type === "ResourceType");
   assert.ok(resource, "Generated resource schema is missing");
   const dereference = (reference) => {
@@ -44,38 +34,37 @@ if (step === "Schema") {
       type: dereference(properties.properties.idleTimeoutInMinutes.type),
     },
   };
-  save(join(publicIp, "schema-summary.json"), result);
+  save(join(resources, "publicIp.schema-summary.json"), result);
   console.log("RESULT: TypeSpec produced the following resource schema:\n", JSON.stringify(result, null, 2));
 } else if (step === "Mapping") {
-  const bridge = read(join(publicIp, "bindings.json"));
-  const mappings = bridge.bindings.filter((binding) => binding.role === "field" && binding.eligibility === "eligible")
-    .map((binding) => ({
-      input: binding.parameter, resourceField: binding.bicepPath.join("."),
-      templateParameter: binding.deploymentParameter,
-    }));
-  assert.ok(mappings.length, "No generated eligible input mappings");
-  const templates = [];
-  for (const [name, text] of Object.entries(generateTemplates(bridge))) {
-    const path = join(publicIp, name);
-    writeFileSync(path, text);
-    const template = requireCleanCompilation(await compileBicep(path));
-    save(path.replace(/\.bicep$/, ".json"), template);
-    templates.push({ file: name, parameters: Object.keys(template.parameters), diagnostics: 0 });
-  }
-  const result = { mappings, templates };
-  save(join(publicIp, "mapping-summary.json"), result);
+  const bridge = readResourceBindings(resources, "publicIp");
+  const report = read(join(resources, "publicIp.source-report.json"));
+  assert.equal(createHash("sha256").update(readFileSync(join(resources, "publicIp.types.json"))).digest("hex"),
+    report.resources.publicIp.schemaSha256, "The generated Public IP schema changed");
+  const baseline = read(baselinePath);
+  const resource = baseline.scenarios.NewWindows.resources.find(({ symbol }) => symbol === "publicIp");
+  const block = compose(baseline, [resource], { publicIp: bridge }, [], false);
+  const templateReport = await writeTemplate(resources, "Resource-publicIp", block, 1);
+  const mappings = bridge.bindings.map((binding) => ({
+    input: binding.wirePath.join("."), resourceField: binding.bicepPath.join("."),
+    templateParameter: ["publicIp", ...binding.wirePath].join("_"),
+  }));
+  mappings.push({ input: "name", resourceField: "name", templateParameter: "publicIp_name" });
+  const result = { resourceType: bridge.resourceType, mappings, template: "Resource-publicIp.bicep",
+    parameters: Object.keys(block.parameters), diagnostics: 0, ...templateReport };
+  save(join(resources, "publicIp.mapping-summary.json"), result);
   console.log("RESULT: Source-derived input mappings and compiled parameterized templates:\n",
     JSON.stringify(result, null, 2));
 } else {
-  const vm = join(destination, "vm");
-  const report = await generate(root, source, vm);
+  const report = await generate(root, source, resources, ["publicIp"]);
   console.log("RESULT: Five standalone building blocks combined into a VM deployment:\n",
     JSON.stringify({
       standalone: Object.keys(report.resources).map((symbol) => `Resource-${symbol}.bicep`),
+      reusedResources: report.reusedResources,
       cases: Object.fromEntries(Object.entries(report.cases).filter(([name]) => !name.startsWith("Resource-"))
         .map(([name, value]) => [name, value.resourceCount])),
       dependencies: report.cases.NewWindows.edges,
-      bicep: join(vm, "NewWindows.bicep"), arm: join(vm, "NewWindows.json"),
+      bicep: join(resources, "NewWindows.bicep"), arm: join(resources, "NewWindows.json"),
       credentials: "Offline generated parameter files contain synthetic test data only; never use them for a live deployment.",
     }, null, 2));
 }

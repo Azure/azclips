@@ -56,8 +56,8 @@ function Invoke-DemoCommand {
 
 $descriptions = @{
     Schema = 'Target 1: Generate the Public IP resource-type schema from pinned TypeSpec source.'
-    Mapping = 'Target 2: Generate parameterized Public IP templates from source-aware bindings and compile both variants.'
-    Compose = 'Target 3: Generate five resource building blocks, compose the VM graph, and compile its ARM template.'
+    Mapping = 'Target 2: Generate and compile the reusable Public IP template from its source-aware bindings.'
+    Compose = 'Target 3: Reuse the Public IP block, generate the other four resources, and compose the VM deployment.'
 }
 $steps = if ($Step -eq 'All') { @('Schema', 'Mapping', 'Compose') } elseif ($Step -ne 'Create') { @($Step) } else { @() }
 foreach ($current in $steps) {
@@ -95,7 +95,7 @@ if ($Step -eq 'Create' -or ($Step -eq 'All' -and $Live)) {
         AZCLIPS_VM_BICEP_DEMO_AUTHORIZED = '1'
         AZCLIPS_VM_BICEP_DEMO_GROUP = $group
         AZCLIPS_VM_BICEP_DEMO_REPORT = $report
-        AZCLIPS_VM_BICEP_DEMO_BINDINGS = (Join-Path $OutputDirectory 'vm')
+        AZCLIPS_VM_BICEP_DEMO_BINDINGS = (Join-Path $OutputDirectory 'resources')
         AZCLIPS_VM_BICEP_LIVE_SUBSCRIPTION = $SubscriptionId
     }
     $original = @{}

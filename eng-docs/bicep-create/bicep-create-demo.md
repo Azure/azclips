@@ -7,7 +7,8 @@ description: Run the Public IP schema and mapping steps, compose VM resources, a
 
 ## Step 1: TypeSpec -> Public IP resource schema
 
-**Description:** Generate the Public IP resource-type schema from pinned TypeSpec source.
+**Description:** Generate the Public IP resource-type schema and source-aware bindings for
+API `2025-05-01` from pinned TypeSpec source. VM composition will reuse this building block.
 This describes fields and types, not yet a deployment template. Run all commands from the
 repository root in PowerShell on Windows x64, with Node.js and the qualified toolchain/source
 checkout and Bicep compiler already prepared. Output paths below are relative to
@@ -21,15 +22,16 @@ checkout and Bicep compiler already prepared. Output paths below are relative to
 
 **Output files:**
 
-- `generated\public-ip\types.json`: resource-type definitions for the selected Public IP API.
-- `generated\public-ip\bindings.json`: source-aware input-to-field mappings used by step 2.
-- `generated\public-ip\schema-summary.json`: readable resource name, fields, and type example.
-- `generated\public-ip\report.json`: source qualification details and retained warnings.
+- `generated\resources\publicIp.types.json`: resource-type definitions for the selected API.
+- `generated\resources\publicIp.bindings.json`: source-aware mappings used by steps 2 and 3.
+- `generated\resources\publicIp.schema-summary.json`: readable resource name, fields, and type example.
+- `generated\resources\publicIp.source-report.json`: pinned source and toolchain provenance.
 
 ## Step 2: Inputs -> Public IP template fields
 
-**Description:** Use step 1's bindings to generate parameterized Public IP templates with
-tags absent/present, then compile both with the pinned Bicep compiler.
+**Description:** Use step 1's bindings to generate and compile one reusable Public IP template.
+Inputs are normalized resource fields (including the whole SKU object), with resource-prefixed
+parameter names such as `publicIp_sku`; they are not public command parameter names.
 
 **Command:**
 
@@ -39,16 +41,16 @@ tags absent/present, then compile both with the pinned Bicep compiler.
 
 **Output files:**
 
-- `generated\public-ip\PublicIpBicepCreate.TagsAbsent.bicep` and
-  `PublicIpBicepCreate.TagsPresent.bicep`: parameter declarations and resource-field assignments.
-- Matching `.json` files: compiled ARM templates.
-- `generated\public-ip\mapping-summary.json`: eligible mappings, template parameter names,
-  and compiler diagnostic counts.
+- `generated\resources\Resource-publicIp.bicep`: parameter declarations and field assignments.
+- `generated\resources\Resource-publicIp.json`: compiled ARM template.
+- `generated\resources\publicIp.mapping-summary.json`: mappings, parameter names, and compiler results.
+- Matching `.parameters.json` and `.bicepparam` files: **synthetic offline inputs; never deploy live**.
 
 ## Step 3: Resource building blocks -> composed VM template
 
-**Description:** Generate five standalone resource building blocks from verified bindings and
-offline customization inputs, then compose and compile the VM dependency graph.
+**Description:** Verify and reuse step 2's Public IP block without regenerating it, generate
+the other four resource blocks, then compose and compile the VM dependency graph.
+The composed template uses symbolic resource references, not nested Bicep modules.
 
 **Command:**
 
@@ -58,13 +60,14 @@ offline customization inputs, then compose and compile the VM dependency graph.
 
 **Output files:**
 
-- `generated\vm\Resource-*.bicep` and matching `.json` files: standalone VM, NIC, VNet,
-  NSG, and Public IP templates.
-- `generated\vm\NewWindows.bicep` and `NewWindows.json`: the composed five-resource deployment.
-- `generated\vm\NewLinux.*`, `ExistingNic.*`, and `ExistingDependencies.*`: other qualified
+- `generated\resources\Resource-*.bicep` and matching `.json` files: standalone VM, NIC, VNet,
+  NSG, and the unchanged Public IP template.
+- `generated\resources\NewWindows.bicep` and `NewWindows.json`: the composed five-resource deployment.
+- `generated\resources\NewLinux.*`, `ExistingNic.*`, and `ExistingDependencies.*`: other qualified
   topology variants.
-- `generated\vm\*.bindings.json` and `report.json`: resource bindings, inventory, and dependencies.
-- `generated\vm\*.parameters.json` and `*.bicepparam`: **synthetic offline inputs; never deploy
+- `generated\resources\*.bindings.json`, `*.types.json`, and `report.json`: bindings, schemas,
+  inventory, dependencies, and the reused resource.
+- `generated\resources\*.parameters.json` and `*.bicepparam`: **synthetic offline inputs; never deploy
   these files live**.
 
 ## Step 4: Execute template-backed customization and create one VM

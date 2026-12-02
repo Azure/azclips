@@ -164,7 +164,9 @@ export function compose(metadata, resources, bridges, existingResources = [], co
     ...declarations, ...resourceSources, ""].join("\n"), parameters, associations, edges };
 }
 
-export async function generate(root, source, output) {
+export async function generateBindings(root, source, output, symbols = Object.keys(selections)) {
+  assert.ok(symbols.length > 0 && new Set(symbols).size === symbols.length &&
+    symbols.every((symbol) => Object.hasOwn(selections, symbol)), "Select distinct qualified resource symbols");
   root = resolve(root); source = resolve(source); output = resolve(output);
   assert.equal(execFileSync("git", ["-C", source, "rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
     sourceCommit, "Unexpected VM POC source revision");
@@ -180,6 +182,9 @@ export async function generate(root, source, output) {
     compiler: await verifyCompiler(), resources: {}, cases: {} };
   mkdirSync(output, { recursive: true });
   for (const service of ["compute", "network"]) {
+    const entries = Object.entries(selections).filter(([symbol, selection]) =>
+      symbols.includes(symbol) && selection.service === service);
+    if (!entries.length) continue;
     const entrypoint = service === "compute"
       ? ["compute", "resource-manager", "Microsoft.Compute", "Compute", "Compute", "main.tsp"]
       : ["network", "resource-manager", "Microsoft.Network", "Network", "main.tsp"];
@@ -187,7 +192,6 @@ export async function generate(root, source, output) {
       { noEmit: true });
     requireNoErrors(program);
     const definitions = emitter.getProviderDefinitions({ program, options: {}, emitterOutputDir: "" });
-    const entries = Object.entries(selections).filter(([, selection]) => selection.service === service);
     const canonical = await emitCanonical(program, root, entries[0][1].apiVersion,
       { outputFile: `vm-composition-${service}-canonical.json` });
     for (const [symbol, selection] of entries) {
@@ -207,35 +211,83 @@ export async function generate(root, source, output) {
         bindingCount: bridge.bindings.length,
         schemaSha256: sha256(tools.bicep.writeTypesJson(types)), bindingSha256: sha256(JSON.stringify(bridge)) };
       writeFileSync(join(output, `${symbol}.bindings.json`), JSON.stringify(bridge, null, 2) + "\n");
+      writeFileSync(join(output, `${symbol}.types.json`), tools.bicep.writeTypesJson(types));
     }
+  }
+  return { bridges, report };
+}
+
+export function readResourceBindings(output, symbol) {
+  assert.ok(Object.hasOwn(selections, symbol), `Unselected resource: ${symbol}`);
+  const qualified = JSON.parse(readFileSync(join(directory, "test", "fixtures", "vm-composition", "report.json"), "utf8"));
+  const bridge = JSON.parse(readFileSync(join(output, `${symbol}.bindings.json`), "utf8"));
+  assert.equal(sha256(JSON.stringify(bridge)), qualified.resources[symbol].bindingSha256,
+    `Source-qualified binding changed: ${symbol}`);
+  return bridge;
+}
+
+export function readResourceBlock(output, symbol) {
+  const bridge = readResourceBindings(output, symbol);
+  const qualified = JSON.parse(readFileSync(join(directory, "test", "fixtures", "vm-composition", "report.json"), "utf8"));
+  const baseline = JSON.parse(readFileSync(baselinePath, "utf8"));
+  const resource = baseline.scenarios.NewWindows.resources.find((resource) => resource.symbol === symbol);
+  const expected = compose(baseline, [resource], { [symbol]: bridge }, [], false);
+  const name = `Resource-${symbol}`;
+  assert.equal(readFileSync(join(output, `${name}.bicep`), "utf8"), expected.source,
+    `Source-qualified template changed: ${symbol}`);
+  assert.equal(sha256(readFileSync(join(output, `${name}.json`))), qualified.cases[name].templateSha256,
+    `Source-qualified compiled template changed: ${symbol}`);
+  assert.deepEqual(JSON.parse(readFileSync(join(output, `${name}.parameters.json`), "utf8")), expected.parameters,
+    `Source-qualified template inputs changed: ${symbol}`);
+  return { bridge, resource: qualified.resources[symbol], template: qualified.cases[name] };
+}
+
+export async function writeTemplate(output, name, result, resourceCount) {
+  const path = join(output, `${name}.bicep`);
+  writeFileSync(path, result.source);
+  const compiled = requireCleanCompilation(await compileBicep(path));
+  assert.equal(Object.values(compiled.resources).length, resourceCount);
+  assert.equal(Object.keys(compiled.outputs ?? {}).length, 0, "The prototype must not output credentials");
+  for (const [parameter, definition] of Object.entries(compiled.parameters)) {
+    assert.equal(definition.metadata?.["__bicep_resource_derived_type!"]?.source, result.associations[parameter],
+      `Incorrect compiler type association: ${parameter}`);
+    if (parameter.endsWith("_properties_osProfile")) assert.equal(definition.type, "secureObject");
+  }
+  writeFileSync(join(output, `${name}.json`), JSON.stringify(compiled, null, 2) + "\n");
+  writeFileSync(join(output, `${name}.parameters.json`), JSON.stringify(result.parameters, null, 2) + "\n");
+  const parametersPath = join(output, `${name}.bicepparam`);
+  writeFileSync(parametersPath, `using './${name}.json'\n\n` + Object.entries(result.parameters)
+    .map(([parameter, { value }]) => `param ${parameter} = ${literal(value)}`).join("\n\n") + "\n");
+  const compiledParameters = await compileParameters(parametersPath);
+  assert.deepEqual(requireCleanCompilation(compiledParameters), compiled, "Parameter input must use the exact compiled ARM asset");
+  assert.deepEqual(compiledParameters.parameters.parameters, result.parameters, "Compiled parameter values changed");
+  return { resourceCount, edges: result.edges,
+    sourceSha256: sha256(result.source), templateSha256: sha256(readFileSync(join(output, `${name}.json`))) };
+}
+
+export async function generate(root, source, output, reusedSymbols = []) {
+  assert.ok(new Set(reusedSymbols).size === reusedSymbols.length &&
+    reusedSymbols.every((symbol) => Object.hasOwn(selections, symbol)), "Select distinct qualified reused symbols");
+  const remaining = Object.keys(selections).filter((symbol) => !reusedSymbols.includes(symbol));
+  assert.ok(remaining.length > 0, "At least one resource must be generated");
+  const reused = Object.fromEntries(reusedSymbols.map((symbol) => [symbol, readResourceBlock(output, symbol)]));
+  const { bridges, report } = await generateBindings(root, source, output, remaining);
+  const baseline = JSON.parse(readFileSync(baselinePath, "utf8"));
+  for (const [symbol, block] of Object.entries(reused)) {
+    bridges[symbol] = block.bridge;
+    report.resources[symbol] = block.resource;
   }
   const cases = Object.entries(baseline.scenarios).map(([name, scenario]) =>
     [name, compose(baseline, scenario.resources, bridges, scenario.existingResources)]);
   for (const resource of baseline.scenarios.NewWindows.resources)
-    cases.push([`Resource-${resource.symbol}`, compose(baseline, [resource], bridges, [], false)]);
+    if (!reusedSymbols.includes(resource.symbol))
+      cases.push([`Resource-${resource.symbol}`, compose(baseline, [resource], bridges, [], false)]);
   for (const [name, result] of cases) {
-    const path = join(output, `${name}.bicep`);
-    writeFileSync(path, result.source);
-    const compiled = requireCleanCompilation(await compileBicep(path));
-    const compiledResources = Object.values(compiled.resources);
-    assert.equal(compiledResources.length, name.startsWith("Resource-") ? 1 : baseline.scenarios[name].resources.length);
-    assert.equal(Object.keys(compiled.outputs ?? {}).length, 0, "The prototype must not output credentials");
-    for (const [parameter, definition] of Object.entries(compiled.parameters)) {
-      assert.equal(definition.metadata?.["__bicep_resource_derived_type!"]?.source, result.associations[parameter],
-        `Incorrect compiler type association: ${parameter}`);
-      if (parameter.endsWith("_properties_osProfile")) assert.equal(definition.type, "secureObject");
-    }
-    writeFileSync(join(output, `${name}.json`), JSON.stringify(compiled, null, 2) + "\n");
-    writeFileSync(join(output, `${name}.parameters.json`), JSON.stringify(result.parameters, null, 2) + "\n");
-    const parametersPath = join(output, `${name}.bicepparam`);
-    writeFileSync(parametersPath, `using './${name}.json'\n\n` + Object.entries(result.parameters)
-      .map(([parameter, { value }]) => `param ${parameter} = ${literal(value)}`).join("\n\n") + "\n");
-    const compiledParameters = await compileParameters(parametersPath);
-    assert.deepEqual(requireCleanCompilation(compiledParameters), compiled, "Parameter input must use the exact compiled ARM asset");
-    assert.deepEqual(compiledParameters.parameters.parameters, result.parameters, "Compiled parameter values changed");
-    report.cases[name] = { resourceCount: compiledResources.length, edges: result.edges,
-      sourceSha256: sha256(result.source), templateSha256: sha256(readFileSync(join(output, `${name}.json`))) };
+    report.cases[name] = await writeTemplate(output, name, result,
+      name.startsWith("Resource-") ? 1 : baseline.scenarios[name].resources.length);
   }
+  for (const [symbol, block] of Object.entries(reused)) report.cases[`Resource-${symbol}`] = block.template;
+  if (reusedSymbols.length) report.reusedResources = reusedSymbols;
   writeFileSync(join(output, "report.json"), JSON.stringify(report, null, 2) + "\n");
   console.log(JSON.stringify({ output: relative(process.cwd(), output), resources: Object.keys(bridges),
     cases: Object.keys(report.cases) }, null, 2));
