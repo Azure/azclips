@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using BicepCreateDemo;
 using Core.Abstractions;
 using Microsoft.Azure.Azclips.Extensions.Compute.Models;
 using Tests.Common.Utilities;
@@ -29,6 +30,7 @@ public class VmBicepDemoScenarioTests
         Assert.Throws<VmBicepDemoPlanCompleteException>(() =>
             host.RunCli(VmCreateScenarioTests.CliArgs(Subscription, Group, "Synthetic-Demo-Only!42")));
         JsonObject inputs = CaptureResources(interceptor.Sent, Subscription, Group);
+        Assert.True(JsonNode.DeepEquals(inputs, planner.Capture(Subscription, Group)));
         Assert.Equal(5, inputs["resources"]!.AsArray().Count);
         Assert.Equal(5, planner.PlannedResources);
         Assert.Equal(2, image.Requests);
@@ -36,6 +38,24 @@ public class VmBicepDemoScenarioTests
         Assert.All(planner.ForwardedMethods, method => Assert.Equal(HttpMethod.Get, method));
         Assert.Empty(host.Outputs);
         Assert.All(inputs["resources"]!.AsArray(), resource => Assert.DoesNotContain("provisioningState", resource!["body"]!.ToJsonString()));
+    }
+
+    [Fact]
+    public async Task StandaloneExporter_UsesCurrentCustomizationWithoutForwardingWrites()
+    {
+        using var image = new ImageFixtureHandler();
+        var request = new VmPlanRequest(Subscription, Group, "Synthetic-Demo-Only!42",
+            "synthetic-token", DateTimeOffset.UtcNow.AddHours(1), Subscription);
+        JsonObject result = await VmPlanExporter.ExportAsync(request, image, CancellationToken.None);
+        Assert.Equal(5, result["plannedResourceCount"]!.GetValue<int>());
+        Assert.Equal(0, result["planningForwardedMutations"]!.GetValue<int>());
+        Assert.Equal(2, image.Requests);
+        Assert.DoesNotContain(request.Password, result["command"]!.ToJsonString());
+        var resources = result["capture"]!["resources"]!.AsArray();
+        Assert.Equal(5, resources.Count);
+        var vm = resources.Single(value => value!["symbol"]!.GetValue<string>() == "vm")!;
+        Assert.Equal(request.Password, vm["body"]!["properties"]!["osProfile"]!["adminPassword"]!.GetValue<string>());
+        Assert.All(resources, resource => Assert.Null(resource!["body"]!["id"]));
     }
 
     [Theory]

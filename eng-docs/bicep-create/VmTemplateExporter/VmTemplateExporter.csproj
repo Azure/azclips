@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\..\..\src\Directory.Build.props" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ExtName>BicepCreateDemo</ExtName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <Import Project="..\..\..\Shared.props" />
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\CLI\Core.Cli.csproj" />
+    <ProjectReference Include="..\..\..\src\Extensions\Compute\Extensions.Compute.csproj" />
+  </ItemGroup>
+</Project>

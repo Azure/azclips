@@ -1,6 +1,6 @@
 ---
 title: Three-target Bicep create demo
-description: Run the Public IP schema and mapping steps, compose VM resources, and create one VM through the template-backed demo command.
+description: Generate and compose resource templates, then export current VM customization inputs and deploy with Azure CLI.
 ---
 
 # Three-target Bicep create demo
@@ -47,6 +47,7 @@ parameter names such as `publicIp_sku`; they are not public command parameter na
 **Description:** Verify and reuse step 2's Public IP block without regenerating it, generate
 the other four resource blocks, then compose and compile the VM dependency graph.
 The composed template uses symbolic resource references, not nested Bicep modules.
+This offline step uses captured normalized fixtures; step 4 exports fresh inputs from current customization.
 
 **Command:**
 
@@ -66,12 +67,13 @@ The composed template uses symbolic resource references, not nested Bicep module
 Summaries and verification results appear in the console, not additional files. Synthetic
 parameter validation runs internally; the demo does not export synthetic parameter files.
 
-## Step 4: Execute template-backed customization and create one VM
+## Step 4: Export the VM template and deploy it with Azure CLI
 
-**Description:** Reuse existing VM customization to prepare inputs, then combine the generated
-templates/bindings with handwritten demo adapters to deploy through ARM and return the normal
-VM object. This runs in the demo host, not the installed Azure CLI's VM command; normal product
-routing is unchanged.
+**Description:** Run current VM-create customization in a standalone, write-blocking exporter,
+then compose and save the parameterized Bicep and compiled ARM template from its actual inputs.
+Run `az deployment group create --template-file <exported ARM JSON> --parameters <temporary loopback URL>`,
+then print `az vm show --show-details`. Step 4 no longer launches scenario tests.
+The installed `az vm create` command is not an exporter; product routing is unchanged.
 
 Requires the repository's .NET SDK, a signed-in Azure CLI, sufficient quota/permissions, and
 **fresh explicit authorization for costs and provisioning**. Prints the VM-create command
@@ -89,10 +91,11 @@ $subscription = az account show --query id --output tsv
 
 **Output files:**
 
-- `generated\live-<id>.json`: returned VM object, redacted command, request counts,
+- `generated\live-<id>.json`: Azure CLI VM readback, redacted command, planning/deployment counts,
   dependency graph, template hash, and cleanup result. The VM object is also printed.
 - `generated\live-<id>.bicep` and `live-<id>.arm.json`: parameterized live deployment templates.
-  No live parameter file, password, token, or HTTP recording is saved.
+  Actual parameters are served once over loopback to Azure CLI and kept out of files and command
+  arguments. No live parameter file, password, token, or HTTP recording is saved.
 
 ## Step 5: Clean up/reset and restart
 

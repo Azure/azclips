@@ -104,16 +104,14 @@ if ($Step -eq 'Create' -or ($Step -eq 'All' -and $Live)) {
         [Environment]::SetEnvironmentVariable($key, $values[$key])
     }
     try {
-        Write-Host "`nFinal step: plan without resource writes, execute template-backed vm create, show the VM, then verify owned-group cleanup." -ForegroundColor Green
-        Invoke-DemoCommand dotnet @('test', (Join-Path $repo 'tests\Scenario.Tests\Scenario.Tests.csproj'),
-            '--no-restore', '--filter', 'FullyQualifiedName=Scenario.Tests.VmBicepDemoScenarioTests.TemplateOnlyDemo_CreatesOneVm',
-            '--logger', 'console;verbosity=detailed', '--verbosity', 'quiet')
+        Write-Host "`nFinal step: export current VM customization inputs, deploy the compiled template with Azure CLI, show the VM, then verify cleanup." -ForegroundColor Green
+        Invoke-DemoCommand node @((Join-Path $PSScriptRoot 'demo-live.mjs'))
         $result = Get-Content -Raw -LiteralPath $report | ConvertFrom-Json
         if ($result.status -ne 'Passed' -or $result.cleanup -ne 'confirmed-absent') {
             throw "VM demo did not complete successfully with verified cleanup. Inspect $report"
         }
         Write-Host "`nPlanning: $($result.plannedResourceCount) resources; $($result.planningForwardedMutations) forwarded resource mutations."
-        Write-Host "Deployment PUTs: $($result.deploymentPuts); direct resource PUTs: $($result.directResourcePuts)."
+        Write-Host "Azure CLI deployment invocations: $($result.deploymentCommandInvocations)."
         Write-Host "Cleanup: $($result.cleanup). Report: $report"
     }
     finally {

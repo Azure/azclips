@@ -41,6 +41,11 @@ $keys = @('AZCLIPS_VM_BICEP_DEMO_AUTHORIZED', 'AZCLIPS_VM_BICEP_DEMO_GROUP', 'AZ
     'AZCLIPS_VM_BICEP_DEMO_BINDINGS', 'AZCLIPS_VM_BICEP_LIVE_SUBSCRIPTION')
 foreach ($key in $keys) { [Environment]::SetEnvironmentVariable($key, "original-$key") }
 function global:node {
+    if ([System.IO.Path]::GetFileName($args[0]) -eq 'demo-live.mjs') {
+        if ($args.Count -ne 1) { throw 'Unexpected live-driver invocation.' }
+        Invoke-MockLive
+        return
+    }
     Write-Output "STAGE: $($args[1])"
     $global:LASTEXITCODE = 0
 }
@@ -64,8 +69,9 @@ function global:az {
     throw 'Unexpected Azure command in offline launcher test.'
 }
 function global:dotnet {
-    if ($args[0] -ne 'test' -or $args -notcontains 'FullyQualifiedName=Scenario.Tests.VmBicepDemoScenarioTests.TemplateOnlyDemo_CreatesOneVm' -or
-        $args -notcontains 'console;verbosity=detailed') { throw 'Unexpected demo-host invocation.' }
+    throw 'The demo launcher must not execute scenario tests.'
+}
+function global:Invoke-MockLive {
     if ($env:AZCLIPS_VM_BICEP_DEMO_AUTHORIZED -ne '1' -or $env:AZCLIPS_VM_BICEP_DEMO_GROUP -notmatch '^scenario-vm-bicep-demo-[a-f0-9]{12}$' -or
         $env:AZCLIPS_VM_BICEP_LIVE_SUBSCRIPTION -ne '00000000-0000-0000-0000-000000000000' -or
         $env:AZCLIPS_VM_BICEP_DEMO_BINDINGS -ne (Join-Path ${quote(layout.generated)} 'resources')) { throw 'Incorrect scoped live environment.' }
@@ -75,7 +81,7 @@ function global:dotnet {
     $status = if ($case.failedStatus) { 'Failed' } else { 'Passed' }
     $cleanup = if ($case.cleanupFailure) { 'failed' } else { 'confirmed-absent' }
     $report = @{ status=$status; cleanup=$cleanup; plannedResourceCount=5; planningForwardedMutations=0;
-        deploymentPuts=1; directResourcePuts=0 } | ConvertTo-Json
+        deploymentCommandInvocations=1 } | ConvertTo-Json
     [System.IO.File]::WriteAllText($env:AZCLIPS_VM_BICEP_DEMO_REPORT, $report)
     $global:LASTEXITCODE = if ($case.hostFailure) { 1 } else { 0 }
 }
@@ -114,7 +120,7 @@ test("individual generation stages never invoke Azure or the VM host", (t) => {
   }
 });
 
-test("only explicit live runs launch the scoped host and report verified cleanup", (t) => {
+test("only explicit live runs launch the standalone driver and report verified cleanup", (t) => {
   for (const Step of ["Create", "All"]) {
     const parameters = { Step, Live: true, SubscriptionId: "00000000-0000-0000-0000-000000000000" };
     const result = runMockDemo(fixture(t), parameters);
@@ -152,7 +158,7 @@ test("Create without explicit Live and subscription flags fails before cloud acc
   }
 });
 
-test("VM-host and report failures propagate while restoring the previous environment", (t) => {
+test("live-driver and report failures propagate while restoring the previous environment", (t) => {
   for (const options of [{ hostFailure: true }, { failedStatus: true }, { cleanupFailure: true }]) {
     const result = runMockDemo(fixture(t), { Step: "Create", Live: true,
       SubscriptionId: "00000000-0000-0000-0000-000000000000" }, options);

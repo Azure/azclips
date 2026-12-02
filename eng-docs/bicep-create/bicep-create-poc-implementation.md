@@ -5,7 +5,7 @@ description: Three-target implementation walkthrough and live evidence for templ
 
 # Bicep create POC: Implementation
 
-**Evidence through:** 2026-12-02.
+**Live deployment evidence through:** 2026-12-02.
 
 The [POC design](bicep-create-poc-design.md) explains the central approach and its three
 validation targets. For an executable explanation/command/result presentation, use the
@@ -20,6 +20,14 @@ The original `2026-03-01` standalone pilot and scalar-input binding qualificatio
 below remain independent evidence, not a second generation path in the demo.
 The default launcher remains offline. An explicitly authorized live run prints its redacted
 VM-create command and actual VM response before verified owned-group deletion.
+Step 4 now uses a standalone, mutation-blocking customization exporter rather than a scenario-test
+runner. It saves the actual parameterized Bicep/compiled ARM template, runs ordinary
+`az deployment group create`, and prints `az vm show --show-details` before cleanup.
+Actual parameters travel through a single-use loopback URI supported by Azure CLI, not a saved
+parameter file or secret command-line argument. Its report counts CLI deployment invocations,
+not instrumented HTTP PUTs. Historical scenario-test evidence below remains unchanged.
+This launcher update was validated with offline lifecycle tests and a real export/compile
+using only two image-metadata GETs; no new Azure resource was provisioned.
 
 ## Guided implementation walkthrough
 
