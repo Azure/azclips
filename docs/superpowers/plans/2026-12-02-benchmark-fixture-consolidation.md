@@ -6,7 +6,7 @@
 
 **Architecture:** `BenchmarkBase` loads `tests/Benchmark/Fixtures/{extension}/{method}.json` once in `[GlobalSetup]` and registers a prebuilt `StubHttpTerminateHandler` wrapping it. The handler answers each request by its normalized `"METHOD /path?query"` key and throws on a miss. The handler moves from `tests/Common` into the Benchmark project; the old mappings, fixtures and stub-shape tests are deleted.
 
-**Tech Stack:** .NET 10, BenchmarkDotNet 0.13.12, System.Text.Json, `System.Web.HttpUtility`.
+**Tech Stack:** .NET 10, BenchmarkDotNet 0.13.12, xUnit 2.9, System.Text.Json, `System.Web.HttpUtility`.
 
 **Spec:** `docs/superpowers/specs/2026-12-02-benchmark-fixture-consolidation-design.md`
 
@@ -20,7 +20,7 @@
 - Fixture bodies are byte-for-byte the bodies the old stub returned for the same request, so benchmark numbers do not shift.
 - No verbose comments; code is self-documenting. One comment only: where headers would be added.
 - Scope: Compute and KeyVault. Resources, ManagedServiceIdentity and FederatedIdentityCredential benchmarks fail at setup until migrated (accepted).
-- No unit tests are added (user decision); verification is build + benchmark smoke runs.
+- Unit tests live in a new `tests/Benchmark.Tests` xUnit project; Benchmark verification is also covered by smoke runs.
 - Full-solution builds need `-p:CopilotNpmRegistryUrl=https://packagefeedproxy.microsoft.io/npm/`.
 - Commit titles use the `{Benchmark}` prefix.
 
@@ -44,12 +44,16 @@ Recorded by running every Compute and KeyVault benchmark (CLI and PS issue ident
 
 | Action | Path | Responsibility |
 |---|---|---|
-| Create | `tests/Benchmark/Stubs/BenchmarkFixture.cs` | Load a fixture by convention; normalize keys; look up a request |
+| Create | `tests/Benchmark/Stubs/BenchmarkFixture.cs` | Pick a fixture by convention; normalize keys; look up a request |
 | Create | `tests/Benchmark/Stubs/StubHttpTerminateHandler.cs` | Answer requests from a `BenchmarkFixture` |
+| Create | `tests/Benchmark.Tests/Benchmark.Tests.csproj` | xUnit project referencing `Benchmark.csproj` |
+| Create | `tests/Benchmark.Tests/BenchmarkFixtureTests.cs` | Fixture selection, coverage, matching |
+| Create | `tests/Benchmark.Tests/StubHttpTerminateHandlerTests.cs` | Handler hit/miss behavior |
+| Modify | `azclips.slnx` | Register `Benchmark.Tests` |
 | Create | `tests/Benchmark/Fixtures/keyVault/*.json` (6) | KeyVault fixtures |
 | Create | `tests/Benchmark/Fixtures/compute/*.json` (3) | Compute fixtures |
 | Modify | `tests/Benchmark/BenchmarkBase.cs` | Load fixture, register handler instance |
-| Modify | `tests/Benchmark/Benchmark.csproj` | Copy `Fixtures\**\*.json` |
+| Modify | `tests/Benchmark/Benchmark.csproj` | Copy `Fixtures\**\*.json`; `InternalsVisibleTo` Benchmark.Tests |
 | Modify | `tests/Benchmark/CLI/VirtualMachineBenchmarks.cs`, `tests/Benchmark/PS/VirtualMachineBenchmarks.cs` | Fixed resource names |
 | Modify | `tests/Common/Tests.Common.csproj` | Drop `Stubs\Fixtures` content |
 | Modify | `tests/Cli.Tests/IdentityExtensionTests.cs` | Drop two stub tests |
@@ -61,11 +65,15 @@ Recorded by running every Compute and KeyVault benchmark (CLI and PS issue ident
 ### Task 1: Per-benchmark fixture stub + KeyVault fixtures
 
 **Files:**
+- Create: `tests/Benchmark.Tests/Benchmark.Tests.csproj`
+- Create: `tests/Benchmark.Tests/BenchmarkFixtureTests.cs`
+- Create: `tests/Benchmark.Tests/StubHttpTerminateHandlerTests.cs`
 - Create: `tests/Benchmark/Stubs/BenchmarkFixture.cs`
 - Create: `tests/Benchmark/Stubs/StubHttpTerminateHandler.cs`
 - Create: `tests/Benchmark/Fixtures/keyVault/{setSecret,getSecret,listSecrets,createCertificate,getCertificate,listCertificates}.json`
-- Modify: `tests/Benchmark/BenchmarkBase.cs`
+- Modify: `azclips.slnx:43`
 - Modify: `tests/Benchmark/Benchmark.csproj`
+- Modify: `tests/Benchmark/BenchmarkBase.cs`
 - Modify: `tests/Common/Tests.Common.csproj`
 - Modify: `tests/Cli.Tests/IdentityExtensionTests.cs:19,718-761,766-767`
 - Delete: `tests/Common/Stubs/StubResponseMappings.cs`, `tests/Common/Stubs/StubHttpTerminateHandler.cs`, `tests/Common/Stubs/Fixtures/` (all 5 files), `tests/Cli.Tests/KeyVaultBenchmarkFixtureTests.cs`
@@ -73,13 +81,190 @@ Recorded by running every Compute and KeyVault benchmark (CLI and PS issue ident
 **Interfaces:**
 - Produces:
   - `internal sealed class Benchmark.Stubs.BenchmarkFixture`
-    - `static BenchmarkFixture Load(string extension, string method)`
+    - `static BenchmarkFixture ForBenchmark(string extension, string benchmarkName)` — `benchmarkName` is BenchmarkDotNet's `<Product>.<Class>.<Method>`
+    - `static BenchmarkFixture Load(string extension, string method)` — reads `{AppContext.BaseDirectory}/Fixtures/{camelCase(extension)}/{camelCase(method)}.json`
+    - `internal static BenchmarkFixture Parse(string filePath, string json)`
     - `string FilePath { get; }`
     - `bool TryGetBody(HttpRequestMessage request, out string body)`
     - `static string KeyFor(HttpRequestMessage request)`
   - `internal sealed class Benchmark.Stubs.StubHttpTerminateHandler(BenchmarkFixture fixture) : IHttpTerminateHandler`
+  - Test theories later tasks extend: `BenchmarkFixtureTests.ForBenchmark_PicksTheFixtureNamedAfterExtensionAndMethod`, `BenchmarkFixtureTests.EveryBenchmarkMethodHasALoadableFixture`
 
-- [ ] **Step 1: Create `tests/Benchmark/Stubs/BenchmarkFixture.cs`**
+- [ ] **Step 1: Create the test project**
+
+`tests/Benchmark.Tests/Benchmark.Tests.csproj` (xUnit, Test SDK and nullable settings come from `tests/Directory.Build.props`; Release signing mirrors `tests/Cli.Tests/Cli.Tests.csproj:3-7`):
+
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <SignAssembly>true</SignAssembly>
+    <DelaySign>true</DelaySign>
+    <AssemblyOriginatorKeyFile>../../src/MSSharedLibKey.snk</AssemblyOriginatorKeyFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Benchmark\Benchmark.csproj" />
+  </ItemGroup>
+
+</Project>
+```
+
+In `azclips.slnx`, add below `<Project Path="tests/Benchmark/Benchmark.csproj" />`:
+
+```xml
+    <Project Path="tests/Benchmark.Tests/Benchmark.Tests.csproj" />
+```
+
+In `tests/Benchmark/Benchmark.csproj`, add before `</Project>` (same pattern as `TUI/Core.Tui.csproj:31-37`; `MSSharedLibPublicKey` comes from the imported `Shared.props`):
+
+```xml
+  <ItemGroup Condition="'$(Configuration)' == 'Release'">
+    <InternalsVisibleTo Include="Benchmark.Tests" Key="$(MSSharedLibPublicKey)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(Configuration)' != 'Release'">
+    <InternalsVisibleTo Include="Benchmark.Tests" />
+  </ItemGroup>
+```
+
+And replace the fixture `Content` item so fixture subfolders are copied (and flow to `Benchmark.Tests` output):
+
+```xml
+    <Content Include="Fixtures\*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>Fixtures\%(Filename)%(Extension)</Link>
+    </Content>
+```
+
+becomes:
+
+```xml
+    <Content Include="Fixtures\**\*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+```
+
+- [ ] **Step 2: Write the failing fixture tests**
+
+`tests/Benchmark.Tests/BenchmarkFixtureTests.cs`:
+
+```csharp
+// Copyright (c) Microsoft Corporation.
+// Licensed under the MIT License.
+
+using System.Reflection;
+using Benchmark.Stubs;
+using BenchmarkDotNet.Attributes;
+
+namespace Benchmark.Tests;
+
+public class BenchmarkFixtureTests
+{
+    [Theory]
+    [InlineData("KeyVault", "CLI.KeyVaultBenchmarks.SetSecret", "keyVault", "setSecret.json")]
+    [InlineData("KeyVault", "PS.KeyVaultBenchmarks.SetSecret", "keyVault", "setSecret.json")]
+    [InlineData("KeyVault", "CLI.KeyVaultBenchmarks.ListCertificates", "keyVault", "listCertificates.json")]
+    public void ForBenchmark_PicksTheFixtureNamedAfterExtensionAndMethod(
+        string extension, string benchmarkName, string folder, string file)
+    {
+        var fixture = BenchmarkFixture.ForBenchmark(extension, benchmarkName);
+
+        Assert.Equal(Path.Combine(AppContext.BaseDirectory, "Fixtures", folder, file), fixture.FilePath);
+    }
+
+    [Theory]
+    [InlineData("KeyVault")]
+    public void EveryBenchmarkMethodHasALoadableFixture(string extension)
+    {
+        var methods = typeof(BenchmarkExtensionAttribute).Assembly.GetTypes()
+            .Where(type => type.GetCustomAttribute<BenchmarkExtensionAttribute>()?.Name == extension)
+            .SelectMany(type => type.GetMethods())
+            .Where(method => method.IsDefined(typeof(BenchmarkAttribute)))
+            .Select(method => method.Name)
+            .Distinct()
+            .ToList();
+
+        Assert.NotEmpty(methods);
+        Assert.All(methods, method => BenchmarkFixture.Load(extension, method));
+    }
+
+    [Fact]
+    public void Load_MissingFixture_ThrowsWithTheExpectedPath()
+    {
+        var exception = Assert.Throws<FileNotFoundException>(() => BenchmarkFixture.Load("KeyVault", "NoSuchBenchmark"));
+
+        Assert.Equal(Path.Combine(AppContext.BaseDirectory, "Fixtures", "keyVault", "noSuchBenchmark.json"), exception.FileName);
+    }
+
+    [Theory]
+    [InlineData("GET", "https://any.host/secrets?b=2&a=1", true)]
+    [InlineData("GET", "https://other.host/Secrets/?api-version=2025-07-01&a=1&b=2", true)]
+    [InlineData("PUT", "https://any.host/secrets?a=1&b=2", false)]
+    [InlineData("GET", "https://any.host/secrets?a=1", false)]
+    [InlineData("GET", "https://any.host/secrets?a=1&b=2&c=3", false)]
+    public void TryGetBody_MatchesMethodPathAndQuery_IgnoringHostApiVersionOrderAndCase(string method, string url, bool matches)
+    {
+        var fixture = BenchmarkFixture.Parse("test.json", """{ "GET /secrets?a=1&b=2": { "ok": true } }""");
+        using var request = new HttpRequestMessage(new HttpMethod(method), url);
+
+        Assert.Equal(matches, fixture.TryGetBody(request, out var body));
+        Assert.Equal(matches ? """{ "ok": true }""" : null, body);
+    }
+
+    [Fact]
+    public void Parse_KeyWithoutMethod_Throws() =>
+        Assert.Throws<InvalidDataException>(() => BenchmarkFixture.Parse("test.json", """{ "/secrets": {} }"""));
+}
+```
+
+`tests/Benchmark.Tests/StubHttpTerminateHandlerTests.cs`:
+
+```csharp
+// Copyright (c) Microsoft Corporation.
+// Licensed under the MIT License.
+
+using Benchmark.Stubs;
+
+namespace Benchmark.Tests;
+
+public class StubHttpTerminateHandlerTests
+{
+    private static readonly BenchmarkFixture s_fixture =
+        BenchmarkFixture.Parse("test.json", """{ "GET /secrets": { "ok": true } }""");
+
+    [Fact]
+    public async Task MatchedRequest_ReturnsFixtureBodyWithZeroRetryAfter()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "https://bench-vault.vault.azure.net/secrets?api-version=2025-07-01");
+
+        using var response = await new StubHttpTerminateHandler(s_fixture).SendAsync(request, null!, null!);
+
+        Assert.Equal("""{ "ok": true }""", await response.Content.ReadAsStringAsync());
+        Assert.Equal(TimeSpan.Zero, response.Headers.RetryAfter!.Delta);
+        Assert.Same(request, response.RequestMessage);
+    }
+
+    [Fact]
+    public async Task UnmatchedRequest_ThrowsNamingTheKeyAndFixture()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "https://bench-vault.vault.azure.net/certificates?api-version=2025-07-01&maxresults=1");
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => new StubHttpTerminateHandler(s_fixture).SendAsync(request, null!, null!));
+
+        Assert.Contains("'GET /certificates?maxresults=1'", exception.Message);
+        Assert.Contains("test.json", exception.Message);
+    }
+}
+```
+
+- [ ] **Step 3: Run the tests to verify they fail**
+
+Run: `dotnet test tests\Benchmark.Tests\Benchmark.Tests.csproj -c Release -p:CopilotNpmRegistryUrl=https://packagefeedproxy.microsoft.io/npm/`
+Expected: build FAILS with `CS0246: The type or namespace name 'BenchmarkFixture' could not be found` (and the same for `StubHttpTerminateHandler`, which still lives in `Tests.Common.Stubs`, not `Benchmark.Stubs`).
+
+- [ ] **Step 4: Create `tests/Benchmark/Stubs/BenchmarkFixture.cs`**
 
 ```csharp
 // Copyright (c) Microsoft Corporation.
@@ -104,6 +289,9 @@ internal sealed class BenchmarkFixture
 
     public string FilePath { get; }
 
+    public static BenchmarkFixture ForBenchmark(string extension, string benchmarkName) =>
+        Load(extension, benchmarkName[(benchmarkName.LastIndexOf('.') + 1)..]);
+
     public static BenchmarkFixture Load(string extension, string method)
     {
         var filePath = Path.Combine(AppContext.BaseDirectory, "Fixtures", ToCamelCase(extension), ToCamelCase(method) + ".json");
@@ -112,7 +300,12 @@ internal sealed class BenchmarkFixture
             throw new FileNotFoundException($"No benchmark fixture for '{extension}.{method}'.", filePath);
         }
 
-        using var document = JsonDocument.Parse(File.ReadAllText(filePath));
+        return Parse(filePath, File.ReadAllText(filePath));
+    }
+
+    internal static BenchmarkFixture Parse(string filePath, string json)
+    {
+        using var document = JsonDocument.Parse(json);
         var bodies = document.RootElement.EnumerateObject().ToDictionary(
             entry => NormalizeKey(entry.Name, filePath),
             entry => entry.Value.GetRawText(),
@@ -157,7 +350,7 @@ internal sealed class BenchmarkFixture
 }
 ```
 
-- [ ] **Step 2: Create `tests/Benchmark/Stubs/StubHttpTerminateHandler.cs`**
+- [ ] **Step 5: Create `tests/Benchmark/Stubs/StubHttpTerminateHandler.cs`**
 
 ```csharp
 // Copyright (c) Microsoft Corporation.
@@ -197,58 +390,7 @@ internal sealed class StubHttpTerminateHandler : IHttpTerminateHandler
 }
 ```
 
-- [ ] **Step 3: Wire the fixture into `tests/Benchmark/BenchmarkBase.cs`**
-
-Add `using Benchmark.Stubs;` to the usings (keep `using Tests.Common.Stubs;` — `StubTelemetryService` still lives there).
-
-Add a field below `private ClientMetadata _clientMetadata = null!;`:
-
-```csharp
-    private StubHttpTerminateHandler _httpTerminateHandler = null!;
-```
-
-In `InitializeCommon`, directly after `RepoRoot = RepoLocator.GetRepoRoot();`, add:
-
-```csharp
-        var benchmarkName = BenchmarkName.FromCommandLine();
-        _httpTerminateHandler = new StubHttpTerminateHandler(
-            BenchmarkFixture.Load(ExtensionName, benchmarkName[(benchmarkName.LastIndexOf('.') + 1)..]));
-```
-
-(`BenchmarkName` is in `Benchmark.Telemetry`, already imported. It returns e.g. `CLI.KeyVaultBenchmarks.SetSecret`.)
-
-In `RegisterBenchmarkStubs`, replace:
-
-```csharp
-            services.AddSingleton<IHttpTerminateHandler, StubHttpTerminateHandler>();
-```
-
-with:
-
-```csharp
-            services.AddSingleton<IHttpTerminateHandler>(_httpTerminateHandler);
-```
-
-- [ ] **Step 4: Copy fixture subfolders in `tests/Benchmark/Benchmark.csproj`**
-
-Replace:
-
-```xml
-    <Content Include="Fixtures\*.json">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <Link>Fixtures\%(Filename)%(Extension)</Link>
-    </Content>
-```
-
-with:
-
-```xml
-    <Content Include="Fixtures\**\*.json">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-```
-
-- [ ] **Step 5: Create the six KeyVault fixtures**
+- [ ] **Step 6: Create the six KeyVault fixtures**
 
 `tests/Benchmark/Fixtures/keyVault/setSecret.json`:
 
@@ -336,7 +478,43 @@ with:
 }
 ```
 
-- [ ] **Step 6: Delete the old stub, fixtures and stub-shape tests**
+- [ ] **Step 7: Run the tests to verify they pass**
+
+Run: `dotnet test tests\Benchmark.Tests\Benchmark.Tests.csproj -c Release -p:CopilotNpmRegistryUrl=https://packagefeedproxy.microsoft.io/npm/`
+Expected: PASS (13 tests). If `ForBenchmark_...` or `EveryBenchmarkMethodHasALoadableFixture` fail with `FileNotFoundException`, the fixtures did not flow into the test output: confirm `Fixtures\keyVault\setSecret.json` exists under the test project's output directory before changing anything else.
+
+- [ ] **Step 8: Wire the fixture into `tests/Benchmark/BenchmarkBase.cs`**
+
+Add `using Benchmark.Stubs;` to the usings (keep `using Tests.Common.Stubs;` — `StubTelemetryService` still lives there).
+
+Add a field below `private ClientMetadata _clientMetadata = null!;`:
+
+```csharp
+    private StubHttpTerminateHandler _httpTerminateHandler = null!;
+```
+
+In `InitializeCommon`, directly after `RepoRoot = RepoLocator.GetRepoRoot();`, add:
+
+```csharp
+        _httpTerminateHandler = new StubHttpTerminateHandler(
+            BenchmarkFixture.ForBenchmark(ExtensionName, BenchmarkName.FromCommandLine()));
+```
+
+(`BenchmarkName` is in `Benchmark.Telemetry`, already imported.)
+
+In `RegisterBenchmarkStubs`, replace:
+
+```csharp
+            services.AddSingleton<IHttpTerminateHandler, StubHttpTerminateHandler>();
+```
+
+with:
+
+```csharp
+            services.AddSingleton<IHttpTerminateHandler>(_httpTerminateHandler);
+```
+
+- [ ] **Step 9: Delete the old stub, fixtures and stub-shape tests**
 
 ```powershell
 git rm -q tests/Common/Stubs/StubResponseMappings.cs tests/Common/Stubs/StubHttpTerminateHandler.cs tests/Common/Stubs/Fixtures/*.json tests/Cli.Tests/KeyVaultBenchmarkFixtureTests.cs
@@ -363,27 +541,28 @@ In `tests/Cli.Tests/IdentityExtensionTests.cs`:
         // path the delete benchmarks must not measure.
 ```
 
-- [ ] **Step 7: Build Release**
+- [ ] **Step 10: Build Release and run the affected tests**
 
 Run: `dotnet build -c Release azclips.slnx -p:CopilotNpmRegistryUrl=https://packagefeedproxy.microsoft.io/npm/ -v q -nologo`
-Expected: `0 Error(s)`. Confirm `artifacts\Release\Benchmark\Fixtures\keyVault\setSecret.json` and `artifacts\Release\Benchmark\Fixtures\MsalCache.seed.json` exist (adjust the output folder if `Get-ChildItem -Recurse artifacts\Release -Filter setSecret.json` shows a different location).
+Expected: `0 Error(s)`.
 
-- [ ] **Step 8: Run the remaining identity tests**
+Run: `dotnet test tests\Benchmark.Tests\Benchmark.Tests.csproj -c Release --no-build`
+Expected: PASS.
 
 Run: `dotnet test tests\Cli.Tests\Cli.Tests.csproj -c Release --no-build --filter "FullyQualifiedName~IdentityExtensionTests"`
 Expected: PASS, and neither deleted test name appears.
 
-- [ ] **Step 9: Smoke-run the KeyVault benchmarks**
+- [ ] **Step 11: Smoke-run the KeyVault benchmarks**
 
 Use the `validate-benchmarks` skill (lowers warmup/iteration counts in `CLIBenchmarkBase.cs` and `PSBenchmarkBase.cs` to 5 and restores them to 5000 afterward), scoped to KeyVault:
 
 Run: `dotnet run --project tests\Benchmark\Benchmark.csproj -c Release --no-build -- --extension KeyVault`
 Expected: 12 cases (6 CLI + 6 PS), each `Benchmark Process ... has exited with code 0`, no `has no entry for` in the output, overall exit code 0. Confirm `git diff --stat tests/Benchmark/CLI/CLIBenchmarkBase.cs tests/Benchmark/PS/PSBenchmarkBase.cs` is empty afterward.
 
-- [ ] **Step 10: Commit**
+- [ ] **Step 12: Commit**
 
 ```powershell
-git add -A tests/Benchmark tests/Common tests/Cli.Tests
+git add -A azclips.slnx tests/Benchmark tests/Benchmark.Tests tests/Common tests/Cli.Tests
 git commit -m "{Benchmark} Load one stub fixture per benchmark and migrate KeyVault"
 ```
 
@@ -395,11 +574,29 @@ git commit -m "{Benchmark} Load one stub fixture per benchmark and migrate KeyVa
 - Create: `tests/Benchmark/Fixtures/compute/{listVirtualMachines,getVirtualMachine,createVirtualMachine}.json`
 - Modify: `tests/Benchmark/CLI/VirtualMachineBenchmarks.cs:20-41`
 - Modify: `tests/Benchmark/PS/VirtualMachineBenchmarks.cs:21-44`
+- Test: `tests/Benchmark.Tests/BenchmarkFixtureTests.cs`
 
 **Interfaces:**
-- Consumes: `BenchmarkFixture.Load` convention from Task 1 (`Fixtures/compute/{camelCase(method)}.json`).
+- Consumes: `BenchmarkFixture.Load` convention from Task 1 (`Fixtures/compute/{camelCase(method)}.json`); theories `ForBenchmark_PicksTheFixtureNamedAfterExtensionAndMethod` and `EveryBenchmarkMethodHasALoadableFixture` from Task 1.
 
-- [ ] **Step 1: Use fixed names in `tests/Benchmark/CLI/VirtualMachineBenchmarks.cs`**
+- [ ] **Step 1: Extend the fixture tests to Compute**
+
+In `tests/Benchmark.Tests/BenchmarkFixtureTests.cs`, add to `ForBenchmark_PicksTheFixtureNamedAfterExtensionAndMethod`:
+
+```csharp
+    [InlineData("Compute", "PS.VirtualMachineBenchmarks.CreateVirtualMachine", "compute", "createVirtualMachine.json")]
+```
+
+and to `EveryBenchmarkMethodHasALoadableFixture`:
+
+```csharp
+    [InlineData("Compute")]
+```
+
+Run: `dotnet test tests\Benchmark.Tests\Benchmark.Tests.csproj -c Release --filter "FullyQualifiedName~BenchmarkFixtureTests" -p:CopilotNpmRegistryUrl=https://packagefeedproxy.microsoft.io/npm/`
+Expected: the two new Compute cases FAIL with `FileNotFoundException` (`No benchmark fixture for 'Compute.CreateVirtualMachine'` / `'Compute.ListVirtualMachines'`); all KeyVault cases still pass.
+
+- [ ] **Step 2: Use fixed names in `tests/Benchmark/CLI/VirtualMachineBenchmarks.cs`**
 
 Delete `private int VmCounter = 0;` and replace `CreateVirtualMachine` with:
 
@@ -418,7 +615,7 @@ Delete `private int VmCounter = 0;` and replace `CreateVirtualMachine` with:
             "--virtual-network-name", "bench-vnet");
 ```
 
-- [ ] **Step 2: Use fixed names in `tests/Benchmark/PS/VirtualMachineBenchmarks.cs`**
+- [ ] **Step 3: Use fixed names in `tests/Benchmark/PS/VirtualMachineBenchmarks.cs`**
 
 Delete `private int _vmCounter = 0;` and replace `CreateVirtualMachine` with:
 
@@ -436,7 +633,7 @@ Delete `private int _vmCounter = 0;` and replace `CreateVirtualMachine` with:
             ("VirtualNetworkName", "bench-vnet"));
 ```
 
-- [ ] **Step 3: Create the three Compute fixtures**
+- [ ] **Step 4: Create the three Compute fixtures**
 
 `tests/Benchmark/Fixtures/compute/listVirtualMachines.json`:
 
@@ -506,27 +703,30 @@ Delete `private int _vmCounter = 0;` and replace `CreateVirtualMachine` with:
 }
 ```
 
-- [ ] **Step 4: Build the Benchmark project**
+- [ ] **Step 5: Build and run the fixture tests**
 
-Run: `dotnet build tests\Benchmark\Benchmark.csproj -c Release -v q -nologo`
+Run: `dotnet build tests\Benchmark.Tests\Benchmark.Tests.csproj -c Release -v q -nologo -p:CopilotNpmRegistryUrl=https://packagefeedproxy.microsoft.io/npm/`
 Expected: `0 Error(s)`.
 
-- [ ] **Step 5: Smoke-run the Compute benchmarks**
+Run: `dotnet test tests\Benchmark.Tests\Benchmark.Tests.csproj -c Release --no-build`
+Expected: PASS (15 tests), including both Compute cases.
+
+- [ ] **Step 6: Smoke-run the Compute benchmarks**
 
 Use the `validate-benchmarks` skill scoped to Compute:
 
 Run: `dotnet run --project tests\Benchmark\Benchmark.csproj -c Release --no-build -- --extension Compute`
 Expected: 6 cases (3 CLI + 3 PS), each exits with code 0, no `has no entry for` in the output, overall exit code 0. Iteration counts restored to 5000 afterward.
 
-- [ ] **Step 6: Prove a miss fails loudly**
+- [ ] **Step 7: Prove a miss fails loudly**
 
-Temporarily delete the `$expand=instanceView` entry from `createVirtualMachine.json`, rebuild the Benchmark project, and rerun Step 5's command with lowered counts.
-Expected: `CreateVirtualMachine` fails and the output contains `has no entry for 'GET /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Compute/virtualMachines/bench-vm?$expand=instanceView'`. Restore the entry with `git checkout -- tests/Benchmark/Fixtures/compute/createVirtualMachine.json` and restore iteration counts.
+Back up the fixture (`Copy-Item tests\Benchmark\Fixtures\compute\createVirtualMachine.json $env:TEMP\createVirtualMachine.json`), delete its `$expand=instanceView` entry, rebuild with `dotnet build tests\Benchmark\Benchmark.csproj -c Release -v q -nologo -p:CopilotNpmRegistryUrl=https://packagefeedproxy.microsoft.io/npm/`, and rerun Step 6's command with lowered counts.
+Expected: `CreateVirtualMachine` fails and the output contains `has no entry for 'GET /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Compute/virtualMachines/bench-vm?$expand=instanceView'`. Restore it with `Copy-Item $env:TEMP\createVirtualMachine.json tests\Benchmark\Fixtures\compute\createVirtualMachine.json -Force`, rebuild, and restore iteration counts to 5000.
 
-- [ ] **Step 7: Commit**
+- [ ] **Step 8: Commit**
 
 ```powershell
-git add -A tests/Benchmark
+git add -A tests/Benchmark tests/Benchmark.Tests
 git commit -m "{Benchmark} Migrate Compute benchmarks to per-benchmark fixtures"
 ```
 
@@ -588,6 +788,7 @@ camelCased. The file maps `"METHOD /path[?query]"` to a minimal response body:
 - A pure processor benchmark has entries for one endpoint; an orchestrator benchmark has an entry for every call it makes.
 - Keep bodies to the properties the command reads.
 - A missing fixture fails benchmark setup; an unmatched request fails the benchmark with the missing key, so a new fixture is built by running the benchmark and adding each reported key.
+- `tests/Benchmark.Tests` checks that every benchmark method of a migrated extension has a loadable fixture; add the extension to `EveryBenchmarkMethodHasALoadableFixture` when migrating it.
 
 ---
 
@@ -604,7 +805,8 @@ with:
 
 ```markdown
 3. Add `tests/Benchmark/Fixtures/<extension>/<method>.json` for every benchmark method
-   (see [Benchmark Fixtures](#benchmark-fixtures)).
+   and add the extension to `EveryBenchmarkMethodHasALoadableFixture` in
+   `tests/Benchmark.Tests/BenchmarkFixtureTests.cs` (see [Benchmark Fixtures](#benchmark-fixtures)).
 ```
 
 - [ ] **Step 4: Wiki — replace item 1 in `wiki/02-deep-dive/testing-benchmarking.md:57`**

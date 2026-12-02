@@ -63,6 +63,8 @@ All in `tests/Benchmark/Stubs/`.
 - `Load(extension, method)` reads `Fixtures/{camelCase(extension)}/{camelCase(method)}.json` from the
   output directory and normalizes keys once.
 - Missing file -> `FileNotFoundException` naming the expected path.
+- `ForBenchmark(extension, benchmarkName)` takes the method from the last segment of the
+  BenchmarkDotNet benchmark name (e.g. `CLI.KeyVaultBenchmarks.SetSecret`) and calls `Load`.
 - Exposes a lookup by `HttpRequestMessage` that builds the normalized key.
 
 ### `StubHttpTerminateHandler`
@@ -74,9 +76,8 @@ Moved from `tests/Common/Stubs/`. Takes a `BenchmarkFixture` in its constructor.
 
 ### Wiring
 
-- `BenchmarkBase` `[GlobalSetup]`: resolve the method name from the last segment of
-  `BenchmarkName.FromCommandLine()` and the extension from `ExtensionName`, then load the fixture
-  once. File I/O stays outside the measured region.
+- `BenchmarkBase` `[GlobalSetup]`: `BenchmarkFixture.ForBenchmark(ExtensionName,
+  BenchmarkName.FromCommandLine())` loads the fixture once. File I/O stays outside the measured region.
 - `RegisterBenchmarkStubs` (every iteration, because the container is disposed per iteration)
   registers the prebuilt instance:
   `services.AddSingleton<IHttpTerminateHandler>(new StubHttpTerminateHandler(_fixture))`.
@@ -102,6 +103,19 @@ Compute: `listVirtualMachines`, `getVirtualMachine`, `createVirtualMachine` (orc
 Entries are discovered, not guessed: run each benchmark against the strict stub and add the key
 reported by each unmatched-request exception until the benchmark runs clean for both CLI and PS.
 
+## Tests
+
+New xUnit project `tests/Benchmark.Tests` (references `Benchmark.csproj`; `InternalsVisibleTo` follows
+the `TUI/Core.Tui.csproj` signed/unsigned pattern). It covers:
+
+- Fixture selection: `BenchmarkFixture.ForBenchmark(extension, benchmarkName)` resolves e.g.
+  `CLI.KeyVaultBenchmarks.SetSecret` and `PS.KeyVaultBenchmarks.SetSecret` to `keyVault/setSecret.json`.
+- Coverage: every `[Benchmark]` method of a migrated extension (KeyVault, Compute) has a loadable fixture.
+- Missing fixture throws `FileNotFoundException` with the expected path.
+- Matching: host, `api-version`, query order, trailing `/` and case are ignored; method and remaining
+  query must match. A key without a method is rejected.
+- Handler: a match returns the body with `Retry-After: 0`; a miss throws naming the key and file.
+
 ## Documentation
 
 Update `tests/Benchmark/README.md` and `wiki/02-deep-dive/testing-benchmarking.md` to describe the
@@ -110,5 +124,6 @@ fixture convention.
 ## Validation
 
 - `dotnet build azclips.slnx -c Release`
+- `dotnet test tests/Benchmark.Tests/Benchmark.Tests.csproj`
 - `dotnet test tests/Cli.Tests/Cli.Tests.csproj`
 - Smoke run of the Compute and KeyVault benchmarks (CLI + PS) with lowered iteration counts.
