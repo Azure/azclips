@@ -167,6 +167,8 @@ stages:
             Review and merge the promotion PR to live:
             https://github.com/MicrosoftDocs/azure-docs-cli/pull/$(CliPromotionPullRequest)
 
+            If you can't merge to live, check your repository access and whether JIT elevation is required. Membership in azclips-docs-admin alone may not grant merge access.
+
             Resume to verify the merge.
 
             Learn Auto Publish operates independently.
@@ -277,6 +279,8 @@ stages:
           instructions: |-
             Review and merge the promotion PR to live:
             https://github.com/MicrosoftDocs/azure-docs-powershell/pull/$(PowerShellPromotionPullRequest)
+
+            If you can't merge to live, check your repository access and whether JIT elevation is required. Membership in azclips-docs-admin alone may not grant merge access.
 
             Resume to verify the merge.
 
