@@ -1,82 +1,177 @@
 ---
-title: Bicep create POC design
-description: Central design, three validation targets, and bounded findings for template-backed resource creation.
+title: Bicep create POC
+description: Goal, implemented TypeSpec-to-VM-deployment flow, generated files, and current limits.
 ---
 
-# Bicep create POC: Design
+# Bicep create POC
 
-**Evidence through:** 2026-12-02.
+This POC explores using TypeSpec-derived resource contracts and ARM deployments to implement
+resource-create commands. It keeps existing command customization instead of rewriting its
+decisions in Bicep. Normal product commands are unchanged.
 
 See the [implementation walkthrough](bicep-create-poc-implementation.md) for technical details
-and live evidence, or the [three-target demo](bicep-create-demo.md) for runnable steps.
+and evidence, or the [demo guide](bicep-create-demo.md) for runnable steps.
 
-## Central design
+## Goal
 
-Preserve familiar command inputs and resource outputs while replacing resource-create
-execution, not customization policy. Generate a template-backed counterpart to API
-resource-create codegen from the same qualified TypeSpec operation and API version.
-Keep command policy shared rather than rewrite it in Bicep.
-
-| API-backed implementation | Template-backed counterpart |
-| --- | --- |
-| Generated request model and serialization | Generated typed template inputs and field bindings |
-| Generated resource-create processor | Parameterized resource template plus shared deployment runtime |
-| Customization calling dependency processors | Command-specific composition connecting resource building blocks |
-| Response handling and enrichment | Resource readback and the same output shaping |
-
-A template alone is not a processor: the equivalent unit includes bindings, deployment
-execution, waiting, and a resource-result adapter.
+The intended design shares command policy between API-backed and template-backed execution:
 
 ```text
-Command inputs -> Shared customization -> Typed resource inputs + dependency graph
-                                              |                    |
-                                        API processors      Templates + ARM
-                                              |                    |
-                                         Resource readback and output
+Command inputs -> Shared customization -> Normalized inputs + references
+                                               |                 |
+                                         API processors    Templates + ARM
+                                               |                 |
+                                          Readback and output
 ```
 
-Shared customization retains defaults, lookups, normalization, create/reuse decisions, and
-semantic construction of nested or optional values. This includes decisions currently embedded
-in request-field assignments, not just code appearing before them.
-**Generate mechanical field placement; retain semantic value construction.**
-The generated inputs represent the same qualified writable create intent, not necessarily
-identical public parameter lists or every API request field. Preserve omitted, null, and empty
-values distinctly, and keep secret inputs secure.
+Customization still owns defaults, lookups, names, nested values, and create/reuse decisions.
+TypeSpec supplies resource fields and types, not those command decisions. A command-specific
+composer connects resources; ARM handles provisioning and dependency order.
 
-Customization prepares the inputs and create/reference graph without resource writes.
-A command-specific recipe selects the resource building blocks and connects their references;
-TypeSpec supplies field shapes, not command-specific dependency policy. Existing resources
-remain references. ARM takes over provisioning and dependency ordering, not policy or final
-output enrichment. Workflows requiring service-generated values may need ARM expressions or
-additional phases.
+**Generate field placement; keep value construction in customization.** Preserve absent,
+null, and empty values distinctly, and keep secrets secure. A production backend would also
+need waiting, resource readback, and normal command output shaping, not just a template.
 
-## Three validation targets
+## What the POC demonstrates
 
-To establish the feasibility of this design, the POC must validate three capabilities:
-
-| Target | What must be validated | Pilot |
+| Target | What it demonstrates | Pilot |
 | --- | --- | --- |
-| **1. Generate resource schemas** | The selected TypeSpec produces Bicep resource fields, types, and required inputs without another handwritten schema. A schema is not yet a deployment template. | Public IP |
-| **2. Generate input bindings** | Generated mappings carry customization-produced values into the corresponding template fields while preserving their value and omission semantics. | Public IP |
-| **3. Compose resource templates** | Resource building blocks express create/reuse choices and dependencies so ARM can replace imperative dependency provisioning while preserving command output. | VM |
+| **1. Resource schemas** | Generate selected Bicep resource types from TypeSpec. A resource schema is not a deployment template. | Public IP |
+| **2. Input bindings** | Map customization-produced resource inputs to template fields without losing value or omission semantics. | Public IP |
+| **3. Composition** | Connect resource references and dependencies in one deployment. | VM |
+
+Public IP has bounded live CLI/PowerShell evidence. VM has independent API/template parity
+evidence, offline topology examples, and a live template-deployment demo. These are selected
+cases, not proof of support for every resource or command option.
+
+## Current implementation: TypeSpec to VM deployment
+
+### 1. Prepare resource schemas and bindings
+
+The offline tooling selects resource types and API versions from pinned TypeSpec source.
+The VM demo uses Compute `2025-11-01` and Network `2025-05-01`.
 
 ```text
-Resource schemas + Input mappings -> Resource templates -> Composed deployment
-     Target 1          Target 2                                  Target 3
+Pinned TypeSpec source
+        |
+        +--> typespec-bicep ---------> Resource type schemas (*.types.json)
+        |
+        +--> Our binding generator -> Input-to-field mappings (*.bindings.json)
 ```
 
-These are necessary foundations for the design, not sufficient proof of production readiness
-or universal command coverage.
+Our binding generator matches selected normalized request fields to the generated Bicep
+fields. Bindings describe resource inputs, not public CLI flags. For example, customization
+turns `--size` into `hardwareProfile.vmSize`; the template receives the hardware-profile object.
 
-## Findings and boundaries
+The generated schemas support mapping and qualification. The pinned Bicep compiler resolves
+resource types from its own catalogue; it does not load the demo's `*.types.json` files.
 
-Public IP validates targets 1 and 2, including live CLI/PowerShell creation. VM validates
-target 3, including independent live API/template creations with matching command output
-after narrowly defined normalization.
+### 2. Generate offline examples
 
-All three results are bounded POC evidence, not general resource or option coverage.
-Normal product commands retain their existing execution path; a general production
-mutation-free planner remains future work.
+Demo steps 1-3 generate the Public IP contract/template, then the remaining resource contracts
+and composed examples. All outputs share `generated\resources`.
 
-The current POC composes declarations with symbolic references in one Bicep file. Separately
-referenced Bicep modules are a possible packaging choice, not an already demonstrated result.
+```text
+Captured normalized fixtures + generated bindings
+                         |
+              Resource/topology composition
+                         |
+                 Parameterized Bicep
+                         |
+                   Bicep compiler
+                         |
+       Resource-*.json, NewWindows.json, other examples
+```
+
+This step uses committed example inputs, not a fresh execution of the current VM command.
+The qualified examples cover five new resources, an existing NIC, or existing network
+dependencies. Their declarations are composed into one Bicep file, not nested Bicep modules.
+
+### 3. Export current VM-create inputs and deploy
+
+Demo step 4 runs current AzCLIPS VM customization in a standalone exporter, not a scenario-test
+runner or the installed Azure CLI's `az vm create` command.
+
+The planner permits the selected image-metadata reads. It captures the five intended resource
+writes, supplies synthetic dependency responses, and stops before forwarding any resource write.
+
+```text
+Current VM-create inputs
+          |
+Existing customization (planning only; resource writes blocked)
+          |
+Five normalized resource inputs + references
+          |
+Composer + generated bindings
+          |
+          +--> Parameterized Bicep --> Bicep compiler --> ARM JSON
+          |
+          +--> Actual parameter values (memory only)
+
+ARM JSON + actual parameter values
+          |
+Create a fresh owned resource group
+          |
+az deployment group create
+          |
+az vm show --show-details
+          |
+Delete the owned resource group and verify absence
+          |
+Execution report
+```
+
+The five top-level resources are VM, NIC, NSG, Public IP, and VNet. Their references are:
+
+```text
+VM --> NIC --> NSG
+           --> Public IP
+           --> Subnet inside VNet
+```
+
+The subnet is part of the VNet declaration, not a sixth top-level resource.
+The composer rewrites known resource IDs into symbolic references so ARM can order creation.
+
+**Step 4 does not deploy the offline `NewWindows.json`.** It reuses the bindings and composition
+logic, but generates a new template from the actual normalized inputs. Optional, absent, or
+null fields can change the parameter list even when the five-resource topology is unchanged.
+
+The live driver creates one Windows Server 2022 VM (`Standard_D2ds_v6`, `westus2`), prints the
+Azure CLI VM readback, and deletes its owned group, including the VM, disks, and network resources.
+Cleanup is attempted after failures too, and success requires verified group absence.
+The default launcher remains offline; provisioning requires explicit live authorization.
+
+### 4. Understand the files and runtime parameters
+
+| Output | Purpose |
+| --- | --- |
+| `resources\*.types.json` | Generated resource-type schema evidence. |
+| `resources\*.bindings.json` | Mappings used by composition. |
+| `resources\Resource-*`, `NewWindows.*`, and other topology examples | Offline Bicep/ARM examples, not the live deployment input. |
+| `live-<id>.bicep` | Human-readable source for this run's composition. |
+| `live-<id>.arm.json` | Compiled template passed to Azure CLI's `--template-file`. |
+| `live-<id>.json` | Our report: redacted command, planning/deployment counts, dependency graph, VM response, and cleanup result. **Not a parameter file.** |
+
+All actual parameter values are supplied together through `--parameters <temporary-loopback-url>`.
+That single-use local endpoint serves a JSON document containing values for every resource,
+including whole objects/arrays such as the VM OS profile and NSG security rules.
+The values and password stay in memory; no live parameter file, token, or HTTP recording is saved.
+The endpoint closes afterward, so the printed deployment command is not replayable as-is.
+
+The main code paths are the [offline generator](demo.mjs), [standalone planner](VmTemplateExporter/VmPlanExporter.cs),
+[live composer](../../toolkit/tools/typespec-bicep/vm-live-compose.mjs), and [live driver](demo-live.mjs).
+
+## Current limits and next steps
+
+- **Bounded coverage:** the live demo accepts only the selected five-all-new Windows workflow.
+  Existing-resource topologies are qualified offline, not through this live entry point.
+- **Not yet generate-once/reuse-at-runtime:** live composition still generates a template per run.
+  Reusing a precompiled example needs a stable contract for optional, absent, and null fields.
+- **Not complete input validation:** the current live Bicep compilation sees the template, not
+  the actual parameter values. It cannot prove all runtime ranges or nested values are valid.
+  Offline checks of synthetic parameter inputs do not validate the live payload.
+  Existing customization/preflight checks still apply; ARM and resource providers check the
+  submitted deployment. Complete early schema-driven validation remains future work.
+- **Not a production backend:** general mutation-free planning, full command coverage, and
+  normal product output integration are not implemented by this demo. Its readback is
+  `az vm show --show-details`.

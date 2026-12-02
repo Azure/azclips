@@ -7,7 +7,7 @@ description: Three-target implementation walkthrough and live evidence for templ
 
 **Live deployment evidence through:** 2026-12-02.
 
-The [POC design](bicep-create-poc-design.md) explains the central approach and its three
+The [POC overview](bicep-create-poc-design.md) explains the central approach and its three
 validation targets. For an executable explanation/command/result presentation, use the
 [three-target demo](bicep-create-demo.md).
 
