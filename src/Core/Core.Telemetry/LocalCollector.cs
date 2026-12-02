@@ -12,11 +12,6 @@ namespace Core.Telemetry;
 /// </summary>
 internal sealed class LocalCollector
 {
-    /// <summary>
-    /// How long the port check waits before treating the collector as stopped. Windows retries a
-    /// refused localhost connection for about 2 s before failing it, so the check can't wait for
-    /// the refusal; a running collector accepts in a few milliseconds.
-    /// </summary>
     internal static readonly TimeSpan ProbeTimeout = TimeSpan.FromMilliseconds(50);
 
     private readonly Func<Uri, bool> _isListening;
