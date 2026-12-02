@@ -5,68 +5,67 @@ Debug-build `az` and PowerShell runs in real time, instead of remote Aria.
 
 ## Prerequisites
 
-Install [Podman Desktop](https://podman-desktop.io/) and a Compose provider.
-The examples use Podman; Docker Engine and Docker Desktop are not required.
+Follow the upstream documentation rather than platform-specific setup commands:
+
+- [Install Podman Desktop](https://podman-desktop.io/docs/installation) on Windows, macOS, or Linux, and complete Podman onboarding. On Windows and macOS, ensure your Podman machine is running.
+- Install the Podman-native [podman-compose provider](https://github.com/containers/podman-compose#installation).
+- See [Running Compose files](https://podman-desktop.io/docs/compose/running-compose) for Compose usage and the Desktop Containers view.
+
+Docker Engine and Docker Desktop are not required. Some upstream Compose guides
+also describe Docker tooling; use `podman-compose` here. If another provider is
+selected, set `PODMAN_COMPOSE_PROVIDER` to `podman-compose` in your terminal
+(see [environment variable syntax](#environment-variable-syntax) below and the
+[Podman Compose reference](https://docs.podman.io/en/latest/markdown/podman-compose.1.html)).
 The existing `docker-compose.yml` filename does not require Docker.
-
-On macOS, install the Podman-native Compose provider with Homebrew:
-
-```bash
-brew install podman-compose
-```
-
-On macOS and Windows, Podman needs a Linux virtual machine. Check whether one
-already exists:
-
-```bash
-podman machine list
-# Only if no machine exists:
-podman machine init
-# Start the machine if it is stopped:
-podman machine start
-```
-
-Verify the engine and Compose provider:
-
-```bash
-podman info
-podman compose version
-```
-
-If Compose reports a missing provider, install `podman-compose`. If another
-provider is selected, explicitly choose the Podman-native one in your Bash/zsh
-terminal:
-
-```bash
-export PODMAN_COMPOSE_PROVIDER=podman-compose
-```
 
 ## Start / stop
 
-```bash
-# from the repo root
+From the repository root, start the stack:
+
+```text
 podman compose -f tools/observability/docker-compose.yml up -d
-podman compose -f tools/observability/docker-compose.yml down
 ```
 
 Open the UI at http://localhost:16686.
 Podman Desktop also displays the containers in its Containers view.
+
+To stop and remove the stack:
+
+```text
+podman compose -f tools/observability/docker-compose.yml down
+```
+
+These commands work in Bash/zsh, PowerShell, and Windows Command Prompt.
 
 ## Send traces locally
 
 Build the solution in Debug, then select local-only telemetry in the terminal
 where you will launch the built CLI, PowerShell session, or Agent:
 
-```bash
+```text
 dotnet build azclips.slnx -c Debug
-export AZCLIPS_TELEMETRY_TARGET=local
 ```
 
+Set `AZCLIPS_TELEMETRY_TARGET` to `local` using the syntax for your shell below.
 Start or restart the application from that terminal so it inherits the setting.
 Run an operation, then open http://localhost:16686, select the service, and click
 **Find Traces** to inspect activities/spans, durations, and tags. Make sure you
 are running the Debug-built application, not an installed Release version.
 Telemetry must be enabled (`telemetry.enabled` defaults to `true`).
+
+### Environment variable syntax
+
+Environment variable assignment is shell-specific, not OS-specific:
+
+| Shell | Local-only telemetry |
+|---|---|
+| Bash/zsh | `export AZCLIPS_TELEMETRY_TARGET=local` |
+| PowerShell (Windows, macOS, or Linux) | `$env:AZCLIPS_TELEMETRY_TARGET = 'local'` |
+| Windows Command Prompt | `set "AZCLIPS_TELEMETRY_TARGET=local"` |
+
+Use the same syntax with the appropriate name and value for
+`PODMAN_COMPOSE_PROVIDER` and the port overrides below. Settings apply to the
+current terminal and applications launched from it.
 
 ## How routing works
 
@@ -96,13 +95,10 @@ Two host ports can be overridden if they're already in use:
 | `AZCLIPS_OTLP_PORT` | `4317` | The gRPC port the app exports to **and** the stack publishes — one var drives both sides so they can't drift. |
 | `AZCLIPS_JAEGER_UI_PORT` | `16686` | The host port the rebranded UI is served on. |
 
-```bash
-export AZCLIPS_OTLP_PORT=14317
-export AZCLIPS_JAEGER_UI_PORT=26686
-podman compose -f tools/observability/docker-compose.yml up -d
-az group list                 # app exports to http://localhost:14317
-# then open the UI at http://localhost:26686
-```
+For example, set `AZCLIPS_OTLP_PORT` to `14317` and `AZCLIPS_JAEGER_UI_PORT`
+to `26686` using your shell's syntax above, before starting both the stack and
+the application. The app then exports to http://localhost:14317 and the UI opens
+at http://localhost:26686.
 
 Both default to their standard values and, like the telemetry switch, are
 developer-only — they never appear in `az config`. The stack always talks to
@@ -129,7 +125,7 @@ wordmark or styling, edit the `sub_filter` rule in `nginx.conf`.
 ## Manual validation
 
 1. `podman compose -f tools/observability/docker-compose.yml up -d`
-2. Confirm readiness: `podman ps --filter name=azclips-jaeger` shows both containers as `healthy`; `curl --fail http://localhost:16686/api/services` returns a JSON response. An empty `data` array is expected before any traces arrive.
+2. Confirm readiness: `podman ps --filter name=azclips-jaeger` shows both containers as `healthy`. Open http://localhost:16686/api/services in a browser to check the API response; an empty `data` array is expected before any traces arrive.
 3. Set `AZCLIPS_TELEMETRY_TARGET=local` in the application terminal and run a Debug-build command, e.g. `az group list`.
 4. Open http://localhost:16686, pick the service, and confirm the trace/spans appear.
 5. Set `AZCLIPS_TELEMETRY_TARGET=remote`, restart any long-running application, re-run, and confirm no **new** trace appears locally.
