@@ -251,7 +251,7 @@ public class RecoveryInputTests
         foreach (var trigger in new[] { RecoveryTrigger.Automatic, RecoveryTrigger.Manual })
         {
             var settings = RecoverySessionSettings.Resolve(options, trigger);
-            var state = new SessionState { IsOneShot = !settings.IsInteractive };
+            var state = new SessionState { IsInteractive = settings.IsInteractive };
             var result = await PreToolUseHook.HandleAsync(
                 new PreToolUseHookInput { ToolName = tool, ToolArgs = JsonSerializer.SerializeToElement(new { command = "az vm show" }) },
                 "az", new ConsoleApprovalPrompt(), state, CancellationToken.None).WaitAsync(AgentTestTimeouts.HangGuard);
@@ -263,7 +263,7 @@ public class RecoveryInputTests
     [Fact]
     public async Task SharedGate_AllowsRegisteredReadOnlyTool()
     {
-        var state = new SessionState { IsOneShot = true };
+        var state = new SessionState { IsInteractive = false };
 
         var result = await PreToolUseHook.HandleAsync(
             new PreToolUseHookInput { ToolName = "get_command" },

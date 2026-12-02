@@ -16,6 +16,7 @@ public sealed class AgentDataCleanupTests : IDisposable
     private string DefaultTrace => Path.Combine(AgentRoot, HomePaths.AgentTraceDirectoryName);
     private string Sessions => Path.Combine(AgentRoot, HomePaths.AgentCopilotDirectoryName, "session-state");
     private string Evaluation => Path.Combine(AgentRoot, HomePaths.AgentEvaluationDirectoryName);
+    private string ToolOutput => Path.Combine(AgentRoot, HomePaths.AgentToolOutputDirectoryName);
     private string StatePath => Path.Combine(AgentRoot, HomePaths.AgentStateFileName);
 
     public AgentDataCleanupTests()
@@ -35,6 +36,9 @@ public sealed class AgentDataCleanupTests : IDisposable
         var newSession = Dir(Sessions, "s-new", ageDays: 89);
         var oldRun = Dir(Evaluation, "run-old", ageDays: 91);
         var newRun = Dir(Evaluation, "run-new", ageDays: 89);
+        var oldOutput = File(ToolOutput, "copilot-tool-output-old.txt", ageDays: 91);
+        var newOutput = File(ToolOutput, "copilot-tool-output-new.txt", ageDays: 89);
+        var lastDayOutput = File(ToolOutput, "copilot-tool-output-90.txt", ageDays: 90);
 
         Run(DefaultTrace);
 
@@ -44,6 +48,11 @@ public sealed class AgentDataCleanupTests : IDisposable
         Assert.True(Directory.Exists(newSession));
         Assert.False(Directory.Exists(oldRun));
         Assert.True(Directory.Exists(newRun));
+        Assert.False(System.IO.File.Exists(oldOutput));
+        Assert.True(System.IO.File.Exists(newOutput));
+        Assert.True(System.IO.File.Exists(lastDayOutput));
+        Run(DefaultTrace, Now.AddDays(1));
+        Assert.False(System.IO.File.Exists(lastDayOutput));
     }
 
     [Fact]

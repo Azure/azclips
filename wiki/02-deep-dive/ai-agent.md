@@ -204,8 +204,14 @@ of the safety model. In order, it:
 6. **`az` rewrite.** A bare `az` in a shell command is rewritten to the absolute exe path that
    launched the agent, then re-approved and passed through as `ModifiedArgs` (`ChatAgent.cs:548`).
 
-`OnPermissionRequest` complements this: read-only cache tools (`find_`/`get_`/`list_` prefix)
-are auto-approved; everything else routes to the user prompt (`ChatAgent.cs:271`, `:975`).
+`OnPermissionRequest` complements this: it decides each request from the rule table in
+`Agent/Permissions/PermissionPolicy.cs`. Rules are checked in the order Deny, Ask, Allow; the
+first rule that applies decides, and a request no rule covers is Ask. Ask goes to the user
+prompt in interactive recovery and is denied in one-shot, where nobody can answer it. The
+table allows the read-only cache tools (`find_`/`get_`/`list_` prefix), reads under the
+directory the user ran `az` from, under `<home>/agent/tool-output`, or of files the failed
+command names, and `web_fetch` to `https://learn.microsoft.com`; it denies memory, extension
+and workflow requests.
 
 ### Turn lifecycle sequence
 

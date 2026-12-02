@@ -5,6 +5,7 @@ using Core.Abstractions.Recovery;
 using Core.Agent.Common;
 using Core.Agent.Hooks;
 using Core.Agent.Hosting;
+using Core.Agent.Permissions;
 using Core.Agent.Plan;
 using Core.Agent.AgentMode;
 using Core.Agent.Providers;
@@ -101,7 +102,7 @@ public sealed class ChatAgent : IAsyncDisposable
     // response, then exit); inline does NOT — it keeps the conversation open so the
     // user can reply to the plan/questions, and ends only when the user types exit/quit.
     public bool SessionClosed =>
-        (_state?.IsOneShot ?? true) && (_state?.SubmitRendered ?? false);
+        !(_state?.IsInteractive ?? false) && (_state?.SubmitRendered ?? false);
 
     // Hook for the host renderer to learn when the final outcome has rendered, so
     // it can suppress any trailing model prose. Forwards to SessionState — null is
@@ -241,11 +242,11 @@ public sealed class ChatAgent : IAsyncDisposable
         lifetime.RegisterCleanup(refresher.StopAndDrainAsync);
         var helpTools = new HelpTools(azExePath, configurationService, invocationContext.StartToolActivity);
         var skuTools = new AvailableLocationsTool(auth, profileService, activityCreator: invocationContext.StartToolActivity);
-        var oneShot = !(recoverySettings?.IsInteractive ?? options.Recovery.IsInteractive);
+        var interactive = recoverySettings?.IsInteractive ?? options.Recovery.IsInteractive;
         // One-shot ends on the first valid plan (or on submit_response when there is
         // no plan), so both tools end the agent turn there; see PreToolUseHook.
-        var submitTool = new SubmitResponseTool(endsTurn: oneShot, invocationContext.StartToolActivity);
-        var planTool = new ProposePlanTool(endsTurn: oneShot, invocationContext.StartToolActivity);
+        var submitTool = new SubmitResponseTool(endsTurn: !interactive, invocationContext.StartToolActivity);
+        var planTool = new ProposePlanTool(endsTurn: !interactive, invocationContext.StartToolActivity);
 
         ChatAgent? self = null;
         SessionErrored? earlyError = null;
@@ -260,10 +261,11 @@ public sealed class ChatAgent : IAsyncDisposable
 
         var state = new SessionState
         {
-            IsOneShot = oneShot,
+            IsInteractive = interactive,
             IsCliFlavor = AgentFlavor.IsAzureCli(flavor),
             ReadCommandCatalog = helpTools.ReadCatalogAsync,
             FailedCommandFiles = FailedCommandFiles.ForCaller(failedCommand),
+            SessionStyle = interactive ? "interactive" : "oneshot",
         };
         // Pre-fetch the failed command's help so the agent doesn't burn a turn
         // looking up the command it was triggered by. Same lookup the LLM's
@@ -399,7 +401,11 @@ public sealed class ChatAgent : IAsyncDisposable
             // Tool results up to this size go to the model in full. Larger ones are saved to a temp file
             // that the model must search, which costs extra turns; the largest results (the command
             // catalog and a subscription resource tree) stay below it.
-            LargeOutput = new LargeToolOutputConfig { MaxSizeBytes = 256 * 1024 },
+            LargeOutput = new LargeToolOutputConfig
+            {
+                MaxSizeBytes = 256 * 1024,
+                OutputDirectory = HomePaths.GetDefaultAgentToolOutputDirectory(),
+            },
             SystemMessage = new SystemMessageConfig
             {
                 Mode = SystemMessageMode.Customize,
@@ -453,23 +459,14 @@ public sealed class ChatAgent : IAsyncDisposable
             },
             OnPermissionRequest = async (req, invocation) =>
             {
-                var toolName = (req as PermissionRequestCustomTool)?.ToolName;
-                // Cache tools are read-only — silently approve. Bash + every
-                // other built-in mutator goes through the user prompt.
-                if (toolName is not null && PreToolUseHook.IsReadOnlyCacheTool(toolName))
+                var verdict = PermissionPolicy.Evaluate(req, state.PermissionContext);
 #pragma warning disable GHCP001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
+                if (verdict == PermissionVerdict.Allow)
                     return PermissionDecision.ApproveOnce();
-#pragma warning restore GHCP001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
-
-                // A file that the failed command names is the user's own input, and the
-                // cause of the failure is often inside it, so reading it needs no prompt.
-                if (state.FailedCommandFiles?.Allows(req) == true)
-#pragma warning disable GHCP001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
-                    return PermissionDecision.ApproveOnce();
-#pragma warning restore GHCP001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
+                if (verdict == PermissionVerdict.Deny)
+                    return PermissionDecision.Reject(feedback: null);
 
                 var ok = await approvalSink.RequestAsync(req, invocationContext.CallbackCancellationToken).ConfigureAwait(false);
-#pragma warning disable GHCP001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
                 return ok ? PermissionDecision.ApproveOnce() : PermissionDecision.Reject(feedback: null);
 #pragma warning restore GHCP001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
             },
@@ -535,7 +532,7 @@ public sealed class ChatAgent : IAsyncDisposable
         }
         if (ev is ToolStarted ts && self is not null)
         {
-            if (PreToolUseHook.IsClosingTool(ts.Name, self._state?.IsOneShot ?? false))
+            if (PreToolUseHook.IsClosingTool(ts.Name, self._state?.IsInteractive ?? true))
                 Volatile.Write(ref self._sendCalledClosingTool, 1);
         }
         if (spinner is not null)
