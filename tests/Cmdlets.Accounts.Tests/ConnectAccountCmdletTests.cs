@@ -19,7 +19,6 @@ using Moq;
 
 namespace Cmdlets.Accounts.Tests;
 
-[Collection("Azclips Service Provider Tests")]
 public class ConnectAccountCmdletTests
 {
     private const string ValidSubscriptionId = "11111111-1111-1111-1111-111111111111";

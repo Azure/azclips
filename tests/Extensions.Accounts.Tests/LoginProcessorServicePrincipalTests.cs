@@ -4,10 +4,8 @@
 using System.Reflection;
 using Core.Abstractions;
 using Core.Abstractions.Runtime;
-using Core.DependencyInjection;
 using Microsoft.Azure.Azclips.Extensions.Accounts;
 using Microsoft.Azure.Azclips.Extensions.Accounts.Processors;
-using Microsoft.Extensions.DependencyInjection;
 using Moq;
 
 namespace Extensions.Accounts.Tests;
@@ -16,21 +14,20 @@ namespace Extensions.Accounts.Tests;
 /// Validation for federated (OIDC) service principal sign-in. <c>ClientId</c> doubles as the managed
 /// identity selector, so the rules gating one flow must not leak into the other.
 /// </summary>
-[Collection("Azclips Service Provider Tests")]
 public class LoginProcessorServicePrincipalTests
 {
+    private static IAccountsProcessorDependencies s_accounts = null!;
+
     private static void InitDi(ClientType clientType)
     {
-        AzclipsServiceProvider.Dispose();
-        AzclipsServiceProvider.OverrideRegistration(services =>
-            services.AddSingleton(new Mock<ILoggingService>().Object));
-        AzclipsServiceProvider.Initialize(
-            new ClientMetadata(clientType, "00000000-0000-0000-0000-000000000000"));
+        s_accounts = LoginProcessorTestHelpers.CreateAccountsDependencies(
+            logging: new Mock<ILoggingService>().Object,
+            clientMetadata: new ClientMetadata(clientType, "00000000-0000-0000-0000-000000000000"));
     }
 
     private static void Validate(LoginProcessor processor)
     {
-        LoginProcessorTestHelpers.ResolveParameterSet(processor);
+        LoginProcessorTestHelpers.ResolveParameterSet(processor, s_accounts);
     }
 
     private static string FlagFor(ClientType surface, string propertyName)
@@ -58,24 +55,17 @@ public class LoginProcessorServicePrincipalTests
     Mock<IAuthService> auth,
     Mock<ISubscriptionService>? subscriptions = null)
     {
-        AzclipsServiceProvider.Dispose();
-        AzclipsServiceProvider.OverrideRegistration(services =>
-        {
-            services.AddSingleton(new Mock<ILoggingService>().Object);
-            services.AddSingleton(profiles.Object);
-            services.AddSingleton(auth.Object);
-            if (subscriptions is not null)
-            {
-                services.AddSingleton(subscriptions.Object);
-            }
-        });
-        AzclipsServiceProvider.Initialize(
-            new ClientMetadata(surface, "00000000-0000-0000-0000-000000000000"));
+        s_accounts = LoginProcessorTestHelpers.CreateAccountsDependencies(
+            auth: auth.Object,
+            profiles: profiles.Object,
+            subscriptions: subscriptions?.Object,
+            logging: new Mock<ILoggingService>().Object,
+            clientMetadata: new ClientMetadata(surface, "00000000-0000-0000-0000-000000000000"));
     }
 
     private static void ConfigureForDirectProcessAsync(LoginProcessor processor, bool setWriteOutput = false)
     {
-        LoginProcessorTestHelpers.InitializeFromServiceProvider(processor);
+        LoginProcessorTestHelpers.InitializeFromDependencies(processor, s_accounts);
         var publisher = new Mock<IEventPublisher>();
         publisher.SetReturnsDefault(Task.CompletedTask);
         typeof(LoginProcessorBase)
@@ -100,11 +90,9 @@ public class LoginProcessorServicePrincipalTests
     {
         InitDi(ClientType.CLI);
 
-        var metadata = AzclipsServiceProvider.GetRequiredService<ClientMetadata>();
+        var metadata = s_accounts.ClientMetadata;
 
         Assert.Equal(ClientType.CLI, metadata.ClientType);
-        Assert.Throws<InvalidOperationException>(
-            () => AzclipsServiceProvider.GetRequiredService<ClientType>());
     }
 
     [Theory]
@@ -520,15 +508,12 @@ public class LoginProcessorServicePrincipalTests
     {
         var mockProfiles = new Mock<IProfileService>(MockBehavior.Strict);
         mockProfiles.Setup(p => p.GetProfileAsync(processor.Profile!, It.IsAny<CancellationToken>())).ReturnsAsync(storedProfile);
-        AzclipsServiceProvider.Dispose();
-        AzclipsServiceProvider.OverrideRegistration(services =>
-        {
-            services.AddSingleton(new Mock<ILoggingService>().Object);
-            services.AddSingleton(mockProfiles.Object);
-            services.AddSingleton(new Mock<IAuthService>(MockBehavior.Strict).Object);
-            services.AddSingleton(new Mock<IServicePrincipalSecretStore>(MockBehavior.Strict).Object);
-        });
-        AzclipsServiceProvider.Initialize(new ClientMetadata(surface, "00000000-0000-0000-0000-000000000000"));
+        s_accounts = LoginProcessorTestHelpers.CreateAccountsDependencies(
+            auth: new Mock<IAuthService>(MockBehavior.Strict).Object,
+            profiles: mockProfiles.Object,
+            servicePrincipalSecrets: new Mock<IServicePrincipalSecretStore>(MockBehavior.Strict).Object,
+            logging: new Mock<ILoggingService>().Object,
+            clientMetadata: new ClientMetadata(surface, "00000000-0000-0000-0000-000000000000"));
         ConfigureForDirectProcessAsync(processor);
         return processor;
     }

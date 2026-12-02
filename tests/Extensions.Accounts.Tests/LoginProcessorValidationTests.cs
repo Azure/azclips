@@ -5,10 +5,8 @@ using System.Net.Http;
 using System.Reflection;
 using Core.Abstractions;
 using Core.Abstractions.Runtime;
-using Core.DependencyInjection;
 using Microsoft.Azure.Azclips.Extensions.Accounts;
 using Microsoft.Azure.Azclips.Extensions.Accounts.Processors;
-using Microsoft.Extensions.DependencyInjection;
 using Moq;
 
 namespace Extensions.Accounts.Tests;
@@ -23,10 +21,10 @@ namespace Extensions.Accounts.Tests;
 /// Exercises parameter validation and the refactored tenant/subscription resolution flow.
 /// </para>
 /// </summary>
-[Collection("Azclips Service Provider Tests")]
 public class LoginProcessorValidationTests
 {
     private const string ValidSubscriptionId = "11111111-1111-1111-1111-111111111111";
+    private static IAccountsProcessorDependencies s_accounts = null!;
 
     // ── Shared helpers ──────────────────────────────────────────────────────────────────────
 
@@ -44,16 +42,11 @@ public class LoginProcessorValidationTests
         var logger = new Mock<ILoggingService>();
         logger.Setup(l => l.Warn(It.IsAny<string>()))
               .Callback<string>(warns.Add);
-
-        AzclipsServiceProvider.Dispose();
-        AzclipsServiceProvider.OverrideRegistration(services =>
-        {
-            services.AddSingleton(logger.Object);
-            if (auth is not null) services.AddSingleton(auth);
-            if (subs is not null) services.AddSingleton(subs);
-        });
-        AzclipsServiceProvider.Initialize(
-            new ClientMetadata(clientType, "00000000-0000-0000-0000-000000000000"));
+        s_accounts = LoginProcessorTestHelpers.CreateAccountsDependencies(
+            auth: auth,
+            subscriptions: subs,
+            logging: logger.Object,
+            clientMetadata: new ClientMetadata(clientType, "00000000-0000-0000-0000-000000000000"));
         return warns;
     }
 
@@ -63,11 +56,11 @@ public class LoginProcessorValidationTests
     /// </summary>
     private static object? InvokePrivate(LoginProcessor processor, string name, object?[] args)
     {
-        LoginProcessorTestHelpers.InitializeFromServiceProvider(processor);
+        LoginProcessorTestHelpers.InitializeFromDependencies(processor, s_accounts);
 
         if (name == "ValidateArguments")
         {
-            return LoginProcessorTestHelpers.ResolveParameterSet(processor);
+            return LoginProcessorTestHelpers.ResolveParameterSet(processor, s_accounts);
         }
 
         var method = typeof(LoginProcessor).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Instance)!;
@@ -710,16 +703,12 @@ public class LoginProcessorValidationTests
                 authResult.AccessToken, ValidSubscriptionId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new SubscriptionInfo(ValidSubscriptionId, "Test", "Enabled"));
 
-        AzclipsServiceProvider.Dispose();
-        AzclipsServiceProvider.OverrideRegistration(services =>
-        {
-            services.AddSingleton(new Mock<ILoggingService>().Object);
-            services.AddSingleton(auth.Object);
-            services.AddSingleton(profiles.Object);
-            services.AddSingleton(subscriptions.Object);
-        });
-        AzclipsServiceProvider.Initialize(
-            new ClientMetadata(ClientType.CLI, "00000000-0000-0000-0000-000000000000"));
+        s_accounts = LoginProcessorTestHelpers.CreateAccountsDependencies(
+            auth: auth.Object,
+            profiles: profiles.Object,
+            subscriptions: subscriptions.Object,
+            logging: new Mock<ILoggingService>().Object,
+            clientMetadata: new ClientMetadata(ClientType.CLI, "00000000-0000-0000-0000-000000000000"));
 
         Profile? publishedProfile = null;
         var publisher = new Mock<IEventPublisher>();

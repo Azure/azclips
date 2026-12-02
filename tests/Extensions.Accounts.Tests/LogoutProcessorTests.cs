@@ -3,9 +3,7 @@
 
 using Core.Abstractions;
 using Core.Abstractions.Runtime;
-using Core.DependencyInjection;
 using Microsoft.Azure.Azclips.Extensions.Accounts.Processors;
-using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Tests.Common.Stubs;
 
@@ -15,13 +13,11 @@ namespace Extensions.Accounts.Tests;
 /// Logout must hand the whole profile to the auth service: service principal tokens live in an app cache
 /// keyed by application, so a bare user principal name leaves the access token behind.
 /// </summary>
-[Collection("Azclips Service Provider Tests")]
 public class LogoutProcessorTests
 {
-    private static LogoutProcessor CreateProcessor()
+    private static LogoutProcessor CreateProcessor(IAccountsProcessorDependencies accounts)
     {
         var processor = new LogoutProcessor();
-        var accounts = AzclipsServiceProvider.GetRequiredService<IAccountsProcessorDependencies>();
         processor.Init(new ProcessorContext(
             new FakeHttpPipeline((_, _) => throw new NotSupportedException()),
             new FakeEventPublisher(),
@@ -34,7 +30,7 @@ public class LogoutProcessorTests
         return processor;
     }
 
-    private static (StubAuthService Auth, StubProfileService Profiles) InitDi(Profile? activeProfile)
+    private static (StubAuthService Auth, StubProfileService Profiles, IAccountsProcessorDependencies Accounts) InitDi(Profile? activeProfile)
     {
         var auth = new StubAuthService();
         var profiles = new StubProfileService(seedDefault: false);
@@ -43,16 +39,12 @@ public class LogoutProcessorTests
             profiles.SaveAndActivateProfileAsync(activeProfile).GetAwaiter().GetResult();
         }
 
-        AzclipsServiceProvider.Dispose();
-        AzclipsServiceProvider.OverrideRegistration(services =>
-        {
-            services.AddSingleton(Mock.Of<ILoggingService>());
-            services.AddSingleton<IAuthService>(auth);
-            services.AddSingleton<IProfileService>(profiles);
-        });
-        AzclipsServiceProvider.Initialize(
-            new ClientMetadata(ClientType.CLI, "00000000-0000-0000-0000-000000000000"));
-        return (auth, profiles);
+        var accounts = LoginProcessorTestHelpers.CreateAccountsDependencies(
+            auth: auth,
+            profiles: profiles,
+            logging: Mock.Of<ILoggingService>(),
+            clientMetadata: new ClientMetadata(ClientType.CLI, "00000000-0000-0000-0000-000000000000"));
+        return (auth, profiles, accounts);
     }
 
     private static Profile ServicePrincipalProfile() => new()
@@ -70,9 +62,9 @@ public class LogoutProcessorTests
     public async Task ProcessAsync_ServicePrincipalProfile_PassesProfileNameToAuthService()
     {
         var profile = ServicePrincipalProfile();
-        var (auth, profiles) = InitDi(profile);
+        var (auth, profiles, accounts) = InitDi(profile);
 
-        await CreateProcessor().ProcessAsync();
+        await CreateProcessor(accounts).ProcessAsync();
 
         Assert.True(auth.LogoutCalled);
         Assert.Equal(profile.Name, auth.LastLoggedOutProfileName);
@@ -82,9 +74,9 @@ public class LogoutProcessorTests
     [Fact]
     public async Task ProcessAsync_NoActiveProfile_DoesNotCallAuthService()
     {
-        var (auth, _) = InitDi(activeProfile: null);
+        var (auth, _, accounts) = InitDi(activeProfile: null);
 
-        await CreateProcessor().ProcessAsync();
+        await CreateProcessor(accounts).ProcessAsync();
 
         Assert.False(auth.LogoutCalled);
     }

@@ -23,7 +23,6 @@ namespace Cmdlets.ManagedServiceIdentity.Tests;
 /// PowerShell-surface coverage for managed identity cmdlets: parameter-set selection and
 /// metadata-to-processor binding for create/list/get/update/delete command routes.
 /// </summary>
-[Collection("Azclips Service Provider Tests")]
 public class ManagedServiceIdentityCmdletTests
 {
     private static ArgumentParsingService PSBinder() =>
