@@ -79,6 +79,8 @@ namespace Azclips.Help.Tool.Validation
 
         public const string PSL16_EmptyLinkTarget = "PSL16_EmptyLinkTarget";
         public const string PSL17_InvalidDate = "PSL17_InvalidDate";
+        // Online-help metadata validation (build/Test-PSHelpMarkdown.ps1).
+        public const string PSL18_InvalidHelpUri = "PSL18_InvalidHelpUri";
 
         // Tool-level (Program.cs)
         public const string Tool_CmdletAssemblyLoadFailed = "Tool_CmdletAssemblyLoadFailed";
