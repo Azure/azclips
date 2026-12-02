@@ -787,7 +787,17 @@ Below the `├── ChartGenerator.cs` line add:
 ```
 ├── Fixtures/
 │   ├── MsalCache.seed.json                     # Seeded MSAL token cache
-│   └── <extension>/<method>.json               # One HTTP stub fixture per benchmark method
+│   ├── compute/                                # One folder per [BenchmarkExtension], camelCased
+│   │   ├── createVirtualMachine.json           # One HTTP stub fixture per benchmark method
+│   │   ├── getVirtualMachine.json
+│   │   └── listVirtualMachines.json
+│   └── keyVault/
+│       ├── createCertificate.json
+│       ├── getCertificate.json
+│       ├── getSecret.json
+│       ├── listCertificates.json
+│       ├── listSecrets.json
+│       └── setSecret.json
 ├── Stubs/
 │   ├── BenchmarkFixture.cs                     # Loads a fixture by convention, matches requests
 │   └── StubHttpTerminateHandler.cs             # Answers HTTP from the benchmark's fixture
