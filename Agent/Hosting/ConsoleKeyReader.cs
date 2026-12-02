@@ -122,6 +122,8 @@ public sealed class ConsoleKeyReader : IDisposable
 
             while (_keys.Reader.TryRead(out var key))
             {
+                // A long paste arrives as one batch; Ctrl+C cancels ct and ends it at the next key.
+                ct.ThrowIfCancellationRequested();
                 switch (editor.Apply(key))
                 {
                     case LineEditResult.Submit:

@@ -59,12 +59,15 @@ internal sealed class ScriptedTurns : AgentModeEntry.IChatTurns
 internal sealed class PromptSignalWriter : StringWriter
 {
     public readonly TaskCompletionSource ApprovalShown = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public readonly TaskCompletionSource PromptShown = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public override void Write(string? value)
     {
         base.Write(value);
         if (value?.Contains("[y]es", StringComparison.Ordinal) == true)
             ApprovalShown.TrySetResult();
+        if (value?.StartsWith("> ", StringComparison.Ordinal) == true)
+            PromptShown.TrySetResult();
     }
 }
 
@@ -156,10 +159,14 @@ public class AgentModeEntryInputTests
     public async Task CtrlC_AtThePrompt_ExitsWith130(string draft)
     {
         var source = new FakeKeySource();
-        source.Type(draft);
-        source.Type(Keys.CtrlC);
         var turns = new ScriptedTurns();
-        Assert.Equal(130, await RunSessionWithKeysAsync(turns, source));
+        var code = await RunSessionWithKeysAsync(turns, source, whileRunning: async writer =>
+        {
+            await writer.PromptShown.Task;
+            source.Type(draft);
+            source.Type(Keys.CtrlC);
+        });
+        Assert.Equal(130, code);
         Assert.Equal(["first"], turns.Prompts);
     }
 
@@ -252,7 +259,12 @@ public class AgentModeEntryInputTests
     public async Task LeavingAtThePrompt_ExitsWith0_AfterAnErrorAndWithoutAPlan(bool endOfInput)
     {
         var source = new FakeKeySource();
-        var turns = new ScriptedTurns().Then(_ => Task.FromException(new IOException("connection dropped")));
+        var turns = new ScriptedTurns();
+        turns.Then(_ =>
+        {
+            turns.LastError = new SessionErrored("rate_limit", "offline failure", null, 429, null, DateTimeOffset.UtcNow);
+            return Task.FromException(new OperationCanceledException());
+        });
         if (endOfInput)
             source.Type(Keys.CtrlD);
         else
@@ -333,8 +345,12 @@ public class AgentModeEntryInputTests
         keys.Start();
         var turns = new ScriptedTurns();
         Task<bool>? tool = null;
+        var typed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         turns.Then(async _ =>
         {
+            await typed.Task;
+            while (keys.QueuedCount > 0)
+                await Task.Yield();
             tool = approval.RequestRewriteAsync("powershell", "az group delete", CancellationToken.None);
             await tool;
             await turns.UntilAborted();
@@ -345,8 +361,9 @@ public class AgentModeEntryInputTests
         Console.SetOut(writer);
         try
         {
-            source.Type("zzzzzzzz");
             var loop = AgentModeEntry.RunChatLoopAsync(turns, approval, keys, null, "first", true, CancellationToken.None);
+            source.Type("zzzzzzzz");
+            typed.SetResult();
             await writer.ApprovalShown.Task.WaitAsync(AgentTestTimeouts.HangGuard);
             // Typed text before the approval opened is discarded; "n" answers it, and the
             // turn keeps running until Esc in the thinking view.
@@ -422,29 +439,15 @@ public class AgentModeEntryInputTests
     }
 
     [Fact]
-    public async Task RpcFailure_IsShown_TheSessionReturnsToPrompt_AndExitSucceeds()
+    public async Task TransportFailure_EndsTheSession_WithExit1()
     {
-        await AgentLayerTestHarness.RunAsync(new AgentLayerTestHarness(), async harness =>
-        {
-            var scope = harness.CreateScope();
-            var source = new FakeKeySource();
-            var turns = new ScriptedTurns();
-            turns.Then(_ => Task.FromException(new IOException("connection dropped")));
-            source.Type("retry");
-            source.Type(Keys.Enter);
-            source.Type("exit");
-            source.Type(Keys.Enter);
-            var output = "";
-            var code = await AgentModeEntry.RunSessionAsync(() => scope, async (_, _) =>
-            {
-                var text = await RunLoopAsync(turns, source);
-                output = text;
-                AgentModeEntry.ThrowForSessionEnd(interactive: true, turns.LastError, hasOutcome: false, CancellationToken.None);
-            }, () => { }, harness.Clock);
-            Assert.Equal(0, code);
-            Assert.Contains("connection dropped", output);
-            Assert.Equal(["first", "retry"], turns.Prompts);
-        });
+        var source = new FakeKeySource();
+        source.Type("exit");
+        source.Type(Keys.Enter);
+        var turns = new ScriptedTurns();
+        turns.Then(_ => Task.FromException(new IOException("connection dropped")));
+        Assert.Equal(1, await RunSessionWithKeysAsync(turns, source));
+        Assert.Equal(["first"], turns.Prompts);
     }
 
     [Fact]
@@ -477,15 +480,10 @@ public class AgentModeEntryInputTests
     [Fact]
     public async Task RealRpcError_DoesNotSendCorrection()
     {
-        var source = new FakeKeySource();
         var turns = new ScriptedTurns { LastSendCalledClosingTool = false };
         turns.Then(_ => Task.FromException(new IOException("rpc failed")));
-        source.Type("exit");
-        source.Type(Keys.Enter);
-        var output = await RunLoopAsync(turns, source);
+        await Assert.ThrowsAsync<IOException>(() => RunLoopAsync(turns, new FakeKeySource()));
         Assert.Equal(["first"], turns.Prompts);
-        Assert.Contains("rpc failed", output);
-        Assert.DoesNotContain("asking it to use a tool", output);
     }
 
     [Fact]
@@ -725,17 +723,10 @@ public class AgentModeEntryInputTests
     }
 
     [Fact]
-    public async Task Interactive_SendIOException_ReturnsToThePrompt()
+    public async Task Interactive_SendIOException_Propagates()
     {
-        var source = new FakeKeySource();
-        source.Type("exit");
-        source.Type(Keys.Enter);
         var turns = new ScriptedTurns();
         turns.Then(_ => Task.FromException(new IOException("pipe closed")));
-
-        var output = await RunLoopAsync(turns, source);
-
-        Assert.Equal(["first"], turns.Prompts);
-        Assert.Contains("session.error pipe closed", output);
+        await Assert.ThrowsAsync<IOException>(() => RunLoopAsync(turns, new FakeKeySource()));
     }
 }

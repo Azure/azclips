@@ -57,14 +57,61 @@ public class LineEditorTests
     }
 
     [Fact]
-    public void CtrlDAndCtrlZ_OnEmptyLine_AreEndOfInput_OtherwiseIgnored()
+    public void CtrlD_OnEmptyLine_IsEndOfInput_OtherwiseIgnored()
     {
         Assert.Equal(LineEditResult.EndOfInput, new LineEditor().Apply(Keys.CtrlD));
-        Assert.Equal(LineEditResult.EndOfInput, new LineEditor().Apply(Keys.CtrlZ));
         var editor = Typed("a");
         Assert.Equal(LineEditResult.Continue, editor.Apply(Keys.CtrlD));
+        Assert.Equal("a", editor.Text);
+    }
+
+    [Fact]
+    public void CtrlZ_WhereItEndsInput_ShowsCaretZ_AndEnterEndsInput()
+    {
+        var editor = new LineEditor(() => 80, ctrlZEndsInput: true);
+        Assert.Equal(LineEditResult.Continue, editor.Apply(Keys.CtrlZ));
+        Assert.Equal("^Z", editor.Text);
+        Assert.Equal(LineEditResult.EndOfInput, editor.Apply(Keys.Enter));
+    }
+
+    [Fact]
+    public void CtrlZ_FollowedByText_IsSubmittedAsText()
+    {
+        var editor = new LineEditor(() => 80, ctrlZEndsInput: true);
+        editor.Apply(Keys.CtrlZ);
+        editor.Apply(Keys.Char('x'));
+        Assert.Equal(LineEditResult.Submit, editor.Apply(Keys.Enter));
+        Assert.Equal("^Zx", editor.Text);
+    }
+
+    [Fact]
+    public void CtrlZ_RemovedWithBackspace_LeavesAnEmptyLine()
+    {
+        var editor = new LineEditor(() => 80, ctrlZEndsInput: true);
+        editor.Apply(Keys.CtrlZ);
+        editor.Apply(Keys.Backspace);
+        editor.Apply(Keys.Backspace);
+        Assert.True(editor.IsEmpty);
+        Assert.Equal(LineEditResult.Continue, editor.Apply(Keys.CtrlZ));
+        Assert.Equal("^Z", editor.Text);
+    }
+
+    [Fact]
+    public void CtrlZ_OnANonEmptyLine_IsIgnored()
+    {
+        var editor = new LineEditor(() => 80, ctrlZEndsInput: true);
+        editor.Apply(Keys.Char('a'));
         Assert.Equal(LineEditResult.Continue, editor.Apply(Keys.CtrlZ));
         Assert.Equal("a", editor.Text);
+    }
+
+    [Fact]
+    public void CtrlZ_WhereItDoesNotEndInput_IsIgnored()
+    {
+        var editor = new LineEditor(() => 80, ctrlZEndsInput: false);
+        Assert.Equal(LineEditResult.Continue, editor.Apply(Keys.CtrlZ));
+        Assert.True(editor.IsEmpty);
+        Assert.Equal(LineEditResult.Submit, editor.Apply(Keys.Enter));
     }
 
     [Fact]

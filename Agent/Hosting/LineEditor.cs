@@ -11,7 +11,7 @@ public enum LineEditResult
     Continue,
     /// <summary>Enter: the line is complete.</summary>
     Submit,
-    /// <summary>Ctrl+D or Ctrl+Z on an empty line: end of input.</summary>
+    /// <summary>Ctrl+D on an empty line, or Enter on a line holding only ^Z (Windows): end of input.</summary>
     EndOfInput,
 }
 
@@ -25,16 +25,20 @@ public enum LineEditResult
 public sealed class LineEditor
 {
     private const int DefaultWidth = 80;
+    private const string CtrlZMark = "^Z";
     private readonly StringBuilder _text = new();
     private readonly Func<int> _terminalWidth;
+    private readonly bool _ctrlZEndsInput;
     private int _cursor;
     // Row of the terminal cursor, relative to the first row of the last render.
     private int _cursorRow;
 
     /// <param name="terminalWidth">Columns per terminal row; defaults to the console buffer width.</param>
-    public LineEditor(Func<int>? terminalWidth = null)
+    /// <param name="ctrlZEndsInput">Whether Ctrl+Z then Enter ends input; defaults to true on Windows.</param>
+    public LineEditor(Func<int>? terminalWidth = null, bool? ctrlZEndsInput = null)
     {
         _terminalWidth = terminalWidth ?? ConsoleWidth;
+        _ctrlZEndsInput = ctrlZEndsInput ?? OperatingSystem.IsWindows();
     }
 
     public string Text => _text.ToString();
@@ -56,16 +60,25 @@ public sealed class LineEditor
         if (alt && !ctrl)
             return LineEditResult.Continue;
         var control = ctrl && !alt;
-        if (control && key.Key is ConsoleKey.D or ConsoleKey.Z)
+        // Ctrl+D on an empty line ends input.
+        if ((control && key.Key == ConsoleKey.D) || (!alt && key.KeyChar == '\x04'))
             return IsEmpty ? LineEditResult.EndOfInput : LineEditResult.Continue;
-        // Ctrl+D / Ctrl+Z can also arrive as the raw control characters.
-        if (!alt && key.KeyChar is '\x04' or '\x1a')
-            return IsEmpty ? LineEditResult.EndOfInput : LineEditResult.Continue;
+        if ((control && key.Key == ConsoleKey.Z) || (!alt && key.KeyChar == '\x1a'))
+        {
+            // On Windows, as in cmd and .NET Console.ReadLine, Ctrl+Z shows ^Z and a line
+            // that starts with it ends input on Enter. Elsewhere Ctrl+Z does nothing.
+            if (_ctrlZEndsInput && IsEmpty)
+            {
+                _text.Append(CtrlZMark);
+                _cursor = _text.Length;
+            }
+            return LineEditResult.Continue;
+        }
 
         switch (key.Key)
         {
             case ConsoleKey.Enter:
-                return LineEditResult.Submit;
+                return _text.ToString() == CtrlZMark ? LineEditResult.EndOfInput : LineEditResult.Submit;
             case ConsoleKey.Backspace:
                 if (_cursor > 0)
                 {

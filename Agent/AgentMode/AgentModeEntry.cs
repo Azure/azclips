@@ -698,12 +698,6 @@ public static class AgentModeEntry
         {
             // Abort requested by the user — already announced; swallow.
         }
-        catch (Exception ex) when (ex is not OperationCanceledException && interactive)
-        {
-            // In an interactive session, RPC and IO failures end only this turn; the session returns to the prompt.
-            errored = true;
-            WriteColor(ConsoleColor.Red, $"  ✗ session.error {ex.Message}");
-        }
         finally
         {
             // Requests left by the finished turn are denied without prompting.

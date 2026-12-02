@@ -539,6 +539,9 @@ public sealed class ConsoleApprovalPrompt
             {
                 while (keys.TryRead(out var key))
                 {
+                    // A long paste arrives as one batch; stop at the next key once ct is cancelled.
+                    if (ct.IsCancellationRequested)
+                        return;
                     switch (editor.Apply(key))
                     {
                         case LineEditResult.Submit:
@@ -555,13 +558,13 @@ public sealed class ConsoleApprovalPrompt
             });
             if (done is { } result)
                 return result;
+            ct.ThrowIfCancellationRequested();
         }
     }
 
     /// <summary>
     /// Maps an answer to an outcome: y/yes approves; n/no/empty and end of input
-    /// deny; any other text denies and is
-    /// returned as feedback for the next turn.
+    /// deny; any other text denies and is returned as feedback for the next turn.
     /// </summary>
     internal static ApprovalOutcome Settle(TaskCompletionSource<bool> result, LineRead answer)
     {
