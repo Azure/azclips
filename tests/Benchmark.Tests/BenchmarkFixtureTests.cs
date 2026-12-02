@@ -13,6 +13,7 @@ public class BenchmarkFixtureTests
     [InlineData("KeyVault", "CLI.KeyVaultBenchmarks.SetSecret", "keyVault", "setSecret.json")]
     [InlineData("KeyVault", "PS.KeyVaultBenchmarks.SetSecret", "keyVault", "setSecret.json")]
     [InlineData("KeyVault", "CLI.KeyVaultBenchmarks.ListCertificates", "keyVault", "listCertificates.json")]
+    [InlineData("Compute", "PS.VirtualMachineBenchmarks.CreateVirtualMachine", "compute", "createVirtualMachine.json")]
     public void ForBenchmark_PicksTheFixtureNamedAfterExtensionAndMethod(
         string extension, string benchmarkName, string folder, string file)
     {
@@ -23,6 +24,7 @@ public class BenchmarkFixtureTests
 
     [Theory]
     [InlineData("KeyVault")]
+    [InlineData("Compute")]
     public void EveryBenchmarkMethodHasALoadableFixture(string extension)
     {
         var methods = typeof(BenchmarkExtensionAttribute).Assembly.GetTypes()

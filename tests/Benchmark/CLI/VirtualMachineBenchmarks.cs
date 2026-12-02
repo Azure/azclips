@@ -17,27 +17,23 @@ namespace Benchmark.CLI;
 public class VirtualMachineBenchmarks : CLIBenchmarkBase
 {
     private const string ResourceGroup = "bench-rg";
-    private int VmCounter = 0;
 
     [Benchmark(Description = "CLI: List VM")]
     public int ListVirtualMachines() =>
         RunCli("vm", "list", "--subscription-id", SubscriptionId, "--resource-group", ResourceGroup);
 
     [Benchmark(Description = "CLI: Create VM")]
-    public int CreateVirtualMachine()
-    {
-        var n = Interlocked.Increment(ref VmCounter);
-        return RunCli(
+    public int CreateVirtualMachine() =>
+        RunCli(
             "vm", "create",
             "--subscription-id", SubscriptionId,
-            "--name", $"bench-vm-{n}",
+            "--name", "bench-vm",
             "--location", "eastus",
             "--resource-group", ResourceGroup,
             "--size", "Standard_D2s_v5",
             "--admin-username", "benchadmin",
             "--admin-password", "Benchmark!Pass123",
-            "--virtual-network-name", $"bench-vnet-{n}");
-    }
+            "--virtual-network-name", "bench-vnet");
 
     [Benchmark(Description = "CLI: Get VM")]
     public int GetVirtualMachine() =>
