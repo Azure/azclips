@@ -153,12 +153,10 @@ public sealed class IdentityCommandTests : IDisposable
             Assert.IsType<JsonException>(exception).Message);
     }
 
-    // Current behaviour: a malformed JSON resource restriction surfaces the raw System.Text.Json reader error
-    // (an internal JsonException subtype, hence IsAssignableFrom) instead of a usage error.
     [Theory]
     [InlineData("identity", "create", "--name", "id", "--resource-group", "rg", "--location", "westus", "--resource-restriction", "{bad")]
     [InlineData("identity", "update", "--name", "id", "--resource-group", "rg", "--resource-restriction", "{bad")]
-    public async Task RunAsync_MalformedJsonResourceRestriction_ThrowsJsonException(params string[] commandLine)
+    public async Task RunAsync_MalformedJsonResourceRestriction_ThrowsInvalidInput(params string[] commandLine)
     {
         CommandInvocation invocation = CreateInvocation(ExtensionName, commandLine);
         OutputStreams streams = CreateOutput(_output);
@@ -166,8 +164,8 @@ public sealed class IdentityCommandTests : IDisposable
 
         Exception? exception = await Record.ExceptionAsync(session.RunAsync);
 
-        Assert.Equal(
-            "'b' is an invalid start of a property name. Expected a '\"'. LineNumber: 0 | BytePositionInLine: 1.",
-            Assert.IsAssignableFrom<JsonException>(exception).Message);
+        Assert.StartsWith(
+            "Invalid resource restriction '{bad'.",
+            Assert.IsType<InvalidInputException>(exception).Message);
     }
 }
