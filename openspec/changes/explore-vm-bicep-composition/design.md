@@ -225,6 +225,50 @@ NewWindows and NewLinux compile to byte-identical ARM templates: OS/image/NSG-ru
 
 The offline result establishes that five source-qualified resource types can produce individual parameterized ARM assets and a composed graph reproducing four existing customization request plans, with the secure-evaluation qualification above. The approved output extension additionally establishes full returned-object/JSON parity for those four plans on both surfaces under the recorded fake service model. No product processor was switched, no runtime compiler/planner was added and no VM was deployed.
 
-The next runtime design should introduce a reviewed read-only planning seam: preserve the existing image/auth/security/network policy and read lookups, but collect normalized resource inputs and explicit create/reference/omit decisions **without running their direct PUT orchestration**. Feed that plan to qualified generated assets, then reuse the existing enriched final VM read. The fake capture backend is a test oracle, not that production planning seam.
+The next runtime design should introduce a reviewed planning seam: preserve the existing image/auth/security/network policy and read lookups, but collect normalized resource inputs and explicit create/reference/omit decisions **without sending resource mutations to Azure**. Both the explicit-planner and controlled-capture options below can satisfy this boundary. Feed the resulting plan to qualified generated assets, then reuse the existing enriched final VM read. The fake capture backend is a test oracle, not a production-ready planning executor.
 
 Before a general runtime fixture or product adoption, review API/option coverage, template/parameter sensitivity, deployment permissions/history, existing-resource ownership, error/cancellation behavior, partial creation and non-transactional cleanup. The output fixture is fixed-plan and offline only. Existing references must stay non-writable; no automatic direct fallback, rollback deletion, backend activation or VM live-cost authorization follows from this POC.
+
+## Future Production Planning Options (recorded 2026-12-02)
+
+The user requested retaining the following two options for future implementation and allowing them to coexist. Neither is implemented or selected as the sole production architecture by this POC. Recording them does not extend the approved implementation/live-execution scope.
+
+### Option A: Explicit shared normalization and planning
+
+Extract or reuse command policy and input builders behind an explicit planning interface. CLI/PowerShell inputs and permitted read-only lookups produce normalized resource inputs, resource identities, create/reference/omit choices and dependency references, without invoking resource-create HTTP operations.
+
+```text
+Command inputs -> shared policy/input builders -> resource plan
+                                                   |-> direct API executor
+                                                   `-> template binder/deployment
+```
+
+This makes the planning contract explicit and avoids simulated create responses. Direct and template execution can share normalization rather than maintain two copies of business policy. The trade-off is the reviewed refactoring needed to separate existing orchestration into planning and execution while preserving defaults, errors and output behavior.
+
+### Option B: Controlled atomic-operation capture/planning
+
+Run existing customization under an explicitly selected planning executor. At each qualified atomic operation, record the operation identity, API/scope/name and already normalized body instead of performing the mutation. Supply a qualified planned-resource view containing only derivable values needed by the remaining customization, so it can prepare dependent operations.
+
+```text
+Existing customization -> atomic-operation planning executor
+                               |-> record normalized operation
+                               `-> return qualified planned-resource view
+                         -> complete resource plan -> template binder/deployment
+```
+
+This supports developing direct-API customization first, then qualifying template support with less workflow rewriting. Planning mode must be active before customization begins; each recorded body is post-customization, but waiting until the whole mutating workflow finishes would be too late.
+
+For the traced VM flow, resource IDs can be derived from scope/type/name, and inline subnet IDs from VNet identity plus subnet names. These values let customization carry NIC/NSG/Public IP/subnet references forward without creating resources. Composition rewrites supported references to resources in the plan into symbolic links such as `nic.id`; known existing references stay external.
+
+The production seam should be at atomic-operation execution, before network mutation and LRO polling, rather than a general fake Azure HTTP server. Constructing an in-memory request object is not itself prohibited; sending a resource mutation during planning is. Read-only lookups for actual existing resources/image metadata may remain real, while reads of newly planned resources must use the qualified planned view. Do not invent assigned IPs, provisioning success or other unavailable service-computed values to drive command policy. Unsupported operations or result-dependent branches must fail explicitly unless a separately reviewed deferred-value solution is provided. Defer real resource output/final enrichment until actual deployment succeeds.
+
+The current test backend demonstrates selected planned responses but is not a drop-in production executor or evidence of arbitrary workflow support.
+
+### Coexistence and shared qualification
+
+- Treat A and B as alternative **plan producers**, separate from direct-API versus deployment execution. Different commands, or explicitly qualified subworkflows, may use different producers while targeting the same normalized-plan/composition contract.
+- Allow future gradual migration between the options; do not require a repository-wide switch. Select the producer explicitly before planning. Do not silently retry with another producer or fall back to real resource writes when planning fails.
+- Both must identify resource scope/type/API/name, normalized writable inputs, create/reference/omit ownership, sensitive values and dependency references. Composing subplans must reject duplicate/conflicting identities, unresolved references and cycles, without mixing real writes into preparation.
+- Generate qualified field/type/constraint/sensitivity bindings from TypeSpec/source correspondence at build time. Captured requests exercise and verify these bindings; sample executions are not a complete schema definition. Relationship paths still need schema evidence or reviewed recipe annotations rather than replacing arbitrary ID-looking strings.
+- Feed qualified generated assets/template variants and preserve the existing final GET/enrichment contract. Neither producer alone establishes support for every topology, runtime Bicep compilation, all VM options or live Azure parity.
+- Before implementing either option, extend the existing body/ownership/output comparisons with explicit no-mutation planning checks, planned-response/lookup coverage and failure/cancellation tests. Resource mutations must be blocked before transmission, and unsupported cases must not produce resource-success output or leak sensitive plan values.
