@@ -24,8 +24,6 @@ checkout and Bicep compiler already prepared. Output paths below are relative to
 
 - `generated\resources\publicIp.types.json`: resource-type definitions for the selected API.
 - `generated\resources\publicIp.bindings.json`: source-aware mappings used by steps 2 and 3.
-- `generated\resources\publicIp.schema-summary.json`: readable resource name, fields, and type example.
-- `generated\resources\publicIp.source-report.json`: pinned source and toolchain provenance.
 
 ## Step 2: Inputs -> Public IP template fields
 
@@ -43,8 +41,6 @@ parameter names such as `publicIp_sku`; they are not public command parameter na
 
 - `generated\resources\Resource-publicIp.bicep`: parameter declarations and field assignments.
 - `generated\resources\Resource-publicIp.json`: compiled ARM template.
-- `generated\resources\publicIp.mapping-summary.json`: mappings, parameter names, and compiler results.
-- Matching `.parameters.json` and `.bicepparam` files: **synthetic offline inputs; never deploy live**.
 
 ## Step 3: Resource building blocks -> composed VM template
 
@@ -65,10 +61,10 @@ The composed template uses symbolic resource references, not nested Bicep module
 - `generated\resources\NewWindows.bicep` and `NewWindows.json`: the composed five-resource deployment.
 - `generated\resources\NewLinux.*`, `ExistingNic.*`, and `ExistingDependencies.*`: other qualified
   topology variants.
-- `generated\resources\*.bindings.json`, `*.types.json`, and `report.json`: bindings, schemas,
-  inventory, dependencies, and the reused resource.
-- `generated\resources\*.parameters.json` and `*.bicepparam`: **synthetic offline inputs; never deploy
-  these files live**.
+- `generated\resources\*.bindings.json` and `*.types.json`: resource mappings and schemas.
+
+Summaries and verification results appear in the console, not additional files. Synthetic
+parameter validation runs internally; the demo does not export synthetic parameter files.
 
 ## Step 4: Execute template-backed customization and create one VM
 

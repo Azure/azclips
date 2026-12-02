@@ -14,6 +14,8 @@ validation targets. For an executable explanation/command/result presentation, u
 The current demo uses one Public IP building block at API `2025-05-01`: steps 1-2
 generate its schema, normalized-resource bindings, and template; step 3 verifies and reuses
 that block when composing the VM. All offline artifacts share `generated\resources`.
+Only schemas, bindings and templates are exported; summaries/reports stay in memory, and
+synthetic parameter compilation uses temporary files. Frozen qualification fixtures remain unchanged.
 The original `2026-03-01` standalone pilot and scalar-input binding qualification described
 below remain independent evidence, not a second generation path in the demo.
 The default launcher remains offline. An explicitly authorized live run prints its redacted

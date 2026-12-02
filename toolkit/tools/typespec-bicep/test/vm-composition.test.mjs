@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { baselinePath, bodyPaths, compose, generate, readResourceBlock, resourceId, selections, validateGraph } from "../vm-composition.mjs";
+import { baselinePath, bodyPaths, compose, generate, readResourceBlock, readResourceSchema, resourceId, selections, validateGraph, writeTemplate } from "../vm-composition.mjs";
 import { compileBicep, compileParameters, requireCleanCompilation } from "../compiler.mjs";
 import { compileCapturedPlan } from "../vm-live-compose.mjs";
 
@@ -142,6 +142,35 @@ test("staged composition requires a completed Public IP template before source g
   copyFileSync(join(assets, "publicIp.bindings.json"), join(directory, "publicIp.bindings.json"));
   await assert.rejects(generate("unused-toolchain", "unused-source", directory, ["publicIp"]),
     (error) => error.code === "ENOENT" && error.path.endsWith("Resource-publicIp.bicep"));
+});
+
+test("demo template generation validates inputs without exporting parameter files and preserves default exports", async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "azclips-lean-template-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const resource = baseline.scenarios.NewWindows.resources.find(({ symbol }) => symbol === "publicIp");
+  const result = compose(baseline, [resource], bridges, [], false);
+  const name = "Resource-publicIp";
+  const options = { validationArtifacts: false };
+  const generated = await writeTemplate(directory, name, result, 1, options);
+  assert.deepEqual(generated, report.cases[name]);
+  assert.deepEqual(readdirSync(directory).sort(), [`${name}.bicep`, `${name}.json`]);
+  copyFileSync(join(assets, "publicIp.bindings.json"), join(directory, "publicIp.bindings.json"));
+  assert.deepEqual(readResourceBlock(directory, "publicIp", options).bridge, bridges.publicIp);
+  assert.throws(() => readResourceBlock(directory, "publicIp"), (error) => error.code === "ENOENT");
+  const invalid = structuredClone(result);
+  invalid.parameters.publicIp_location.value = 42;
+  await assert.rejects(writeTemplate(directory, name, invalid, 1, options), /diagnostic/i);
+  assert.ok(!readdirSync(directory).some((name) => name.endsWith(".bicepparam") || name.endsWith(".parameters.json")));
+  await writeTemplate(directory, name, result, 1);
+  for (const suffix of [".bicep", ".json", ".parameters.json", ".bicepparam"])
+    assert.deepEqual(readFileSync(join(directory, name + suffix)), readFileSync(join(assets, name + suffix)));
+});
+
+test("schema validation rejects changes without trusting an exported source report", (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "azclips-schema-check-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  writeFileSync(join(directory, "publicIp.types.json"), "[]");
+  assert.throws(() => readResourceSchema(directory, "publicIp"), /Source-qualified schema changed/);
 });
 
 test("captured null fields remain explicit null values in nullable ARM parameters", async () => {

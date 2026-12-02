@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildEmitter, emitCanonical, loadToolchain, requireNoErrors, selectProjectedCreate } from "./project-public-ip.mjs";
@@ -10,6 +11,7 @@ import { compileBicep, compileParameters, requireCleanCompilation, verifyCompile
 import { upstream } from "./prepare.mjs";
 
 const directory = dirname(fileURLToPath(import.meta.url));
+const qualifiedDirectory = join(directory, "test", "fixtures", "vm-composition");
 export const baselinePath = resolve(directory, "..", "..", "..", "tests", "Scenario.Tests", "Compute", "Fixtures",
   "VmBicepNormalizedRequests.json");
 const sourceCommit = "965a33b4c632fb1aaf5f2ea02e6d603e1c81baa6";
@@ -219,16 +221,24 @@ export async function generateBindings(root, source, output, symbols = Object.ke
 
 export function readResourceBindings(output, symbol) {
   assert.ok(Object.hasOwn(selections, symbol), `Unselected resource: ${symbol}`);
-  const qualified = JSON.parse(readFileSync(join(directory, "test", "fixtures", "vm-composition", "report.json"), "utf8"));
+  const qualified = JSON.parse(readFileSync(join(qualifiedDirectory, "report.json"), "utf8"));
   const bridge = JSON.parse(readFileSync(join(output, `${symbol}.bindings.json`), "utf8"));
   assert.equal(sha256(JSON.stringify(bridge)), qualified.resources[symbol].bindingSha256,
     `Source-qualified binding changed: ${symbol}`);
   return bridge;
 }
 
-export function readResourceBlock(output, symbol) {
+export function readResourceSchema(output, symbol) {
+  assert.ok(Object.hasOwn(selections, symbol), `Unselected resource: ${symbol}`);
+  const qualified = JSON.parse(readFileSync(join(qualifiedDirectory, "report.json"), "utf8"));
+  const bytes = readFileSync(join(output, `${symbol}.types.json`));
+  assert.equal(sha256(bytes), qualified.resources[symbol].schemaSha256, `Source-qualified schema changed: ${symbol}`);
+  return JSON.parse(bytes.toString("utf8"));
+}
+
+export function readResourceBlock(output, symbol, { validationArtifacts = true } = {}) {
   const bridge = readResourceBindings(output, symbol);
-  const qualified = JSON.parse(readFileSync(join(directory, "test", "fixtures", "vm-composition", "report.json"), "utf8"));
+  const qualified = JSON.parse(readFileSync(join(qualifiedDirectory, "report.json"), "utf8"));
   const baseline = JSON.parse(readFileSync(baselinePath, "utf8"));
   const resource = baseline.scenarios.NewWindows.resources.find((resource) => resource.symbol === symbol);
   const expected = compose(baseline, [resource], { [symbol]: bridge }, [], false);
@@ -237,12 +247,15 @@ export function readResourceBlock(output, symbol) {
     `Source-qualified template changed: ${symbol}`);
   assert.equal(sha256(readFileSync(join(output, `${name}.json`))), qualified.cases[name].templateSha256,
     `Source-qualified compiled template changed: ${symbol}`);
-  assert.deepEqual(JSON.parse(readFileSync(join(output, `${name}.parameters.json`), "utf8")), expected.parameters,
-    `Source-qualified template inputs changed: ${symbol}`);
+  assert.deepEqual(expected.parameters, JSON.parse(readFileSync(join(qualifiedDirectory, `${name}.parameters.json`), "utf8")),
+    `Source-qualified normalized inputs changed: ${symbol}`);
+  if (validationArtifacts)
+    assert.deepEqual(JSON.parse(readFileSync(join(output, `${name}.parameters.json`), "utf8")), expected.parameters,
+      `Source-qualified template inputs changed: ${symbol}`);
   return { bridge, resource: qualified.resources[symbol], template: qualified.cases[name] };
 }
 
-export async function writeTemplate(output, name, result, resourceCount) {
+export async function writeTemplate(output, name, result, resourceCount, { validationArtifacts = true } = {}) {
   const path = join(output, `${name}.bicep`);
   writeFileSync(path, result.source);
   const compiled = requireCleanCompilation(await compileBicep(path));
@@ -254,23 +267,32 @@ export async function writeTemplate(output, name, result, resourceCount) {
     if (parameter.endsWith("_properties_osProfile")) assert.equal(definition.type, "secureObject");
   }
   writeFileSync(join(output, `${name}.json`), JSON.stringify(compiled, null, 2) + "\n");
-  writeFileSync(join(output, `${name}.parameters.json`), JSON.stringify(result.parameters, null, 2) + "\n");
-  const parametersPath = join(output, `${name}.bicepparam`);
-  writeFileSync(parametersPath, `using './${name}.json'\n\n` + Object.entries(result.parameters)
-    .map(([parameter, { value }]) => `param ${parameter} = ${literal(value)}`).join("\n\n") + "\n");
-  const compiledParameters = await compileParameters(parametersPath);
-  assert.deepEqual(requireCleanCompilation(compiledParameters), compiled, "Parameter input must use the exact compiled ARM asset");
-  assert.deepEqual(compiledParameters.parameters.parameters, result.parameters, "Compiled parameter values changed");
+  const parametersDirectory = validationArtifacts ? output : mkdtempSync(join(tmpdir(), "azclips-vm-parameters-"));
+  try {
+    if (validationArtifacts)
+      writeFileSync(join(output, `${name}.parameters.json`), JSON.stringify(result.parameters, null, 2) + "\n");
+    else
+      copyFileSync(join(output, `${name}.json`), join(parametersDirectory, `${name}.json`));
+    const parametersPath = join(parametersDirectory, `${name}.bicepparam`);
+    writeFileSync(parametersPath, `using './${name}.json'\n\n` + Object.entries(result.parameters)
+      .map(([parameter, { value }]) => `param ${parameter} = ${literal(value)}`).join("\n\n") + "\n");
+    const compiledParameters = await compileParameters(parametersPath);
+    assert.deepEqual(requireCleanCompilation(compiledParameters), compiled, "Parameter input must use the exact compiled ARM asset");
+    assert.deepEqual(compiledParameters.parameters.parameters, result.parameters, "Compiled parameter values changed");
+  } finally {
+    if (!validationArtifacts) rmSync(parametersDirectory, { recursive: true, force: true });
+  }
   return { resourceCount, edges: result.edges,
     sourceSha256: sha256(result.source), templateSha256: sha256(readFileSync(join(output, `${name}.json`))) };
 }
 
-export async function generate(root, source, output, reusedSymbols = []) {
+export async function generate(root, source, output, reusedSymbols = [], { validationArtifacts = true } = {}) {
   assert.ok(new Set(reusedSymbols).size === reusedSymbols.length &&
     reusedSymbols.every((symbol) => Object.hasOwn(selections, symbol)), "Select distinct qualified reused symbols");
   const remaining = Object.keys(selections).filter((symbol) => !reusedSymbols.includes(symbol));
   assert.ok(remaining.length > 0, "At least one resource must be generated");
-  const reused = Object.fromEntries(reusedSymbols.map((symbol) => [symbol, readResourceBlock(output, symbol)]));
+  const reused = Object.fromEntries(reusedSymbols.map((symbol) => [symbol,
+    readResourceBlock(output, symbol, { validationArtifacts })]));
   const { bridges, report } = await generateBindings(root, source, output, remaining);
   const baseline = JSON.parse(readFileSync(baselinePath, "utf8"));
   for (const [symbol, block] of Object.entries(reused)) {
@@ -284,11 +306,11 @@ export async function generate(root, source, output, reusedSymbols = []) {
       cases.push([`Resource-${resource.symbol}`, compose(baseline, [resource], bridges, [], false)]);
   for (const [name, result] of cases) {
     report.cases[name] = await writeTemplate(output, name, result,
-      name.startsWith("Resource-") ? 1 : baseline.scenarios[name].resources.length);
+      name.startsWith("Resource-") ? 1 : baseline.scenarios[name].resources.length, { validationArtifacts });
   }
   for (const [symbol, block] of Object.entries(reused)) report.cases[`Resource-${symbol}`] = block.template;
   if (reusedSymbols.length) report.reusedResources = reusedSymbols;
-  writeFileSync(join(output, "report.json"), JSON.stringify(report, null, 2) + "\n");
+  if (validationArtifacts) writeFileSync(join(output, "report.json"), JSON.stringify(report, null, 2) + "\n");
   console.log(JSON.stringify({ output: relative(process.cwd(), output), resources: Object.keys(bridges),
     cases: Object.keys(report.cases) }, null, 2));
   return report;
