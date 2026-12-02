@@ -107,12 +107,11 @@ if ($Step -eq 'Create' -or ($Step -eq 'All' -and $Live)) {
         Write-Host "`nFinal step: plan without resource writes, execute template-backed vm create, show the VM, then verify owned-group cleanup." -ForegroundColor Green
         Invoke-DemoCommand dotnet @('test', (Join-Path $repo 'tests\Scenario.Tests\Scenario.Tests.csproj'),
             '--no-restore', '--filter', 'FullyQualifiedName=Scenario.Tests.VmBicepDemoScenarioTests.TemplateOnlyDemo_CreatesOneVm',
-            '--logger', 'console;verbosity=minimal', '--verbosity', 'quiet')
+            '--logger', 'console;verbosity=detailed', '--verbosity', 'quiet')
         $result = Get-Content -Raw -LiteralPath $report | ConvertFrom-Json
-        Write-Host "`nAzClips command executed inside the explicitly selected demo host:"
-        Write-Host ($result.command -join ' ')
-        Write-Host "`nRESULT: actual VM command output" -ForegroundColor Green
-        $result.vm | ConvertTo-Json -Depth 40
+        if ($result.status -ne 'Passed' -or $result.cleanup -ne 'confirmed-absent') {
+            throw "VM demo did not complete successfully with verified cleanup. Inspect $report"
+        }
         Write-Host "`nPlanning: $($result.plannedResourceCount) resources; $($result.planningForwardedMutations) forwarded resource mutations."
         Write-Host "Deployment PUTs: $($result.deploymentPuts); direct resource PUTs: $($result.directResourcePuts)."
         Write-Host "Cleanup: $($result.cleanup). Report: $report"

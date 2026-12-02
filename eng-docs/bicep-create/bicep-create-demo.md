@@ -78,9 +78,11 @@ VM object. This runs in the demo host, not the installed Azure CLI's VM command;
 routing is unchanged.
 
 Requires the repository's .NET SDK, a signed-in Azure CLI, sufficient quota/permissions, and
-**fresh explicit authorization for costs and provisioning**. Creates one Windows Server 2022
-VM (`Standard_D2ds_v6`, `westus2`) and its network in a fresh owned group, then deletes the group
-and verifies cleanup before returning.
+**fresh explicit authorization for costs and provisioning**. Prints the VM-create command
+with its password redacted, creates one Windows Server 2022 VM (`Standard_D2ds_v6`, `westus2`),
+and prints its actual response before deleting the owned resource group (VM and network).
+Cleanup is attempted even on failure, and verified before successful completion.
+The default launcher remains offline; only an explicit live invocation provisions resources.
 
 **Command:**
 

@@ -16,6 +16,8 @@ generate its schema, normalized-resource bindings, and template; step 3 verifies
 that block when composing the VM. All offline artifacts share `generated\resources`.
 The original `2026-03-01` standalone pilot and scalar-input binding qualification described
 below remain independent evidence, not a second generation path in the demo.
+The default launcher remains offline. An explicitly authorized live run prints its redacted
+VM-create command and actual VM response before verified owned-group deletion.
 
 ## Guided implementation walkthrough
 

@@ -65,15 +65,18 @@ public class VmBicepDemoScenarioTests
         string bindingsDirectory = Path.GetFullPath(Required("BINDINGS"));
         string password = "Ax!9" + Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
         string[] arguments = VmCreateScenarioTests.CliArgs(subscription, group, password);
+        string[] redactedArguments = arguments.Select(value => value == password ? "<in-memory>" : value).ToArray();
         var report = new JsonObject
         {
             ["startedUtc"] = DateTimeOffset.UtcNow.ToString("O"), ["group"] = group,
-            ["command"] = JsonSerializer.SerializeToNode(arguments.Select(value => value == password ? "<in-memory>" : value)),
+            ["command"] = JsonSerializer.SerializeToNode(redactedArguments),
         };
         var errors = new List<Exception>();
         bool owned = false;
         try
         {
+            WriteDemoOutput(Console.Out, "\nAzClips VM create command (demo host; password kept in memory):\n" +
+                string.Join(" ", redactedArguments), password);
             using (var preflight = LiveHost(Recorder()))
             using (var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(5)))
                 Assert.True(IsAbsent(preflight, subscription, group, deadline.Token), "Refusing an existing group.");
@@ -117,6 +120,8 @@ public class VmBicepDemoScenarioTests
                 var vm = Assert.IsType<VirtualMachine>(Assert.Single(host.RunCli(deadline.Token, arguments)));
                 AssertOwnDetailedRead(host, vm, subscription, group, deadline.Token);
                 report["vm"] = JsonSerializer.SerializeToNode(vm, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+                WriteDemoOutput(Console.Out, "\nRESULT: actual VM command output\n" +
+                    report["vm"]!.ToJsonString(new JsonSerializerOptions { WriteIndented = true }), password);
                 int deployments = deploymentCapture.Sent.Count(request => request.Method == "PUT" &&
                     new Uri(request.Uri).AbsolutePath.Contains("/Microsoft.Resources/deployments/", StringComparison.OrdinalIgnoreCase));
                 int direct = deploymentCapture.Sent.Count(request => request.Method == "PUT" &&
@@ -139,13 +144,17 @@ public class VmBicepDemoScenarioTests
                 using var host = LiveHost(Recorder());
                 using var cleanup = new CancellationTokenSource(TimeSpan.FromMinutes(15));
                 if (owned)
+                {
+                    WriteDemoOutput(Console.Out, $"\nCLEANUP: deleting owned resource group '{group}' (VM and network).", password);
                     host.RunCli(cleanup.Token, "group", "delete", "--subscription-id", subscription, "--name", group);
+                }
                 while (!IsAbsent(host, subscription, group, cleanup.Token))
                 {
                     if (!owned) throw new InvalidOperationException("Refusing to delete an unowned group.");
                     await Task.Delay(TimeSpan.FromSeconds(5), cleanup.Token);
                 }
                 report["cleanup"] = "confirmed-absent";
+                WriteDemoOutput(Console.Out, "\nCleanup: confirmed-absent.", password);
             }
             catch (Exception error)
             {
@@ -160,6 +169,28 @@ public class VmBicepDemoScenarioTests
         Assert.DoesNotContain(password, json);
         File.WriteAllText(reportPath, json);
         if (errors.Count != 0) throw new AggregateException("Template-only demo or cleanup failed.", errors);
+    }
+
+    [Fact]
+    public void DemoOutput_RejectsCredentialsBeforeWriting()
+    {
+        const string password = "Synthetic-Demo-Only!42";
+        using var output = new StringWriter();
+        Assert.Throws<InvalidOperationException>(() =>
+            WriteDemoOutput(output, $$"""{"adminPassword":"{{password}}"}""", password));
+        Assert.Equal("", output.ToString());
+        WriteDemoOutput(output, "vm create --admin-password <in-memory>", password);
+        Assert.Contains("vm create --admin-password <in-memory>", output.ToString());
+        Assert.DoesNotContain(password, output.ToString());
+        WriteDemoOutput(Console.Out, "OFFLINE demo presentation check:\n" + output, password);
+    }
+
+    private static void WriteDemoOutput(TextWriter output, string text, string password)
+    {
+        if (text.Contains(password, StringComparison.Ordinal))
+            throw new InvalidOperationException("Refusing to print live credentials.");
+        output.WriteLine(text);
+        output.Flush();
     }
 
     private static RecordPlaybackInterceptor Recorder() => new(RecorderMode.Record, new SessionRecord());

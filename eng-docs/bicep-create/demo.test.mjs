@@ -30,6 +30,139 @@ function run(layout, ...args) {
   return result;
 }
 
+function runMockDemo(layout, parameters = {}, options = {}) {
+  const quote = (value) => `'${value.replaceAll("'", "''")}'`;
+  const named = Object.entries(parameters).map(([name, value]) =>
+    `${name} = ${typeof value === "boolean" ? `$${value}` : quote(value)}`).join("; ");
+  const script = `
+$ErrorActionPreference = 'Stop'
+$case = ConvertFrom-Json ${quote(JSON.stringify(options))}
+$keys = @('AZCLIPS_VM_BICEP_DEMO_AUTHORIZED', 'AZCLIPS_VM_BICEP_DEMO_GROUP', 'AZCLIPS_VM_BICEP_DEMO_REPORT',
+    'AZCLIPS_VM_BICEP_DEMO_BINDINGS', 'AZCLIPS_VM_BICEP_LIVE_SUBSCRIPTION')
+foreach ($key in $keys) { [Environment]::SetEnvironmentVariable($key, "original-$key") }
+function global:node {
+    Write-Output "STAGE: $($args[1])"
+    $global:LASTEXITCODE = 0
+}
+function global:az {
+    Write-Host "AZURE: $($args[0]) $($args[1])"
+    $global:LASTEXITCODE = 0
+    if ($args[0] -eq 'account') {
+        if ($case.accountFailure) { $global:LASTEXITCODE = 1; return }
+        return '00000000-0000-0000-0000-000000000000'
+    }
+    if ($args[0] -eq 'vm' -and $args[1] -eq 'list-usage') {
+        $limit = if ($case.quotaFailure) { 1 } else { 10 }
+        return (@(
+            @{ name=@{value='cores'}; currentValue=0; limit=$limit },
+            @{ name=@{value='StandardDdsv6Family'}; currentValue=0; limit=$limit }
+        ) | ConvertTo-Json -Depth 5 -Compress)
+    }
+    if ($args[0] -eq 'vm' -and $args[1] -eq 'list-skus') {
+        return '[{"name":"Standard_D2ds_v6","restrictions":[]}]'
+    }
+    throw 'Unexpected Azure command in offline launcher test.'
+}
+function global:dotnet {
+    if ($args[0] -ne 'test' -or $args -notcontains 'FullyQualifiedName=Scenario.Tests.VmBicepDemoScenarioTests.TemplateOnlyDemo_CreatesOneVm' -or
+        $args -notcontains 'console;verbosity=detailed') { throw 'Unexpected demo-host invocation.' }
+    if ($env:AZCLIPS_VM_BICEP_DEMO_AUTHORIZED -ne '1' -or $env:AZCLIPS_VM_BICEP_DEMO_GROUP -notmatch '^scenario-vm-bicep-demo-[a-f0-9]{12}$' -or
+        $env:AZCLIPS_VM_BICEP_LIVE_SUBSCRIPTION -ne '00000000-0000-0000-0000-000000000000' -or
+        $env:AZCLIPS_VM_BICEP_DEMO_BINDINGS -ne (Join-Path ${quote(layout.generated)} 'resources')) { throw 'Incorrect scoped live environment.' }
+    Write-Output 'MOCK: vm create --admin-password <in-memory>'
+    Write-Output 'MOCK: actual VM response'
+    Write-Output 'MOCK: deleting owned VM and network'
+    $status = if ($case.failedStatus) { 'Failed' } else { 'Passed' }
+    $cleanup = if ($case.cleanupFailure) { 'failed' } else { 'confirmed-absent' }
+    $report = @{ status=$status; cleanup=$cleanup; plannedResourceCount=5; planningForwardedMutations=0;
+        deploymentPuts=1; directResourcePuts=0 } | ConvertTo-Json
+    [System.IO.File]::WriteAllText($env:AZCLIPS_VM_BICEP_DEMO_REPORT, $report)
+    $global:LASTEXITCODE = if ($case.hostFailure) { 1 } else { 0 }
+}
+$parameters = @{ ${named} }
+try { & ${quote(join(layout.demo, "demo.ps1"))} @parameters }
+finally {
+    foreach ($key in $keys) {
+        if ([Environment]::GetEnvironmentVariable($key) -ne "original-$key") { throw "Environment was not restored: $key" }
+    }
+    Write-Host 'ENVIRONMENT: restored'
+}
+`;
+  const result = spawnSync(powershell, ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", script],
+    { cwd: layout.root, encoding: "utf8", timeout: 30_000 });
+  if (result.error) throw result.error;
+  return result;
+}
+
+test("the default runs all three stages without invoking Azure or the VM host", (t) => {
+  const result = runMockDemo(fixture(t));
+  assert.equal(result.status, 0, result.stderr);
+  const events = ["STAGE: Schema", "STAGE: Mapping", "STAGE: Compose", "Offline demo complete"];
+  for (let index = 1; index < events.length; index++)
+    assert.ok(result.stdout.indexOf(events[index - 1]) >= 0 &&
+      result.stdout.indexOf(events[index]) > result.stdout.indexOf(events[index - 1]), result.stdout);
+  assert.match(result.stdout, /ENVIRONMENT: restored/);
+  assert.doesNotMatch(result.stdout, /AZURE:|MOCK:/);
+});
+
+test("individual generation stages never invoke Azure or the VM host", (t) => {
+  for (const parameters of ["Schema", "Mapping", "Compose"].map((Step) => ({ Step }))) {
+    const result = runMockDemo(fixture(t), parameters);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /STAGE:/);
+    assert.doesNotMatch(result.stdout, /AZURE:|MOCK:|billable Azure VM/);
+  }
+});
+
+test("only explicit live runs launch the scoped host and report verified cleanup", (t) => {
+  for (const Step of ["Create", "All"]) {
+    const parameters = { Step, Live: true, SubscriptionId: "00000000-0000-0000-0000-000000000000" };
+    const result = runMockDemo(fixture(t), parameters);
+    assert.equal(result.status, 0, result.stderr);
+    if (Step === "Create") assert.doesNotMatch(result.stdout, /STAGE:/);
+    assert.match(result.stdout, /MOCK: vm create/);
+    const events = ["MOCK: vm create", "MOCK: actual VM response", "MOCK: deleting owned VM", "Cleanup: confirmed-absent"];
+    for (let index = 1; index < events.length; index++)
+      assert.ok(result.stdout.indexOf(events[index]) > result.stdout.indexOf(events[index - 1]), result.stdout);
+    assert.match(result.stdout, /Cleanup: confirmed-absent/);
+  }
+});
+
+test("subscription and quota errors fail before launching the VM host", (t) => {
+  for (const [parameters, options, error] of [
+    [{ SubscriptionId: "not-a-guid" }, {}, /SubscriptionId GUID/],
+    [{ SubscriptionId: "11111111-1111-1111-1111-111111111111" }, {}, /must match the current Azure CLI/],
+    [{}, { accountFailure: true }, /must match the current Azure CLI/],
+    [{}, { quotaFailure: true }, /Insufficient cores quota/],
+  ]) {
+    const result = runMockDemo(fixture(t), { Step: "Create", Live: true,
+      SubscriptionId: "00000000-0000-0000-0000-000000000000", ...parameters }, options);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, error);
+    assert.doesNotMatch(result.stdout, /MOCK:/);
+  }
+});
+
+test("Create without explicit Live and subscription flags fails before cloud access", (t) => {
+  for (const parameters of [{ Step: "Create" }, { Step: "Create", Live: true }]) {
+    const result = runMockDemo(fixture(t), parameters);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Create requires -Live|SubscriptionId GUID/);
+    assert.doesNotMatch(result.stdout, /STAGE:|AZURE:|MOCK:/);
+  }
+});
+
+test("VM-host and report failures propagate while restoring the previous environment", (t) => {
+  for (const options of [{ hostFailure: true }, { failedStatus: true }, { cleanupFailure: true }]) {
+    const result = runMockDemo(fixture(t), { Step: "Create", Live: true,
+      SubscriptionId: "00000000-0000-0000-0000-000000000000" }, options);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Demo command failed|did not complete successfully with verified cleanup/);
+    assert.match(result.stdout, /ENVIRONMENT: restored/);
+    assert.doesNotMatch(result.stdout, /Cleanup: confirmed-absent/);
+  }
+});
+
 test("reset removes nested generated results only and can be repeated", (t) => {
   const layout = fixture(t);
   mkdirSync(join(layout.generated, "vm"), { recursive: true });
