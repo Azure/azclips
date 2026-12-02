@@ -112,17 +112,8 @@ tests/Benchmark/
 ├── ChartGenerator.cs           # HTML/JSON chart generation
 ├── Fixtures/
 │   ├── MsalCache.seed.json                     # Seeded MSAL token cache
-│   ├── compute/                                # One folder per [BenchmarkExtension], camelCased
-│   │   ├── createVirtualMachine.json           # One HTTP stub fixture per benchmark method
-│   │   ├── getVirtualMachine.json
-│   │   └── listVirtualMachines.json
-│   └── keyVault/
-│       ├── createCertificate.json
-│       ├── getCertificate.json
-│       ├── getSecret.json
-│       ├── listCertificates.json
-│       ├── listSecrets.json
-│       └── setSecret.json
+│   └── <extension>/                            # One folder per [BenchmarkExtension], camelCased
+│       └── <benchmarkName>.json                # One HTTP stub fixture per benchmark method, camelCased
 ├── Stubs/
 │   ├── BenchmarkFixture.cs                     # Loads a fixture by convention, matches requests
 │   └── StubHttpTerminateHandler.cs             # Answers HTTP from the benchmark's fixture
