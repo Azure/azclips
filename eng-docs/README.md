@@ -19,6 +19,7 @@ Customer-facing documentation is located in the **docs** folder at the root of t
 | [integrate-custom-code-agent.md](howto/integrate-custom-code-agent.md) | Explains how to use the custom-code prompts with OpenSpec apply and archive. |
 | [spec](spec/) | Engineering specifications and design documents. |
 | [Declarative create tooling research](spec/declarative-create-tooling-research.md) | Dated Azure tooling inventory, design caveats, and evaluation criteria for the declarative create prototype. |
+| [Bicep create POC](spec/bicep-create-poc.md) | Short design overview, guided walkthrough of the three POC targets, and Public IP/VM live evidence and conclusions. |
 
 > [!NOTE]
 > End-user documentation belongs in the **docs** folder. Engineering documentation belongs in
