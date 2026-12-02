@@ -157,6 +157,8 @@ tests/Benchmark/
 
 Azure Resource Group operations, run against stubbed HTTP (no real Azure calls):
 
+These benchmarks are not yet migrated to per-benchmark fixtures (see [Benchmark Fixtures](#benchmark-fixtures)) and currently fail at setup.
+
 | Operation | CLI command | PowerShell cmdlet | Conceptual REST call |
 |-----------|-------------|-------------------|----------------------|
 | List | `group list` | `Get-AzResourceGroup` | `GET /subscriptions/{id}/resourcegroups` |
@@ -170,16 +172,18 @@ Azure Virtual Machine operations, run against their benchmark fixtures (no real 
 | Operation | CLI command | PowerShell cmdlet | Notes |
 |-----------|-------------|-------------------|-------|
 | List | `vm list` | `Get-AzVM` (by resource group) | GET, non-LRO |
-| Create | `vm create` | `New-AzVM` | Orchestrated: VNet -> NSG -> NIC -> VM (LRO) |
+| Create | `vm create` | `New-AzVM` | Orchestrated: VNet -> NSG -> public IP -> NIC -> VM (LRO) |
 | Get | `vm show` | `Get-AzVM -Name` | GET, non-LRO |
 
-Create is a long-running operation; the benchmark stub returns `Retry-After: 0` and a
-minimally-shaped virtual-network body so the orchestrated create completes without
+Create is a long-running operation; the stub handler returns `Retry-After: 0` and the
+benchmark's fixture supplies a minimally-shaped virtual-network body so the orchestrated create completes without
 real polling. See [Benchmark Fixtures](#benchmark-fixtures).
 
 ### ManagedServiceIdentity (User-Assigned Managed Identity)
 
 Azure user-assigned managed identity operations, run against stubbed HTTP (no real Azure calls):
+
+These benchmarks are not yet migrated to per-benchmark fixtures (see [Benchmark Fixtures](#benchmark-fixtures)) and currently fail at setup.
 
 | Operation | CLI command | PowerShell cmdlet | Notes |
 |-----------|-------------|-------------------|-------|

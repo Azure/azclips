@@ -11,7 +11,7 @@ namespace Benchmark.CLI;
 /// <summary>
 /// CLI benchmarks for the Compute extension — Virtual Machine List / Create / Get,
 /// run against its benchmark fixture (no Azure calls). Create exercises the
-/// orchestrated `vm create` path (VNet -> NSG -> NIC -> VM). Cold start per call.
+/// orchestrated `vm create` path (VNet -> NSG -> public IP -> NIC -> VM). Cold start per call.
 /// </summary>
 [BenchmarkExtension("Compute")]
 public class VirtualMachineBenchmarks : CLIBenchmarkBase

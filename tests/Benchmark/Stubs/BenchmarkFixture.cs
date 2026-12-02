@@ -39,10 +39,16 @@ internal sealed class BenchmarkFixture
     internal static BenchmarkFixture Parse(string filePath, string json)
     {
         using var document = JsonDocument.Parse(json);
-        var bodies = document.RootElement.EnumerateObject().ToDictionary(
-            entry => NormalizeKey(entry.Name, filePath),
-            entry => entry.Value.GetRawText(),
-            StringComparer.OrdinalIgnoreCase);
+        var bodies = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in document.RootElement.EnumerateObject())
+        {
+            var key = NormalizeKey(entry.Name, filePath);
+            if (!bodies.TryAdd(key, entry.Value.GetRawText()))
+            {
+                throw new InvalidDataException($"Fixture '{filePath}' has duplicate key '{key}'.");
+            }
+        }
+
         return new BenchmarkFixture(filePath, bodies);
     }
 

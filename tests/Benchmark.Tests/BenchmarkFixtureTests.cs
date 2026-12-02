@@ -78,4 +78,13 @@ public class BenchmarkFixtureTests
     [Fact]
     public void Parse_KeyWithoutMethod_Throws() =>
         Assert.Throws<InvalidDataException>(() => BenchmarkFixture.Parse("test.json", """{ "/secrets": {} }"""));
+
+    [Fact]
+    public void Parse_KeysThatNormalizeToTheSameKey_Throws()
+    {
+        var exception = Assert.Throws<InvalidDataException>(() =>
+            BenchmarkFixture.Parse("test.json", """{ "GET /secrets?a=1&b=2": {}, "GET /secrets?b=2&a=1": {} }"""));
+
+        Assert.Contains("test.json", exception.Message);
+    }
 }

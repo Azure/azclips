@@ -11,7 +11,7 @@ namespace Benchmark.PS;
 /// <summary>
 /// PS benchmarks for the Compute extension — Virtual Machine List / Create / Get,
 /// run against its benchmark fixture (no Azure calls). `Get-VM` without -Name lists;
-/// with -Name gets. `New-VM` runs the orchestrated create (VNet -> NSG -> NIC -> VM).
+/// with -Name gets. `New-VM` runs the orchestrated create (VNet -> NSG -> public IP -> NIC -> VM).
 /// Cold start: fresh runspace + module import + DI init per call.
 /// </summary>
 [BenchmarkExtension("Compute")]
