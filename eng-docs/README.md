@@ -19,7 +19,8 @@ Customer-facing documentation is located in the **docs** folder at the root of t
 | [integrate-custom-code-agent.md](howto/integrate-custom-code-agent.md) | Explains how to use the custom-code prompts with OpenSpec apply and archive. |
 | [spec](spec/) | Engineering specifications and design documents. |
 | [Declarative create tooling research](spec/declarative-create-tooling-research.md) | Dated Azure tooling inventory, design caveats, and evaluation criteria for the declarative create prototype. |
-| [Bicep create POC](bicep-create/bicep-create-poc.md) | Short design overview, guided walkthrough of the three POC targets, and Public IP/VM live evidence and conclusions. |
+| [Bicep create POC design](bicep-create/bicep-create-poc-design.md) | Central design, three validation targets, and bounded findings for template-backed resource creation. |
+| [Bicep create POC implementation](bicep-create/bicep-create-poc-implementation.md) | Guided walkthrough of the three targets, Public IP/VM live evidence, and production considerations. |
 | [Three-target Bicep create demo](bicep-create/bicep-create-demo.md) | Runnable explanation/command/result steps for Public IP schema/mappings and VM composition, ending with an explicitly authorized one-VM template deployment, plus local reset/restart. |
 
 > [!NOTE]

@@ -8,14 +8,16 @@ description: Run the Public IP schema and mapping steps, compose VM resources, a
 Each step introduces its purpose, runs the real implementation, and prints its result.
 Run commands from the repository root in PowerShell.
 
-The [POC overview](bicep-create-poc.md) explains the design. This guide is the runnable
-presentation. Normal product commands are unchanged.
+The [POC design](bicep-create-poc-design.md) explains the central approach.
+The [implementation walkthrough](bicep-create-poc-implementation.md) records the technical details
+and live evidence. This guide is the runnable presentation. Normal product commands are unchanged.
 
 ## Demo folder
 
 ```text
 eng-docs\bicep-create\
-  bicep-create-poc.md
+  bicep-create-poc-design.md
+  bicep-create-poc-implementation.md
   bicep-create-demo.md
   demo.ps1
   demo.mjs

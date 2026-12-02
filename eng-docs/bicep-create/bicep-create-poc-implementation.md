@@ -1,104 +1,17 @@
 ---
-title: Bicep create POC
-description: Design overview, three-target implementation walkthrough, and live evidence for template-backed Public IP and VM creation.
+title: Bicep create POC implementation
+description: Three-target implementation walkthrough and live evidence for template-backed Public IP and VM creation.
 ---
 
-# Bicep create POC
+# Bicep create POC: Implementation
 
 **Evidence through:** 2026-12-02.
 
-For an executable explanation/command/result presentation, use the
+The [POC design](bicep-create-poc-design.md) explains the central approach and its three
+validation targets. For an executable explanation/command/result presentation, use the
 [three-target demo](bicep-create-demo.md).
 
-## Part 1: Design in brief
-
-### Goal
-
-Explore three connected capabilities: generate resource schemas, generate input mappings,
-and compose resource templates. Together, they support template-backed creation without
-maintaining a second handwritten API definition or replacing existing command customization.
-
-### Methodology: shared customization, generated execution backends
-
-Generate a template-backed counterpart to API resource-create codegen from the same qualified
-TypeSpec operation and API version. Keep command policy shared rather than rewrite it in Bicep.
-
-| API-backed implementation | Template-backed counterpart |
-| --- | --- |
-| Generated request model and serialization | Generated typed template inputs and field bindings |
-| Generated resource-create processor | Parameterized resource template plus shared deployment runtime |
-| Customization calling dependency processors | Command-specific composition connecting resource building blocks |
-| Response handling and enrichment | Resource readback and the same output shaping |
-
-A template alone is not a processor: the equivalent unit includes bindings, deployment
-execution, waiting, and a resource-result adapter.
-
-```text
-Command inputs -> Shared customization -> Typed resource inputs + dependency graph
-                                              |                    |
-                                        API processors      Templates + ARM
-                                              |                    |
-                                         Resource readback and output
-```
-
-Shared customization retains defaults, lookups, normalization, create/reuse decisions, and
-semantic construction of nested or optional values. This includes decisions currently embedded
-in request-field assignments, not just code appearing before them.
-**Generate mechanical field placement; retain semantic value construction.**
-The generated inputs represent the same qualified writable create intent, not necessarily
-identical public parameter lists or every API request field. Preserve omitted, null, and empty
-values distinctly, and keep secret inputs secure.
-
-Customization prepares the inputs and create/reference graph without resource writes.
-A command-specific recipe selects the resource building blocks and connects their references;
-TypeSpec supplies field shapes, not command-specific dependency policy. Existing resources
-remain references. ARM takes over provisioning and dependency ordering, not policy or final
-output enrichment. Workflows requiring service-generated values may need ARM expressions or
-additional phases.
-
-This is the strategy the targets below evaluate, not a claim of a complete production planner.
-The current POC composes declarations with symbolic references in one Bicep file; separately
-referenced Bicep modules are a possible packaging choice, not an already demonstrated result.
-
-### Target 1: Generate resource schemas from TypeSpec
-
-Use Public IP to prove that an existing TypeSpec API specification can produce a Bicep
-resource-type schema: the resource's fields, types, and required inputs.
-
-**Benefit:** Reuse the API specification instead of hand-authoring and maintaining another
-resource schema. A resource schema describes what is allowed; it is not yet a deployment template.
-
-### Target 2: Generate input-to-template mappings
-
-Use Public IP to prove that TypeSpec-based inputs can be connected to the corresponding
-template fields through generated mapping information.
-
-**Benefit:** Avoid manually maintaining those field mappings. Existing customization still
-supplies defaults and command-specific decisions; the mappings carry the resulting values.
-
-### Target 3: Compose templates for complex commands
-
-Use VM create to prove that several resource building blocks can form one deployment,
-including the VM, NIC, network, security group, and Public IP, with explicit create/reuse choices.
-
-**Benefit:** Delegate resource creation and dependency execution to ARM while preserving
-familiar command inputs and the returned VM object.
-
-```text
-Resource schemas + Input mappings -> Resource templates -> Composed deployment
-     Target 1          Target 2                                  Target 3
-```
-
-### What we proved
-
-Public IP validates targets 1 and 2, including live CLI/PowerShell creation. VM validates
-target 3, including independent live API/template creations with matching command output
-after narrowly defined normalization.
-
-All three results are bounded POC evidence, not general resource or option coverage.
-Normal product commands retain their existing execution path.
-
-## Part 2: Guided implementation walkthrough
+## Guided implementation walkthrough
 
 The three targets are **capabilities**, not three different resource types. Public IP proves
 the first two; VM create extends them to a multi-resource workflow.
