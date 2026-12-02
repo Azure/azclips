@@ -20,7 +20,7 @@ public class TelemetryUploaderSpawnTests
     {
         var root = Path.Combine(Path.GetTempPath(), "injected-persistence-root");
         var startInfo = Core.Cli.Program.BuildTelemetryUploaderStartInfo(
-            Path.Combine(AppContext.BaseDirectory, "az.exe"), root);
+            Path.Combine(AppContext.BaseDirectory, "az.exe"), uploadNeeded: true, root);
 
         Assert.NotNull(startInfo);
         Assert.Equal(root, startInfo.Environment[HomePaths.HomeOverrideVariable]);
@@ -63,7 +63,7 @@ public class TelemetryUploaderSpawnTests
         // uses Path.GetFileName, which only recognises the running OS's separator.
         var exePath = Path.Combine(AppContext.BaseDirectory, exeName);
 
-        var startInfo = Core.Cli.Program.BuildTelemetryUploaderStartInfo(exePath);
+        var startInfo = Core.Cli.Program.BuildTelemetryUploaderStartInfo(exePath, uploadNeeded: true);
 
         Assert.NotNull(startInfo);
 
@@ -87,7 +87,7 @@ public class TelemetryUploaderSpawnTests
     {
         var exePath = Path.Combine(AppContext.BaseDirectory, exeName);
 
-        var startInfo = Core.Cli.Program.BuildTelemetryUploaderStartInfo(exePath);
+        var startInfo = Core.Cli.Program.BuildTelemetryUploaderStartInfo(exePath, uploadNeeded: true);
 
         Assert.NotNull(startInfo);
         Assert.Equal(exePath, startInfo.FileName);

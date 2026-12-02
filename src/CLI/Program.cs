@@ -136,8 +136,8 @@ public class Program
         var uploadNeeded = TelemetryUpload.IsNeeded;
         var uploadReservation = AzclipsServiceProvider.GetRequiredService<TelemetryUploadReservation>();
         var uploaderStartInfo = BuildTelemetryUploaderStartInfo(
-            Environment.ProcessPath, AzclipsServiceProvider.GetRequiredService<IPersistenceStore>().RootDirectory,
-            uploadNeeded);
+            Environment.ProcessPath, uploadNeeded,
+            AzclipsServiceProvider.GetRequiredService<IPersistenceStore>().RootDirectory);
         var invocationTelemetryEnabled = false;
         string? uploadReservationId = null;
         IDisposable? startupLoggingScope = null;
@@ -595,7 +595,7 @@ public class Program
     }
 
     internal static string? BeginCommandUploadReservation(
-        Activity? root, bool telemetryEnabled, TelemetryUploadReservation reservation, bool uploadNeeded = true)
+        Activity? root, bool telemetryEnabled, TelemetryUploadReservation reservation, bool uploadNeeded)
     {
         if (!uploadNeeded)
             return null;
@@ -746,7 +746,7 @@ public class Program
     /// <see langword="null"/> when this process must not spawn one.
     /// </summary>
     internal static ProcessStartInfo? BuildTelemetryUploaderStartInfo(
-        string? exePath, string? persistenceRoot = null, bool uploadNeeded = true)
+        string? exePath, bool uploadNeeded, string? persistenceRoot = null)
     {
         if (!uploadNeeded || string.IsNullOrEmpty(exePath)) return null;
 
