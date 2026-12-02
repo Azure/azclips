@@ -43,6 +43,7 @@ public sealed class ManagedIdentityCommandRequestTests : IDisposable
     private const string IdentityBody = $$$"""{"id":"{{{IdentityPath}}}","name":"{{{IdentityName}}}","type":"Microsoft.ManagedIdentity/userAssignedIdentities","location":"{{{Location}}}","tags":{"env":"dev"},"properties":{"tenantId":"t","principalId":"p","clientId":"c","isolationScope":"None"},"systemData":{"createdBy":"x"}}""";
     private const string IdentityWithRestrictionBody = $$$"""{"id":"{{{IdentityPath}}}","name":"{{{IdentityName}}}","type":"Microsoft.ManagedIdentity/userAssignedIdentities","location":"{{{Location}}}","tags":{"env":"dev"},"properties":{"tenantId":"t","principalId":"p","clientId":"c","isolationScope":"None","assignmentRestrictions":{"providers":["Microsoft.Sql"]}},"systemData":{"createdBy":"x"}}""";
     private const string SecondIdentityBody = $$"""{"id":"{{SecondIdentityPath}}","name":"{{SecondIdentityName}}"}""";
+    private const string SecondIdentityFullBody = $$$"""{"id":"{{{SecondIdentityPath}}}","name":"{{{SecondIdentityName}}}","type":"Microsoft.ManagedIdentity/userAssignedIdentities","location":"eastus","tags":{"env":"test"},"properties":{"tenantId":"t2","principalId":"p2","clientId":"c2","isolationScope":"Regional"},"systemData":{"createdBy":"y"}}""";
     private const string CredentialBody = $$$"""{"id":"{{{CredentialPath}}}","name":"{{{CredentialName}}}","type":"Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials","properties":{"issuer":"{{{Issuer}}}","subject":"{{{Subject}}}","audiences":["api://AzureADTokenExchange"]}}""";
 
     private readonly Mock<ISendAsync> _mockWire = new(MockBehavior.Strict);
@@ -52,39 +53,6 @@ public sealed class ManagedIdentityCommandRequestTests : IDisposable
     public ManagedIdentityCommandRequestTests() => _engine = CreateEngine(typeof(ManagedServiceIdentityIndex).Assembly, _mockWire);
 
     public void Dispose() => _engine.Dispose();
-
-    // Each command that sends one request, with the arguments it needs, the method it sends, the URL it sends to and a response for it.
-    public static TheoryData<string[], string, string, string?> GetIdentityCommands() => new()
-    {
-        { ["identity", "create", "-n", IdentityName, "-g", GroupName, "-l", Location], "PUT", IdentityUrl, IdentityBody },
-        { ["identity", "show", "-n", IdentityName, "-g", GroupName], "GET", IdentityUrl, IdentityBody },
-        { ["identity", "list"], "GET", SubscriptionIdentitiesUrl, EmptyList },
-        { ["identity", "update", "-n", IdentityName, "-g", GroupName, "--tags", "env=prod"], "PATCH", IdentityUrl, IdentityBody },
-        { ["identity", "delete", "-n", IdentityName, "-g", GroupName], "DELETE", IdentityUrl, null },
-        {
-            ["identity", "federated-credential", "create", "-g", GroupName, "--identity-name", IdentityName, "-n", CredentialName, "--issuer", Issuer, "--subject", Subject],
-            "PUT",
-            CredentialUrl,
-            CredentialBody
-        },
-        { ["identity", "federated-credential", "show", "-g", GroupName, "--identity-name", IdentityName, "-n", CredentialName], "GET", CredentialUrl, CredentialBody },
-        { ["identity", "federated-credential", "list", "-g", GroupName, "--identity-name", IdentityName], "GET", CredentialsUrl, EmptyList },
-        { ["identity", "federated-credential", "delete", "-g", GroupName, "--identity-name", IdentityName, "-n", CredentialName], "DELETE", CredentialUrl, null },
-    };
-
-    [Theory]
-    [MemberData(nameof(GetIdentityCommands))]
-    public async Task RunAsync_IdentityCommand_SendsManagedIdentityApiVersion(string[] commandLine, string method, string url, string? responseBody)
-    {
-        _mockWire.RespondTo(new HttpMethod(method), url, HttpStatusCode.OK, responseBody);
-        CommandInvocation invocation = CreateInvocation(ExtensionName, commandLine);
-        OutputStreams streams = CreateOutput(_output);
-        using ISession session = _engine.OpenExecutionSession(invocation, streams);
-
-        await session.RunAsync();
-
-        Assert.Equal(ApiVersion, Assert.Single(_mockWire.SentRequests()).QueryValue("api-version"));
-    }
 
     // ── identity create ────────────────────────────────────────────────────────────────────────
 
@@ -476,6 +444,69 @@ public sealed class ManagedIdentityCommandRequestTests : IDisposable
         await session.RunAsync();
 
         Assert.Equal([$"PATCH {IdentityPath}?api-version={ApiVersion}", $"PATCH {SecondIdentityPath}?api-version={ApiVersion}"], _mockWire.FullRequestLines());
+    }
+
+    [Fact]
+    public async Task RunAsync_IdentityUpdateTwoIds_SendsSameTagsToEachId()
+    {
+        List<string?> firstBodies = _mockWire.RespondTo(HttpMethod.Patch, IdentityUrl, HttpStatusCode.OK, IdentityBody);
+        List<string?> secondBodies = _mockWire.RespondTo(HttpMethod.Patch, ArmUrl + SecondIdentityPath, HttpStatusCode.OK, SecondIdentityBody);
+        CommandInvocation invocation = CreateInvocation(
+            ExtensionName,
+            ["identity", "update", "--ids", IdentityPath, SecondIdentityPath, "--tags", "env=prod"]);
+        OutputStreams streams = CreateOutput(_output);
+        using ISession session = _engine.OpenExecutionSession(invocation, streams);
+
+        await session.RunAsync();
+
+        Assert.Equal(("""{"tags":{"env":"prod"}}""", """{"tags":{"env":"prod"}}"""), (Assert.Single(firstBodies), Assert.Single(secondBodies)));
+    }
+
+    [Fact]
+    public async Task RunAsync_IdentityUpdateTwoIdsSet_GetsThenPatchesEachIdInTurn()
+    {
+        _mockWire.RespondTo(HttpMethod.Get, IdentityUrl, HttpStatusCode.OK, IdentityBody);
+        _mockWire.RespondTo(HttpMethod.Patch, IdentityUrl, HttpStatusCode.OK, IdentityBody);
+        _mockWire.RespondTo(HttpMethod.Get, ArmUrl + SecondIdentityPath, HttpStatusCode.OK, SecondIdentityFullBody);
+        _mockWire.RespondTo(HttpMethod.Patch, ArmUrl + SecondIdentityPath, HttpStatusCode.OK, SecondIdentityFullBody);
+        CommandInvocation invocation = CreateInvocation(
+            ExtensionName,
+            ["identity", "update", "--ids", IdentityPath, SecondIdentityPath, "--set", "tags.owner=me"]);
+        OutputStreams streams = CreateOutput(_output);
+        using ISession session = _engine.OpenExecutionSession(invocation, streams);
+
+        await session.RunAsync();
+
+        Assert.Equal(
+            [
+                $"GET {IdentityPath}?api-version={ApiVersion}",
+                $"PATCH {IdentityPath}?api-version={ApiVersion}",
+                $"GET {SecondIdentityPath}?api-version={ApiVersion}",
+                $"PATCH {SecondIdentityPath}?api-version={ApiVersion}",
+            ],
+            _mockWire.FullRequestLines());
+    }
+
+    [Fact]
+    public async Task RunAsync_IdentityUpdateTwoIdsSet_PatchesEachIdFromItsOwnFetchedState()
+    {
+        _mockWire.RespondTo(HttpMethod.Get, IdentityUrl, HttpStatusCode.OK, IdentityBody);
+        List<string?> firstBodies = _mockWire.RespondTo(HttpMethod.Patch, IdentityUrl, HttpStatusCode.OK, IdentityBody);
+        _mockWire.RespondTo(HttpMethod.Get, ArmUrl + SecondIdentityPath, HttpStatusCode.OK, SecondIdentityFullBody);
+        List<string?> secondBodies = _mockWire.RespondTo(HttpMethod.Patch, ArmUrl + SecondIdentityPath, HttpStatusCode.OK, SecondIdentityFullBody);
+        CommandInvocation invocation = CreateInvocation(
+            ExtensionName,
+            ["identity", "update", "--ids", IdentityPath, SecondIdentityPath, "--set", "tags.owner=me"]);
+        OutputStreams streams = CreateOutput(_output);
+        using ISession session = _engine.OpenExecutionSession(invocation, streams);
+
+        await session.RunAsync();
+
+        Assert.Equal(
+            (
+                """{"location":"westus","tags":{"env":"dev","owner":"me"},"properties":{"isolationScope":"None"}}""",
+                """{"location":"eastus","tags":{"env":"test","owner":"me"},"properties":{"isolationScope":"Regional"}}"""),
+            (Assert.Single(firstBodies), Assert.Single(secondBodies)));
     }
 
     // ── identity delete ────────────────────────────────────────────────────────────────────────

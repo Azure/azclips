@@ -68,20 +68,6 @@ public sealed class GroupCommandRequestTests : IDisposable
 
     [Theory]
     [MemberData(nameof(GetGroupCommands))]
-    public async Task RunAsync_GroupCommand_SendsResourceGroupApiVersion(string[] commandLine, string method, string url, string? responseBody)
-    {
-        _mockWire.RespondTo(new HttpMethod(method), url, HttpStatusCode.OK, responseBody);
-        CommandInvocation invocation = CreateInvocation(ExtensionName, commandLine);
-        OutputStreams streams = CreateOutput(_output);
-        using ISession session = _engine.OpenExecutionSession(invocation, streams);
-
-        await session.RunAsync();
-
-        Assert.Equal(ApiVersion, Assert.Single(_mockWire.SentRequests()).QueryValue("api-version"));
-    }
-
-    [Theory]
-    [MemberData(nameof(GetGroupCommands))]
     public async Task RunAsync_GroupCommandSubscriptionId_SendsRequestUnderGivenSubscription(string[] commandLine, string method, string url, string? responseBody)
     {
         string otherUrl = url.Replace(SubscriptionId, OtherSubscriptionId);

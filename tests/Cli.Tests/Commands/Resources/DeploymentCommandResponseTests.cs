@@ -727,13 +727,16 @@ public sealed class DeploymentCommandResponseTests : IDisposable
 
     // ── deployment tenant wait ─────────────────────────────────────────────────────────────────
 
+    // Without these the wait polls every 30 s for up to an hour, so a broken condition would hang the run instead of failing.
+    private static readonly string[] WaitBounds = ["--interval", "1", "--timeout", "5"];
+
     [Theory]
     [MemberData(nameof(GetMetWaitConditions))]
     public async Task RunAsync_DeploymentTenantWaitConditionMet_WritesNothing(string[] conditionArgs, string provisioningState)
     {
         _mockWire.RespondTo(HttpMethod.Get, TenantDeploymentUrl, HttpStatusCode.OK,
             $$$"""{"id":"{{{TenantDeployment}}}","name":"{{{DeploymentName}}}","properties":{"provisioningState":"{{{provisioningState}}}"}}""");
-        CommandInvocation invocation = CreateInvocation(ExtensionName, ["deployment", "tenant", "wait", "--name", DeploymentName, .. conditionArgs]);
+        CommandInvocation invocation = CreateInvocation(ExtensionName, ["deployment", "tenant", "wait", "--name", DeploymentName, .. conditionArgs, .. WaitBounds]);
         OutputStreams streams = CreateOutput(_output);
         using ISession session = _engine.OpenExecutionSession(invocation, streams);
 
@@ -746,7 +749,7 @@ public sealed class DeploymentCommandResponseTests : IDisposable
     public async Task RunAsync_DeploymentTenantWaitDeletedNotFound_WritesNothing()
     {
         _mockWire.RespondTo(HttpMethod.Get, TenantDeploymentUrl, HttpStatusCode.NotFound, DeploymentNotFoundBody);
-        CommandInvocation invocation = CreateInvocation(ExtensionName, ["deployment", "tenant", "wait", "--name", DeploymentName, "--deleted"]);
+        CommandInvocation invocation = CreateInvocation(ExtensionName, ["deployment", "tenant", "wait", "--name", DeploymentName, "--deleted", .. WaitBounds]);
         OutputStreams streams = CreateOutput(_output);
         using ISession session = _engine.OpenExecutionSession(invocation, streams);
 
@@ -760,7 +763,7 @@ public sealed class DeploymentCommandResponseTests : IDisposable
     {
         _mockWire.RespondTo(HttpMethod.Get, TenantDeploymentUrl, HttpStatusCode.OK,
             $$$"""{"id":"{{{TenantDeployment}}}","name":"{{{DeploymentName}}}","properties":{"provisioningState":"Failed"}}""");
-        CommandInvocation invocation = CreateInvocation(ExtensionName, ["deployment", "tenant", "wait", "--name", DeploymentName, "--created"]);
+        CommandInvocation invocation = CreateInvocation(ExtensionName, ["deployment", "tenant", "wait", "--name", DeploymentName, "--created", .. WaitBounds]);
         OutputStreams streams = CreateOutput(_output);
         using ISession session = _engine.OpenExecutionSession(invocation, streams);
 
@@ -774,7 +777,7 @@ public sealed class DeploymentCommandResponseTests : IDisposable
     {
         const string ErrorBody = """{"error":{"code":"AuthorizationFailed","message":"no"}}""";
         _mockWire.RespondTo(HttpMethod.Get, TenantDeploymentUrl, HttpStatusCode.Forbidden, ErrorBody);
-        CommandInvocation invocation = CreateInvocation(ExtensionName, ["deployment", "tenant", "wait", "--name", DeploymentName, "--created"]);
+        CommandInvocation invocation = CreateInvocation(ExtensionName, ["deployment", "tenant", "wait", "--name", DeploymentName, "--created", .. WaitBounds]);
         OutputStreams streams = CreateOutput(_output);
         using ISession session = _engine.OpenExecutionSession(invocation, streams);
 

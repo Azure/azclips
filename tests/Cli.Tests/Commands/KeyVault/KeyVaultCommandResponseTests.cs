@@ -156,16 +156,38 @@ public sealed class KeyVaultCommandResponseTests : IDisposable
     [Fact]
     public async Task RunAsync_SecretSet_DoesNotWriteSecretValue()
     {
+        using Engine engine = CreateEngine(typeof(KeyVaultIndex).Assembly, _mockWire, traceHttp: true);
+        List<string> messages = [];
         _mockWire.RespondTo(HttpMethod.Put, SecretUrl, HttpStatusCode.OK, SecretBundleWithTags);
         CommandInvocation invocation = CreateInvocation(
             ExtensionName,
             ["keyvault", "secret", "set", "--vault-name", VaultName, "--name", SecretName, "--value", SecretValue]);
-        OutputStreams streams = CreateOutput(_output);
-        using ISession session = _engine.OpenExecutionSession(invocation, streams);
+        OutputStreams streams = CreateOutput(_output, messages);
+        using ISession session = engine.OpenExecutionSession(invocation, streams);
 
         await session.RunAsync();
 
-        Assert.DoesNotContain(SecretValue, JsonSerializer.Serialize(Assert.Single(_output)));
+        Assert.DoesNotContain(SecretValue, string.Join(Environment.NewLine, [JsonSerializer.Serialize(Assert.Single(_output)), .. messages]));
+    }
+
+    // Proves the debug traces the secret tests search are produced, so those tests cannot pass because nothing was traced.
+    [Fact]
+    public async Task RunAsync_SecretSet_TracesRequestAndResponseWithoutDetails()
+    {
+        using Engine engine = CreateEngine(typeof(KeyVaultIndex).Assembly, _mockWire, traceHttp: true);
+        List<string> messages = [];
+        _mockWire.RespondTo(HttpMethod.Put, SecretUrl, HttpStatusCode.OK, SecretBundleWithTags);
+        CommandInvocation invocation = CreateInvocation(
+            ExtensionName,
+            ["keyvault", "secret", "set", "--vault-name", VaultName, "--name", SecretName, "--value", SecretValue]);
+        OutputStreams streams = CreateOutput(_output, messages);
+        using ISession session = engine.OpenExecutionSession(invocation, streams);
+
+        await session.RunAsync();
+
+        Assert.Equal(
+            ["HTTP request: PUT. Sensitive details omitted.", "HTTP response: 200. Sensitive details omitted."],
+            messages.Where(message => message.StartsWith("HTTP ", StringComparison.Ordinal)));
     }
 
     // ── secret show ────────────────────────────────────────────────────────────────────────────
@@ -188,16 +210,18 @@ public sealed class KeyVaultCommandResponseTests : IDisposable
     [Fact]
     public async Task RunAsync_SecretShow_DoesNotWriteSecretValue()
     {
+        using Engine engine = CreateEngine(typeof(KeyVaultIndex).Assembly, _mockWire, traceHttp: true);
+        List<string> messages = [];
         _mockWire.RespondTo(HttpMethod.Get, $"{SecretUrl}/", HttpStatusCode.OK, SecretBundleWithTags);
         CommandInvocation invocation = CreateInvocation(
             ExtensionName,
             ["keyvault", "secret", "show", "--vault-name", VaultName, "--name", SecretName]);
-        OutputStreams streams = CreateOutput(_output);
-        using ISession session = _engine.OpenExecutionSession(invocation, streams);
+        OutputStreams streams = CreateOutput(_output, messages);
+        using ISession session = engine.OpenExecutionSession(invocation, streams);
 
         await session.RunAsync();
 
-        Assert.DoesNotContain(SecretValue, JsonSerializer.Serialize(Assert.Single(_output)));
+        Assert.DoesNotContain(SecretValue, string.Join(Environment.NewLine, [JsonSerializer.Serialize(Assert.Single(_output)), .. messages]));
     }
 
     [Fact]
@@ -388,16 +412,18 @@ public sealed class KeyVaultCommandResponseTests : IDisposable
     [Fact]
     public async Task RunAsync_SecretSetAttributesResponseWithValue_DoesNotWriteSecretValue()
     {
+        using Engine engine = CreateEngine(typeof(KeyVaultIndex).Assembly, _mockWire, traceHttp: true);
+        List<string> messages = [];
         _mockWire.RespondTo(HttpMethod.Patch, $"{SecretUrl}/", HttpStatusCode.OK, SecretBundleWithTags);
         CommandInvocation invocation = CreateInvocation(
             ExtensionName,
             ["keyvault", "secret", "set-attributes", "--vault-name", VaultName, "--name", SecretName, "--enabled", "true"]);
-        OutputStreams streams = CreateOutput(_output);
-        using ISession session = _engine.OpenExecutionSession(invocation, streams);
+        OutputStreams streams = CreateOutput(_output, messages);
+        using ISession session = engine.OpenExecutionSession(invocation, streams);
 
         await session.RunAsync();
 
-        Assert.DoesNotContain(SecretValue, JsonSerializer.Serialize(Assert.Single(_output)));
+        Assert.DoesNotContain(SecretValue, string.Join(Environment.NewLine, [JsonSerializer.Serialize(Assert.Single(_output)), .. messages]));
     }
 
     // ── secret delete ──────────────────────────────────────────────────────────────────────────

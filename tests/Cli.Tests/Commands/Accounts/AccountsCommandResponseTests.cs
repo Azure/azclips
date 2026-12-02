@@ -22,6 +22,7 @@ public sealed class AccountsCommandResponseTests : IDisposable
 {
     private const string ExtensionName = "Accounts";
     private const string OtherTenantId = "22222222-2222-2222-2222-222222222222";
+    private const string TokenTenantId = "44444444-4444-4444-4444-444444444444";
     private const string LoginSubscriptionId = "aaaaaaaa-0000-0000-0000-000000000001";
     private const string ClientId = "bbbbbbbb-0000-0000-0000-000000000002";
     private const string ClientSecret = "app-secret";
@@ -415,7 +416,8 @@ public sealed class AccountsCommandResponseTests : IDisposable
     {
         _mockSubscriptions.Setup(s => s.ResolveSubscriptionTenantAsync(LoginToken, LoginSubscriptionId, It.IsAny<CancellationToken>())).ReturnsAsync(OtherTenantId);
         _mockLogging.Setup(l => l.Verbose(It.IsAny<string>()));
-        SetupToken(_tokenResult with { TenantId = OtherTenantId });
+        // The token reports a third tenant, so the written tenant can only come from the subscription lookup.
+        SetupToken(_tokenResult with { TenantId = TokenTenantId });
         _mockSubscriptions.Setup(s => s.GetSubscriptionByIdAsync(RawToken, LoginSubscriptionId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new SubscriptionInfo(LoginSubscriptionId, "Development", "Enabled"));
         CommandInvocation invocation = CreateInvocation(ExtensionName, ["login", "--subscription-id", LoginSubscriptionId]);

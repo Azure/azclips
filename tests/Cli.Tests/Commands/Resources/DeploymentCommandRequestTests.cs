@@ -700,6 +700,9 @@ public sealed class DeploymentCommandRequestTests : IDisposable
 
     // ── deployment tenant wait ─────────────────────────────────────────────────────────────────
 
+    // Without these the wait polls every 30 s for up to an hour, so a broken condition would hang the run instead of failing.
+    private static readonly string[] WaitBounds = ["--interval", "1", "--timeout", "5"];
+
     [Theory]
     [InlineData("--exists", HttpStatusCode.OK, TenantDeploymentBody)]
     [InlineData("--deleted", HttpStatusCode.NotFound, null)]
@@ -708,7 +711,7 @@ public sealed class DeploymentCommandRequestTests : IDisposable
     public async Task RunAsync_DeploymentTenantWaitConditionAlreadyMet_SendsOneGet(string condition, HttpStatusCode status, string? responseBody)
     {
         _mockWire.RespondTo(HttpMethod.Get, TenantDeploymentUrl, status, responseBody);
-        CommandInvocation invocation = CreateInvocation(ExtensionName, ["deployment", "tenant", "wait", "--name", DeploymentName, condition]);
+        CommandInvocation invocation = CreateInvocation(ExtensionName, ["deployment", "tenant", "wait", "--name", DeploymentName, condition, .. WaitBounds]);
         OutputStreams streams = CreateOutput(_output);
         using ISession session = _engine.OpenExecutionSession(invocation, streams);
 

@@ -54,53 +54,7 @@ public sealed class KeyVaultCommandRequestTests : IDisposable
 
     public void Dispose() => _engine.Dispose();
 
-    // Each command that completes from one canned response, with the arguments it needs and a response it accepts.
-    public static TheoryData<string[], string> GetVaultCommands() => new()
-    {
-        { ["keyvault", "secret", "set", "--vault-name", VaultName, "--name", SecretName, "--value", SecretValue], SecretBundle },
-        { ["keyvault", "secret", "show", "--vault-name", VaultName, "--name", SecretName], SecretBundle },
-        { ["keyvault", "secret", "list", "--vault-name", VaultName], EmptyList },
-        { ["keyvault", "secret", "list-versions", "--vault-name", VaultName, "--name", SecretName], EmptyList },
-        { ["keyvault", "secret", "set-attributes", "--vault-name", VaultName, "--name", SecretName, "--enabled", "false"], SecretBundle },
-        { ["keyvault", "secret", "delete", "--vault-name", VaultName, "--name", SecretName, "--yes"], DeletedSecretBundle },
-        { ["keyvault", "certificate", "create", "--vault-name", VaultName, "--name", CertificateName, "--policy", SelfSignedPolicy], CompletedOperation },
-        { ["keyvault", "certificate", "show", "--vault-name", VaultName, "--name", CertificateName], CertificateBundle },
-        { ["keyvault", "certificate", "list", "--vault-name", VaultName], EmptyList },
-        { ["keyvault", "certificate", "list-versions", "--vault-name", VaultName, "--name", CertificateName], EmptyList },
-        { ["keyvault", "certificate", "set-attributes", "--vault-name", VaultName, "--name", CertificateName, "--enabled", "false"], CertificateBundle },
-        { ["keyvault", "certificate", "delete", "--vault-name", VaultName, "--name", CertificateName, "--yes"], DeletedCertificateBundle },
-    };
-
-    [Theory]
-    [MemberData(nameof(GetVaultCommands))]
-    public async Task RunAsync_VaultCommand_SendsDataPlaneApiVersion(string[] commandLine, string responseBody)
-    {
-        _mockWire.RespondToAnyRequest(responseBody);
-        CommandInvocation invocation = CreateInvocation(ExtensionName, commandLine);
-        OutputStreams streams = CreateOutput(_output);
-        using ISession session = _engine.OpenExecutionSession(invocation, streams);
-
-        await session.RunAsync();
-
-        Assert.Equal(ApiVersion, Assert.Single(_mockWire.SentRequests()).QueryValue("api-version"));
-    }
-
     // ── vault selection ────────────────────────────────────────────────────────────────────────
-
-    [Fact]
-    public async Task RunAsync_VaultName_SendsToVaultNameHost()
-    {
-        _mockWire.RespondToAnyUrl(HttpMethod.Get, HttpStatusCode.OK, SecretBundle);
-        CommandInvocation invocation = CreateInvocation(
-            ExtensionName,
-            ["keyvault", "secret", "show", "--vault-name", VaultName, "--name", SecretName]);
-        OutputStreams streams = CreateOutput(_output);
-        using ISession session = _engine.OpenExecutionSession(invocation, streams);
-
-        await session.RunAsync();
-
-        Assert.Equal($"{VaultName}.vault.azure.net", Assert.Single(_mockWire.SentRequests()).RequestUri!.Host);
-    }
 
     [Fact]
     public async Task RunAsync_VaultUrlWithTrailingSlash_SendsToVaultUrlWithoutDoubleSlash()

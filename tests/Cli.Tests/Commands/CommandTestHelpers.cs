@@ -12,6 +12,7 @@ using Core.Cli;
 using Core.Cli.Parser;
 using Core.Engine;
 using Core.Runtime;
+using Core.Runtime.Handler;
 using Core.Telemetry;
 using Moq;
 
@@ -33,8 +34,10 @@ internal static class CommandTestHelpers
     /// Creates an engine that loads <paramref name="extension"/>, signs in as a fixed profile, and sends every
     /// HTTP request to <paramref name="mockWire"/>. Create the wire mock with <see cref="MockBehavior.Strict"/>
     /// so a request the test did not set up throws <see cref="MockException"/>. With <paramref name="signedIn"/> false there is no active profile.
+    /// With <paramref name="traceHttp"/> true the engine traces each request and response to the debug stream, as
+    /// <c>--debug</c> does, so a test can check what those traces contain.
     /// </summary>
-    internal static Engine CreateEngine(Assembly extension, Mock<ISendAsync> mockWire, bool signedIn = true)
+    internal static Engine CreateEngine(Assembly extension, Mock<ISendAsync> mockWire, bool signedIn = true, bool traceHttp = false)
     {
         Profile profile = new() { Name = "test", TenantId = TenantId, SubscriptionId = SubscriptionId };
         Mock<IProfileService> mockProfiles = new();
@@ -63,7 +66,7 @@ internal static class CommandTestHelpers
         Mock<IHttpPipelineService> mockPipelineSteps = new();
         mockPipelineSteps.SetupGet(s => s.HttpAddUserAgentStep).Returns(passThrough);
         mockPipelineSteps.SetupGet(s => s.HttpAddClientRequestIdStep).Returns(passThrough);
-        mockPipelineSteps.SetupGet(s => s.HttpRequestMessageTracingStep).Returns(passThrough);
+        mockPipelineSteps.SetupGet(s => s.HttpRequestMessageTracingStep).Returns(traceHttp ? new DefaultTracingInterceptor().SendAsync : passThrough);
         mockPipelineSteps.SetupGet(s => s.HttpPipelineTerminatingStep).Returns(passThrough);
 
         // A cached data boundary for the tenant stops the engine looking it up over the network.
@@ -80,7 +83,7 @@ internal static class CommandTestHelpers
             mockProfiles.Object,
             mockAuth.Object,
             Mock.Of<ITelemetryService>(),
-            Mock.Of<ILoggingService>(),
+            traceHttp ? new ScopedLoggingService() : Mock.Of<ILoggingService>(),
             mockLoader.Object,
             binder,
             mockConfiguration.Object,
@@ -113,6 +116,33 @@ internal static class CommandTestHelpers
             WriteWarning: ignore,
             WriteError: ignore,
             WriteInformation: ignore);
+    }
+
+    /// <summary>
+    /// Output streams that add everything the command writes to <paramref name="output"/> and every verbose, debug,
+    /// warning, error and information message to <paramref name="messages"/>.
+    /// </summary>
+    internal static OutputStreams CreateOutput(List<object> output, List<string> messages)
+    {
+        OutputStreamDelegate record = (value, _) =>
+        {
+            lock (messages)
+            {
+                messages.Add(value?.ToString() ?? string.Empty);
+            }
+            return Task.CompletedTask;
+        };
+        return new OutputStreams(
+            WriteOutput: (value, _) =>
+            {
+                output.Add(value);
+                return Task.CompletedTask;
+            },
+            WriteVerbose: record,
+            WriteDebug: record,
+            WriteWarning: record,
+            WriteError: record,
+            WriteInformation: record);
     }
 
     /// <summary>

@@ -460,6 +460,26 @@ public sealed class AccountsCommandRequestTests : IDisposable
         _mockSubscriptions.Verify(s => s.ResolveSubscriptionTenantAsync(LoginToken, LoginSubscriptionId, It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Fact]
+    public async Task RunAsync_LoginSubscriptionInOtherTenant_RequestsTokenFromSubscriptionTenant()
+    {
+        CaptureLoginRequests();
+        CaptureSavedProfiles();
+        List<TokenRequest> tokenRequests = CaptureTokenRequests();
+        _mockSubscriptions.Setup(s => s.ResolveSubscriptionTenantAsync(LoginToken, LoginSubscriptionId, It.IsAny<CancellationToken>())).ReturnsAsync(OtherTenantId);
+        _mockSubscriptions.Setup(s => s.GetSubscriptionByIdAsync(AccessToken, LoginSubscriptionId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SubscriptionInfo(LoginSubscriptionId, "Development", "Enabled"));
+        _mockLogging.Setup(l => l.Verbose(It.IsAny<string>()));
+        CommandInvocation invocation = CreateInvocation(ExtensionName, ["login", "--subscription-id", LoginSubscriptionId]);
+        OutputStreams streams = CreateOutput(_output);
+        using ISession session = _engine.OpenExecutionSession(invocation, streams);
+
+        await session.RunAsync();
+
+        TokenRequest tokenRequest = Assert.Single(tokenRequests);
+        Assert.Equal((OtherTenantId, OtherTenantId, LoginSubscriptionId), (tokenRequest.TenantId, tokenRequest.Profile?.TenantId, tokenRequest.Profile?.SubscriptionId));
+    }
+
     // Sets up a token for any silent request and returns the arguments of each request made.
     private List<TokenRequest> CaptureTokenRequests()
     {
