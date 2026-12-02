@@ -35,6 +35,19 @@ startup benchmarks are cross-cutting and published separately to
 
 Triggered after `benchmark.yml` completes to post benchmark results and regression warnings on fork PRs. This is needed as pipelines initiated from forked PRs have read-only GitHub tokens and cannot post comments or push to `gh-pages` directly.
 
+### `deploy-dev-dashboards.yml` — Publish Dashboards
+
+After a successful Performance Benchmarks or Extension Test Coverage run on `main`,
+this workflow deploys `dev/bench/` and `dev/test-coverage/` from `gh-pages` directly
+to GitHub Pages. It also runs when its workflow or staging scripts change on `main`,
+and can be dispatched manually on `main`.
+
+Dashboard generation and baseline updates remain in their existing workflows.
+Deployment requires all four benchmark landing pages and the coverage landing page;
+missing data fails staging rather than replacing the site with incomplete output.
+Existing dashboard URLs and trace sidecars are preserved, without Node.js, VitePress,
+or a local wiki build. A dashboard-only deployment replaces the hosted wiki.
+
 ## Workflow Architecture
 
 ```
