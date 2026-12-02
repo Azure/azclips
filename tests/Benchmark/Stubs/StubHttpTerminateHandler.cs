@@ -25,7 +25,7 @@ internal sealed class StubHttpTerminateHandler : IHttpTerminateHandler
                 Content = new StringContent(body, Encoding.UTF8, "application/json"),
                 RequestMessage = request,
             };
-            // Fixtures hold bodies only; add per-response headers to the fixture format when a benchmark needs them.
+            // TODO: Fixtures hold bodies only; add per-response headers to the fixture format when a benchmark needs them.
             response.Headers.TryAddWithoutValidation("Retry-After", "0");
             return Task.FromResult(response);
         };
