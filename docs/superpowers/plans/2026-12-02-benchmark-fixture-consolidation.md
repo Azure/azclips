@@ -15,6 +15,7 @@
 - Fixture path: `tests/Benchmark/Fixtures/{camelCase(BenchmarkExtension)}/{camelCase(methodName)}.json`; CLI and PS share it.
 - Fixture format: flat JSON object, key `"METHOD /path[?query]"`, value = response body. No headers in the format.
 - Matching: method + path case-insensitive, trailing `/` trimmed, host ignored, `api-version` dropped, remaining query exact and order-insensitive.
+- ARM paths are shortened before matching: keep everything after the first `/providers`; otherwise strip a leading `/subscriptions/{sub}`. Fixture keys are written short (`GET /Microsoft.Network/virtualNetworks/bench-vnet`, later `GET /resourcegroups/bench-rg`).
 - Every response: `200 OK`, `Retry-After: 0`.
 - Missing fixture file -> `FileNotFoundException`. Unmatched request -> `InvalidOperationException` naming key and fixture file.
 - Fixture bodies are byte-for-byte the bodies the old stub returned for the same request, so benchmark numbers do not shift.
@@ -26,7 +27,7 @@
 
 ## Captured requests
 
-Recorded by running every Compute and KeyVault benchmark (CLI and PS issue identical requests). Keys below are already normalized; `{sub}` = `/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers`.
+Recorded by running every Compute and KeyVault benchmark (CLI and PS issue identical requests). Keys below are already normalized and shortened.
 
 | Fixture | Keys |
 |---|---|
@@ -36,8 +37,8 @@ Recorded by running every Compute and KeyVault benchmark (CLI and PS issue ident
 | keyVault/createCertificate | `POST /certificates/bench-certificate/create`, `GET /certificates/bench-certificate/pending` |
 | keyVault/getCertificate | `GET /certificates/bench-certificate` |
 | keyVault/listCertificates | `GET /certificates?maxresults=1`, `GET /certificates?skiptoken=benchmark-next` |
-| compute/listVirtualMachines | `GET {sub}/Microsoft.Compute/virtualMachines` |
-| compute/getVirtualMachine | `GET {sub}/Microsoft.Compute/virtualMachines/bench-vm-get` |
+| compute/listVirtualMachines | `GET /Microsoft.Compute/virtualMachines` |
+| compute/getVirtualMachine | `GET /Microsoft.Compute/virtualMachines/bench-vm-get` |
 | compute/createVirtualMachine | `GET` vnet `bench-vnet`; `PUT`+`GET` NSG `bench-vmNSG`; `PUT`+`GET` public IP `bench-vmPublicIP`; `PUT`+`GET` NIC `bench-vmVMNic`; `PUT`+`GET` VM `bench-vm`; `GET` VM `bench-vm?$expand=instanceView` |
 
 ## File Structure
@@ -212,6 +213,19 @@ public class BenchmarkFixtureTests
         Assert.Equal(matches ? """{ "ok": true }""" : null, body);
     }
 
+    [Theory]
+    [InlineData("GET /Microsoft.Network/virtualNetworks/bench-vnet", "https://management.azure.com/subscriptions/0000/resourceGroups/bench-rg/providers/Microsoft.Network/virtualNetworks/bench-vnet?api-version=2025-05-01")]
+    [InlineData("GET /Microsoft.Compute/virtualMachines", "https://management.azure.com/subscriptions/0000/providers/Microsoft.Compute/virtualMachines?api-version=2025-11-01")]
+    [InlineData("GET /resourcegroups/bench-rg", "https://management.azure.com/subscriptions/0000/resourcegroups/bench-rg?api-version=2021-04-01")]
+    [InlineData("GET /secrets/bench-secret", "https://bench-vault.vault.azure.net/secrets/bench-secret?api-version=2025-07-01")]
+    public void TryGetBody_MatchesShortKeysAgainstFullArmPaths(string key, string url)
+    {
+        var fixture = BenchmarkFixture.Parse("test.json", $$"""{ "{{key}}": {} }""");
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+
+        Assert.True(fixture.TryGetBody(request, out _));
+    }
+
     [Fact]
     public void Parse_KeyWithoutMethod_Throws() =>
         Assert.Throws<InvalidDataException>(() => BenchmarkFixture.Parse("test.json", """{ "/secrets": {} }"""));
@@ -278,6 +292,8 @@ namespace Benchmark.Stubs;
 internal sealed class BenchmarkFixture
 {
     private const string ApiVersion = "api-version";
+    private const string Providers = "/providers";
+    private const string Subscriptions = "/subscriptions/";
 
     private readonly IReadOnlyDictionary<string, string> _bodies;
 
@@ -342,8 +358,25 @@ internal sealed class BenchmarkFixture
             .Order(StringComparer.Ordinal)
             .Select(name => $"{name}={parameters[name]}"));
 
-        var key = $"{method.ToUpperInvariant()} {path.TrimEnd('/')}";
+        var key = $"{method.ToUpperInvariant()} {ShortenArmPath(path.TrimEnd('/'))}";
         return normalizedQuery.Length == 0 ? key : $"{key}?{normalizedQuery}";
+    }
+
+    private static string ShortenArmPath(string path)
+    {
+        var providers = path.IndexOf(Providers + "/", StringComparison.OrdinalIgnoreCase);
+        if (providers >= 0)
+        {
+            return path[(providers + Providers.Length)..];
+        }
+
+        if (!path.StartsWith(Subscriptions, StringComparison.OrdinalIgnoreCase))
+        {
+            return path;
+        }
+
+        var scopeEnd = path.IndexOf('/', Subscriptions.Length);
+        return scopeEnd < 0 ? string.Empty : path[scopeEnd..];
     }
 
     private static string ToCamelCase(string name) => char.ToLowerInvariant(name[0]) + name[1..];
@@ -481,7 +514,7 @@ internal sealed class StubHttpTerminateHandler : IHttpTerminateHandler
 - [ ] **Step 7: Run the tests to verify they pass**
 
 Run: `dotnet test tests\Benchmark.Tests\Benchmark.Tests.csproj -c Release -p:CopilotNpmRegistryUrl=https://packagefeedproxy.microsoft.io/npm/`
-Expected: PASS (13 tests). If `ForBenchmark_...` or `EveryBenchmarkMethodHasALoadableFixture` fail with `FileNotFoundException`, the fixtures did not flow into the test output: confirm `Fixtures\keyVault\setSecret.json` exists under the test project's output directory before changing anything else.
+Expected: PASS (17 tests). If `ForBenchmark_...` or `EveryBenchmarkMethodHasALoadableFixture` fail with `FileNotFoundException`, the fixtures did not flow into the test output: confirm `Fixtures\keyVault\setSecret.json` exists under the test project's output directory before changing anything else.
 
 - [ ] **Step 8: Wire the fixture into `tests/Benchmark/BenchmarkBase.cs`**
 
@@ -639,7 +672,7 @@ Delete `private int _vmCounter = 0;` and replace `CreateVirtualMachine` with:
 
 ```json
 {
-  "GET /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Compute/virtualMachines": {}
+  "GET /Microsoft.Compute/virtualMachines": {}
 }
 ```
 
@@ -647,7 +680,7 @@ Delete `private int _vmCounter = 0;` and replace `CreateVirtualMachine` with:
 
 ```json
 {
-  "GET /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Compute/virtualMachines/bench-vm-get": {
+  "GET /Microsoft.Compute/virtualMachines/bench-vm-get": {
     "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Compute/virtualMachines/bench-vm",
     "location": "eastus",
     "properties": { "provisioningState": "Succeeded" }
@@ -659,7 +692,7 @@ Delete `private int _vmCounter = 0;` and replace `CreateVirtualMachine` with:
 
 ```json
 {
-  "GET /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Network/virtualNetworks/bench-vnet": {
+  "GET /Microsoft.Network/virtualNetworks/bench-vnet": {
     "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Network/virtualNetworks/bench-vnet",
     "location": "eastus",
     "properties": {
@@ -671,31 +704,31 @@ Delete `private int _vmCounter = 0;` and replace `CreateVirtualMachine` with:
       ]
     }
   },
-  "PUT /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Network/networkSecurityGroups/bench-vmNSG": {
+  "PUT /Microsoft.Network/networkSecurityGroups/bench-vmNSG": {
     "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Network/networkSecurityGroups/bench-nsg"
   },
-  "GET /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Network/networkSecurityGroups/bench-vmNSG": {
+  "GET /Microsoft.Network/networkSecurityGroups/bench-vmNSG": {
     "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Network/networkSecurityGroups/bench-nsg"
   },
-  "PUT /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Network/publicIPAddresses/bench-vmPublicIP": {},
-  "GET /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Network/publicIPAddresses/bench-vmPublicIP": {},
-  "PUT /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Network/networkInterfaces/bench-vmVMNic": {
+  "PUT /Microsoft.Network/publicIPAddresses/bench-vmPublicIP": {},
+  "GET /Microsoft.Network/publicIPAddresses/bench-vmPublicIP": {},
+  "PUT /Microsoft.Network/networkInterfaces/bench-vmVMNic": {
     "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Network/networkInterfaces/bench-nic"
   },
-  "GET /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Network/networkInterfaces/bench-vmVMNic": {
+  "GET /Microsoft.Network/networkInterfaces/bench-vmVMNic": {
     "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Network/networkInterfaces/bench-nic"
   },
-  "PUT /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Compute/virtualMachines/bench-vm": {
+  "PUT /Microsoft.Compute/virtualMachines/bench-vm": {
     "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Compute/virtualMachines/bench-vm",
     "location": "eastus",
     "properties": { "provisioningState": "Succeeded" }
   },
-  "GET /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Compute/virtualMachines/bench-vm": {
+  "GET /Microsoft.Compute/virtualMachines/bench-vm": {
     "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Compute/virtualMachines/bench-vm",
     "location": "eastus",
     "properties": { "provisioningState": "Succeeded" }
   },
-  "GET /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Compute/virtualMachines/bench-vm?$expand=instanceView": {
+  "GET /Microsoft.Compute/virtualMachines/bench-vm?$expand=instanceView": {
     "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Compute/virtualMachines/bench-vm",
     "location": "eastus",
     "properties": { "provisioningState": "Succeeded" }
@@ -709,7 +742,7 @@ Run: `dotnet build tests\Benchmark.Tests\Benchmark.Tests.csproj -c Release -v q 
 Expected: `0 Error(s)`.
 
 Run: `dotnet test tests\Benchmark.Tests\Benchmark.Tests.csproj -c Release --no-build`
-Expected: PASS (15 tests), including both Compute cases.
+Expected: PASS (19 tests), including both Compute cases.
 
 - [ ] **Step 6: Smoke-run the Compute benchmarks**
 
@@ -721,7 +754,7 @@ Expected: 6 cases (3 CLI + 3 PS), each exits with code 0, no `has no entry for` 
 - [ ] **Step 7: Prove a miss fails loudly**
 
 Back up the fixture (`Copy-Item tests\Benchmark\Fixtures\compute\createVirtualMachine.json $env:TEMP\createVirtualMachine.json`), delete its `$expand=instanceView` entry, rebuild with `dotnet build tests\Benchmark\Benchmark.csproj -c Release -v q -nologo -p:CopilotNpmRegistryUrl=https://packagefeedproxy.microsoft.io/npm/`, and rerun Step 6's command with lowered counts.
-Expected: `CreateVirtualMachine` fails and the output contains `has no entry for 'GET /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Compute/virtualMachines/bench-vm?$expand=instanceView'`. Restore it with `Copy-Item $env:TEMP\createVirtualMachine.json tests\Benchmark\Fixtures\compute\createVirtualMachine.json -Force`, rebuild, and restore iteration counts to 5000.
+Expected: `CreateVirtualMachine` fails and the output contains `has no entry for 'GET /Microsoft.Compute/virtualMachines/bench-vm?$expand=instanceView'`. Restore it with `Copy-Item $env:TEMP\createVirtualMachine.json tests\Benchmark\Fixtures\compute\createVirtualMachine.json -Force`, rebuild, and restore iteration counts to 5000.
 
 - [ ] **Step 8: Commit**
 
@@ -785,6 +818,7 @@ camelCased. The file maps `"METHOD /path[?query]"` to a minimal response body:
 ```
 
 - Host and `api-version` are ignored; other query parameters must match exactly, in any order. Paths are case-insensitive.
+- ARM keys are short: everything before the first `/providers` is dropped (`GET /Microsoft.Network/virtualNetworks/bench-vnet`); other ARM paths drop `/subscriptions/{sub}` (`GET /resourcegroups/bench-rg`).
 - A pure processor benchmark has entries for one endpoint; an orchestrator benchmark has an entry for every call it makes.
 - Keep bodies to the properties the command reads.
 - A missing fixture fails benchmark setup; an unmatched request fails the benchmark with the missing key, so a new fixture is built by running the benchmark and adding each reported key.
@@ -814,7 +848,7 @@ with:
 Replace the paragraph starting `**1. Stub the terminating step at the DI level.**` with:
 
 ```markdown
-**1. Stub the terminating step at the DI level.** `StubHttpTerminateHandler` (in `tests/Benchmark/Stubs/`) short-circuits every outgoing request so benchmarks never call Azure. Each benchmark method loads one fixture, `tests/Benchmark/Fixtures/<extension>/<method>.json`, mapping `"METHOD /path[?query]"` to a minimal response body for every call the command makes; host and `api-version` are ignored. Every response carries `Retry-After: 0` so long-running-operation polling does not wait, and a request with no entry fails the benchmark. This lets orchestrated creates (e.g. Compute `vm create`: VNet -> NSG -> public IP -> NIC -> VM) run to completion under benchmark conditions (`tests/Benchmark/Stubs/StubHttpTerminateHandler.cs`).
+**1. Stub the terminating step at the DI level.** `StubHttpTerminateHandler` (in `tests/Benchmark/Stubs/`) short-circuits every outgoing request so benchmarks never call Azure. Each benchmark method loads one fixture, `tests/Benchmark/Fixtures/<extension>/<method>.json`, mapping `"METHOD /path[?query]"` to a minimal response body for every call the command makes; host and `api-version` are ignored, and ARM paths are shortened to what follows `/providers` (or `/subscriptions/{sub}`). Every response carries `Retry-After: 0` so long-running-operation polling does not wait, and a request with no entry fails the benchmark. This lets orchestrated creates (e.g. Compute `vm create`: VNet -> NSG -> public IP -> NIC -> VM) run to completion under benchmark conditions (`tests/Benchmark/Stubs/StubHttpTerminateHandler.cs`).
 ```
 
 - [ ] **Step 5: Scenario-testing spec — `eng-docs/spec/scenario-testing.md:130-131`**

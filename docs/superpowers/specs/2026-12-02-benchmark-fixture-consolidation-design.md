@@ -48,6 +48,9 @@ when a benchmark requires them.
 
 - HTTP method + exact path, case-insensitive. Trailing `/` is trimmed.
 - Host is ignored.
+- ARM paths are shortened: keep everything after the first `/providers`; otherwise strip a leading
+  `/subscriptions/{sub}`. Keys are written short, e.g. `GET /Microsoft.Network/virtualNetworks/bench-vnet`,
+  `GET /resourcegroups/bench-rg`. Data-plane paths (`/secrets/bench-secret`) are unchanged.
 - `api-version` is dropped; remaining query parameters must match exactly, order-insensitive.
 - Keys in the fixture are normalized the same way at load, so authors may write query parameters in
   any order.
@@ -114,6 +117,7 @@ the `TUI/Core.Tui.csproj` signed/unsigned pattern). It covers:
 - Missing fixture throws `FileNotFoundException` with the expected path.
 - Matching: host, `api-version`, query order, trailing `/` and case are ignored; method and remaining
   query must match. A key without a method is rejected.
+- ARM shortening: short keys match full `/subscriptions/.../providers/...` and resource-group paths.
 - Handler: a match returns the body with `Retry-After: 0`; a miss throws naming the key and file.
 
 ## Documentation
