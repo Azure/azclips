@@ -124,14 +124,16 @@ rules, and Public IP. It uses the VM workflow's existing APIs (Compute
 [Generated fixtures](tools/typespec-bicep/test/fixtures/vm-composition) contain
 five standalone parameterized ARM templates and four compositions: new
 Windows/Linux graphs, an existing NIC, and reused network dependencies.
-Parameters contain synthetic test data only. This is an offline POC, not
-a registered VM deployment backend or certification of every VM option.
+Checked-in parameters contain synthetic test data only. These are offline
+fixtures, not a registered VM deployment backend or certification of every VM
+option.
 
 The [design and evidence](../openspec/changes/explore-vm-bicep-composition/design.md)
 explain source qualification, reproduction, actual customization request
 capture, dependency checks and independent snapshots. Secure OS-profile
 parameters remain unresolved by the independent evaluator; their binding and
-compiled values are verified separately. Full live parity is not claimed.
+compiled values are verified separately. This snapshot limitation is distinct
+from the bounded live comparison below.
 
 The [output parity tests](../tests/Scenario.Tests/Compute/VmBicepCompositionTests.cs)
 also compare full returned VM objects and serialized JSON against direct
@@ -140,6 +142,17 @@ explicitly selected test-only fixture submits the compiled assets to a fake
 deployment service, then reuses existing detailed VM read/enrichment. It is
 fixed-plan offline evidence, not general runtime binding or live output parity;
 the design records the service-response model and failure/input guards.
+
+The separately authorized [live test](../tests/Scenario.Tests/Compute/VmBicepLiveScenarioTests.cs)
+also passed for the existing Windows Server 2022 CLI-create input in `westus2`
+with `Standard_D2ds_v6`: two independent fresh VMs, each matching its own detailed
+read, and complete cross-backend output equality after only owned VM/NIC IDs,
+public IP and MAC normalization. Both owned groups were confirmed deleted.
+The first attempt exposed explicit null tags being bound to a non-nullable ARM
+parameter; captured null fields now generate nullable resource-derived parameters,
+without substituting empty values. The test is skipped unless explicitly
+authorized, keeps live credentials/parameter values in memory, and does not
+enable product routing, arbitrary input shapes or live PowerShell coverage.
 
 Run the focused asset checks from the repository root:
 

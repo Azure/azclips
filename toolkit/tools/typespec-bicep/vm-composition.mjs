@@ -117,7 +117,7 @@ export function compose(metadata, resources, bridges, existingResources = [], co
       if (binding?.sensitive) declarations.push("@secure()");
       if (binding?.type.kind === "primitive" && binding.type.name === "int32")
         declarations.push("@minValue(-2147483648)", "@maxValue(2147483647)");
-      declarations.push(`param ${name} resourceInput<'${bridge.resourceType}'>.${(binding?.bicepPath ?? path).join(".")}`, "");
+      declarations.push(`param ${name} resourceInput<'${bridge.resourceType}'>.${(binding?.bicepPath ?? path).join(".")}${value === null ? "?" : ""}`, "");
       return name;
     };
     const routed = (value, expression, path) => {

@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { baselinePath, bodyPaths, compose, resourceId, selections, validateGraph } from "../vm-composition.mjs";
 import { compileBicep, compileParameters, requireCleanCompilation } from "../compiler.mjs";
+import { compileCapturedPlan } from "../vm-live-compose.mjs";
 
 const fixtures = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
 const assets = join(fixtures, "vm-composition");
@@ -86,6 +87,24 @@ test("all five resource types have independently parameterized, strictly compila
         `${resource.type}@${resource.apiVersion}#${path.map((field) => `properties/${field}`).join("/")}`);
     }
   }
+});
+
+test("live capture compilation reuses verified composition without embedding parameter values", async () => {
+  const captured = await compileCapturedPlan({ ...baseline, resources: baseline.scenarios.NewWindows.resources });
+  assert.deepEqual(captured.template, read(join(assets, "NewWindows.json")));
+  assert.deepEqual(captured.parameters, read(join(assets, "NewWindows.parameters.json")));
+  assert.equal(captured.source, readFileSync(join(assets, "NewWindows.bicep"), "utf8"));
+  assert.ok(!captured.source.includes(captured.parameters.vm_properties_osProfile.value.adminPassword));
+});
+
+test("captured null fields remain explicit null values in nullable ARM parameters", async () => {
+  const resources = structuredClone(baseline.scenarios.NewWindows.resources);
+  resources.find(({ symbol }) => symbol === "nsg").body.tags = null;
+  const captured = await compileCapturedPlan({ ...baseline, resources });
+  assert.equal(captured.parameters.nsg_tags.value, null);
+  assert.equal(captured.template.parameters.nsg_tags.nullable, true);
+  assert.equal(Object.values(captured.template.resources).find(({ type }) =>
+    type === selections.nsg.type).tags, "[parameters('nsg_tags')]");
 });
 
 test("unmapped fields, unresolved references and caller-supplied identity fail explicitly", () => {

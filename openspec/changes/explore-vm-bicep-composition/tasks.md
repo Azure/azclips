@@ -30,4 +30,12 @@
 - [x] 5.3 Verify deployment, final VM read and network enrichment failures produce no VM output or direct-create fallback; pin the independent snapshot parameter inputs as well as templates.
 - [x] 5.4 Run focused asset/scenario checks and the solution build; record exact results and the offline/fixed-plan/live-service boundaries.
 
-All 17 isolated offline POC tasks are complete. Output parity extends the original scope without authorizing product activation, a production VM planning seam, or live VM certification. The original single-resource Public IP pilot remains complete and unchanged.
+All 17 isolated offline POC tasks are complete. Output parity does not authorize product activation or a production VM planning seam. The original single-resource Public IP pilot remains complete and unchanged. The user separately approved the bounded live extension below.
+
+## 6. Bounded Independent Live Parity (approved 2026-12-02)
+
+- [x] 6.1 Confirm the subscription/location/SKU, two-independent-creation comparison, billable resource scope, in-memory credentials, 30-minute creation deadlines and verified owned-group cleanup; inspect the current VM-create live input and read-only quota/SKU availability.
+- [x] 6.2 Add an explicitly gated isolated live harness reusing the actual direct customization, in-memory request capture, verified composition, existing deployment/LRO and final output fixture; do not add a production planner or backend.
+- [x] 6.3 Validate required-parameter failure and narrowly allowlisted live-output normalization, preserve all original offline checks, and run focused tests before Azure mutations.
+- [x] 6.4 Run the two approved independent creations, verify each output against its own detailed live read, compare complete returned objects, and confirm deletion of both owned resource groups even after failure.
+- [x] 6.5 Record exact results, normalized differences, cleanup evidence and limitations; commit and push only task-owned changes.

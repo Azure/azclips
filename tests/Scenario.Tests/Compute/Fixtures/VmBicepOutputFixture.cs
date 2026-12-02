@@ -36,7 +36,10 @@ public sealed class ExtensionIndex : IExtensionIndex
     public IEnumerable<string> GetCommandKeys(ClientType clientType) => index.GetCommandKeys(clientType);
 }
 
-internal sealed record VmBicepOutputOptions(string Scenario);
+internal sealed record VmBicepCapturedPlan(
+    JsonObject Template, JsonObject Parameters, string[] Arguments, string DeploymentName);
+
+internal sealed record VmBicepOutputOptions(string Scenario, VmBicepCapturedPlan? CapturedPlan = null);
 
 internal static class VmBicepFixtureAssets
 {
@@ -63,6 +66,22 @@ internal static class VmBicepFixtureAssets
                 throw new InvalidOperationException($"VM POC {hashProperty} does not match the independent snapshot.");
         return (JsonNode.Parse(template)!.AsObject(), JsonNode.Parse(parameters)!.AsObject());
     }
+
+    internal static void ValidateParameters(JsonObject template, JsonObject parameters)
+    {
+        JsonObject definitions = template["parameters"]?.AsObject()
+            ?? throw new InvalidInputException("The VM POC template has no parameter definitions.");
+        foreach (var (name, definition) in definitions)
+            if (!parameters.ContainsKey(name) && definition?.AsObject().ContainsKey("defaultValue") != true)
+                throw new InvalidInputException($"Required VM POC parameter '{name}' is missing.");
+        foreach (var (name, value) in parameters)
+        {
+            if (!definitions.ContainsKey(name) || value is not JsonObject supplied || !supplied.ContainsKey("value"))
+                throw new InvalidInputException($"VM POC parameter '{name}' is unknown or has no explicit value.");
+            if (supplied["value"] is null && definitions[name]?["nullable"]?.GetValue<bool>() != true)
+                throw new InvalidInputException($"VM POC parameter '{name}' does not accept a null value.");
+        }
+    }
 }
 
 public sealed class VmBicepOutputProcessor : NewVMProcessor_Orchestrator
@@ -74,16 +93,19 @@ public sealed class VmBicepOutputProcessor : NewVMProcessor_Orchestrator
         await Publisher.Publish(Events.ProcessorProcessAsyncStart);
         try
         {
-            string scenario = AzclipsServiceProvider.GetRequiredService<VmBicepOutputOptions>().Scenario;
-            var (template, parameters) = VmBicepFixtureAssets.Load(scenario);
-            ValidateCapturedInputs(scenario, parameters);
+            VmBicepOutputOptions options = AzclipsServiceProvider.GetRequiredService<VmBicepOutputOptions>();
+            var (template, parameters) = options.CapturedPlan is { } captured
+                ? (captured.Template, captured.Parameters)
+                : VmBicepFixtureAssets.Load(options.Scenario);
+            VmBicepFixtureAssets.ValidateParameters(template, parameters);
+            ValidateCapturedInputs(options.Scenario, parameters, options.CapturedPlan?.Arguments);
 
             var deploymentOutput = new CapturedOutput<DeploymentExtended>();
             var deployment = new OutputDeploymentProcessor
             {
                 SubscriptionId = SubscriptionId,
                 ResourceGroupName = ResourceGroupName,
-                Name = "vm-template-output-poc",
+                Name = options.CapturedPlan?.DeploymentName ?? "vm-template-output-poc",
                 Properties = new DeploymentProperties
                 {
                     Mode = "Incremental",
@@ -128,9 +150,9 @@ public sealed class VmBicepOutputProcessor : NewVMProcessor_Orchestrator
         }
     }
 
-    private void ValidateCapturedInputs(string scenario, JsonObject parameters)
+    private void ValidateCapturedInputs(string scenario, JsonObject parameters, string[]? capturedArguments = null)
     {
-        string[] captured = VmBicepFixtureAssets.Read("VmBicepNormalizedRequests.json")
+        string[] captured = capturedArguments ?? VmBicepFixtureAssets.Read("VmBicepNormalizedRequests.json")
             ["scenarios"]![scenario]!["arguments"]!.Deserialize<string[]>()!;
         var (name, arguments) = new ExtensionParser().Parse(captured);
         var expected = new NewVMProcessor_Orchestrator();

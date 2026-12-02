@@ -92,7 +92,7 @@ public class VmCreateScenarioTests
         ["Location"] = Location,
     };
 
-    private static string[] CliArgs(string subscriptionId, string? groupName = null) =>
+    internal static string[] CliArgs(string subscriptionId, string? groupName = null, string? password = null) =>
     [
         "vm", "create",
         "--subscription-id", subscriptionId,
@@ -102,7 +102,7 @@ public class VmCreateScenarioTests
         "--size", "Standard_D2ds_v6",
         "--image", Image,
         "--admin-username", "azadmin",
-        "--admin-password", Password,
+        "--admin-password", password ?? Password,
         "--virtual-network-name", "scenario-vm-vnet",
         "--subnet-names", "default",
         "--subnet-address-prefixes", "10.0.0.0/24",

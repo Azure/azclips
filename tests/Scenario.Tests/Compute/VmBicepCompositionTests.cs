@@ -80,6 +80,33 @@ public class VmBicepCompositionTests
             Assert.DoesNotContain(backend.Requests, request => request.Contains("/Microsoft.Compute/virtualMachines/", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void CapturedPlan_UsesExplicitInputsAndRejectsMissingParametersBeforeHttp()
+    {
+        var (template, parameters) = VmBicepFixtureAssets.Load("NewWindows");
+        var plan = new VmBicepCapturedPlan(template, parameters, CapturedArguments("NewWindows"), "vm-template-output-poc");
+        var extension = OutputFixture("NewWindows") with
+        {
+            RegisterServices = services => services.AddSingleton(new VmBicepOutputOptions("Captured", plan)),
+        };
+        using var backend = new CaptureBackend("NewWindows", detailedResponses: true, templateBased: true);
+        using var host = new ScenarioHost(ClientType.CLI,
+            new RecordPlaybackInterceptor(RecorderMode.Record, new SessionRecord()), backend, extensions: [extension]);
+        var vm = Assert.IsType<VirtualMachine>(Assert.Single(host.RunCli(CapturedArguments("NewWindows"))));
+        Assert.Equal("poc-vm", vm.Name);
+        Assert.Equal(1, backend.SubmissionCount);
+        int requests = backend.Requests.Count;
+        parameters.Remove("vm_location");
+        var error = Assert.Throws<InvalidInputException>(() => host.RunCli(CapturedArguments("NewWindows")));
+        Assert.Contains("vm_location", error.Message);
+        Assert.Equal(requests, backend.Requests.Count);
+        Assert.Empty(host.Outputs);
+        parameters["vm_location"] = new JsonObject { ["value"] = null };
+        error = Assert.Throws<InvalidInputException>(() => host.RunCli(CapturedArguments("NewWindows")));
+        Assert.Contains("does not accept a null value", error.Message);
+        Assert.Equal(requests, backend.Requests.Count);
+    }
+
     [Theory]
     [InlineData("--size", "Standard_D4s_v5")]
     [InlineData("--admin-password", "Different-Synthetic-Only!42")]

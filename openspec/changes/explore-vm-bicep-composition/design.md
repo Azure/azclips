@@ -10,7 +10,7 @@ The initial source trace shows:
 - Compute currently uses its own atomic [NewVMProcessor.cs](../../../src/Extensions/Compute/Processors/NewVMProcessor.cs) and network processors. Do not assume their command properties are already canonical TypeSpec identities. The VM processor targets `2025-11-01`; the inspected network lookup paths use `2025-05-01`. These observations are not source/compiler qualification.
 - The Public IP [template generator](../../../toolkit/tools/typespec-bicep/generate-template.mjs) explicitly accepts one resource type and a limited optional-root-field design. Its source/binding/asset checks cannot simply be relaxed to obtain a multi-resource result.
 
-On 2026-12-01 the user approved extending this change and proceeding with an isolated offline implementation. No VM live execution is authorized.
+On 2026-12-01 the user approved extending this change and proceeding with an isolated offline implementation. That initial approval did not authorize VM live execution; the separately approved bounded live extension is recorded below.
 
 ### Qualified source inventory
 
@@ -50,7 +50,7 @@ Existing evidence to preserve includes [atomic VM body tests](../../../tests/Ext
 
 - Inferring a complete VM workflow from API schema relationships alone, replacing all customization, or claiming all VM options work.
 - Regenerating/building all Compute/Network C#, fixing unrelated generation collisions or upgrading product toolchains.
-- Implementing a product execution framework, changing the existing Public IP fixture, deploying resources, changing roles or storing real credentials.
+- Implementing a product execution framework, changing the existing Public IP fixture, deploying resources outside the separately approved live extension, changing roles or storing real credentials.
 
 ## Decisions
 
@@ -223,7 +223,7 @@ NewWindows and NewLinux compile to byte-identical ARM templates: OS/image/NSG-ru
 
 ### Feasibility verdict and next boundary
 
-The offline result establishes that five source-qualified resource types can produce individual parameterized ARM assets and a composed graph reproducing four existing customization request plans, with the secure-evaluation qualification above. The approved output extension additionally establishes full returned-object/JSON parity for those four plans on both surfaces under the recorded fake service model. No product processor was switched, no runtime compiler/planner was added and no VM was deployed.
+The offline result establishes that five source-qualified resource types can produce individual parameterized ARM assets and a composed graph reproducing four existing customization request plans, with the secure-evaluation qualification above. The approved output extension additionally establishes full returned-object/JSON parity for those four plans on both surfaces under the recorded fake service model. At that offline checkpoint no product processor was switched, no runtime compiler/planner was added and no VM was deployed. The separately approved live extension below adds bounded Windows CLI service/output evidence, not product activation.
 
 The next runtime design should introduce a reviewed planning seam: preserve the existing image/auth/security/network policy and read lookups, but collect normalized resource inputs and explicit create/reference/omit decisions **without sending resource mutations to Azure**. Both the explicit-planner and controlled-capture options below can satisfy this boundary. Feed the resulting plan to qualified generated assets, then reuse the existing enriched final VM read. The fake capture backend is a test oracle, not a production-ready planning executor.
 
@@ -272,3 +272,56 @@ The current test backend demonstrates selected planned responses but is not a dr
 - Generate qualified field/type/constraint/sensitivity bindings from TypeSpec/source correspondence at build time. Captured requests exercise and verify these bindings; sample executions are not a complete schema definition. Relationship paths still need schema evidence or reviewed recipe annotations rather than replacing arbitrary ID-looking strings.
 - Feed qualified generated assets/template variants and preserve the existing final GET/enrichment contract. Neither producer alone establishes support for every topology, runtime Bicep compilation, all VM options or live Azure parity.
 - Before implementing either option, extend the existing body/ownership/output comparisons with explicit no-mutation planning checks, planned-response/lookup coverage and failure/cancellation tests. Resource mutations must be blocked before transmission, and unsupported cases must not produce resource-success output or leak sensitive plan values.
+
+## Bounded Live Parity Extension (approved 2026-12-02)
+
+The user explicitly approved two independent fresh creations, one using the current API customization and one using the generated template, in the authorized active Azure CLI subscription. The subscription and unique owned resource-group names are supplied through explicit live-test environment gates, not checked-in local configuration. The reference is `VmCreateScenarioTests.CreatesVirtualMachine`: CLI, `westus2`, `Standard_D2ds_v6`, Windows Server 2022 Datacenter Azure Edition, `azadmin`, one VNet/default subnet (`10.0.0.0/16`, `10.0.0.0/24`), default NSG/Public IP/NIC and VM. Only scoped group names and the fresh in-memory password differ from the existing input.
+
+Read-only preflight found 20 regional and 20 Ddsv6-family cores available, sufficient for two two-core VMs. The SKU reports zonal restrictions; this scenario does not request a zone. Neither quota nor SKU listing guarantees regional allocation capacity.
+
+The test captures actual direct-customization resource PUT bodies in memory, never exports a recording or real parameter file, and feeds the existing source-qualified composer. Any test-time Bicep compilation remains isolated qualification tooling, not runtime product compilation. The composed symbolic references must resolve in the second deployment's scope, not link back to the API-created resources. Neither a production planner nor general runtime input support is added.
+
+The template path uses the existing deployment/LRO and detailed-read/output fixture with explicitly supplied captured inputs. Required template parameters must be present before submission. The original fixed-plan fixtures retain their exact-input and immutable-snapshot checks.
+
+Compare each create output with its own live detailed VM read, then compare the complete public VM object/serialized shape across the two independent creations. Permit only explicit normalization of owned VM/NIC resource-group prefixes and assigned public/private IP and MAC values, validating those values and reporting the exact paths whose values differ. Preserve missing-versus-null distinctions and all other fields. Generated disk identities are not exposed by the current public VM model; this does not certify every raw REST response field.
+
+Each creation has a 30-minute cancellation deadline. Only unique, previously absent test-owned groups may be created/deleted. Cleanup runs with independent deadlines even after failure and requires confirmed group absence; cleanup errors must be surfaced, not swallowed. Authentication may reuse the current Azure CLI login without changing persistent account/profile settings. Passwords/tokens must never enter operating-system process arguments, logs, checked-in files or reports.
+
+### First live attempt and null-parameter correction
+
+The first attempt created the API-customization VM successfully and its complete output matched its own detailed live read. ARM rejected the template before template-side resource creation: a captured NSG `tags: null` became an explicit `value: null` for a non-nullable object parameter, which ARM treated as a missing required value (`InvalidTemplate`, `nsg_tags`). Both owned groups were deleted and independently confirmed absent by Azure CLI.
+
+The composer now emits a nullable resource-derived parameter (`?`) when the captured field value is explicitly null, preserving the null rather than guessing an empty object or dropping the field. The pinned compiler verifies whether the resource assignment accepts that nullable input. The output fixture rejects missing required parameters and null values for non-nullable parameters before any HTTP submission. A focused regression checks `nullable: true`, the unchanged null parameter value and the retained resource assignment. All original frozen non-null cases remain byte-identical.
+
+Post-correction offline checks passed: nine VM Node asset tests and 23 focused .NET checks, with the explicitly gated live test skipped. Because the first API VM consumed one creation from the original budget, the user explicitly approved one additional two-VM retry in the same scope after this correction.
+
+### Successful independent live retry
+
+The approved retry passed on 2026-12-02, from 09:53:04 UTC through 10:04:01 UTC (10 minutes 56 seconds). Both backends independently created the same five-resource Windows topology in separate fresh groups, including the VM's implicit managed OS disk. The direct create output and the template-backed create output each exactly matched their own subsequent detailed VM read.
+
+The complete public VM object and its serialized JSON then matched across backends after exactly these four reported normalizations:
+
+- `$.id`: the independently owned VM resource-group prefix.
+- `$.properties.networkProfile.networkInterfaces[0].id`: the independently owned NIC resource-group prefix.
+- `$.publicIps`: independently assigned public IPv4 address.
+- `$.macAddresses`: independently assigned NIC MAC address.
+
+Private IPs matched without a differing-value normalization; the comparator still validates them against the qualified subnet. VM size, resolved image/version, OS/storage/security/network profiles, provisioning/power state, FQDN representation, all remaining returned fields and omission/null shape matched. No administrator password or nested instance view was returned. The template host sent one deployment PUT and no direct Compute/Network resource PUTs.
+
+The live compiled template SHA-256 (compact JSON serialization) was `20a9c58f0bbf6d809fdb54082de5e561879ead5881edf10369b4711813e3b475`. The per-run JSON report, written only to the caller-supplied `AZCLIPS_VM_BICEP_LIVE_REPORT` path outside version control, retains both complete public outputs, the resource inventory, dependency edges, exact normalized paths, template hash and cleanup results. It contains no token, password or live parameter file.
+
+Both owned groups were confirmed absent by the test and independently by Azure CLI after completion. The first attempt's scopes were also confirmed absent. The session created three VMs in total across the original attempt and explicitly approved retry; no live test resource remains.
+
+| Exact command/check | Result |
+| --- | --- |
+| `node --test --test-concurrency=1 toolkit\tools\typespec-bicep\test\vm-composition.test.mjs` | 9 passed, including captured-plan compilation, explicit-null preservation and unchanged frozen assets |
+| `dotnet test tests\Scenario.Tests\Scenario.Tests.csproj --no-restore --filter 'FullyQualifiedName~VmBicepCompositionTests\|FullyQualifiedName~VmBicepLiveScenarioTests\|FullyQualifiedName~VmCreateScenarioTests' --logger 'console;verbosity=minimal' --verbosity quiet` with `AZURE_TEST_MODE=Playback` and the live gate unset | 23 passed; 1 explicitly gated live test skipped |
+| `dotnet test tests\Scenario.Tests\Scenario.Tests.csproj --no-restore --no-build --filter 'FullyQualifiedName=Scenario.Tests.VmBicepLiveScenarioTests.IndependentTemplateCreation_MatchesCurrentLiveCustomization' --logger 'console;verbosity=normal' --verbosity quiet` with the approved live scope variables | Retry passed: 1 live test; first attempt failed on null tags and cleaned up |
+| `az group exists --subscription <authorized-subscription> --name <each-owned-group> --output tsv` | `false` for both original scopes and both retry scopes |
+| `dotnet build azclips.slnx --no-restore --verbosity quiet` | Passed, zero errors; 15 unrelated existing warnings |
+
+Reproduction requires a fresh explicit provisioning/cleanup authorization and current read-only quota/SKU checks. Set `AZCLIPS_VM_BICEP_LIVE_AUTHORIZED=1`, `AZCLIPS_VM_BICEP_LIVE_SUBSCRIPTION`, two previously absent `AZCLIPS_VM_BICEP_LIVE_API_GROUP=scenario-vm-bicep-api-<12-hex-run-id>` / `AZCLIPS_VM_BICEP_LIVE_TEMPLATE_GROUP=scenario-vm-bicep-template-<same-run-id>` values and an absolute `AZCLIPS_VM_BICEP_LIVE_REPORT` path. The harness reuses `VmCreateScenarioTests.CliArgs`, generates its password internally, obtains/refreshes ARM tokens from the current Azure CLI login through redirected process output, and never saves a live recording. Do not copy real credentials into source or fixtures.
+
+This proves independent live Windows CLI creation and returned-object/JSON parity for the existing bounded input. It does not prove live Linux/PowerShell execution, every raw REST response field, every VM option/topology, a general no-mutation production planner, or rollback/cancellation behavior under live failure.
+
+Product defaults, normal command registration, source/API/compiler pins, role assignments and the original Public IP pilot remain unchanged.
