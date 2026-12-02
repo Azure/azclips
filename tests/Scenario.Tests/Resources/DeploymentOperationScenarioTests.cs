@@ -105,6 +105,8 @@ public sealed class DeploymentOperationScenarioTests : IDisposable
 
     // T1: verifies "T1 Resource-group operations listed and shown on both surfaces" of resources-deployment-operations-tests.
     [Fact]
+    [Trait("Category", "Live")]
+    [Trait("Module", "Resources")]
     public void CreateDeploymentThenListAndShowOperations()
     {
         // One recording per class: Records/DeploymentOperationScenarioTests/DeploymentOperationScenarioTests.json.
@@ -113,7 +115,7 @@ public sealed class DeploymentOperationScenarioTests : IDisposable
             nameof(DeploymentOperationScenarioTests));
         var groupName = TestRun.ScopedName(ResourceGroupName, recording.Mode);
 
-        if (recording.Mode == RecorderMode.Record)
+        if (recording.UsesLiveServices)
         {
             using var host = new ScenarioHost(
                 ClientType.CLI,

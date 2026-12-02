@@ -146,7 +146,7 @@ internal sealed class ScenarioHost : IDisposable
     }
 
     /// <param name="useLiveAuth">
-    /// Record mode needs a real token, so it keeps the host's real profile/auth/config and the
+    /// Record and Live need a real token, so they keep the host's real profile/auth/config and the
     /// signed-in profile. Playback stubs them and needs no credentials.
     /// </param>
     /// <param name="extensions">Extensions the scenario drives; defaults to Resources.</param>
@@ -175,7 +175,7 @@ internal sealed class ScenarioHost : IDisposable
             services.AddSingleton<ITelemetryService, StubTelemetryService>();
             services.AddSingleton(interceptor);
 
-            // Stubbing auth in record mode would send a fake token and get a 401 instead of a recording.
+            // Real-service scenarios must not send the fake token used by offline tests.
             if (!useLiveAuth)
             {
                 services.AddSingleton<IConfigurationProvider>(new InMemoryConfigurationProvider());

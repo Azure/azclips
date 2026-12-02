@@ -7,7 +7,7 @@ using System.Text;
 namespace Tests.Recording;
 
 /// <summary>
-/// Run-scoped resource naming for record mode. The suffix keeps simultaneous record runs from
+/// Run-scoped resource naming for Record and Live. The suffix keeps simultaneous real runs from
 /// colliding over fixed names; the sanitisers strip it again, so committed recordings and
 /// playback keep the base name. Set <see cref="RunIdVariable"/> to tie the id to a pipeline run.
 /// </summary>
@@ -26,5 +26,5 @@ public static class TestRun
     public static string RunId => s_runId.Value;
 
     public static string ScopedName(string baseName, RecorderMode mode)
-        => mode == RecorderMode.Record ? $"{baseName}-t{RunId}" : baseName;
+        => mode.UsesLiveServices() ? $"{baseName}-t{RunId}" : baseName;
 }

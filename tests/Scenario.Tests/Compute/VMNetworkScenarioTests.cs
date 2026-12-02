@@ -22,6 +22,8 @@ public class VMNetworkScenarioTests
     private static readonly ExtensionUnderTest[] s_extensions = [ExtensionUnderTest.Resources, ExtensionUnderTest.Compute, ExtensionUnderTest.Network];
 
     [Fact]
+    [Trait("Category", "Live")]
+    [Trait("Module", "Compute")]
     public void AddressPrefixesOnly_DefaultsSubnetAddressPrefix()
     {
         RunScenario(nameof(AddressPrefixesOnly_DefaultsSubnetAddressPrefix), "vmnet-a",
@@ -33,6 +35,8 @@ public class VMNetworkScenarioTests
     }
 
     [Fact]
+    [Trait("Category", "Live")]
+    [Trait("Module", "Compute")]
     public void SubnetAddressPrefixesOnly_DefaultsAddressPrefixes()
     {
         RunScenario(nameof(SubnetAddressPrefixesOnly_DefaultsAddressPrefixes), "vmnet-s",
@@ -44,6 +48,8 @@ public class VMNetworkScenarioTests
     }
 
     [Fact]
+    [Trait("Category", "Live")]
+    [Trait("Module", "Compute")]
     public void SubnetOutsideAddressPrefixes_IsRejectedByArm()
     {
         RunScenario(nameof(SubnetOutsideAddressPrefixes_IsRejectedByArm), "vmnet-x",
@@ -59,7 +65,7 @@ public class VMNetworkScenarioTests
     {
         var recording = SessionRecordFiles.OpenSession(typeof(VMNetworkScenarioTests), testName);
 
-        if (recording.Mode == RecorderMode.Record)
+        if (recording.UsesLiveServices)
         {
             var groupName = TestRun.ScopedName("scenario-" + baseName + "-rg", recording.Mode);
             using var host = new ScenarioHost(ClientType.CLI, recording.CreateInterceptor(), useLiveAuth: true, extensions: s_extensions);

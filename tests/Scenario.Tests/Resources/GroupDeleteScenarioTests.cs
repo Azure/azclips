@@ -18,13 +18,15 @@ public class GroupDeleteScenarioTests
     private const string Location = "westus2";
 
     [Fact]
+    [Trait("Category", "Live")]
+    [Trait("Module", "Resources")]
     public void CreatesAndDeletesResourceGroup()
     {
         var recording = SessionRecordFiles.OpenSession(
             typeof(GroupDeleteScenarioTests),
             nameof(CreatesAndDeletesResourceGroup));
 
-        if (recording.Mode == RecorderMode.Record)
+        if (recording.UsesLiveServices)
         {
             var groupName = TestRun.ScopedName(ResourceGroupName, recording.Mode);
             using var host = new ScenarioHost(

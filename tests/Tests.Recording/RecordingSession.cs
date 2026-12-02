@@ -7,7 +7,8 @@ namespace Tests.Recording;
 /// Ties a scenario's mode, recording file, and interceptors together. Playback loads the committed
 /// recording (each <see cref="CreateInterceptor"/> replays it independently, so one recording drives
 /// both surfaces) and <see cref="Save"/> is a no-op. Record captures against the live pipeline and
-/// <see cref="Save"/> writes the file. Capture from a single surface.
+/// <see cref="Save"/> writes the file. Capture from a single surface. Live executes without capture
+/// or recording file I/O, even when a recording already exists.
 /// </summary>
 public sealed class RecordingSession
 {
@@ -25,15 +26,18 @@ public sealed class RecordingSession
 
     public RecorderMode Mode { get; }
 
-    /// <summary>The recording file this session reads (playback) or writes (record).</summary>
+    public bool UsesLiveServices => Mode.UsesLiveServices();
+
+    /// <summary>The recording file read in Playback, written in Record, and ignored in Live.</summary>
     public string Path { get; }
 
-    /// <summary>The recording: loaded from disk in playback, accumulated in record.</summary>
+    /// <summary>The recording: loaded in Playback, accumulated in Record, empty in Live.</summary>
     public SessionRecord Record { get; }
 
     /// <summary>Opens the session with an explicit mode and file. Tests use the canonical layout helper in SessionRecordFiles.</summary>
     public static RecordingSession Open(RecorderMode mode, string path, IRequestMatcher? matcher = null, RecordingSanitizers? sanitizers = null)
     {
+        // Live must not inspect an existing recording (which may be absent or invalid).
         var record = mode == RecorderMode.Playback ? SessionRecord.Load(path) : new SessionRecord();
         return new RecordingSession(mode, path, record, matcher, sanitizers);
     }
@@ -46,7 +50,7 @@ public sealed class RecordingSession
     public RecordPlaybackInterceptor CreateInterceptor()
         => new(Mode, Record, _matcher, _sanitizers);
 
-    /// <summary>In record mode, writes the captured recording to <see cref="Path"/>. No-op in playback.</summary>
+    /// <summary>Writes only in Record. Playback and Live never create or modify recording files.</summary>
     public void Save()
     {
         if (Mode == RecorderMode.Record)

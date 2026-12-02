@@ -28,11 +28,13 @@ public class VmCreateScenarioTests
     private const string Image = "MicrosoftWindowsServer:WindowsServer:2022-datacenter-azure-edition:latest";
 
     [Fact]
+    [Trait("Category", "Live")]
+    [Trait("Module", "Compute")]
     public void CreatesVirtualMachine()
     {
         var recording = SessionRecordFiles.OpenSession(typeof(VmCreateScenarioTests), nameof(CreatesVirtualMachine));
 
-        if (recording.Mode == RecorderMode.Record)
+        if (recording.UsesLiveServices)
         {
             // Live ARM, one surface; the subscription comes from the signed-in profile. The group
             // name carries a run-scoped suffix, stripped by the sanitisers before the file is written.
@@ -44,11 +46,12 @@ public class VmCreateScenarioTests
             {
                 host.RunCli(GroupArgs(subscription, groupName));
                 var vm = AssertVm(host.RunCli(CliArgs(subscription, groupName)));
-                // The sent bodies carry the suffixed group; the saved entries carry the base name.
-                AssertSentDependencies(interceptor.Sent, groupName);
-
-                // Checked against the live responses before anything is saved.
-                AssertCreatedDependencies(recording.Record.Entries, vm);
+                // Traffic-shape assertions require capture; Live checks the real VM result only.
+                if (recording.Mode == RecorderMode.Record)
+                {
+                    AssertSentDependencies(interceptor.Sent, groupName);
+                    AssertCreatedDependencies(recording.Record.Entries, vm);
+                }
                 recording.Save();
             }
             finally

@@ -26,11 +26,13 @@ public class FederatedCredentialLifecycleScenarioTests
         "claims['sub'] matches 'repo:contoso/example:ref:refs/heads/*' and claims['repository_id'] eq '456789'";
 
     [Fact]
+    [Trait("Category", "Live")]
+    [Trait("Module", "ManagedServiceIdentity")]
     public void CreateListShowUpdateDeleteFederatedCredential()
     {
         var recording = SessionRecordFiles.OpenSession(typeof(FederatedCredentialLifecycleScenarioTests), nameof(CreateListShowUpdateDeleteFederatedCredential), new DefaultRequestMatcher(matchBody: true));
 
-        if (recording.Mode == RecorderMode.Record)
+        if (recording.UsesLiveServices)
         {
             var groupName = TestRun.ScopedName(ResourceGroupName, recording.Mode);
             using var host = new ScenarioHost(

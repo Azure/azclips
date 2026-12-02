@@ -41,12 +41,12 @@ public static class SessionRecordFiles
 
     /// <summary>
     /// Opens a <see cref="RecordingSession"/> for a test: mode from <see cref="RecorderModeResolver"/>,
-    /// file from the canonical layout, scenario metadata stamped on record.
+    /// file from the canonical layout, scenario metadata stamped for real execution (Record/Live).
     /// </summary>
     public static RecordingSession OpenSession(Type testClass, string testName, IRequestMatcher? matcher = null, RecordingSanitizers? sanitizers = null, [CallerFilePath] string testSourcePath = "")
     {
         var session = RecordingSession.Open(RecorderModeResolver.FromEnvironment(), GetPath(RepoLocator.GetRepoRoot(), testClass, testName, testSourcePath), matcher, sanitizers);
-        if (session.Mode == RecorderMode.Record)
+        if (session.UsesLiveServices)
         {
             session.Record.Metadata["scenario"] = $"{testClass.Name}/{testName}";
         }

@@ -1,49 +1,38 @@
 name: azclips-refresh-recordings-$(Date:yyyyMMdd)$(Rev:.r)
 
-# Records scenarios against a live test subscription, so it runs only in the internal
-# release project. Who may queue or edit it, which branches may use the live test service
-# connection, and which pipelines may use that connection are enforced by Azure DevOps
-# resource settings; the guards below are defense in depth, not the boundary.
+# Test-branch configuration for the existing manually queued internal pipeline.
+# Owners update recordings separately; this job never
+# records traffic, pushes a branch or opens a pull request. External ADO resource
+# permissions are the security boundary; the YAML checks are defense in depth.
+# This branch-only authorization must not replace the production main restriction.
 trigger: none
 pr: none
 
-schedules:
-- cron: '0 6 * * 1'
-  displayName: Weekly recording refresh
-  branches:
-    include:
-    - main
-  # Recordings go stale when Azure changes, not when the repository does.
-  always: true
+schedules: []
 
 parameters:
 - name: scenario_filter
-  displayName: Only refresh scenario classes whose name contains this (blank for all)
+  displayName: Only check scenario classes whose name contains this (blank for all)
   type: string
   default: ' '
 
 variables:
-- ${{ if eq(variables['System.TeamProject'], 'release') }}:
-  - group: 'get-github-pat-token'
-  # The live test service principal that Azure PowerShell's live tests use. The group holds
-  # LiveTestServiceConnectionName, LiveTestServicePrincipalKeyVaultName,
-  # LiveTestServicePrincipalSecretName, LiveTestServicePrincipalId, LiveTestTenantId and
-  # LiveTestSubscriptionId; the secret itself stays in Key Vault and is read each run.
-  # TEMP: test only. The test pipeline defines these as pipeline variables in Azure DevOps;
-  # link the live test variable group here before PR.
-  # - group: 'REPLACE-WITH-LIVE-TEST-VARIABLE-GROUP'
+# Preserve the proven test pipeline's existing protected variable configuration.
+# No credential values belong in this file. Production links its approved live-test
+# variable group; this test branch does not add a new resource authorization dependency.
 - template: templates/variables.yml
 - template: templates/dist/variables/common.yml
-- name: GitHubTargetRepo
-  value: ${{ variables.github_target_repo }}
-# Set by Validate Refresh Inputs; declared so the refresh step never sees an unexpanded macro.
+# Set by validation; declared so an unresolved macro can never reach the runner.
 - name: ScenarioFilter
   value: ''
+- name: LiveResultsWritten
+  value: 'false'
 
 jobs:
-- job: RefreshRecordings
-  displayName: Refresh Stale Recordings
+- job: LiveTestHealth
+  displayName: Live Scenario Health
   timeoutInMinutes: 360
+  cancelTimeoutInMinutes: 5
   pool:
     name: $(ubuntu_pool)
   steps:
@@ -53,7 +42,7 @@ jobs:
 
   - template: templates/dist/steps/validate-release-project.yml
     parameters:
-      error_message: azclips-refresh-recordings must run in the 'release' project because it records against the live test subscription and opens pull requests.
+      error_message: Live scenario reporting must run in the 'release' project because it uses the live test identity.
 
   - bash: |
       set -euo pipefail
@@ -66,8 +55,8 @@ jobs:
         printf '%s' "${value//"$marker"/"$escaped_marker"}"
       }
 
-      if [[ "$SOURCE_BRANCH" != "refs/heads/main" && "$SOURCE_BRANCH" != "refs/heads/refresh-recordings-ado" ]]; then  # TEMP: test only, revert before PR
-        echo "ERROR: Recordings are refreshed only from refs/heads/main. Got: $(log_value "$SOURCE_BRANCH")"
+      if [[ "$SOURCE_BRANCH" != "refs/heads/refresh-recordings-ado" ]]; then
+        echo "ERROR: Test pipeline runs only from refs/heads/refresh-recordings-ado. Got: $(log_value "$SOURCE_BRANCH")"
         exit 1
       fi
 
@@ -86,6 +75,26 @@ jobs:
       SCENARIO_FILTER: ${{ parameters.scenario_filter }}
       SOURCE_BRANCH: $(Build.SourceBranch)
 
+  - task: UsePythonVersion@0
+    displayName: Python 3.12
+    inputs:
+      versionSpec: '3.12'
+      architecture: x64
+
+  - bash: |
+      set -euo pipefail
+      python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else "Python 3.12 or later is required.")'
+      # PR 1, including its descendant-process timeout fix, must be present in
+      # the trusted checkout. Do not fetch or overlay code from a PR at runtime.
+      for file in devops/scripts/live/report_live_tests.py devops/scripts/live/live_test_process.py; do
+        if [[ ! -f "$file" ]]; then
+          echo "ERROR: The live reporting foundation is missing from this revision."
+          exit 1
+        fi
+      done
+      python3 devops/scripts/live/report_live_tests.py
+    displayName: Validate Live Reporting Foundation
+
   - task: UseDotNet@2
     displayName: .NET SDK
     inputs:
@@ -97,8 +106,8 @@ jobs:
       dotnet build azclips.slnx -p:CopilotSkipCliDownload=true
     displayName: Build
 
-  # Same sign-in as Azure PowerShell's live tests: read the service principal's secret from
-  # Key Vault each run, then sign the built azclips CLI in with it.
+  # Preserve the validated Azure PowerShell live-test sign-in flow. Passing the
+  # names through env also avoids the task library's reserved SECRET_* prefix.
   - task: AzurePowerShell@5
     displayName: Get Live Test Secret From Key Vault
     inputs:
@@ -109,38 +118,30 @@ jobs:
       Inline: |
         foreach ($name in 'LIVE_TEST_KEY_VAULT', 'LIVE_TEST_SECRET_KEY') {
           $value = [Environment]::GetEnvironmentVariable($name)
-          # An undefined variable reaches the script as its literal macro.
           if ([string]::IsNullOrWhiteSpace($value) -or $value -match '^\$\([A-Za-z0-9_.]+\)$') {
             throw "$name is not set. Link the live test variable group to this pipeline."
           }
         }
         $secret = Get-AzKeyVaultSecret -VaultName $env:LIVE_TEST_KEY_VAULT -Name $env:LIVE_TEST_SECRET_KEY -AsPlainText
         if ([string]::IsNullOrWhiteSpace($secret)) {
-          throw "Secret '$env:LIVE_TEST_SECRET_KEY' in vault '$env:LIVE_TEST_KEY_VAULT' was empty or not found."
+          throw 'The live test principal secret was empty or unavailable.'
         }
         Write-Host "##vso[task.setvariable variable=LiveTestServicePrincipalSecret;issecret=true;isreadonly=true]$secret"
-    # Not SECRET_*: the task library deletes environment variables with that prefix before the
-    # script runs, because the agent uses it to hand secret variables to tasks.
     env:
       LIVE_TEST_KEY_VAULT: $(LiveTestServicePrincipalKeyVaultName)
       LIVE_TEST_SECRET_KEY: $(LiveTestServicePrincipalSecretName)
 
-  # AZCLIPS_HOME keeps the profile, and the secret azclips stores with it, in the job's temp
-  # directory rather than the agent user's home, so nothing outlives the job. Without a session
-  # bus azclips cannot reach a keyring, so the secret is stored there and not in the agent
-  # user's keyring, which the cleanup step could not remove.
+  # Azclips has its own profile store; signing the ADO task in is not sufficient.
+  # Keep that profile outside the agent home/keyring so cleanup can remove it.
   - bash: |
       set -euo pipefail
       unset DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR
       for name in LIVE_TEST_CLIENT_ID LIVE_TEST_CLIENT_SECRET LIVE_TEST_TENANT_ID LIVE_TEST_SUBSCRIPTION_ID; do
-        # An undefined variable reaches the script as its literal macro, such as $(LiveTestTenantId).
         if [[ -z "${!name:-}" || "${!name}" =~ ^\$\([A-Za-z0-9_.]+\)$ ]]; then
           echo "ERROR: $name is not set. Link the live test variable group to this pipeline."
           exit 1
         fi
       done
-      # azclips reads any argument that starts with '-' as an option name, so such a secret
-      # would be misparsed and could be echoed back in the error.
       if [[ "$LIVE_TEST_CLIENT_SECRET" == -* ]]; then
         echo "ERROR: The live test secret starts with '-', which azclips cannot take as a value."
         exit 1
@@ -159,87 +160,70 @@ jobs:
       LIVE_TEST_TENANT_ID: $(LiveTestTenantId)
       LIVE_TEST_SUBSCRIPTION_ID: $(LiveTestSubscriptionId)
 
-  # The script's exit code separates refresh failures (3) from secret scan findings (4);
-  # see refresh_recordings.py. Only 0 and 3 leave recordings that may be published.
+  # Exit 0 means passed, 3 means completed failures/mixed skips, and 2 means
+  # execution error/all-skipped. Preserve every nonzero exit; reporting is not repair.
   - bash: |
-      set -uo pipefail
-      # Same store as the sign-in step: the profile under AZCLIPS_HOME, not a keyring.
+      set -euo pipefail
       unset DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR
       if [[ "$SCENARIO_FILTER" == \$\(* ]]; then
         echo "ERROR: The validated scenario filter was not set."
         exit 1
       fi
-      status=0
-      python3 devops/scripts/live/refresh_recordings.py --filter "$SCENARIO_FILTER" || status=$?
-      if [[ -f refresh-summary.md ]]; then
-        echo "##vso[task.uploadsummary]$BUILD_SOURCESDIRECTORY/refresh-summary.md"
+
+      # An absent optional secret reaches Bash as its literal macro. Do not pass
+      # that string as a storage key; the affected tests must report missing setup.
+      if [[ "${AZCLIPS_TEST_STORAGE_ACCOUNT_KEY:-}" == \$\(* ]]; then
+        unset AZCLIPS_TEST_STORAGE_ACCOUNT_KEY
       fi
-      echo "##vso[task.setvariable variable=RefreshExitCode]$status"
+      if [[ -z "${AZCLIPS_TEST_STORAGE_ACCOUNT_KEY:-}" ]]; then
+        unset AZCLIPS_TEST_STORAGE_ACCOUNT_KEY
+        echo "##vso[task.logissue type=warning]Storage data-plane tests require an approved account-key secret; missing setup will remain visible as test failures."
+      fi
+
+      # Stage only the two safe outputs from this invocation. Never delete the
+      # runner's lock or output roots: it owns their lifetime and process teardown.
+      rm -rf -- "$LIVE_REPORT_PUBLISH_DIR"
+      mkdir -p -- "$LIVE_REPORT_PUBLISH_DIR"
+      marker="$(mktemp)"
+      trap 'rm -f -- "$marker"' EXIT
+      status=0
+      python3 devops/scripts/live/report_live_tests.py --execute --filter "$SCENARIO_FILTER" --timeout-seconds 18000 || status=$?
+      report=artifacts/live-report/live-results.json
+      summary=artifacts/live-report/summary.md
+      if [[ -f "$report" && -f "$summary" && "$report" -nt "$marker" && "$summary" -nt "$marker" ]]; then
+        cp -- "$report" "$summary" "$LIVE_REPORT_PUBLISH_DIR/"
+        echo "##vso[task.setvariable variable=LiveResultsWritten]true"
+        echo "##vso[task.uploadsummary]$LIVE_REPORT_PUBLISH_DIR/summary.md"
+      else
+        echo "##vso[task.logissue type=error]No fresh live-test report was produced; previous results will not be published."
+        if [[ "$status" == 0 ]]; then status=2; fi
+      fi
+      echo "##vso[task.setvariable variable=LiveTestExitCode]$status"
       exit "$status"
-    displayName: Refresh Stale Recordings
+    displayName: Run Live Test Health Report
     env:
       AZCLIPS_HOME: $(Agent.TempDirectory)/azclips-home
       SCENARIO_FILTER: $(ScenarioFilter)
-      # Ties run-scoped resource names (-t<8hex>) to this build, so a resource group left
-      # behind by an interrupted run maps back to the run that created it.
+      LIVE_REPORT_PUBLISH_DIR: $(Agent.TempDirectory)/azclips-live-report-publish
+      # Map run-scoped resource names back to the build for manual investigation.
       AZCLIPS_TEST_RUN_ID: $(Build.BuildId)
+      AZCLIPS_TEST_STORAGE_ACCOUNT_KEY: $(LiveTestStorageAccountKey)
+    timeoutInMinutes: 330
 
-  - template: templates/dist/steps/get-github-pat-token.yml
+  # Publish error reports too, without turning a failed run green. Raw TRX/logs
+  # and recording JSON are never copied into this narrowly scoped artifact.
+  - template: templates/dist/steps/publish-artifact.yml
     parameters:
-      azureSubscription: $(AzureSubscription)
-      keyVaultName: $(GitHubPatKeyVault)
-      secretName: $(GitHubPatSecretName)
-      execCondition: and(not(canceled()), in(variables['RefreshExitCode'], '0', '3'))
-
-  - bash: |
-      set -euo pipefail
-
-      if [[ -z "${GH_TOKEN:-}" || "${GH_TOKEN:-}" == \$\(* ]]; then
-        echo "ERROR: GH_TOKEN was not obtained from Azure Key Vault."
-        exit 1
-      fi
-
-      if ! command -v gh >/dev/null 2>&1; then
-        echo "ERROR: GitHub CLI 'gh' is required to open the refresh PR."
-        exit 1
-      fi
-
-      records='tests/Scenario.Tests/*/Records/*'
-      changes="$(git status --porcelain --untracked-files=all -- "$records")"
-      if [[ -z "$changes" ]]; then
-        echo "No recordings were rewritten; no pull request is opened."
-        exit 0
-      fi
-
-      repo="$GITHUB_TARGET_REPO"
-      branch="live/recording-refresh-$BUILD_BUILDID"
-
-      git config user.name "Azclips Release Automation"
-      git config user.email "azclips-release-automation@microsoft.com"
-      git checkout -b "$branch"
-      git add -- "$records"
-      git commit -m "Refresh stale scenario recordings"
-      echo "TEST RUN: recordings committed locally only; no push and no pull request."  # TEMP: test only, revert before PR
-      git show --stat HEAD
-      exit 0
-      basic_auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
-      git -c "http.https://github.com/$repo.git.extraheader=AUTHORIZATION: Basic $basic_auth" push "https://github.com/$repo.git" "HEAD:refs/heads/$branch"
-
-      gh pr create \
-        --repo "$repo" \
-        --base main \
-        --head "$branch" \
-        --title "{Tests} Refresh stale scenario recordings" \
-        --body-file refresh-summary.md
-    displayName: Push Refreshed Recordings And Open PR
-    condition: and(not(canceled()), in(variables['RefreshExitCode'], '0', '3'))
-    env:
-      GH_TOKEN: $(GH_TOKEN)
-      GITHUB_TARGET_REPO: $(GitHubTargetRepo)
+      display_name: Publish Live Test Results
+      artifact_name: LiveTestResults
+      target_path: $(Agent.TempDirectory)/azclips-live-report-publish
+      condition: and(not(canceled()), eq(variables['LiveResultsWritten'], 'true'))
 
   # Removes the azclips profile and the service principal secret stored with it, whatever
   # happened above; a logout alone keeps the stored secret.
-  - bash: rm -rf "$AZCLIPS_HOME"
+  - bash: |
+      set -euo pipefail
+      rm -rf -- "$AZCLIPS_HOME" artifacts/live-test-results
     displayName: Remove The Live Test Sign-In
     condition: always()
     env:

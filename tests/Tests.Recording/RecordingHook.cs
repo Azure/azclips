@@ -17,6 +17,7 @@ namespace Tests.Recording;
 /// record mode appends each captured exchange to the recording as it happens, and playback
 /// tracks consumed entries in a ledger next to the recording so a later command's process
 /// cannot re-serve an earlier command's response.
+/// Live leaves the product's real auth and HTTP pipeline untouched and ignores recording paths.
 /// </para>
 /// </summary>
 public static class RecordingHook
@@ -33,6 +34,13 @@ public static class RecordingHook
         }
 
         var mode = RecorderModeResolver.FromEnvironment();
+        if (mode == RecorderMode.Live)
+        {
+            // No interceptor or auth override is needed: the product already sends real HTTP.
+            // In particular, do not load/save a recording or create/read its consumption ledger.
+            return;
+        }
+
         if (mode == RecorderMode.Playback)
         {
             var record = SessionRecord.Load(path);

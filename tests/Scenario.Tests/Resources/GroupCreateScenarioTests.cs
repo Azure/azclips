@@ -8,7 +8,8 @@ namespace Scenario.Tests;
 /// <summary>
 /// The proof-of-concept scenario, and the pattern others follow. <see cref="RecordingSession"/>
 /// picks the mode from <c>AZURE_TEST_MODE</c>: playback (default, CI) replays the committed
-/// recording through both surfaces with no credentials; record runs once against real Azure.
+/// recording through both surfaces with no credentials; Record/Live run once against real Azure,
+/// with capture only in Record.
 /// </summary>
 [Collection("Scenario Tests")]
 public class GroupCreateScenarioTests
@@ -21,11 +22,13 @@ public class GroupCreateScenarioTests
     private const string Location = "westus2";
 
     [Fact]
+    [Trait("Category", "Live")]
+    [Trait("Module", "Resources")]
     public void CreatesResourceGroup()
     {
         var recording = SessionRecordFiles.OpenSession(typeof(GroupCreateScenarioTests), nameof(CreatesResourceGroup));
 
-        if (recording.Mode == RecorderMode.Record)
+        if (recording.UsesLiveServices)
         {
             // Live ARM. The subscription comes from the developer's signed-in profile, not this test,
             // and the sanitisers scrub it before it reaches disk, so nothing about it is asserted here.
