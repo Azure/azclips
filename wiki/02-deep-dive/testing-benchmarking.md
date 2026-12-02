@@ -19,22 +19,24 @@ The repository codename is `Azclips`; the shipping surfaces are Azure CLI and Az
 
 ## Test project map
 
-All test projects are members of the solution `azclips.slnx` and split across the top-level `/tests/` folder, the Agent's own test tree, and the help tool's tests (`azclips.slnx:31`, `azclips.slnx:34-45`).
+All test projects are members of the solution `azclips.slnx` and split across the top-level `/tests/` folder, the Agent's own test tree, and the help tool's tests (`azclips.slnx:38`, `azclips.slnx:42-63`).
 
 | Project                      | Location (slnx)      | What it covers                                                                                                                                       |
 | ---------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Cli.Tests`                  | `azclips.slnx:35`    | CLI integration — structured command dispatch, agent fallback, typo correction, extension add/pin/remove, profile CLI, REST processor URL validation |
-| `Cmdlets.Tests`              | `azclips.slnx:37`    | PowerShell cmdlet behavior                                                                                                                           |
-| `Core.Extensions.Tests`      | `azclips.slnx:39`    | Extension resolution / compatibility guard / leaf index                                                                                              |
-| `Core.Telemetry.Tests`       | `azclips.slnx:40`    | Telemetry senders, filters, activity naming                                                                                                          |
-| `Tests.Common`               | `azclips.slnx:38`    | Shared stubs & utilities (not a test project — `IsPackable=false`, referenced by others)                                                             |
-| `SharedAlpha` / `SharedBeta` | `azclips.slnx:44-45` | Fixture extension assemblies for assembly-loading / multi-version tests                                                                              |
-| `Core.Agent.Tests`           | `azclips.slnx:31`    | Agent tools, approval prompt, plan validation, snapshot rendering                                                                                    |
-| `Azclips.Help.Tool.Tests`    | `azclips.slnx:41`    | Build-time help validators (frontmatter, completeness, example syntax)                                                                               |
-| `Core.Engine.Tests` | `tests/Core.Engine.Tests/Core.Engine.Tests.csproj:1` | Engine behavior |
-| `Extensions.Accounts.Tests`, `Extensions.Compute.Tests`, `Extensions.KeyVault.Tests`, `Extensions.MsGraph.Tests` | `azclips.slnx:49` | Extension-specific behavior |
-| `Scenario.Tests` | `tests/Scenario.Tests/README.md:1` | Real dispatch/binding/engine workflows against recordings or controlled fake backends |
-| `Tests.Recording` | `tests/Tests.Recording/RequestMatcher.cs:1` | Shared HTTP capture, matching, and playback infrastructure |
+| `Cli.Tests`                  | `azclips.slnx:42`    | CLI integration — structured command dispatch, agent fallback, typo correction, extension add/pin/remove, profile CLI, REST processor URL validation |
+| `Cmdlets.Tests`              | `azclips.slnx:44`    | PowerShell host behavior and end-to-end cmdlet tests across modules                                                                                  |
+| `Cmdlets.Accounts.Tests`, `Cmdlets.Compute.Tests`, `Cmdlets.Config.Tests`, `Cmdlets.ManagedServiceIdentity.Tests`, `Cmdlets.Resources.Tests` | `azclips.slnx:45-49` | Module-specific cmdlet unit tests                                                                                                                    |
+| `Core.Extensions.Tests`      | `azclips.slnx:51`    | Extension resolution / compatibility guard / leaf index                                                                                              |
+| `Core.Telemetry.Tests`       | `azclips.slnx:52`    | Telemetry senders, filters, activity naming                                                                                                          |
+| `Core.Authentication.Tests`  | `azclips.slnx:53`    | MSAL sign-in, managed identity, service principal secrets, key storage                                                                               |
+| `Tests.Common`               | `azclips.slnx:50`    | Shared stubs & utilities (not a test project — `IsPackable=false`, referenced by others)                                                             |
+| `SharedAlpha` / `SharedBeta` | `azclips.slnx:67-68` | Fixture extension assemblies for assembly-loading / multi-version tests                                                                              |
+| `Core.Agent.Tests`           | `azclips.slnx:38`    | Agent tools, approval prompt, plan validation, snapshot rendering                                                                                    |
+| `Azclips.Help.Tool.Tests`    | `azclips.slnx:63`    | Build-time help validators (frontmatter, completeness, example syntax)                                                                               |
+| `Core.Engine.Tests`          | `azclips.slnx:54`    | Engine behavior                                                                                                                                      |
+| `Extensions.Accounts.Tests`, `Extensions.Compute.Tests`, `Extensions.KeyVault.Tests`, `Extensions.ManagedServiceIdentity.Tests`, `Extensions.MsGraph.Tests`, `Extensions.Resources.Tests` | `azclips.slnx:55-60` | Extension-specific behavior                                                                                                                          |
+| `Scenario.Tests`             | `azclips.slnx:62`    | Real dispatch/binding/engine workflows against recordings or controlled fake backends                                                                |
+| `Tests.Recording`            | `azclips.slnx:61`    | Shared HTTP capture, matching, and playback infrastructure                                                                                           |
 
 ### Shared conventions
 
@@ -200,7 +202,7 @@ Coverlet is wired in via the `coverlet.collector` package reference in the share
 
 ## References
 
-- `azclips.slnx:31,34-45` — test projects registered in the solution
+- `azclips.slnx:38,42-63` — test projects registered in the solution
 - `tests/Directory.Build.props:13,17-20` — xUnit/Coverlet/Test SDK versions and the `CA1707` underscore exception
 - `tests/Cli.Tests/RestProcessorTests.cs:45,55,535-550` — `FakeHttpPipeline` and offline URL-validation tests
 - `tests/Common/Stubs/StubHttpTerminateHandler.cs:12-18` — resource-aware terminating-step stub
