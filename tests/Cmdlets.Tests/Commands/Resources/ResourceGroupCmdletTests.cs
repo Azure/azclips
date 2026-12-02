@@ -1,3 +1,6 @@
+// Copyright (c) Microsoft Corporation.
+// Licensed under the MIT License.
+
 using System.Management.Automation;
 using System.Management.Automation.Runspaces;
 using Core.Abstractions;
@@ -7,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using AccountsModuleInitializer = Microsoft.Azure.Azclips.Cmdlets.Accounts.ModuleInitializer;
 
-namespace Cmdlets.Resources.Tests;
+namespace Cmdlets.Tests.Commands.Resources;
 
 [Collection("Azclips Service Provider Tests")]
 public class ResourceGroupCmdletTests
@@ -19,7 +22,6 @@ public class ResourceGroupCmdletTests
     [InlineData(true, true)]
     public void Get_SelectsRoute_AndForwardsOnlyBoundParameters(bool namedGroup, bool explicitProfile)
     {
-        AzclipsServiceProvider.Dispose();
         var session = new Mock<ISession>();
         var engine = new Mock<IEngine>();
         CommandInvocation? captured = null;
@@ -31,6 +33,7 @@ public class ResourceGroupCmdletTests
                 return session.Object;
             });
 
+        AzclipsServiceProvider.Dispose();
         try
         {
             AzclipsServiceProvider.OverrideRegistration(services =>
