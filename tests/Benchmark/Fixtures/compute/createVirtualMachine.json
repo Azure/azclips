@@ -17,8 +17,20 @@
   "GET /Microsoft.Network/networkSecurityGroups/bench-vmNSG": {
     "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Network/networkSecurityGroups/bench-nsg"
   },
-  "PUT /Microsoft.Network/publicIPAddresses/bench-vmPublicIP": {},
-  "GET /Microsoft.Network/publicIPAddresses/bench-vmPublicIP": {},
+  "PUT /Microsoft.Network/publicIPAddresses/bench-vmPublicIP": {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Network/publicIPAddresses/bench-vmPublicIP",
+    "name": "bench-vmPublicIP",
+    "location": "eastus",
+    "sku": { "name": "Standard" },
+    "properties": { "publicIPAllocationMethod": "Static", "ipAddress": "203.0.113.10" }
+  },
+  "GET /Microsoft.Network/publicIPAddresses/bench-vmPublicIP": {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Network/publicIPAddresses/bench-vmPublicIP",
+    "name": "bench-vmPublicIP",
+    "location": "eastus",
+    "sku": { "name": "Standard" },
+    "properties": { "publicIPAllocationMethod": "Static", "ipAddress": "203.0.113.10" }
+  },
   "PUT /Microsoft.Network/networkInterfaces/bench-vmVMNic": {
     "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Network/networkInterfaces/bench-nic"
   },
