@@ -163,7 +163,13 @@ stages:
         timeoutInMinutes: 2880
         inputs:
           notifyUsers: ''
-          instructions: 'Review and merge https://github.com/MicrosoftDocs/azure-docs-cli/pull/$(CliPromotionPullRequest) to live, then resume to verify the merge. Learn Auto Publish operates independently.'
+          instructions: |-
+            Review and merge the promotion PR to live:
+            https://github.com/MicrosoftDocs/azure-docs-cli/pull/$(CliPromotionPullRequest)
+
+            Resume to verify the merge.
+
+            Learn Auto Publish operates independently.
           onTimeout: reject
     - job: VerifyPromotionMerge
       displayName: Verify Promotion PR Merged
@@ -268,7 +274,13 @@ stages:
         timeoutInMinutes: 2880
         inputs:
           notifyUsers: ''
-          instructions: 'Review and merge https://github.com/MicrosoftDocs/azure-docs-powershell/pull/$(PowerShellPromotionPullRequest) to live, then resume to verify the merge. Learn Auto Publish operates independently.'
+          instructions: |-
+            Review and merge the promotion PR to live:
+            https://github.com/MicrosoftDocs/azure-docs-powershell/pull/$(PowerShellPromotionPullRequest)
+
+            Resume to verify the merge.
+
+            Learn Auto Publish operates independently.
           onTimeout: reject
     - job: VerifyPromotionMerge
       displayName: Verify Promotion PR Merged
