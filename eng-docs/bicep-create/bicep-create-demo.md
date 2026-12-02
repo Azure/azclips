@@ -69,9 +69,26 @@ offline customization inputs, then compose and compile the VM dependency graph.
 
 ## Step 4: Execute template-backed customization and create one VM
 
-**Description:** Prepare inputs through existing customization, then use step 3's bindings to
-deploy one Windows Server 2022 VM and its network through ARM. This runs `vm create` inside
-the explicitly selected demo host, not the installed Azure CLI's VM command.
+**Description:** Generated templates and bindings do not implement `vm create` by themselves.
+Existing customization still owns image resolution, OS/authentication and security settings,
+defaults, and create/reuse decisions. For this qualified Windows demo, we added handwritten glue:
+
+- [VmBicepDemoPlanningHandler.cs](../../tests/Scenario.Tests/Compute/Fixtures/VmBicepDemoPlanningHandler.cs):
+  runs beneath unchanged customization, allows qualified real image metadata reads, and collects
+  five resource inputs without forwarding resource writes. Derived dependency IDs let planning
+  continue; it stops before producing a VM result.
+- [VmBicepDemoScenarioTests.cs](../../tests/Scenario.Tests/Compute/VmBicepDemoScenarioTests.cs):
+  sends those fresh inputs and step 3's bindings to the existing composer, using its explicit
+  dependency recipe. It prepares the template and parameter values with secrets held in memory.
+- [VmBicepOutputFixture.cs](../../tests/Scenario.Tests/Compute/Fixtures/VmBicepOutputFixture.cs):
+  selects the template-backed processor in the demo host, submits the deployment, waits through
+  the existing LRO path, then reads/enriches the real VM to return the normal command object.
+
+These adapters are test/demo code, not generated outputs or a general production planner.
+The command below creates one Windows Server 2022 VM and its network through ARM inside the
+explicitly selected demo host, not the installed Azure CLI's VM command. Normal product
+command routing is unchanged.
+
 Requires the repository's .NET SDK, a signed-in Azure CLI, sufficient quota/permissions, and
 **fresh explicit authorization for Azure provisioning, costs, and cleanup**.
 The scope is `Standard_D2ds_v6` in `westus2`, in one fresh owned resource group.
