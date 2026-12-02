@@ -531,7 +531,8 @@ dotnet test tools/Help/Azclips.Help.Tool.Tests/Azclips.Help.Tool.Tests.csproj
 **Help drift validation fails with `PSL18_InvalidHelpUri`:**
 
 - `HelpUri` is missing or does not match the canonical preview URL for the source
-  module and cmdlet filename. Run `.\build\New-PSHelpMarkdown.ps1 -Module <Module> -Refresh`,
+  module and cmdlet filename. The diagnostic includes the expected URL and the
+  actual value, or a `<missing or empty>` marker. Run `.\build\New-PSHelpMarkdown.ps1 -Module <Module> -Refresh`,
   review the changes, and rerun `.\build\Test-PSHelpMarkdown.ps1 -Module <Module>`.
 - The existing CI help-drift job enforces this rule. Its smoke fixtures also verify
   that generated, staged MAML exposes the URI through native PowerShell, without

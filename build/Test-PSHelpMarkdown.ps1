@@ -167,7 +167,12 @@ foreach ($moduleName in $modules)
                 $expectedUri = Get-AzPowerShellHelpUri -SourceModule $moduleName -CmdletName $file.BaseName
                 if ($old.OnlineVersionUrl -cne $expectedUri)
                 {
-                    Write-Output "PSL18_InvalidHelpUri|$relPath|Expected HelpUri '$expectedUri'. Run build/New-PSHelpMarkdown.ps1 -Module $moduleName -Refresh."
+                    $actualUri = if ([string]::IsNullOrWhiteSpace($old.OnlineVersionUrl)) {
+                        '<missing or empty>'
+                    } else {
+                        "'$($old.OnlineVersionUrl)'"
+                    }
+                    Write-Output "PSL18_InvalidHelpUri|$relPath|Expected HelpUri '$expectedUri'; found $actualUri. Run build/New-PSHelpMarkdown.ps1 -Module $moduleName -Refresh."
                     $errorCount++
                 }
 

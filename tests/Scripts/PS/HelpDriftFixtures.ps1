@@ -178,7 +178,8 @@ function Invoke-Scenario
         [Parameter(Mandatory)][string]$ScaffoldCode,
         [string]$ValidateCode,
         [scriptblock]$MutateMd,
-        [string]$ExpectPsl
+        [string]$ExpectPsl,
+        [string]$ExpectMessage
     )
 
     Write-Host ("=" * 60)
@@ -223,6 +224,9 @@ function Invoke-Scenario
         {
             if ($exit -eq 0) { throw "[$Name] expected non-zero exit; got 0`n$joined" }
             if ($joined -notmatch $ExpectPsl) { throw "[$Name] expected /$ExpectPsl/ in output; got:`n$joined" }
+            if ($ExpectMessage -and -not $joined.Contains($ExpectMessage)) {
+                throw "[$Name] expected diagnostic '$ExpectMessage'; got:`n$joined"
+            }
         }
 
         Write-Host "[$Name] PASS`n"
@@ -283,12 +287,18 @@ foreach ($case in @(
     @{ Name = 'wrong-help-command'; Field = 'HelpUri: https://learn.microsoft.com/powershell/module/az.helpdrift/get-otherwidget?view=azps-preview' }
     @{ Name = 'wrong-help-view'; Field = 'HelpUri: https://learn.microsoft.com/powershell/module/az.helpdrift/get-testwidget?view=azps-latest' }
 )) {
+    $actualUri = if ($case.Field -in @('', "HelpUri: ''")) {
+        '<missing or empty>'
+    } else {
+        "'$($case.Field.Substring('HelpUri: '.Length))'"
+    }
     Invoke-Scenario -Name $case.Name -ScaffoldCode $oneParamMandatoryCode -MutateMd {
         param($md)
         $content = [IO.File]::ReadAllText($md)
         $replacement = if ($case.Field) { "$($case.Field)`n" } else { '' }
         [IO.File]::WriteAllText($md, ($content -replace '(?m)^HelpUri:[^\r\n]*\r?\n', $replacement))
-    } -ExpectPsl 'PSL18_InvalidHelpUri'
+    } -ExpectPsl 'PSL18_InvalidHelpUri' `
+        -ExpectMessage "Expected HelpUri 'https://learn.microsoft.com/powershell/module/az.helpdrift/get-testwidget?view=azps-preview'; found $actualUri."
 }
 
 # Exercise the authored descriptions without loading product modules or running their commands.
