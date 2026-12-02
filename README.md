@@ -131,7 +131,6 @@ azclips/
 ├── toolkit/          # TypeScript toolkit packages
 ├── tools/            # Repository tooling (help generation, ...)
 ├── TUI/              # Terminal UI app
-├── wiki/             # Rendered documentation site (npm run preview)
 ├── azclips.slnx      # Main solution file
 ├── global.json       # Pinned .NET SDK version
 ├── AGENTS.md         # Repository guidelines
