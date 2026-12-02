@@ -146,9 +146,7 @@ tests/Benchmark/
 
 ## Current Test Scenarios
 
-Azure Resource Group operations, run against stubbed HTTP (no real Azure calls):
-
-These benchmarks are not yet migrated to per-benchmark fixtures (see [Benchmark Fixtures](#benchmark-fixtures)) and currently fail at setup.
+Azure Resource Group operations, run against their benchmark fixtures (no real Azure calls):
 
 | Operation | CLI command | PowerShell cmdlet | Conceptual REST call |
 |-----------|-------------|-------------------|----------------------|
@@ -172,9 +170,7 @@ real polling. See [Benchmark Fixtures](#benchmark-fixtures).
 
 ### ManagedServiceIdentity (User-Assigned Managed Identity)
 
-Azure user-assigned managed identity operations, run against stubbed HTTP (no real Azure calls):
-
-These benchmarks are not yet migrated to per-benchmark fixtures (see [Benchmark Fixtures](#benchmark-fixtures)) and currently fail at setup.
+Azure user-assigned managed identity operations, run against their benchmark fixtures (no real Azure calls):
 
 | Operation | CLI command | PowerShell cmdlet | Notes |
 |-----------|-------------|-------------------|-------|
@@ -277,6 +273,7 @@ camelCased. The file maps `"METHOD /path[?query]"` to a minimal response body:
 - ARM keys are short: everything before the first `/providers` is dropped (`GET /Microsoft.Network/virtualNetworks/bench-vnet`); other ARM paths drop `/subscriptions/{sub}` (`GET /resourcegroups/bench-rg`).
 - A pure processor benchmark has entries for one endpoint; an orchestrator benchmark has an entry for every call it makes.
 - Keep bodies to the properties the command reads.
+- Use `null` for a response with no body (e.g. `"DELETE /Microsoft.ManagedIdentity/userAssignedIdentities/bench-identity": null`), matching ARM DELETEs that return 200 with an empty body.
 - A missing fixture fails benchmark setup; an unmatched request fails the benchmark with the missing key, so a new fixture is built by running the benchmark and adding each reported key.
 
 ---

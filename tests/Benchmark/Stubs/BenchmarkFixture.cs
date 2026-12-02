@@ -43,7 +43,8 @@ internal sealed class BenchmarkFixture
         foreach (var entry in document.RootElement.EnumerateObject())
         {
             var key = NormalizeKey(entry.Name, filePath);
-            if (!bodies.TryAdd(key, entry.Value.GetRawText()))
+            var body = entry.Value.ValueKind == JsonValueKind.Null ? string.Empty : entry.Value.GetRawText();
+            if (!bodies.TryAdd(key, body))
             {
                 throw new InvalidDataException($"Fixture '{filePath}' has duplicate key '{key}'.");
             }

@@ -20,7 +20,6 @@ public class FederatedIdentityCredentialBenchmarks : CLIBenchmarkBase
     private const string IdentityName = "bench-identity";
     private const string Issuer = "https://token.actions.githubusercontent.com";
     private const string Subject = "repo:contoso/example:ref:refs/heads/main";
-    private int _credentialCounter = 0;
 
     [Benchmark(Description = "CLI: List Federated Identity Credential")]
     public int ListFederatedIdentityCredentials() =>
@@ -31,18 +30,15 @@ public class FederatedIdentityCredentialBenchmarks : CLIBenchmarkBase
             "--identity-name", IdentityName);
 
     [Benchmark(Description = "CLI: Create Federated Identity Credential")]
-    public int CreateFederatedIdentityCredential()
-    {
-        var n = Interlocked.Increment(ref _credentialCounter);
-        return RunCli(
+    public int CreateFederatedIdentityCredential() =>
+        RunCli(
             "identity", "federated-credential", "create",
             "--subscription", SubscriptionId,
             "--resource-group", ResourceGroup,
             "--identity-name", IdentityName,
-            "--name", $"bench-credential-{n}",
+            "--name", "bench-credential",
             "--issuer", Issuer,
             "--subject", Subject);
-    }
 
     [Benchmark(Description = "CLI: Get Federated Identity Credential")]
     public int GetFederatedIdentityCredential() =>

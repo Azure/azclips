@@ -12,8 +12,8 @@ Two benchmark kinds are supported by the same format:
    that endpoint still count as one endpoint).
 2. **Orchestrator commands** - the fixture holds entries for every RP/endpoint the command touches.
 
-Scope: Compute and KeyVault only. Resources, ManagedServiceIdentity and FederatedIdentityCredential
-benchmarks are migrated later and fail at setup until then.
+Scope: Compute and KeyVault first; Resources and ManagedServiceIdentity (user-assigned identities and
+federated identity credentials) were migrated in a follow-up.
 
 ## Fixture layout
 
@@ -40,7 +40,8 @@ A flat JSON object. Each key is `"METHOD /path[?query]"`, each value is the mini
 }
 ```
 
-Bodies contain only the properties the command needs to complete. Headers are not part of the
+Bodies contain only the properties the command needs to complete. A `null` value means the response
+has no body (ARM DELETEs that answer 200 with an empty body). Headers are not part of the
 format; every response carries `Retry-After: 0`. Per-response headers are added to the format only
 when a benchmark requires them.
 

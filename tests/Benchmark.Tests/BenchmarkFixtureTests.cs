@@ -57,6 +57,16 @@ public class BenchmarkFixtureTests
     }
 
     [Fact]
+    public void TryGetBody_NullEntry_ReturnsEmptyBody()
+    {
+        var fixture = BenchmarkFixture.Parse("test.json", """{ "DELETE /secrets/bench-secret": null }""");
+        using var request = new HttpRequestMessage(HttpMethod.Delete, "https://bench-vault.vault.azure.net/secrets/bench-secret");
+
+        Assert.True(fixture.TryGetBody(request, out var body));
+        Assert.Equal(string.Empty, body);
+    }
+
+    [Fact]
     public void Parse_KeyWithoutMethod_Throws() =>
         Assert.Throws<InvalidDataException>(() => BenchmarkFixture.Parse("test.json", """{ "/secrets": {} }"""));
 
