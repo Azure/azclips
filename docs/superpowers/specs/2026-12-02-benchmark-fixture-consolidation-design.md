@@ -113,7 +113,6 @@ the `TUI/Core.Tui.csproj` signed/unsigned pattern). It covers:
 
 - Fixture selection: `BenchmarkFixture.ForBenchmark(extension, benchmarkName)` resolves e.g.
   `CLI.KeyVaultBenchmarks.SetSecret` and `PS.KeyVaultBenchmarks.SetSecret` to `keyVault/setSecret.json`.
-- Coverage: every `[Benchmark]` method of a migrated extension (KeyVault, Compute) has a loadable fixture.
 - Missing fixture throws `FileNotFoundException` with the expected path.
 - Matching: host, `api-version`, query order, trailing `/` and case are ignored; method and remaining
   query must match. A key without a method is rejected.

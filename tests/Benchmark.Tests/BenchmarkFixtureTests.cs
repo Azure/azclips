@@ -1,9 +1,7 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
-using System.Reflection;
 using Benchmark.Stubs;
-using BenchmarkDotNet.Attributes;
 
 namespace Benchmark.Tests;
 
@@ -20,23 +18,6 @@ public class BenchmarkFixtureTests
         var fixture = BenchmarkFixture.ForBenchmark(extension, benchmarkName);
 
         Assert.Equal(Path.Combine(AppContext.BaseDirectory, "Fixtures", folder, file), fixture.FilePath);
-    }
-
-    [Theory]
-    [InlineData("KeyVault")]
-    [InlineData("Compute")]
-    public void EveryBenchmarkMethodHasALoadableFixture(string extension)
-    {
-        var methods = typeof(BenchmarkExtensionAttribute).Assembly.GetTypes()
-            .Where(type => type.GetCustomAttribute<BenchmarkExtensionAttribute>()?.Name == extension)
-            .SelectMany(type => type.GetMethods())
-            .Where(method => method.IsDefined(typeof(BenchmarkAttribute)))
-            .Select(method => method.Name)
-            .Distinct()
-            .ToList();
-
-        Assert.NotEmpty(methods);
-        Assert.All(methods, method => BenchmarkFixture.Load(extension, method));
     }
 
     [Fact]

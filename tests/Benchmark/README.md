@@ -287,7 +287,6 @@ camelCased. The file maps `"METHOD /path[?query]"` to a minimal response body:
 - A pure processor benchmark has entries for one endpoint; an orchestrator benchmark has an entry for every call it makes.
 - Keep bodies to the properties the command reads.
 - A missing fixture fails benchmark setup; an unmatched request fails the benchmark with the missing key, so a new fixture is built by running the benchmark and adding each reported key.
-- `tests/Benchmark.Tests` checks that every benchmark method of a migrated extension has a loadable fixture; add the extension to `EveryBenchmarkMethodHasALoadableFixture` when migrating it.
 
 ---
 
@@ -301,8 +300,7 @@ camelCased. The file maps `"METHOD /path[?query]"` to a minimal response body:
 2. Keep the product source under `src/Extensions/<Name>/` (and/or `src/PS/<Name>/`) —
    the standard folder convention CI uses to detect which extension changed.
 3. Add `tests/Benchmark/Fixtures/<extension>/<method>.json` for every benchmark method
-   and add the extension to `EveryBenchmarkMethodHasALoadableFixture` in
-   `tests/Benchmark.Tests/BenchmarkFixtureTests.cs` (see [Benchmark Fixtures](#benchmark-fixtures)).
+   (see [Benchmark Fixtures](#benchmark-fixtures)).
 
 That's it — **no workflow or `Program.cs` edits are required.** The extension universe,
 the CI run matrix, per-extension change detection, the publish dashboards, and the
