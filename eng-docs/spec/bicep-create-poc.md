@@ -9,35 +9,49 @@ description: Design overview, three-target implementation walkthrough, and live 
 
 ## Part 1: Design in brief
 
-### The idea
+### Goal
 
-Keep the commands users already know, but let selected create commands deploy a template
-instead of issuing individual resource-create requests.
+Explore three connected capabilities: generate resource schemas, generate input mappings,
+and compose resource templates. Together, they support template-backed creation without
+maintaining a second handwritten API definition or replacing existing command customization.
 
-Reuse existing customization for defaults and decisions. Derive resource definitions and
-field mappings from the API specifications rather than maintain another handwritten schema.
-When a command creates several related resources, combine their building blocks into one
-deployment.
+### Target 1: Generate resource schemas from TypeSpec
+
+Use Public IP to prove that an existing TypeSpec API specification can produce a Bicep
+resource-type schema: the resource's fields, types, and required inputs.
+
+**Benefit:** Reuse the API specification instead of hand-authoring and maintaining another
+resource schema. A resource schema describes what is allowed; it is not yet a deployment template.
+
+### Target 2: Generate input-to-template mappings
+
+Use Public IP to prove that TypeSpec-based inputs can be connected to the corresponding
+template fields through generated mapping information.
+
+**Benefit:** Avoid manually maintaining those field mappings. Existing customization still
+supplies defaults and command-specific decisions; the mappings carry the resulting values.
+
+### Target 3: Compose templates for complex commands
+
+Use VM create to prove that several resource building blocks can form one deployment,
+including the VM, NIC, network, security group, and Public IP, with explicit create/reuse choices.
+
+**Benefit:** Delegate resource creation and dependency execution to ARM while preserving
+familiar command inputs and the returned VM object.
 
 ```text
-Same command + existing rules -> Template deployment -> Resource output
+Resource schemas + Input mappings -> Resource templates -> Composed deployment
+     Target 1          Target 2                                  Target 3
 ```
 
-### Three questions we tested
+### What we proved
 
-1. Can we generate a Public IP resource schema from TypeSpec?
-2. Can we derive the mapping from TypeSpec-based inputs to template fields?
-3. Can we combine several resource templates to implement VM create?
+Public IP validates targets 1 and 2, including live CLI/PowerShell creation. VM validates
+target 3, including independent live API/template creations with matching command output
+after narrowly defined normalization.
 
-### What we learned
-
-All three are feasible within the tested scope. Public IP creation passed live checks through
-both command surfaces. Two independent live VM creations also returned matching command output
-after accounting for their different resource identities and allocated addresses.
-
-This is an isolated POC, not a production switch. Normal commands retain their existing
-execution path. The result supports further development, not a claim that every resource,
-command option, or failure mode is equivalent.
+All three results are bounded POC evidence, not general resource or option coverage.
+Normal product commands retain their existing execution path.
 
 ## Part 2: Guided implementation walkthrough
 
