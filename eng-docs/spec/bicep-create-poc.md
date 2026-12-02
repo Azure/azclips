@@ -7,6 +7,9 @@ description: Design overview, three-target implementation walkthrough, and live 
 
 **Evidence through:** 2026-12-02.
 
+For an executable explanation/command/result presentation, use the
+[three-target demo](../howto/bicep-create-demo.md).
+
 ## Part 1: Design in brief
 
 ### Goal

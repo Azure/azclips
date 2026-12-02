@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -95,6 +96,19 @@ test("live capture compilation reuses verified composition without embedding par
   assert.deepEqual(captured.parameters, read(join(assets, "NewWindows.parameters.json")));
   assert.equal(captured.source, readFileSync(join(assets, "NewWindows.bicep"), "utf8"));
   assert.ok(!captured.source.includes(captured.parameters.vm_properties_osProfile.value.adminPassword));
+});
+
+test("live composition rejects altered bindings supplied by a demo output directory", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "azclips-demo-binding-"));
+  try {
+    const changed = structuredClone(bridges.vm);
+    changed.bindings[0].bicepPath = ["unqualified"];
+    writeFileSync(join(directory, "vm.bindings.json"), JSON.stringify(changed));
+    await assert.rejects(compileCapturedPlan({ ...baseline, resources: baseline.scenarios.NewWindows.resources }, directory),
+      /Source-qualified binding changed/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 test("captured null fields remain explicit null values in nullable ARM parameters", async () => {

@@ -12,12 +12,12 @@ const assets = join(directory, "test", "fixtures", "vm-composition");
 const read = (name) => JSON.parse(readFileSync(join(assets, name), "utf8"));
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 
-export async function compileCapturedPlan(capture) {
+export async function compileCapturedPlan(capture, bindingsDirectory = assets) {
   assert.deepEqual(capture.resources.map(({ symbol }) => symbol).sort(), Object.keys(selections).sort(),
     "The live qualification accepts exactly the five all-new VM resources");
   const report = read("report.json");
   const bridges = Object.fromEntries(Object.keys(selections).map((symbol) => {
-    const bridge = read(`${symbol}.bindings.json`);
+    const bridge = JSON.parse(readFileSync(join(bindingsDirectory, `${symbol}.bindings.json`), "utf8"));
     assert.equal(sha256(JSON.stringify(bridge)), report.resources[symbol].bindingSha256,
       `Source-qualified binding changed: ${symbol}`);
     return [symbol, bridge];
@@ -44,6 +44,7 @@ export async function compileCapturedPlan(capture) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  assert.ok(process.argv.length <= 3, "Use vm-live-compose.mjs [qualified-bindings-directory]");
   const capture = JSON.parse(readFileSync(0, "utf8"));
-  process.stdout.write(JSON.stringify(await compileCapturedPlan(capture)));
+  process.stdout.write(JSON.stringify(await compileCapturedPlan(capture, process.argv[2])));
 }

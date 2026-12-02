@@ -20,6 +20,7 @@ Customer-facing documentation is located in the **docs** folder at the root of t
 | [spec](spec/) | Engineering specifications and design documents. |
 | [Declarative create tooling research](spec/declarative-create-tooling-research.md) | Dated Azure tooling inventory, design caveats, and evaluation criteria for the declarative create prototype. |
 | [Bicep create POC](spec/bicep-create-poc.md) | Short design overview, guided walkthrough of the three POC targets, and Public IP/VM live evidence and conclusions. |
+| [Three-target Bicep create demo](howto/bicep-create-demo.md) | Runnable explanation/command/result steps for Public IP schema/mappings and VM composition, ending with an explicitly authorized one-VM template deployment. |
 
 > [!NOTE]
 > End-user documentation belongs in the **docs** folder. Engineering documentation belongs in

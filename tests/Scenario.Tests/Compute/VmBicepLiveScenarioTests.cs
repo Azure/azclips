@@ -246,7 +246,7 @@ public class VmBicepLiveScenarioTests(ITestOutputHelper output)
         return vm;
     }
 
-    private static void AssertOwnDetailedRead(ScenarioHost host, VirtualMachine created, string subscription, string group,
+    internal static void AssertOwnDetailedRead(ScenarioHost host, VirtualMachine created, string subscription, string group,
         CancellationToken cancellationToken)
     {
         var shown = AssertVm(host.RunCli(cancellationToken, "vm", "show", "--subscription-id", subscription,
@@ -254,7 +254,7 @@ public class VmBicepLiveScenarioTests(ITestOutputHelper output)
         Assert.Equal(JsonSerializer.Serialize(created, JsonOptions), JsonSerializer.Serialize(shown, JsonOptions));
     }
 
-    private static JsonObject CaptureResources(IReadOnlyList<CapturedHttpRequest> requests, string subscription, string group)
+    internal static JsonObject CaptureResources(IReadOnlyList<CapturedHttpRequest> requests, string subscription, string group)
     {
         var resources = new List<JsonObject>();
         var symbols = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -289,7 +289,8 @@ public class VmBicepLiveScenarioTests(ITestOutputHelper output)
         };
     }
 
-    private static ScenarioHost LiveHost(RecordPlaybackInterceptor interceptor, VmBicepCapturedPlan? plan = null)
+    internal static ScenarioHost LiveHost(RecordPlaybackInterceptor interceptor, VmBicepCapturedPlan? plan = null,
+        HttpMessageHandler? backend = null)
     {
         var extension = ExtensionUnderTest.Compute with
         {
@@ -301,14 +302,14 @@ public class VmBicepLiveScenarioTests(ITestOutputHelper output)
                 if (plan is not null) services.AddSingleton(new VmBicepOutputOptions("LiveCaptured", plan));
             },
         };
-        return new ScenarioHost(ClientType.CLI, interceptor, useLiveAuth: true,
+        return new ScenarioHost(ClientType.CLI, interceptor, backend, useLiveAuth: true,
             extensions: [extension, ExtensionUnderTest.Resources]);
     }
 
-    private static void CreateGroup(ScenarioHost host, string subscription, string group, CancellationToken token) =>
+    internal static void CreateGroup(ScenarioHost host, string subscription, string group, CancellationToken token) =>
         host.RunCli(token, "group", "create", "--subscription-id", subscription, "--name", group, "--location", "westus2");
 
-    private static bool IsAbsent(ScenarioHost host, string subscription, string group, CancellationToken token)
+    internal static bool IsAbsent(ScenarioHost host, string subscription, string group, CancellationToken token)
     {
         try { host.RunCli(token, "group", "show", "--subscription-id", subscription, "--name", group); }
         catch (HttpRequestException error) when (error.StatusCode == HttpStatusCode.NotFound) { return true; }
@@ -319,7 +320,7 @@ public class VmBicepLiveScenarioTests(ITestOutputHelper output)
     private static string Required(string name) => Environment.GetEnvironmentVariable(Prefix + name)
         ?? throw new InvalidOperationException($"Required authorized live-test input '{Prefix + name}' is missing.");
 
-    private static async Task<string> RunTool(string executable, string[] arguments, string? input, CancellationToken token)
+    internal static async Task<string> RunTool(string executable, string[] arguments, string? input, CancellationToken token)
     {
         var start = new ProcessStartInfo(executable)
         {
