@@ -18,6 +18,48 @@ Explore three connected capabilities: generate resource schemas, generate input 
 and compose resource templates. Together, they support template-backed creation without
 maintaining a second handwritten API definition or replacing existing command customization.
 
+### Methodology: shared customization, generated execution backends
+
+Generate a template-backed counterpart to API resource-create codegen from the same qualified
+TypeSpec operation and API version. Keep command policy shared rather than rewrite it in Bicep.
+
+| API-backed implementation | Template-backed counterpart |
+| --- | --- |
+| Generated request model and serialization | Generated typed template inputs and field bindings |
+| Generated resource-create processor | Parameterized resource template plus shared deployment runtime |
+| Customization calling dependency processors | Command-specific composition connecting resource building blocks |
+| Response handling and enrichment | Resource readback and the same output shaping |
+
+A template alone is not a processor: the equivalent unit includes bindings, deployment
+execution, waiting, and a resource-result adapter.
+
+```text
+Command inputs -> Shared customization -> Typed resource inputs + dependency graph
+                                              |                    |
+                                        API processors      Templates + ARM
+                                              |                    |
+                                         Resource readback and output
+```
+
+Shared customization retains defaults, lookups, normalization, create/reuse decisions, and
+semantic construction of nested or optional values. This includes decisions currently embedded
+in request-field assignments, not just code appearing before them.
+**Generate mechanical field placement; retain semantic value construction.**
+The generated inputs represent the same qualified writable create intent, not necessarily
+identical public parameter lists or every API request field. Preserve omitted, null, and empty
+values distinctly, and keep secret inputs secure.
+
+Customization prepares the inputs and create/reference graph without resource writes.
+A command-specific recipe selects the resource building blocks and connects their references;
+TypeSpec supplies field shapes, not command-specific dependency policy. Existing resources
+remain references. ARM takes over provisioning and dependency ordering, not policy or final
+output enrichment. Workflows requiring service-generated values may need ARM expressions or
+additional phases.
+
+This is the strategy the targets below evaluate, not a claim of a complete production planner.
+The current POC composes declarations with symbolic references in one Bicep file; separately
+referenced Bicep modules are a possible packaging choice, not an already demonstrated result.
+
 ### Target 1: Generate resource schemas from TypeSpec
 
 Use Public IP to prove that an existing TypeSpec API specification can produce a Bicep
