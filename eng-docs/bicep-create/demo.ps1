@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('All', 'Schema', 'Mapping', 'Compose', 'Create')]
+    [ValidateSet('All', 'Schema', 'Mapping', 'Compose', 'Create', 'Reset')]
     [string] $Step = 'All',
     [string] $OutputDirectory,
     [string] $ToolchainRoot,
@@ -10,11 +10,42 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
-if (-not $OutputDirectory) { $OutputDirectory = Join-Path $repo 'artifacts\bicep-create-demo' }
-if (-not $ToolchainRoot) { $ToolchainRoot = Join-Path $PSScriptRoot 'dist\newer-network-probe' }
+$repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$generated = Join-Path $PSScriptRoot 'generated'
+if (-not $OutputDirectory) { $OutputDirectory = $generated }
+if (-not $ToolchainRoot) { $ToolchainRoot = Join-Path $repo 'toolkit\tools\typespec-bicep\dist\newer-network-probe' }
 if (-not $SourceCheckout) { $SourceCheckout = Join-Path $ToolchainRoot 'source' }
 $OutputDirectory = [System.IO.Path]::GetFullPath($OutputDirectory)
+
+if ($Step -eq 'Reset') {
+    if ($Live) { throw 'Reset is local-only; do not specify -Live.' }
+    if (-not [StringComparer]::OrdinalIgnoreCase.Equals($OutputDirectory.TrimEnd('\'), $generated)) {
+        throw 'Reset only removes this demo folder''s generated directory; custom output paths are not deleted.'
+    }
+    $entry = Get-ChildItem -LiteralPath $PSScriptRoot -Force | Where-Object { $_.Name -ieq 'generated' }
+    if (-not $entry) {
+        Write-Host 'RESULT: already reset (no generated directory).'
+        return
+    }
+    if (-not $entry.PSIsContainer) { throw 'Reset requires generated to be a directory.' }
+    $pending = [System.Collections.Generic.Stack[string]]::new()
+    $pending.Push($entry.FullName)
+    while ($pending.Count -gt 0) {
+        $item = Get-Item -LiteralPath $pending.Pop() -Force
+        if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+            throw 'Reset refuses filesystem links in the generated directory.'
+        }
+        if ($item.PSIsContainer) {
+            foreach ($child in Get-ChildItem -LiteralPath $item.FullName -Force) {
+                $pending.Push($child.FullName)
+            }
+        }
+    }
+    $target = (Resolve-Path -LiteralPath $entry.FullName).ProviderPath
+    Remove-Item -LiteralPath $target -Recurse -Force
+    Write-Host 'RESULT: local generated outputs removed. Run demo.ps1 to restart.'
+    return
+}
 
 function Invoke-DemoCommand {
     param([string] $Executable, [string[]] $Arguments)

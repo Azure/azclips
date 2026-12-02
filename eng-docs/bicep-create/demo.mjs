@@ -3,11 +3,12 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { compileBicep, requireCleanCompilation } from "./compiler.mjs";
-import { generateTemplates } from "./generate-template.mjs";
-import { generate } from "./vm-composition.mjs";
+import { compileBicep, requireCleanCompilation } from "../../toolkit/tools/typespec-bicep/compiler.mjs";
+import { generateTemplates } from "../../toolkit/tools/typespec-bicep/generate-template.mjs";
+import { generate } from "../../toolkit/tools/typespec-bicep/vm-composition.mjs";
 
 const directory = dirname(fileURLToPath(import.meta.url));
+const tools = resolve(directory, "..", "..", "toolkit", "tools", "typespec-bicep");
 const [step, root, source, output, ...rest] = process.argv.slice(2);
 assert.ok(["Schema", "Mapping", "Compose"].includes(step) && root && source && output && !rest.length,
   "Use demo.mjs <Schema|Mapping|Compose> <isolated-toolchain> <pinned-source> <output>");
@@ -18,7 +19,7 @@ const save = (path, value) => writeFileSync(path, JSON.stringify(value, null, 2)
 mkdirSync(publicIp, { recursive: true });
 
 if (step === "Schema") {
-  const command = [join(directory, "project-public-ip.mjs"), resolve(root), resolve(source),
+  const command = [join(tools, "project-public-ip.mjs"), resolve(root), resolve(source),
     join(publicIp, "bindings.json")];
   console.log("Run:", process.execPath, ...command);
   execFileSync(process.execPath, command, { stdio: "inherit", timeout: 600_000 });

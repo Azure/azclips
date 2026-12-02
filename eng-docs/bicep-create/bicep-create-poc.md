@@ -8,7 +8,7 @@ description: Design overview, three-target implementation walkthrough, and live 
 **Evidence through:** 2026-12-02.
 
 For an executable explanation/command/result presentation, use the
-[three-target demo](../howto/bicep-create-demo.md).
+[three-target demo](bicep-create-demo.md).
 
 ## Part 1: Design in brief
 
@@ -666,4 +666,4 @@ The options are recorded in the
 [production planning discussion](../../openspec/changes/explore-vm-bicep-composition/design.md#future-production-planning-options-recorded-2026-12-02).
 
 For the broader tooling investigation that led here, see
-[Declarative create tooling research](declarative-create-tooling-research.md).
+[Declarative create tooling research](../spec/declarative-create-tooling-research.md).

@@ -27,6 +27,11 @@ The completed POCs already generate Public IP resource types/bindings and five-r
 
 ## Validation and Live Evidence
 
+The commands below record their original run locations. The later
+[demo reorganization](../organize-reset-bicep-create-demo/design.md) moved the presentation
+and generated results; use the [current guide](../../../eng-docs/bicep-create/bicep-create-demo.md)
+for executable commands and reset/restart.
+
 The three offline stages each passed:
 
 ```powershell

@@ -8,8 +8,22 @@ description: Run the Public IP schema and mapping steps, compose VM resources, a
 Each step introduces its purpose, runs the real implementation, and prints its result.
 Run commands from the repository root in PowerShell.
 
-The [POC overview](../spec/bicep-create-poc.md) explains the design. This guide is the runnable
+The [POC overview](bicep-create-poc.md) explains the design. This guide is the runnable
 presentation. Normal product commands are unchanged.
+
+## Demo folder
+
+```text
+eng-docs\bicep-create\
+  bicep-create-poc.md
+  bicep-create-demo.md
+  demo.ps1
+  demo.mjs
+  generated\              (ignored; created by the demo)
+```
+
+The shared generators, qualified fixtures, compiler and source checkout stay in their existing
+locations. Only the presentation files and its generated outputs are consolidated here.
 
 ## Prerequisites
 
@@ -21,9 +35,10 @@ presentation. Normal product commands are unchanged.
 - For the final live step only: installed Azure CLI, an existing signed-in account, an explicitly
   authorized current subscription, quota, costs, and permission to create/delete the owned group.
 
-The [runner](../../toolkit/tools/typespec-bicep/demo.ps1) accepts `-OutputDirectory`,
+The [runner](demo.ps1) accepts `-OutputDirectory`,
 `-ToolchainRoot`, and `-SourceCheckout` overrides. Its default outputs are ignored files under
-`artifacts\bicep-create-demo`; checked-in POC fixtures are not overwritten.
+`eng-docs\bicep-create\generated`; checked-in POC fixtures are not overwritten.
+Generation can use a custom output directory, but reset deliberately rejects custom destinations.
 
 ## Step 1: TypeSpec -> Public IP resource schema
 
@@ -33,7 +48,7 @@ This describes resource fields and types; it is not yet a deployment template.
 **Run:**
 
 ```powershell
-.\toolkit\tools\typespec-bicep\demo.ps1 -Step Schema
+.\eng-docs\bicep-create\demo.ps1 -Step Schema
 ```
 
 **Present the result:** The runner prints the actual generated resource name, field names, and
@@ -45,7 +60,7 @@ Microsoft.Network/publicIPAddresses@2026-03-01
 properties.idleTimeoutInMinutes -> IntegerType
 ```
 
-Inspect `artifacts\bicep-create-demo\public-ip\types.json` and `schema-summary.json`.
+Inspect `eng-docs\bicep-create\generated\public-ip\types.json` and `schema-summary.json`.
 The source report retains discovery/command-projection warnings; this is not a full-schema
 compatibility certification.
 
@@ -57,7 +72,7 @@ parameterized tags-absent/present Bicep variants, then compile both with the pin
 **Run:**
 
 ```powershell
-.\toolkit\tools\typespec-bicep\demo.ps1 -Step Mapping
+.\eng-docs\bicep-create\demo.ps1 -Step Mapping
 ```
 
 **Present the result:** Seven eligible field mappings, plus structural resource-name binding.
@@ -90,7 +105,7 @@ offline customization inputs, then compose and compile their dependency graph.
 **Run:**
 
 ```powershell
-.\toolkit\tools\typespec-bicep\demo.ps1 -Step Compose
+.\eng-docs\bicep-create\demo.ps1 -Step Compose
 ```
 
 **Present the result:**
@@ -107,7 +122,7 @@ NewWindows: 5 resources       NewLinux: 5 resources
 ExistingNic: 1 resource      ExistingDependencies: 2 resources
 ```
 
-Inspect `artifacts\bicep-create-demo\vm\NewWindows.bicep`, `NewWindows.json`, and `report.json`.
+Inspect `eng-docs\bicep-create\generated\vm\NewWindows.bicep`, `NewWindows.json`, and `report.json`.
 The runner prints the actual four dependency edges. The composer generates declarations from
 shared inputs; it does not paste standalone Bicep files together.
 
@@ -117,7 +132,7 @@ The live step prepares fresh inputs and an in-memory password instead.
 To run all three offline steps together:
 
 ```powershell
-.\toolkit\tools\typespec-bicep\demo.ps1
+.\eng-docs\bicep-create\demo.ps1
 ```
 
 ## Step 4: Execute template-backed customization and create one VM
@@ -134,7 +149,7 @@ There is **no API-baseline VM creation first**.
 
 ```powershell
 $subscription = az account show --query id --output tsv
-.\toolkit\tools\typespec-bicep\demo.ps1 -Step Create -Live -SubscriptionId $subscription
+.\eng-docs\bicep-create\demo.ps1 -Step Create -Live -SubscriptionId $subscription
 ```
 
 The scope is one Windows Server 2022 Datacenter Azure Edition VM, `Standard_D2ds_v6`, `westus2`,
@@ -193,7 +208,7 @@ An excerpt of the actual returned command object was:
 ```
 
 The complete output, including assigned public IP and MAC address, remains in the ignored
-`artifacts\bicep-create-demo\live-2fac5757ee08.json` report.
+`eng-docs\bicep-create\generated\live-2fac5757ee08.json` report (until reset).
 
 | Measured check | Result |
 | --- | --- |
@@ -203,6 +218,37 @@ The complete output, including assigned public IP and MAC address, remains in th
 | Returned VM versus its own subsequent detailed read | Exact match |
 | Resolved Windows image version | `20348.5773.261025` |
 | Cleanup | Owned group deleted; separate Azure CLI existence check returned `false` |
+
+## Step 5: Clean up/reset and restart
+
+**Introduce:** After a stage has finished, remove the local generated results so the presentation
+can start again. Reset needs no Azure sign-in, Node.js, compiler or source checkout.
+Do not run reset concurrently with generation or the live step.
+
+**Run:**
+
+```powershell
+.\eng-docs\bicep-create\demo.ps1 -Step Reset
+
+# Restart the three offline stages.
+.\eng-docs\bicep-create\demo.ps1
+```
+
+**Present the reset result:**
+
+```text
+RESULT: local generated outputs removed. Run demo.ps1 to restart.
+```
+
+A repeated reset reports `RESULT: already reset (no generated directory).`
+Only `eng-docs\bicep-create\generated` is deleted, including any live reports and templates
+inside it. Archive evidence you want to keep before resetting. Documentation, launchers,
+qualified fixtures, toolchain/source caches and unrelated outputs are preserved.
+Filesystem links and custom output destinations are rejected rather than traversed.
+
+Reset is local-only: it does not cancel deployments or delete Azure resources. The live step
+already performs its own owned-group cleanup; if that reports failure, resolve it before reset.
+Restarting the offline stages does not provision a VM; step 4 still requires fresh authorization.
 
 ## Verification
 
@@ -215,3 +261,18 @@ affected captured-plan checks including the new altered-binding rejection case.
 
 Exact commands and results are recorded in the
 [change evidence](../../openspec/changes/add-guided-bicep-create-demo/design.md#validation-and-live-evidence).
+
+After relocation, all three offline stages passed, reset removed the generated directory, and
+all three stages passed again with the same qualified results and five binding hashes.
+Four reset safety tests and four existing demo-host planning tests passed; the live test was
+intentionally skipped. The live-plan compiler also accepted the relocated bindings offline.
+The prior live report/templates were moved byte-for-byte; no additional VM was provisioned.
+
+Run the reset safety checks with:
+
+```powershell
+node --test eng-docs\bicep-create\demo.test.mjs
+```
+
+See the [relocation/reset evidence](../../openspec/changes/organize-reset-bicep-create-demo/design.md#verification)
+for the exact checks.
