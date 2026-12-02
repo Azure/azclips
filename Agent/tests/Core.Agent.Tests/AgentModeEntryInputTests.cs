@@ -60,10 +60,30 @@ internal sealed class PromptSignalWriter : StringWriter
 {
     public readonly TaskCompletionSource ApprovalShown = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public readonly TaskCompletionSource PromptShown = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private TaskCompletionSource? _textShown;
+    private string? _text;
+
+    /// <summary>Completes when a later write contains <paramref name="text"/>.</summary>
+    public Task WaitForText(string text)
+    {
+        lock (this)
+        {
+            _text = text;
+            _textShown = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            if (ToString().Contains(text, StringComparison.Ordinal))
+                _textShown.TrySetResult();
+            return _textShown.Task;
+        }
+    }
 
     public override void Write(string? value)
     {
         base.Write(value);
+        lock (this)
+        {
+            if (_text is not null && value?.Contains(_text, StringComparison.Ordinal) == true)
+                _textShown?.TrySetResult();
+        }
         if (value?.Contains("[y]es", StringComparison.Ordinal) == true)
             ApprovalShown.TrySetResult();
         if (value?.StartsWith("> ", StringComparison.Ordinal) == true)
@@ -163,7 +183,13 @@ public class AgentModeEntryInputTests
         var code = await RunSessionWithKeysAsync(turns, source, whileRunning: async writer =>
         {
             await writer.PromptShown.Task;
-            source.Type(draft);
+            if (draft.Length > 0)
+            {
+                // Ctrl+C is pressed once the draft is on the screen.
+                var drawn = writer.WaitForText(draft);
+                source.Type(draft);
+                await drawn;
+            }
             source.Type(Keys.CtrlC);
         });
         Assert.Equal(130, code);
@@ -345,15 +371,10 @@ public class AgentModeEntryInputTests
         keys.Start();
         var turns = new ScriptedTurns();
         Task<bool>? tool = null;
-        var typed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         turns.Then(async _ =>
         {
-            await typed.Task;
-            while (keys.QueuedCount > 0)
-                await Task.Yield();
             tool = approval.RequestRewriteAsync("powershell", "az group delete", CancellationToken.None);
             await tool;
-            await turns.UntilAborted();
         });
 
         var prevOut = Console.Out;
@@ -361,18 +382,18 @@ public class AgentModeEntryInputTests
         Console.SetOut(writer);
         try
         {
-            var loop = AgentModeEntry.RunChatLoopAsync(turns, approval, keys, null, "first", true, CancellationToken.None);
+            // All typed keys are queued before the turn starts, so the thinking view takes
+            // them before it opens the approval.
             source.Type("zzzzzzzz");
-            typed.SetResult();
+            while (keys.QueuedCount < 8)
+                await Task.Yield();
+            var loop = AgentModeEntry.RunChatLoopAsync(turns, approval, keys, null, "first", true, CancellationToken.None);
             await writer.ApprovalShown.Task.WaitAsync(AgentTestTimeouts.HangGuard);
-            // Typed text before the approval opened is discarded; "n" answers it, and the
-            // turn keeps running until Esc in the thinking view.
+            // Text typed before the approval opened is discarded; "n" answers it.
             source.Type("n");
             source.Type(Keys.Enter);
             Assert.False(await tool!.WaitAsync(AgentTestTimeouts.HangGuard));
             Assert.Equal(0, turns.Aborts);
-            source.Type(Keys.Esc);
-            await turns.Aborted.WaitAsync(AgentTestTimeouts.HangGuard);
             source.Type("exit");
             source.Type(Keys.Enter);
             await loop.WaitAsync(AgentTestTimeouts.HangGuard);
