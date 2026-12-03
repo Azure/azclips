@@ -23,3 +23,9 @@ Initial validation passed the solution build (0 errors, 136 existing warnings), 
 - [x] 4.2 Report missing baseline evidence without rebuilding packages or inventing deltas; update specs/guides and verify focused tests and pipeline wiring.
 
 Artifact-only validation passed: `dotnet test tests/PackageSize.Tests/PackageSize.Tests.csproj -c Release --nologo` (12 tests); `python -m unittest discover -s devops/scripts/ci -p test_package_sizes.py -v` (15 tests, including actual existing-archive measurement/comparison and stale-evidence handling); Linux `python3 -m unittest discover -s devops/scripts/ci -p test_pipeline_input_safety.py -v` through WSL (21 tests); `python -m py_compile devops/scripts/ci/package_sizes.py devops/scripts/ci/test_package_sizes.py`; syntax checks for 46 YAML templates and 52 local parameter contracts, including the two-job artifact-only comparison graph; OpenSpec strict validation; `git diff --check`.
+
+## 5. CI test prerequisites
+
+- [x] 5.1 Run .NET-backed package-size integration tests after the pinned SDK setup, add a pipeline-order regression test, and verify focused tests and template syntax.
+
+The ordering regression failed against the original YAML and passed after splitting package-size checks into a post-SDK step. Validation passed: 16 Python orchestration/integration tests, 12 .NET collector tests, 21 Linux pipeline safety tests, Python syntax compilation, parsed YAML prerequisite ordering, strict OpenSpec validation, and `git diff --check`. No product rebuild jobs were added.

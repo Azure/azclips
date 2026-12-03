@@ -47,6 +47,11 @@ def source_build():
 
 
 class PackageSizeCiTests(unittest.TestCase):
+    def test_pipeline_installs_pinned_sdk_before_collector_integration_tests(self):
+        pipeline = (sizes.REPO / ".azure-pipelines/templates/dist/jobs/test-suite.yml").read_text(encoding="utf-8")
+        linux = pipeline.split("- job: UnitTestsLinux\n", 1)[1].split("\n- job:", 1)[0]
+        self.assertLess(linux.index("useGlobalJson: true"), linux.index("-p test_package_sizes.py"))
+
     def test_baseline_requires_exact_unsigned_compatible_measurements(self):
         baseline = report()
         self.assertTrue(sizes.compatible(baseline, TARGET, "10.0.404"))
