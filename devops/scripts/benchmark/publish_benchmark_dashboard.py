@@ -3,8 +3,9 @@
 
 Appends an entry to dev/bench/<dir>/data.js in github-action-benchmark's format and
 under the series names it used, so the existing charts continue, and merges trace
-sidecars into dev/bench/traces. Publishing a commit again changes nothing, and results
-older than what a series already shows are not inserted, so charts stay in order.
+sidecars into dev/bench/traces. Publishing a commit again only adds benchmarks its entry
+is missing (for example after a failed leg is retried), and results older than what a
+series already shows are not inserted, so charts stay in order.
 
 """
 
@@ -75,8 +76,18 @@ def add_entries(data: dict, series_results: dict, commit: dict, date_ms: int) ->
     for name, results in series_results.items():
         entries = data["entries"].setdefault(name, [])
         published = [entry.get("commit") or {} for entry in entries if isinstance(entry, dict)]
-        if any(existing.get("id") == commit["id"] for existing in published):
-            print(f"{name}: {commit['id'][:7]} is already published.")
+        existing = next((entry for entry in entries if isinstance(entry, dict)
+                         and (entry.get("commit") or {}).get("id") == commit["id"]), None)
+        if existing is not None:
+            # A retried run can recover benchmarks a partial run missed; never replace published values.
+            benches = existing.setdefault("benches", [])
+            names = {item.get("name") for item in benches if isinstance(item, dict)}
+            missing = [bench(result) for result in results if result.full_name not in names]
+            if missing:
+                benches.extend(missing)
+                changed = True
+            else:
+                print(f"{name}: {commit['id'][:7]} is already published.")
             continue
         later = [time for time in (_time(existing.get("timestamp")) for existing in published) if time]
         if commit_time and any(time > commit_time for time in later):

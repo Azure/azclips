@@ -106,6 +106,29 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(changed, [])
         self.assertEqual((self.pages / "dev/bench/cli/data.js").read_bytes(), before)
 
+    def test_a_retry_adds_only_the_benchmarks_a_partial_run_missed(self):
+        recovered = next(self.reports.glob("MANAGEDSERVICEIDENTITY/CLI/results/*UserAssignedIdentity*"))
+        recovered_bytes = recovered.read_bytes()
+        recovered.unlink()
+        self.run_publish()
+        recovered.write_bytes(recovered_bytes)
+        write_report(self.reports, "MANAGEDSERVICEIDENTITY", "CLI", "FederatedIdentityCredentialBenchmarks",
+                     {"Get": (99.0, 1.0)})
+
+        changed, _ = self.run_publish(date_ms=2000)
+
+        self.assertEqual(changed, ["dev/bench/cli/data.js"])
+        cli = self.data("dev/bench/cli")
+        series = cli["entries"]["Azclips Managedserviceidentity CLI Benchmarks"]
+        self.assertEqual([entry["commit"]["id"] for entry in series], ["a" * 40, SHA])
+        self.assertEqual([(bench["name"].rsplit(".", 2)[1], bench["value"]) for bench in series[-1]["benches"]],
+                         [("FederatedIdentityCredentialBenchmarks", 10.0), ("UserAssignedIdentityBenchmarks", 20.0)])
+        self.assertEqual((series[-1]["date"], cli["lastUpdate"]), (1000, 2000))
+
+        before = (self.pages / "dev/bench/cli/data.js").read_bytes()
+        self.assertEqual(self.run_publish(date_ms=3000)[0], [])
+        self.assertEqual((self.pages / "dev/bench/cli/data.js").read_bytes(), before)
+
     def test_older_results_are_not_inserted(self):
         write_data_js(self.pages / "dev/bench/cli/data.js", {
             "Azclips Managedserviceidentity CLI Benchmarks": [data_js_entry("c" * 40, 5, {}, "2026-11-12T00:00:00Z")]})
