@@ -70,13 +70,14 @@ To populate missing URLs or repair stale URLs for one verb without changing auth
 dotnet run --project tools\Help\Azclips.Help.Tool -- --update-online-version vm
 ```
 
-This operation is idempotent and preserves the document's line endings and all
+This operation is idempotent and preserves leading blank lines, the document's line endings, and all
 content outside the `online version:` field. Unlike scaffolding, it updates existing
 files and does not create missing documents. Missing frontmatter or duplicate URL
 fields are errors rather than silently repaired.
 
 The normal help validation command reports `CLI_InvalidOnlineVersion` for missing
-or incorrect URLs, including expected/actual values and the update command:
+or incorrect URLs, including expected/actual values and the update command.
+Invalid topic filenames are reported per file without stopping validation of other documents:
 
 ```powershell
 dotnet run --project tools\Help\Azclips.Help.Tool -- --artifacts-root artifacts\Debug

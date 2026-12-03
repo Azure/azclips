@@ -11,7 +11,7 @@ namespace Azclips.Help.Tool;
 public sealed class CliHelpOnlineVersion
 {
     private static readonly Regex s_frontmatter = new(
-        @"\A---\r?\n(?<fields>.*?)^---(?:\r?\n|\z)",
+        @"\A(?:[^\S\n]*\n)*---(?<newline>\r?\n)(?<fields>.*?)^---(?:\r?\n|\z)",
         RegexOptions.Multiline | RegexOptions.Singleline | RegexOptions.CultureInvariant);
     private static readonly Regex s_field = new(
         @"^[ \t]*online version[ \t]*:[^\r\n]*",
@@ -89,7 +89,7 @@ public sealed class CliHelpOnlineVersion
 
     public static string? ReadContent(string content)
     {
-        var fields = GetFields(content);
+        var (fields, _) = GetFields(content);
         var match = s_field.Match(fields.Value);
         if (!match.Success)
         {
@@ -102,9 +102,8 @@ public sealed class CliHelpOnlineVersion
 
     public static string UpdateContent(string content, string? url)
     {
-        var fields = GetFields(content);
+        var (fields, newline) = GetFields(content);
         var field = url is null ? "online version:" : $"online version: {url}";
-        var newline = content.StartsWith("---\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
         var updated = s_field.IsMatch(fields.Value)
             ? s_field.Replace(fields.Value, field, 1)
             : field + newline + fields.Value;
@@ -152,7 +151,7 @@ public sealed class CliHelpOnlineVersion
         return 0;
     }
 
-    private static Group GetFields(string content)
+    private static (Group Fields, string Newline) GetFields(string content)
     {
         var frontmatter = s_frontmatter.Match(content);
         if (!frontmatter.Success)
@@ -166,7 +165,7 @@ public sealed class CliHelpOnlineVersion
             throw new FormatException("Expected at most one online version field.");
         }
 
-        return fields;
+        return (fields, frontmatter.Groups["newline"].Value);
     }
 
     private static string NormalizePath(string commandPath)

@@ -3,6 +3,7 @@
 
 using Azclips.Help.Tool.Validation;
 using Core.Abstractions;
+using Core.Cli.Help;
 
 namespace Azclips.Help.Tool.Tests;
 
@@ -70,6 +71,66 @@ public class CliHelpOnlineVersionTests
         policy.Update(temp.Path, "vm", roots);
         Assert.Equal(updated, File.ReadAllText(file));
         Assert.Equal(lastWrite, File.GetLastWriteTimeUtc(file));
+    }
+
+    [Theory]
+    [InlineData("\n", false)]
+    [InlineData("\n", true)]
+    [InlineData("\r\n", false)]
+    [InlineData("\r\n", true)]
+    public void LeadingBlankLines_AreAcceptedAndPreservedWhenUpdating(string newline, bool includeField)
+    {
+        using var temp = new TempDirectory();
+        var policy = CreatePolicy(temp.Path);
+        var prefix = newline + " \t" + newline;
+        var content = prefix + string.Join(newline,
+            "---", "summary: List VMs.", "schema: 1.0.0",
+            includeField ? "online version: https://old.example/vm" : "status: ga",
+            "---", "", "Description: Keep this prose.", "",
+            "### List VMs", "```bash", "az vm list", "```", "");
+        var url = policy.GetUrl("vm list", false);
+        var field = $"online version: {url}";
+
+        var updated = CliHelpOnlineVersion.UpdateContent(content, url);
+
+        var expected = includeField
+            ? content.Replace("online version: https://old.example/vm", field, StringComparison.Ordinal)
+            : content.Insert(prefix.Length + ("---" + newline).Length, field + newline);
+        Assert.Equal(expected, updated);
+        Assert.Equal(updated, CliHelpOnlineVersion.UpdateContent(updated, url));
+        Assert.Equal(url, CliHelpOnlineVersion.ReadContent(updated));
+        Assert.Equal(url, FrontmatterParser.Parse(updated).Doc.OnlineVersion);
+        Assert.False(new MarkdownStructureValidator().ValidateContent(updated, "vm/list.md").HasErrors);
+        Assert.False(new CliOnlineVersionValidator(policy).ValidateContent(updated, "vm/list.md", "vm list", false).HasErrors);
+    }
+
+    [Theory]
+    [InlineData("vm/list.old.md")]
+    [InlineData("index.md")]
+    public void Validate_InvalidTopicReportsFileAndContinuesScanning(string invalidRelativeFile)
+    {
+        using var temp = new TempDirectory();
+        var policy = CreatePolicy(temp.Path);
+        var helpRoot = Path.Combine(temp.Path, "src", "CLI", "Help", "Docs");
+        Directory.CreateDirectory(Path.Combine(helpRoot, "vm"));
+        var invalidFile = Path.Combine(helpRoot, invalidRelativeFile.Replace('/', Path.DirectorySeparatorChar));
+        var missingUrlFile = Path.Combine(helpRoot, "vm", "zzz.md");
+        const string content = "---\nonline version:\n---\n";
+        File.WriteAllText(invalidFile, content);
+        File.WriteAllText(missingUrlFile, content);
+        File.WriteAllText(Path.Combine(helpRoot, "vm", "list.md"),
+            CliHelpOnlineVersion.UpdateContent(content, policy.GetUrl("vm list", false)));
+
+        var report = new CliOnlineVersionValidator(policy).Validate(temp.Path, new HashSet<string>());
+
+        Assert.Equal(2, report.Errors.Count());
+        Assert.Contains(report.Errors, error =>
+            error.ProblemId == ProblemIds.CLI_InvalidOnlineVersion
+            && error.FilePath == Path.GetRelativePath(temp.Path, invalidFile)
+            && error.Message.Contains("Invalid CLI help command path", StringComparison.Ordinal));
+        Assert.Contains(report.Errors, error =>
+            error.FilePath == Path.GetRelativePath(temp.Path, missingUrlFile)
+            && error.Message.Contains("found <missing or empty>", StringComparison.Ordinal));
     }
 
     [Fact]

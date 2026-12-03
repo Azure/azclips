@@ -20,9 +20,21 @@ public sealed class CliOnlineVersionValidator(CliHelpOnlineVersion onlineVersion
         foreach (var file in Directory.EnumerateFiles(helpRoot, "*.md", SearchOption.AllDirectories)
                      .OrderBy(static path => path, StringComparer.Ordinal))
         {
-            var topic = onlineVersions.GetTopic(Path.GetRelativePath(helpRoot, file), rootCommands);
+            var relativePath = Path.GetRelativePath(repoRoot, file);
+            (string CommandPath, bool IsGroup) topic;
+            try
+            {
+                topic = onlineVersions.GetTopic(Path.GetRelativePath(helpRoot, file), rootCommands);
+            }
+            catch (ArgumentException ex) when (ex.ParamName == "commandPath")
+            {
+                report.AddError(ProblemIds.CLI_InvalidOnlineVersion,
+                    $"Cannot determine online help topic: {ex.Message}", relativePath);
+                continue;
+            }
+
             report.Merge(ValidateContent(
-                File.ReadAllText(file), Path.GetRelativePath(repoRoot, file), topic.CommandPath, topic.IsGroup));
+                File.ReadAllText(file), relativePath, topic.CommandPath, topic.IsGroup));
         }
 
         return report;
