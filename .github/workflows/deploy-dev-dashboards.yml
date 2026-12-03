@@ -8,9 +8,10 @@ on:
       - '.github/scripts/prepare-dev-dashboards.sh'
       - '.github/scripts/test_prepare_dev_dashboards.py'
   workflow_run:
-    workflows: ["Performance Benchmarks", "Extension Test Coverage"]
+    workflows: ["Extension Test Coverage"]
     types: [completed]
     branches: [main]
+  # benchmark-publish.yml dispatches this after it pushes new benchmark results.
   workflow_dispatch:
 
 permissions:
