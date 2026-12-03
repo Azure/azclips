@@ -55,7 +55,7 @@ public class CliHelpOnlineVersionTests
         Assert.Equal(ProblemIds.CLI_InvalidOnlineVersion, error.ProblemId);
         Assert.Equal(Path.GetRelativePath(temp.Path, file), error.FilePath);
         Assert.Contains(
-            @"Run 'dotnet run --project tools\Help\Azclips.Help.Tool -- --update-online-version vm' from the repository root.",
+            "Run 'dotnet run --project tools/Help/Azclips.Help.Tool -- --update-online-version vm' from the repository root.",
             error.Message);
 
         Assert.Equal(0, policy.Update(temp.Path, "vm", roots));
