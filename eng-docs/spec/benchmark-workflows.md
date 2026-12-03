@@ -38,7 +38,17 @@ For a PR commit, it renders the comparison from the downloaded results and `main
 
 ### `benchmark-publish.yml` — Publish Benchmark Dashboard
 
-For a `main` commit, it appends the results to gh-pages `dev/bench/{cli,ps,startup-cli,startup-ps}/data.js`, under the series github-action-benchmark used, and merges trace trees into `dev/bench/traces`. It then dispatches `build-wiki.yml` to redeploy GitHub Pages.
+For a `main` commit, it appends the results to gh-pages `dev/bench/{cli,ps,startup-cli,startup-ps}/data.js`, under the series github-action-benchmark used, and merges trace trees into `dev/bench/traces`. It then dispatches `deploy-dev-dashboards.yml` to redeploy GitHub Pages.
+
+### `deploy-dev-dashboards.yml` — Publish Dashboards
+
+Deploys `dev/bench/` and `dev/test-coverage/` from `gh-pages` directly to GitHub Pages. `benchmark-publish.yml`
+dispatches it after pushing new benchmark results; it also runs after a successful Extension Test Coverage run
+on `main`, when its workflow or staging scripts change on `main`, and when dispatched manually on `main`.
+
+Deployment requires all four benchmark landing pages and the coverage landing page; missing data fails
+staging rather than replacing the site with incomplete output. Existing dashboard URLs and trace sidecars
+are preserved, without Node.js, VitePress, or a local wiki build.
 
 ## How `detect_benchmark_changes.py` selects benchmarks
 
@@ -88,7 +98,7 @@ flowchart LR
     Beta -->|Benchmark_Results| Publish[benchmark-publish.yml]
     Comment --> PRComment[PR comment]
     Publish --> Pages
-    Publish --> Wiki[build-wiki.yml<br/>GitHub Pages]
+    Publish --> Deploy[deploy-dev-dashboards.yml<br/>GitHub Pages]
 ```
 
 The full design is in `docs/superpowers/specs/2026-11-23-benchmarks-ado-migration-design.md`.

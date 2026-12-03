@@ -89,6 +89,14 @@ scaffolding or refreshing help:
     contributor's culture. `ms.date`, when present, must be a valid `M/D/YYYY`
     date; it represents the last substantial edit or freshness review.
 
+    Scaffold and refresh also populate the canonical `HelpUri` from the packaged
+    module name, cmdlet name, and preview view in `build/ps-docs-sync.config.json`.
+    For example, Config's `Get-AzConfig` links to
+    `https://learn.microsoft.com/powershell/module/az.config/get-azconfig?view=azps-preview`.
+    Refresh repairs missing or incorrect URLs; CI validates them without rewriting
+    source or contacting Learn. Do not copy classic URLs when a cmdlet belongs to
+    a different module in Azclips.
+
     For generic `-WhatIf` help, retain PowerShell's generated wording:
     "Runs the command in a mode that only reports what would happen without performing the actions."
     PlatyPS 1.0.1 appends the runtime description whenever it differs from the
@@ -200,7 +208,7 @@ PowerShell help is authored against `Microsoft.PowerShell.PlatyPS` 1.0.1's curre
 ---
 document type: cmdlet
 external help file: Microsoft.Azure.Azclips.Cmdlets.Compute.dll-Help.xml
-HelpUri: ""
+HelpUri: https://learn.microsoft.com/powershell/module/az.compute/new-azvm?view=azps-preview
 Locale: en-US
 Module Name: Compute
 ms.date: 06/04/2026
@@ -378,6 +386,19 @@ Help markdown is stored in `src/CLI/Help/Docs/<verb>/<command>.md`. The build co
 1. Runs `Import-MarkdownCommandHelp` over `src/PS/<Module>/help/*.md` and pipes through `Export-MamlCommandHelp` to write MAML XML. The produced `<Module>-Help.xml` is then renamed to whatever the per-cmdlet `external help file:` frontmatter declares (e.g. `Microsoft.Azure.Azclips.Cmdlets.Accounts.dll-Help.xml`) and copied into both `src/PS/<Module>/en-US/` (gitignored local build output) and `artifacts/Debug/PS/<Module>/en-US/` (next to the staged `.psd1`).
 2. Copies that XML to `artifacts/<Config>/PS/<Module>/en-US/` so `Import-Module artifacts/<Config>/PS/<Module>/<Module>.psd1` resolves help next to the manifest.
 
+The checked-in `HelpUri` becomes the online link in MAML. No per-cmdlet C#
+`HelpUri` attribute is required. After generating help, verify in a fresh session:
+
+```powershell
+Import-Module .\src\PS\Accounts\Accounts.psd1 -ErrorAction Stop
+Import-Module .\src\PS\Resources\Resources.psd1 -ErrorAction Stop
+(Get-Command 'Resources\Get-AzResourceGroup').HelpUri
+Get-Help 'Resources\Get-AzResourceGroup' -Online
+```
+
+The `Get-Command` expression inspects the resolved URL without launching a browser.
+`-Online` opens the preview reference page; neither command executes the Azure cmdlet.
+
 ## Build Process
 
 ### Standard build (no help validation)
@@ -506,6 +527,16 @@ dotnet test tools/Help/Azclips.Help.Tool.Tests/Azclips.Help.Tool.Tests.csproj
 **Build fails with `PSL12_FillPlaceholder`:**
 
 - A PlatyPS `{{ Fill ... }}` placeholder remains in the markdown (e.g. `{{ Fill in the Description }}`, `{{ Fill -SubscriptionId Description }}`, `{{ Fill in the NOTES }}`). PlatyPS seeds these when the cmdlet binary lacks the corresponding metadata; replace each with real prose. The PlatyPS-evergreen `{{Insert list of aliases}}` line is exempt and may stay.
+
+**Help drift validation fails with `PSL18_InvalidHelpUri`:**
+
+- `HelpUri` is missing or does not match the canonical preview URL for the source
+  module and cmdlet filename. The diagnostic includes the expected URL and the
+  actual value, or a `<missing or empty>` marker. Run `.\build\New-PSHelpMarkdown.ps1 -Module <Module> -Refresh`,
+  review the changes, and rerun `.\build\Test-PSHelpMarkdown.ps1 -Module <Module>`.
+- The existing CI help-drift job enforces this rule. Its smoke fixtures also verify
+  that generated, staged MAML exposes the URI through native PowerShell, without
+  opening a browser or requiring network access.
 
 **Note on fence scanning:** the PowerShell validator only walks fences inside `## EXAMPLES` and only when the language tag is `powershell`, `pwsh`, `ps`, or empty (PlatyPS's default). Fences in `## SYNTAX`, `## PARAMETERS`, or any other section are deliberately ignored — those are PlatyPS pseudocode (`<String>` placeholders, YAML metadata) and are not real PowerShell.
 

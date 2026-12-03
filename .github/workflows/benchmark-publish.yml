@@ -135,4 +135,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: gh workflow run build-wiki.yml --repo "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH"
+        run: gh workflow run deploy-dev-dashboards.yml --repo "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH"
