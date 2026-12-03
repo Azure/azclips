@@ -34,12 +34,12 @@ def sdk_version(source):
     return json.loads((Path(source) / "global.json").read_text(encoding="utf-8-sig"))["sdk"]["version"]
 
 
-def measure(root, output, state="unsigned", source=REPO, commit=None, unsigned_report=None):
+def measure(root, output, state="unsigned", commit=None, unsigned_report=None, sdk=None, build=None):
     command = [
         "dotnet", "run", "--project", REPO / "tools/PackageSize/Azclips.PackageSize.csproj",
         "--configuration", "Release", "--",
         "collect", "--root", root, "--output", output, "--state", state,
-        "--sdk-version", sdk_version(source),
+        "--sdk-version", sdk if sdk is not None else sdk_version(REPO),
     ]
     if commit:
         command.extend(["--source-commit", commit])
@@ -49,7 +49,13 @@ def measure(root, output, state="unsigned", source=REPO, commit=None, unsigned_r
         command.extend(["--provenance", Path(root) / "signing-provenance.json"])
     env = dict(os.environ)
     if commit:
-        env["BUILD_SOURCEBRANCH"] = os.environ.get("SYSTEM_PULLREQUEST_TARGETBRANCH", "")
+        env["BUILD_SOURCEVERSION"] = commit
+    if build:
+        env.update({
+            "SYSTEM_TEAMPROJECT": build["project"], "BUILD_DEFINITIONNAME": build["pipeline"],
+            "BUILD_BUILDID": str(build["id"]), "BUILD_SOURCEBRANCH": build["branch"],
+            "BUILD_REPOSITORY_URI": build["repository"],
+        })
     run(command, env=env)
 
 
@@ -91,9 +97,12 @@ class BuildApi:
         })
         return self.read(self.base + "builds?" + query)["value"]
 
+    def artifact(self, build_id, name):
+        query = urllib.parse.urlencode({"artifactName": name, "api-version": "7.1"})
+        return self.read(self.base + f"builds/{int(build_id)}/artifacts?" + query)
+
     def report(self, build_id):
-        url = self.base + f"builds/{int(build_id)}/artifacts?artifactName=PackageSizesUnsigned&api-version=7.1"
-        artifact = self.read(url)
+        artifact = self.artifact(build_id, "PackageSizesUnsigned")
         download = artifact["resource"]["downloadUrl"]
         with zipfile.ZipFile(BytesIO(self.read(download, binary=True))) as archive:
             matches = [entry for entry in archive.infolist() if entry.filename.split("/")[-1] == "sizes.json"]
@@ -130,16 +139,27 @@ def compatible(report, commit, sdk):
 
 
 def find_baseline(api, branch, commit, sdk):
+    packages = None
     for build in api.builds(branch):
         if build.get("sourceVersion") != commit:
             continue
         try:
             report = api.report(build["id"])
             if compatible(report, commit, sdk):
-                return report
+                return {"report": report}
         except (OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile):
-            continue
-    return None
+            pass
+        if packages is None:
+            try:
+                api.artifact(build["id"], "Final_Build_Distribution")
+                packages = {"build": {
+                    "id": build["id"], "pipelineId": build["definition"]["id"],
+                    "pipeline": build["definition"]["name"], "project": build["project"]["name"],
+                    "repository": build["repository"]["url"], "branch": branch,
+                }}
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
+    return packages
 
 
 def variable(name, value):
@@ -161,142 +181,86 @@ def resolve(output):
     branch = os.environ["SYSTEM_PULLREQUEST_TARGETBRANCH"]
     if not branch.startswith("refs/heads/"):
         branch = "refs/heads/" + branch
-    report = None
+    baseline = None
     try:
-        report = find_baseline(BuildApi(), branch, commit, pin)
+        baseline = find_baseline(BuildApi(), branch, commit, pin)
     except (OSError, ValueError, KeyError):
-        print("Existing baseline evidence unavailable; building the exact target revision.")
+        print("Existing baseline evidence unavailable; packages will not be rebuilt.")
     output.mkdir(parents=True, exist_ok=True)
-    (output / "context.json").write_text(json.dumps({"commit": commit, "branch": branch, "sdkVersion": pin}), encoding="utf-8")
+    context = {"commit": commit, "branch": branch, "sdkVersion": pin}
+    report = baseline.get("report") if baseline else None
+    build = baseline.get("build") if baseline else None
+    context["baselineReady"] = report is not None
+    if build:
+        context["build"] = build
+    (output / "context.json").write_text(json.dumps(context), encoding="utf-8")
     if report:
         cached = output / "cached"
-        cached.mkdir()
+        cached.mkdir(exist_ok=True)
         (cached / "sizes.json").write_text(json.dumps(report), encoding="utf-8")
     variable("TargetCommit", commit)
-    variable("BaselineReady", str(report is not None).lower())
+    variable("BaselinePackagesAvailable", str(build is not None).lower())
+    if build:
+        variable("BaselineBuildId", build["id"])
+        variable("BaselinePipelineId", build["pipelineId"])
 
 
-def prepare(source, commit):
-    if not re.fullmatch(r"[a-fA-F0-9]{40}", commit):
-        raise ValueError("Expected a complete target commit SHA.")
-    if source.exists():
-        raise ValueError("Baseline worktree must be a new directory.")
-    registered = run(["git", "worktree", "list", "--porcelain"], capture=True)
-    if any(line.startswith("worktree ") and Path(line[9:]).resolve() == source.resolve()
-           for line in registered.splitlines()):
-        # A previous agent may have cleaned the directory without unregistering it.
-        run(["git", "worktree", "remove", source])
-    run(["git", "worktree", "add", "--detach", source, commit])
-    source.with_name(f".{source.name}.package-size-owner").write_text(str(REPO.resolve()), encoding="utf-8")
+def collect_baseline(context, root):
+    evidence = json.loads((context / "context.json").read_text(encoding="utf-8"))
+    measure(root, context / "cached", commit=evidence["commit"],
+            sdk=evidence["sdkVersion"], build=evidence["build"])
+    evidence["baselineReady"] = True
+    (context / "context.json").write_text(json.dumps(evidence), encoding="utf-8")
 
 
-def cleanup(source):
-    if not source.exists():
-        return
-    marker = source.with_name(f".{source.name}.package-size-owner")
-    if not marker.is_file() or marker.read_text(encoding="utf-8") != str(REPO.resolve()):
-        raise ValueError("Refusing to remove a worktree not owned by package-size reporting.")
-    run(["git", "worktree", "remove", "--force", source])
-    marker.unlink()
-
-
-def build_common(source, output, commit):
-    env = dict(os.environ, OUT_ROOT=str(output / "common"))
-    scripts = source / "devops/scripts/packaging"
-    run(["bash", scripts / "common/build_common.sh"], cwd=source, env=env)
-    run(["pwsh", "-NoProfile", "-File", source / "build/build.ps1", "-Configuration", "Release", "-GenerateHelpArtifacts"], cwd=source)
-    for package in (output / "common/extensions-pack").glob("*.nupkg"):
-        shutil.copy2(package, source / "artifacts/Release" / package.name)
-    run([
-        "pwsh", "-NoProfile", "-File", scripts / "powershell/package_az_modules.ps1",
-        "-ArtifactsRoot", source / "artifacts/Release", "-SourcePsRoot", source / "src/PS",
-        "-OutputRoot", output / "ps", "-SkipInstallValidation",
-    ], cwd=source)
-    packages = output / "packages"
-    for directory, origin in (
-        ("CLIextensions", output / "common/extensions-pack"),
-        ("PSModules", output / "ps/local-repo"),
-    ):
-        destination = packages / directory
-        destination.mkdir(parents=True)
-        discovered = sorted(origin.glob("*.nupkg"))
-        if not discovered:
-            raise ValueError(f"No baseline packages were produced in {origin}.")
-        for package in discovered:
-            shutil.copy2(package, destination / package.name)
-    run([
-        "bash", scripts / "common/create_component_archives.sh",
-        "--cli-extensions-root", packages / "CLIextensions", "--ps-modules-root", packages / "PSModules",
-        "--output-root", packages / "archives", "--artifact-version", os.environ["PACKAGE_SIZE_ARTIFACT_VERSION"],
-    ], cwd=source)
-    measure(packages, output / "common/package-size-report", source=source, commit=commit)
-
-
-def build_native(source, output, common, commit, rid):
-    scripts = source / "devops/scripts/packaging"
-    for profile in ("lean", "full"):
-        destination = output / profile
-        env = dict(os.environ, OUT_ROOT=str(destination), COMMON_OUT_ROOT=str(common), RID=rid,
-                   PACKAGE_PROFILE=profile, ARTIFACT_VERSION=os.environ["PACKAGE_SIZE_ARTIFACT_VERSION"])
-        if rid.startswith("win-"):
-            command = ["pwsh", "-NoProfile", "-File", scripts / "windows/zip/build_win_zip.ps1",
-                       "-OutRoot", destination, "-CommonOutRoot", common, "-Rid", rid]
-        else:
-            platform = "macos" if rid.startswith("osx-") else "linux"
-            command = ["bash", scripts / f"{platform}/tarball/build_{platform}_tarball.sh"]
-        run(command, cwd=source, env=env)
-    measure(output, output / "report", source=source, commit=commit)
-
-
-def compare(context, baseline, current, output):
-    target = json.loads((context / "context.json").read_text(encoding="utf-8"))["commit"]
+def compare(context, current, output):
+    evidence = json.loads((context / "context.json").read_text(encoding="utf-8"))
+    target = evidence["commit"]
     cached = context / "cached/sizes.json"
     project = REPO / "tools/PackageSize/Azclips.PackageSize.csproj"
     tool = ["dotnet", "run", "--project", project, "--configuration", "Release", "--"]
-    if cached.exists():
-        baseline_report = cached
+    if evidence.get("baselineReady", False):
+        run(tool + [
+            "compare", "--baseline", cached, "--current", current,
+            "--baseline-commit", target, "--output", output,
+        ])
+        shutil.copy2(cached, output / "baseline-sizes.json")
     else:
-        merged = output / "baseline"
-        run(tool + ["merge", "--root", baseline, "--output", merged])
-        baseline_report = merged / "sizes.json"
-    run(tool + [
-        "compare", "--baseline", baseline_report, "--current", current,
-        "--baseline-commit", target, "--output", output,
-    ])
-    shutil.copy2(baseline_report, output / "baseline-sizes.json")
+        output.mkdir(parents=True, exist_ok=True)
+        (output / "baseline-sizes.json").unlink(missing_ok=True)
+        reason = "No compatible unsigned inventory or retained unsigned distribution is available for the exact target commit."
+        (output / "comparison.json").write_text(json.dumps({
+            "schemaVersion": 1, "status": "baseline-unavailable", "baselineCommit": target,
+            "reason": reason, "current": json.loads(current.read_text(encoding="utf-8")),
+        }), encoding="utf-8")
+        (output / "summary.md").write_text(
+            f"# PR package sizes\n\nBaseline unavailable for `{target}`. {reason}\n\n"
+            "Current unsigned sizes are available in PackageSizesUnsigned. "
+            "No packages were rebuilt and no deltas were calculated.\n", encoding="utf-8",
+        )
     print(f"##vso[task.uploadsummary]{output / 'summary.md'}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["collect", "resolve", "prepare", "cleanup", "common", "native", "compare"])
+    parser.add_argument("command", choices=["collect", "resolve", "collect-baseline", "compare"])
     parser.add_argument("--root", type=Path)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--source", type=Path)
-    parser.add_argument("--commit")
     parser.add_argument("--state", choices=["unsigned", "signed"], default="unsigned")
     parser.add_argument("--unsigned-report", type=Path)
-    parser.add_argument("--common", type=Path)
-    parser.add_argument("--rid")
     parser.add_argument("--context", type=Path)
     parser.add_argument("--current", type=Path)
     args = parser.parse_args()
-    for name in ("root", "output", "source", "unsigned_report", "common", "context", "current"):
+    for name in ("root", "output", "unsigned_report", "context", "current"):
         value = getattr(args, name)
         if value is not None:
             setattr(args, name, value.resolve())
     if args.command == "resolve":
         resolve(args.output)
-    elif args.command == "prepare":
-        prepare(args.output, args.commit)
-    elif args.command == "cleanup":
-        cleanup(args.output)
-    elif args.command == "common":
-        build_common(args.source, args.output, args.commit)
-    elif args.command == "native":
-        build_native(args.source, args.output, args.common, args.commit, args.rid)
+    elif args.command == "collect-baseline":
+        collect_baseline(args.output, args.root)
     elif args.command == "compare":
-        compare(args.context, args.root, args.current, args.output)
+        compare(args.context, args.current, args.output)
     else:
         measure(args.root, args.output, args.state, unsigned_report=args.unsigned_report)
         print(f"##vso[task.uploadsummary]{args.output / 'summary.md'}")

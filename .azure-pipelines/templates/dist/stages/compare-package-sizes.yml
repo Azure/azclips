@@ -1,16 +1,6 @@
 parameters:
 - name: ubuntu_pool
   type: string
-- name: ubuntu_arm64_pool
-  type: string
-- name: windows_pool
-  type: string
-- name: windows_arm64_pool
-  type: string
-- name: macos_arm64_pool
-  type: string
-- name: macos_intel_pool
-  type: string
 
 stages:
 - stage: PackageSizeComparison
@@ -19,12 +9,10 @@ stages:
   - Init
   - Finalize
   condition: and(succeeded(), eq(variables['Build.Reason'], 'PullRequest'))
-  variables:
-    ArtifactVersion: $[ stageDependencies.Init.Start.outputs['SetCoreVersion.ArtifactVersion'] ]
   jobs:
   - job: ResolveBaseline
-    displayName: Resolve exact target package-size baseline
-    timeoutInMinutes: 10
+    displayName: Reuse existing exact-target package-size evidence
+    timeoutInMinutes: 30
     pool:
       name: ${{ parameters.ubuntu_pool }}
     steps:
@@ -36,171 +24,48 @@ stages:
         python3 "$(Build.SourcesDirectory)/devops/scripts/ci/package_sizes.py" resolve \
           --output "$(Agent.TempDirectory)/package-size-context"
       name: FindBaseline
-      displayName: Reuse compatible exact-target evidence when available
+      displayName: Find an exact-target inventory or already-built unsigned packages
       env:
         SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+    - task: UseDotNet@2
+      condition: and(succeeded(), eq(variables['FindBaseline.BaselinePackagesAvailable'], 'true'))
+      inputs:
+        packageType: sdk
+        useGlobalJson: true
+    - task: DownloadPipelineArtifact@2
+      displayName: Download existing unsigned target packages without rebuilding
+      condition: and(succeeded(), eq(variables['FindBaseline.BaselinePackagesAvailable'], 'true'))
+      continueOnError: true
+      inputs:
+        buildType: specific
+        project: $(System.TeamProject)
+        definition: $(FindBaseline.BaselinePipelineId)
+        buildVersionToDownload: specific
+        pipelineId: $(FindBaseline.BaselineBuildId)
+        artifact: Final_Build_Distribution
+        patterns: |
+          **/*.nupkg
+          **/azcli-*.zip
+          **/azcli-*.tar.gz
+          **/azps-cmdlets-*.tar.gz
+        path: $(Agent.TempDirectory)/package-size-existing-baseline
+    - bash: |
+        set -euo pipefail
+        python3 "$(Build.SourcesDirectory)/devops/scripts/ci/package_sizes.py" collect-baseline \
+          --root "$(Agent.TempDirectory)/package-size-existing-baseline" \
+          --output "$(Agent.TempDirectory)/package-size-context"
+      displayName: Measure existing target archives with original build provenance
+      condition: and(succeeded(), eq(variables['Agent.JobStatus'], 'Succeeded'), eq(variables['FindBaseline.BaselinePackagesAvailable'], 'true'))
     - task: PublishPipelineArtifact@1
       inputs:
         targetPath: $(Agent.TempDirectory)/package-size-context
         artifact: PackageSizeBaselineContext
 
-  - job: BaselineCommon
-    displayName: Build missing unsigned target extension and PowerShell packages
-    dependsOn: ResolveBaseline
-    condition: and(succeeded(), eq(dependencies.ResolveBaseline.outputs['FindBaseline.BaselineReady'], 'false'))
-    timeoutInMinutes: 90
-    variables:
-      TargetCommit: $[ dependencies.ResolveBaseline.outputs['FindBaseline.TargetCommit'] ]
-    pool:
-      name: ${{ parameters.ubuntu_pool }}
-    steps:
-    - checkout: self
-      clean: true
-      fetchDepth: 0
-    - task: UseDotNet@2
-      inputs:
-        packageType: sdk
-        useGlobalJson: true
-    - bash: |
-        set -euo pipefail
-        python3 "$(Build.SourcesDirectory)/devops/scripts/ci/package_sizes.py" prepare \
-          --commit "$TARGET_COMMIT" --output "$(Agent.TempDirectory)/package-size-base"
-      displayName: Checkout exact target in an isolated worktree
-      env:
-        TARGET_COMMIT: $(TargetCommit)
-    - task: UseDotNet@2
-      displayName: Target revision SDK
-      inputs:
-        packageType: sdk
-        useGlobalJson: true
-        workingDirectory: $(Agent.TempDirectory)/package-size-base
-    - bash: |
-        set -euo pipefail
-        dotnet tool install --tool-path "$(Agent.TempDirectory)/package-size-pwsh" PowerShell --version '7.6.*'
-        echo "##vso[task.prependpath]$(Agent.TempDirectory)/package-size-pwsh"
-      displayName: PowerShell for target module packaging
-    - bash: |
-        set -euo pipefail
-        python3 "$(Build.SourcesDirectory)/devops/scripts/ci/package_sizes.py" common \
-          --source "$(Agent.TempDirectory)/package-size-base" \
-          --output "$(Agent.TempDirectory)/package-size-build" --commit "$TARGET_COMMIT"
-      displayName: Build and measure unsigned target common packages
-      env:
-        TARGET_COMMIT: $(TargetCommit)
-        PACKAGE_SIZE_ARTIFACT_VERSION: $(ArtifactVersion)
-    - bash: |
-        set -euo pipefail
-        python3 "$(Build.SourcesDirectory)/devops/scripts/ci/package_sizes.py" cleanup \
-          --output "$(Agent.TempDirectory)/package-size-base"
-      displayName: Remove owned target worktree
-      condition: always()
-    - task: PublishPipelineArtifact@1
-      inputs:
-        targetPath: $(Agent.TempDirectory)/package-size-build/common
-        artifact: PackageSizeBaselineCommon
-  - job: BaselineNative
-    displayName: Build missing unsigned target CLI packages
-    dependsOn:
-    - ResolveBaseline
-    - BaselineCommon
-    condition: and(succeeded(), eq(dependencies.ResolveBaseline.outputs['FindBaseline.BaselineReady'], 'false'))
-    timeoutInMinutes: 60
-    variables:
-      TargetCommit: $[ dependencies.ResolveBaseline.outputs['FindBaseline.TargetCommit'] ]
-    strategy:
-      matrix:
-        linux_x64:
-          Rid: linux-x64
-          PoolName: ${{ parameters.ubuntu_pool }}
-          VmImage: ''
-        linux_arm64:
-          Rid: linux-arm64
-          PoolName: ${{ parameters.ubuntu_arm64_pool }}
-          VmImage: ''
-        linux_musl_x64:
-          Rid: linux-musl-x64
-          PoolName: ${{ parameters.ubuntu_pool }}
-          VmImage: ''
-        linux_musl_arm64:
-          Rid: linux-musl-arm64
-          PoolName: ${{ parameters.ubuntu_arm64_pool }}
-          VmImage: ''
-        win_x64:
-          Rid: win-x64
-          PoolName: ${{ parameters.windows_pool }}
-          VmImage: ''
-        win_arm64:
-          Rid: win-arm64
-          PoolName: ${{ parameters.windows_arm64_pool }}
-          VmImage: ''
-        osx_arm64:
-          Rid: osx-arm64
-          PoolName: Azure Pipelines
-          VmImage: ${{ parameters.macos_arm64_pool }}
-        osx_x64:
-          Rid: osx-x64
-          PoolName: Azure Pipelines
-          VmImage: ${{ parameters.macos_intel_pool }}
-    pool:
-      name: $(PoolName)
-      vmImage: $(VmImage)
-    steps:
-    - checkout: self
-      clean: true
-      fetchDepth: 0
-    - task: UsePythonVersion@0
-      inputs:
-        versionSpec: '3.x'
-    - task: UseDotNet@2
-      inputs:
-        packageType: sdk
-        useGlobalJson: true
-    - script: |
-        python "$(Build.SourcesDirectory)/devops/scripts/ci/package_sizes.py" prepare --commit "$(TargetCommit)" --output "$(Agent.TempDirectory)/package-size-base"
-      displayName: Checkout exact target in an isolated worktree
-    - task: UseDotNet@2
-      displayName: Target revision SDK
-      inputs:
-        packageType: sdk
-        useGlobalJson: true
-        workingDirectory: $(Agent.TempDirectory)/package-size-base
-    - task: DownloadPipelineArtifact@2
-      inputs:
-        artifact: PackageSizeBaselineCommon
-        path: $(Agent.TempDirectory)/package-size-common
-    - script: |
-        python "$(Build.SourcesDirectory)/devops/scripts/ci/package_sizes.py" native --source "$(Agent.TempDirectory)/package-size-base" --output "$(Agent.TempDirectory)/package-size-native" --common "$(Agent.TempDirectory)/package-size-common" --commit "$(TargetCommit)" --rid "$(Rid)"
-      displayName: Build and measure lean and full unsigned target CLI packages
-      env:
-        PACKAGE_SIZE_ARTIFACT_VERSION: $(ArtifactVersion)
-    - script: |
-        python "$(Build.SourcesDirectory)/devops/scripts/ci/package_sizes.py" cleanup --output "$(Agent.TempDirectory)/package-size-base"
-      displayName: Remove owned target worktree
-      condition: always()
-    - task: PublishPipelineArtifact@1
-      inputs:
-        targetPath: $(Agent.TempDirectory)/package-size-native/report
-        artifact: PackageSizeBaseline_$(Rid)
-
   - job: Compare
     displayName: Report unsigned PR package-size changes
-    dependsOn:
-    - ResolveBaseline
-    - BaselineCommon
-    - BaselineNative
-    condition: |
-      and(
-        not(canceled()),
-        eq(dependencies.ResolveBaseline.result, 'Succeeded'),
-        or(
-          eq(dependencies.ResolveBaseline.outputs['FindBaseline.BaselineReady'], 'true'),
-          and(eq(dependencies.BaselineCommon.result, 'Succeeded'), eq(dependencies.BaselineNative.result, 'Succeeded'))
-        )
-      )
+    dependsOn: ResolveBaseline
     pool:
       name: ${{ parameters.ubuntu_pool }}
-    variables:
-      BaselineReady: $[ dependencies.ResolveBaseline.outputs['FindBaseline.BaselineReady'] ]
     steps:
     - checkout: self
       clean: true
@@ -216,25 +81,13 @@ stages:
       inputs:
         artifact: PackageSizesUnsigned
         path: $(Agent.TempDirectory)/package-size-current
-    - task: DownloadPipelineArtifact@2
-      condition: and(succeeded(), eq(variables['BaselineReady'], 'false'))
-      inputs:
-        patterns: PackageSizeBaseline_*/**
-        path: $(Agent.TempDirectory)/package-size-baselines
-    - task: DownloadPipelineArtifact@2
-      condition: and(succeeded(), eq(variables['BaselineReady'], 'false'))
-      inputs:
-        artifact: PackageSizeBaselineCommon
-        patterns: package-size-report/**
-        path: $(Agent.TempDirectory)/package-size-baselines/common
     - bash: |
         set -euo pipefail
         python3 "$(Build.SourcesDirectory)/devops/scripts/ci/package_sizes.py" compare \
           --context "$(Agent.TempDirectory)/package-size-context" \
-          --root "$(Agent.TempDirectory)/package-size-baselines" \
           --current "$(Agent.TempDirectory)/package-size-current/sizes.json" \
           --output "$(Agent.TempDirectory)/package-size-comparison"
-      displayName: Generate unsigned exact-target comparison and PR build summary
+      displayName: Generate unsigned exact-target comparison or baseline-unavailable summary
     - task: PublishPipelineArtifact@1
       inputs:
         targetPath: $(Agent.TempDirectory)/package-size-comparison

@@ -15,4 +15,11 @@
 
 - [x] 3.1 Run focused .NET/Python tests, syntax/template checks, OpenSpec strict validation, and an end-to-end fixture collection/comparison; record exact results.
 
-Validation passed: `dotnet build azclips.slnx -c Release --nologo -v minimal` (0 errors, 136 existing warnings); `dotnet test tests/PackageSize.Tests/PackageSize.Tests.csproj -c Release --nologo` (12 tests); `python -m unittest discover -s devops/scripts/ci -p test_package_sizes.py -v` (11 tests, including real Git worktree recovery); Linux `python3 -m unittest discover -s devops/scripts/ci -p test_pipeline_input_safety.py -v` through WSL (21 tests); `dotnet format --verify-no-changes --no-restore` for both new projects; Python syntax compilation; syntax checks for 46 YAML templates and 29 local parameter contracts; OpenSpec strict validation; `git diff --check`. No live Azure Pipelines run was queued.
+Initial validation passed the solution build (0 errors, 136 existing warnings), collector/orchestration tests, formatting, YAML contracts, and OpenSpec checks. The first live PR run, build 382252, subsequently failed in the additional ARM64 baseline jobs while locating/installing Python. The artifact-only revision below removes those jobs rather than repairing unnecessary rebuild infrastructure.
+
+## 4. Artifact-only baseline revision
+
+- [x] 4.1 Remove baseline packaging jobs and worktree/build orchestration; reuse compatible inventories or measure existing exact-target unsigned distribution artifacts with original provenance.
+- [x] 4.2 Report missing baseline evidence without rebuilding packages or inventing deltas; update specs/guides and verify focused tests and pipeline wiring.
+
+Artifact-only validation passed: `dotnet test tests/PackageSize.Tests/PackageSize.Tests.csproj -c Release --nologo` (12 tests); `python -m unittest discover -s devops/scripts/ci -p test_package_sizes.py -v` (15 tests, including actual existing-archive measurement/comparison and stale-evidence handling); Linux `python3 -m unittest discover -s devops/scripts/ci -p test_pipeline_input_safety.py -v` through WSL (21 tests); `python -m py_compile devops/scripts/ci/package_sizes.py devops/scripts/ci/test_package_sizes.py`; syntax checks for 46 YAML templates and 52 local parameter contracts, including the two-job artifact-only comparison graph; OpenSpec strict validation; `git diff --check`.

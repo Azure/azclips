@@ -5,13 +5,12 @@ from io import StringIO
 import json
 import os
 from pathlib import Path
-import shutil
-import subprocess
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
 import urllib.error
 import urllib.request
+import zipfile
 
 import package_sizes as sizes
 
@@ -31,6 +30,22 @@ def report(commit=TARGET):
     }
 
 
+def existing_build(build_id=42, commit=TARGET):
+    return {
+        "id": build_id, "sourceVersion": commit,
+        "definition": {"id": 1311, "name": "alpha"},
+        "project": {"name": "public"},
+        "repository": {"url": "https://github.com/Azure/azclips"},
+    }
+
+
+def source_build():
+    return {
+        "id": 42, "pipelineId": 1311, "pipeline": "alpha", "project": "public",
+        "repository": "https://github.com/Azure/azclips", "branch": "refs/heads/main",
+    }
+
+
 class PackageSizeCiTests(unittest.TestCase):
     def test_baseline_requires_exact_unsigned_compatible_measurements(self):
         baseline = report()
@@ -47,14 +62,32 @@ class PackageSizeCiTests(unittest.TestCase):
 
     def test_lookup_skips_unrelated_commits_and_expired_artifacts(self):
         api = Mock()
-        api.builds.return_value = [
-            {"id": 1, "sourceVersion": HEAD},
-            {"id": 2, "sourceVersion": TARGET},
-            {"id": 3, "sourceVersion": TARGET},
-        ]
+        api.builds.return_value = [existing_build(1, HEAD), existing_build(2), existing_build(3)]
         api.report.side_effect = [urllib.error.URLError("expired"), report()]
-        self.assertEqual(TARGET, sizes.find_baseline(api, "refs/heads/main", TARGET, "10.0.404")["source"]["commit"])
+        api.artifact.side_effect = urllib.error.URLError("expired")
+        self.assertEqual({"report": report()}, sizes.find_baseline(api, "refs/heads/main", TARGET, "10.0.404"))
         self.assertEqual([2, 3], [call.args[0] for call in api.report.call_args_list])
+
+    def test_missing_inventory_reuses_an_existing_unsigned_distribution(self):
+        api = Mock()
+        api.builds.return_value = [existing_build()]
+        api.report.side_effect = urllib.error.URLError("inventory not published")
+        self.assertEqual({"build": source_build()}, sizes.find_baseline(api, "refs/heads/main", TARGET, "10.0.404"))
+        api.artifact.assert_called_once_with(42, "Final_Build_Distribution")
+
+    def test_compatible_inventory_is_preferred_over_measuring_existing_packages(self):
+        api = Mock()
+        api.builds.return_value = [existing_build(41), existing_build(42)]
+        api.report.side_effect = [urllib.error.URLError("expired"), report()]
+        self.assertEqual({"report": report()}, sizes.find_baseline(api, "refs/heads/main", TARGET, "10.0.404"))
+
+    def test_missing_or_expired_distribution_does_not_select_another_commit(self):
+        api = Mock()
+        api.builds.return_value = [existing_build(1, HEAD), existing_build(2)]
+        api.report.side_effect = urllib.error.URLError("expired")
+        api.artifact.side_effect = urllib.error.URLError("expired")
+        self.assertIsNone(sizes.find_baseline(api, "refs/heads/main", TARGET, "10.0.404"))
+        api.artifact.assert_called_once_with(2, "Final_Build_Distribution")
 
     def test_resolution_uses_validation_merge_first_parent_and_publishes_cache(self):
         env = {
@@ -63,26 +96,48 @@ class PackageSizeCiTests(unittest.TestCase):
         }
         with tempfile.TemporaryDirectory() as temporary, patch.dict(os.environ, env, clear=True), \
                 patch.object(sizes, "run", side_effect=[f"{TARGET} {HEAD}\n", '{"sdk":{"version":"10.0.404"}}']) as run, \
-                patch.object(sizes, "BuildApi") as api, patch.object(sizes, "find_baseline", return_value=report()) as lookup, \
+                patch.object(sizes, "BuildApi") as api, \
+                patch.object(sizes, "find_baseline", return_value={"report": report()}) as lookup, \
+                redirect_stdout(StringIO()) as stdout:
+            destination = Path(temporary)
+            (destination / "cached").mkdir()
+            (destination / "cached/sizes.json").write_text(json.dumps(report(HEAD)))
+            sizes.resolve(destination)
+            self.assertEqual(TARGET, json.loads((destination / "context.json").read_text())["commit"])
+            self.assertEqual(TARGET, json.loads((destination / "cached/sizes.json").read_text())["source"]["commit"])
+            lookup.assert_called_once_with(api.return_value, "refs/heads/main", TARGET, "10.0.404")
+            self.assertIn("BaselinePackagesAvailable;isOutput=true]false", stdout.getvalue())
+            self.assertEqual(f"{TARGET}:global.json", run.call_args_list[1].args[0][-1])
+
+    def test_resolution_selects_existing_build_for_download_without_packaging(self):
+        with tempfile.TemporaryDirectory() as temporary, patch.dict(os.environ, {
+            "BUILD_SOURCEVERSION": MERGE, "BUILD_SOURCEBRANCH": "refs/pull/42/merge",
+            "SYSTEM_PULLREQUEST_TARGETBRANCH": "main",
+        }, clear=True), patch.object(sizes, "run", side_effect=[
+            f"{TARGET} {HEAD}", '{"sdk":{"version":"10.0.404"}}'
+        ]) as run, patch.object(sizes, "BuildApi"), \
+                patch.object(sizes, "find_baseline", return_value={"build": source_build()}), \
                 redirect_stdout(StringIO()) as stdout:
             destination = Path(temporary)
             sizes.resolve(destination)
-            self.assertEqual(TARGET, json.loads((destination / "context.json").read_text())["commit"])
-            self.assertTrue((destination / "cached/sizes.json").is_file())
-            lookup.assert_called_once_with(api.return_value, "refs/heads/main", TARGET, "10.0.404")
-            self.assertIn("BaselineReady;isOutput=true]true", stdout.getvalue())
-            self.assertEqual(f"{TARGET}:global.json", run.call_args_list[1].args[0][-1])
+            self.assertEqual(source_build(), json.loads((destination / "context.json").read_text())["build"])
+            self.assertIn("BaselineBuildId;isOutput=true]42", stdout.getvalue())
+            self.assertIn("BaselinePackagesAvailable;isOutput=true]true", stdout.getvalue())
+            self.assertEqual(2, run.call_count)
+            self.assertTrue(all(call.args[0][0] == "git" for call in run.call_args_list))
 
-    def test_resolution_falls_back_to_native_build_on_unavailable_history(self):
+    def test_resolution_reports_unavailable_history_without_building_packages(self):
         with tempfile.TemporaryDirectory() as temporary, patch.dict(os.environ, {
             "BUILD_SOURCEVERSION": MERGE, "BUILD_SOURCEBRANCH": "refs/pull/42/merge",
             "SYSTEM_PULLREQUEST_TARGETBRANCH": "refs/heads/main",
         }, clear=True), patch.object(sizes, "run", side_effect=[
             f"{TARGET} {HEAD}", '{"sdk":{"version":"10.0.404"}}'
-        ]), patch.object(sizes, "BuildApi", side_effect=urllib.error.URLError("denied")), redirect_stdout(StringIO()) as stdout:
+        ]) as run, patch.object(sizes, "BuildApi", side_effect=urllib.error.URLError("denied")), \
+                redirect_stdout(StringIO()) as stdout:
             sizes.resolve(Path(temporary))
             self.assertFalse((Path(temporary) / "cached").exists())
-            self.assertIn("BaselineReady;isOutput=true]false", stdout.getvalue())
+            self.assertIn("BaselinePackagesAvailable;isOutput=true]false", stdout.getvalue())
+            self.assertEqual(2, run.call_count)
 
     def test_resolution_refuses_to_guess_target_for_non_merge_build(self):
         with patch.dict(os.environ, {"BUILD_SOURCEVERSION": MERGE, "BUILD_SOURCEBRANCH": "refs/heads/main"}, clear=True):
@@ -93,24 +148,79 @@ class PackageSizeCiTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "parents"):
                 sizes.resolve(Path("unused"))
 
-    def test_native_fallback_builds_both_profiles_using_target_scripts(self):
-        for rid, script in (("win-arm64", "windows"), ("osx-x64", "macos"), ("linux-musl-arm64", "linux")):
-            with self.subTest(rid=rid), patch.object(sizes, "run") as run, patch.object(sizes, "measure") as measure, \
-                    patch.dict(os.environ, {"PACKAGE_SIZE_ARTIFACT_VERSION": "1.0-pr.42"}):
-                source, output, common = Path("target"), Path("output"), Path("common")
-                sizes.build_native(source, output, common, TARGET, rid)
-                self.assertEqual(2, run.call_count)
-                self.assertEqual(["lean", "full"], [call.kwargs["env"]["PACKAGE_PROFILE"] for call in run.call_args_list])
-                self.assertTrue(all(call.kwargs["cwd"] == source for call in run.call_args_list))
-                self.assertIn(script, str(run.call_args.args[0]))
-                measure.assert_called_once_with(output, output / "report", source=source, commit=TARGET)
+    def test_measurement_preserves_original_build_identity_and_sdk(self):
+        with patch.object(sizes, "run") as run, patch.dict(os.environ, {
+            "BUILD_BUILDID": "999", "BUILD_DEFINITIONNAME": "PR",
+            "BUILD_SOURCEBRANCH": "refs/pull/42/merge",
+        }, clear=True):
+            sizes.measure(Path("packages"), Path("report"), commit=TARGET, sdk="9.0.100", build=source_build())
+            command = run.call_args.args[0]
+            self.assertEqual("collect", command[command.index("--") + 1])
+            self.assertEqual(TARGET, command[command.index("--source-commit") + 1])
+            self.assertEqual("9.0.100", command[command.index("--sdk-version") + 1])
+            self.assertEqual("42", run.call_args.kwargs["env"]["BUILD_BUILDID"])
+            self.assertEqual("alpha", run.call_args.kwargs["env"]["BUILD_DEFINITIONNAME"])
+            self.assertEqual("refs/heads/main", run.call_args.kwargs["env"]["BUILD_SOURCEBRANCH"])
+
+    def test_missing_baseline_publishes_current_sizes_without_fabricated_deltas(self):
+        with tempfile.TemporaryDirectory() as temporary, patch.object(sizes, "run") as run, redirect_stdout(StringIO()):
+            root = Path(temporary)
+            (root / "context.json").write_text(json.dumps({"commit": TARGET}))
+            (root / "current.json").write_text(json.dumps(report(HEAD)))
+            sizes.compare(root, root / "current.json", root / "output")
+            result = json.loads((root / "output/comparison.json").read_text())
+            self.assertEqual("baseline-unavailable", result["status"])
+            self.assertEqual(TARGET, result["baselineCommit"])
+            self.assertEqual(report(HEAD), result["current"])
+            self.assertNotIn("baseline", result)
+            self.assertIn("No packages were rebuilt", (root / "output/summary.md").read_text())
+            run.assert_not_called()
+
+    def test_unavailable_baseline_ignores_stale_cached_inventory(self):
+        with tempfile.TemporaryDirectory() as temporary, patch.object(sizes, "run") as run, redirect_stdout(StringIO()):
+            root = Path(temporary)
+            (root / "context.json").write_text(json.dumps({"commit": TARGET, "baselineReady": False}))
+            (root / "current.json").write_text(json.dumps(report(HEAD)))
+            (root / "cached").mkdir()
+            (root / "cached/sizes.json").write_text(json.dumps(report()))
+            (root / "output").mkdir()
+            (root / "output/baseline-sizes.json").write_text(json.dumps(report()))
+            sizes.compare(root, root / "current.json", root / "output")
+            self.assertEqual("baseline-unavailable", json.loads((root / "output/comparison.json").read_text())["status"])
+            self.assertFalse((root / "output/baseline-sizes.json").exists())
+            run.assert_not_called()
+
+    def test_real_existing_archive_collection_and_comparison_leave_packages_unchanged(self):
+        with tempfile.TemporaryDirectory() as temporary, redirect_stdout(StringIO()):
+            root = Path(temporary)
+            packages = root / "packages"
+            packages.mkdir()
+            archive = packages / "azcli-lean-1.0-win-x64.zip"
+            with zipfile.ZipFile(archive, "w") as package:
+                package.writestr("az.exe", b"existing payload")
+            original = archive.read_bytes()
+            context = root / "context"
+            context.mkdir()
+            (context / "context.json").write_text(json.dumps({
+                "commit": TARGET, "sdkVersion": sizes.sdk_version(sizes.REPO), "build": source_build(),
+            }))
+            sizes.collect_baseline(context, packages)
+            sizes.measure(packages, root / "current", commit=HEAD)
+            sizes.compare(context, root / "current/sizes.json", root / "comparison")
+            baseline = json.loads((root / "comparison/baseline-sizes.json").read_text())
+            self.assertEqual("42", baseline["source"]["buildId"])
+            self.assertEqual(TARGET, baseline["source"]["commit"])
+            self.assertEqual("refs/heads/main", baseline["source"]["branch"])
+            self.assertEqual(len(b"existing payload"), baseline["packages"][0]["expandedBytes"])
+            self.assertEqual(original, archive.read_bytes())
+            self.assertTrue((root / "comparison/summary.md").is_file())
 
     def test_product_subprocesses_do_not_receive_lookup_credentials(self):
         with patch.dict(os.environ, {
             "SYSTEM_ACCESSTOKEN": "not-a-real-token", "GH_TOKEN": "not-a-real-token",
             "ENDPOINT_AUTH_SYSTEMVSSCONNECTION": "not-a-real-token", "NORMAL": "value",
         }, clear=True), patch.object(sizes.subprocess, "run") as run:
-            sizes.run(["dotnet", "build"])
+            sizes.run(["dotnet", "run"])
             self.assertEqual({"NORMAL": "value"}, run.call_args.kwargs["env"])
 
     def test_artifact_redirect_does_not_forward_authorization(self):
@@ -119,63 +229,6 @@ class PackageSizeCiTests(unittest.TestCase):
         self.assertFalse(redirected.has_header("Authorization"))
         with self.assertRaises(ValueError):
             sizes.SafeRedirect().redirect_request(request, None, 302, "", {}, "http://dev.azure.com/report")
-
-    def test_baseline_worktree_rejects_non_sha_and_existing_paths(self):
-        with self.assertRaises(ValueError):
-            sizes.prepare(Path("unused"), "main; unexpected")
-        with tempfile.TemporaryDirectory() as temporary:
-            with self.assertRaisesRegex(ValueError, "new directory"):
-                sizes.prepare(Path(temporary), TARGET)
-
-    def test_prepare_unregisters_only_its_missing_worktree_and_cleanup_requires_ownership(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            source = Path(temporary) / "baseline"
-
-            def git(command, **kwargs):
-                if command[1:3] == ["worktree", "list"]:
-                    return f"worktree {source.resolve()}\n\nworktree unrelated\n"
-                if command[1:3] == ["worktree", "add"]:
-                    source.mkdir()
-
-            with patch.object(sizes, "run", side_effect=git) as run:
-                sizes.prepare(source, TARGET)
-                self.assertIn(unittest.mock.call(["git", "worktree", "remove", source]), run.call_args_list)
-                sizes.cleanup(source)
-                self.assertEqual(["git", "worktree", "remove", "--force", source], run.call_args.args[0])
-            with self.assertRaisesRegex(ValueError, "not owned"):
-                sizes.cleanup(source)
-
-    def test_real_git_worktree_round_trip_and_missing_agent_directory_recovery(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            repository = Path(temporary) / "repository"
-            worktree = Path(temporary) / "baseline"
-            subprocess.run(["git", "init", str(repository)], check=True, capture_output=True)
-            subprocess.run([
-                "git", "-C", str(repository), "-c", "user.name=Fixture",
-                "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false",
-                "-c", "core.hooksPath=unused-hooks", "commit", "--allow-empty", "-m", "fixture",
-            ], check=True, capture_output=True)
-            commit = subprocess.run(["git", "-C", str(repository), "rev-parse", "HEAD"],
-                                    check=True, capture_output=True, text=True).stdout.strip()
-
-            def execute(command, **kwargs):
-                result = subprocess.run([str(value) for value in command], cwd=repository,
-                                        check=True, capture_output=True, text=True)
-                return result.stdout
-
-            with patch.object(sizes, "REPO", repository), patch.object(sizes, "run", side_effect=execute):
-                sizes.prepare(worktree, commit)
-                self.assertTrue((worktree / ".git").is_file())
-                status = subprocess.run(["git", "status", "--porcelain"], cwd=worktree,
-                                        check=True, capture_output=True, text=True).stdout
-                self.assertEqual("", status)
-                sizes.cleanup(worktree)
-                self.assertFalse(worktree.exists())
-                sizes.prepare(worktree, commit)
-                shutil.rmtree(worktree)
-                sizes.prepare(worktree, commit)
-                sizes.cleanup(worktree)
-                self.assertFalse(worktree.exists())
 
 
 if __name__ == "__main__":

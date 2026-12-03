@@ -25,11 +25,16 @@ Signed builds SHALL publish a separate signed inventory linked to the original u
 - **THEN** its signed report identifies that original build and the signing run without rebuilding the unsigned packages
 
 ### Requirement: Exact-target unsigned PR comparison
-PR validation SHALL compare unsigned package sizes to the exact target commit used for validation, reusing compatible evidence or building the missing unsigned baseline.
+PR validation SHALL compare unsigned package sizes to the exact target commit used for validation, reusing compatible inventories or measuring already-published unsigned distribution packages. Reporting SHALL NOT rebuild product packages.
+
+#### Scenario: Missing inventory with retained packages
+- **WHEN** no compatible unsigned inventory exists for the exact target commit
+- **AND** a successful build of that commit retains its final unsigned distribution
+- **THEN** CI measures those existing archives with their original build provenance and reports deltas without rebuilding packages
 
 #### Scenario: Missing baseline
-- **WHEN** no compatible unsigned inventory exists for the exact target commit
-- **THEN** CI builds that target's unsigned packages on appropriate native agents and reports deltas
+- **WHEN** neither a compatible inventory nor retained unsigned distribution is available for the exact target commit
+- **THEN** CI publishes a baseline-unavailable status with current unsigned sizes, without rebuilding packages, guessing another revision, inventing deltas, or failing solely for missing history
 
 #### Scenario: Added or removed package
 - **WHEN** a package identity occurs on only one side

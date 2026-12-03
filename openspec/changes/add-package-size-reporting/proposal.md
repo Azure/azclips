@@ -8,8 +8,8 @@ Azclips needs reproducible package-size evidence on each build and attributable 
 
 - Measure final CLI archives, extension packages, PowerShell module packages, and component bundles without extracting untrusted archive paths.
 - Publish versioned JSON inventories and Markdown build summaries for unsigned builds; signing adds a separate signed report linked to the original build.
-- Compare PR packages to the exact target revision used for validation. Reuse compatible reports or build the missing unsigned baseline on native agents.
-- Do not upload to Kusto, sign PR packages, introduce credentials, or impose size regression thresholds.
+- Compare PR packages to the exact target revision used for validation. Reuse compatible reports or measure that revision's already-published unsigned packages; report baseline unavailability when neither exists.
+- Do not rebuild packages for measurement, upload to Kusto, sign PR packages, introduce credentials, or impose size regression thresholds.
 
 ## Capabilities
 

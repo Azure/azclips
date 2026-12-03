@@ -341,8 +341,3 @@ stages:
 - template: compare-package-sizes.yml
   parameters:
     ubuntu_pool: ${{ parameters.ubuntu_pool }}
-    ubuntu_arm64_pool: ${{ parameters.ubuntu_arm64_pool }}
-    windows_pool: ${{ parameters.windows_pool }}
-    windows_arm64_pool: ${{ parameters.windows_arm64_pool }}
-    macos_arm64_pool: ${{ parameters.macos_arm64_pool }}
-    macos_intel_pool: ${{ parameters.macos_intel_pool }}
