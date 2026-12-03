@@ -337,3 +337,12 @@ stages:
       build_docker_images: ${{ and(eq(parameters.build_docker_images, true), eq(parameters.include_docker_images_in_final_distribution, true), or(eq(parameters.build_cli_docker_images, true), eq(parameters.build_powershell_docker_images, true))) }}
       build_cli_docker_images: ${{ parameters.build_cli_docker_images }}
       build_powershell_docker_images: ${{ parameters.build_powershell_docker_images }}
+
+- template: compare-package-sizes.yml
+  parameters:
+    ubuntu_pool: ${{ parameters.ubuntu_pool }}
+    ubuntu_arm64_pool: ${{ parameters.ubuntu_arm64_pool }}
+    windows_pool: ${{ parameters.windows_pool }}
+    windows_arm64_pool: ${{ parameters.windows_arm64_pool }}
+    macos_arm64_pool: ${{ parameters.macos_arm64_pool }}
+    macos_intel_pool: ${{ parameters.macos_intel_pool }}

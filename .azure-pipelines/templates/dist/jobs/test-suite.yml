@@ -20,6 +20,7 @@ jobs:
   - bash: |
       set -euo pipefail
       python3 -m unittest discover -s devops/scripts/ci -p test_pipeline_input_safety.py -v
+      python3 -m unittest discover -s devops/scripts/ci -p test_package_sizes.py -v
     displayName: Run Pipeline Input Safety Tests
 
   - task: UseDotNet@2
