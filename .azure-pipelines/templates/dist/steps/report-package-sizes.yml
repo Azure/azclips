@@ -1,0 +1,47 @@
+parameters:
+- name: root
+  type: string
+- name: state
+  type: string
+  values:
+  - unsigned
+  - signed
+- name: unsigned_report
+  type: string
+  default: ''
+
+steps:
+- task: UseDotNet@2
+  displayName: Package-size reporting SDK
+  inputs:
+    packageType: sdk
+    useGlobalJson: true
+
+- bash: |
+    set -euo pipefail
+    args=(
+      collect
+      --root "$PACKAGE_ROOT"
+      --output "$REPORT_ROOT"
+      --state "$SIGNING_STATE"
+    )
+    if [[ "$SIGNING_STATE" == signed ]]; then
+      args+=(--unsigned-report "$UNSIGNED_REPORT")
+    fi
+    python3 "$(Build.SourcesDirectory)/devops/scripts/ci/package_sizes.py" "${args[@]}"
+  displayName: Measure final ${{ parameters.state }} packages
+  env:
+    PACKAGE_ROOT: ${{ parameters.root }}
+    REPORT_ROOT: $(Agent.TempDirectory)/package-sizes-${{ parameters.state }}
+    SIGNING_STATE: ${{ parameters.state }}
+    UNSIGNED_REPORT: ${{ parameters.unsigned_report }}
+
+- task: PublishPipelineArtifact@1
+  displayName: Publish ${{ parameters.state }} package sizes
+  inputs:
+    targetPath: $(Agent.TempDirectory)/package-sizes-${{ parameters.state }}
+    ${{ if eq(parameters.state, 'unsigned') }}:
+      artifact: PackageSizesUnsigned
+    ${{ else }}:
+      artifact: PackageSizesSigned
+    publishLocation: pipeline

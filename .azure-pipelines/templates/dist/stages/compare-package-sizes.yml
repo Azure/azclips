@@ -1,0 +1,94 @@
+parameters:
+- name: ubuntu_pool
+  type: string
+
+stages:
+- stage: PackageSizeComparison
+  displayName: PR unsigned package-size changes
+  dependsOn:
+  - Init
+  - Finalize
+  condition: and(succeeded(), eq(variables['Build.Reason'], 'PullRequest'))
+  jobs:
+  - job: ResolveBaseline
+    displayName: Reuse existing exact-target package-size evidence
+    timeoutInMinutes: 30
+    pool:
+      name: ${{ parameters.ubuntu_pool }}
+    steps:
+    - checkout: self
+      clean: true
+      fetchDepth: 0
+    - bash: |
+        set -euo pipefail
+        python3 "$(Build.SourcesDirectory)/devops/scripts/ci/package_sizes.py" resolve \
+          --output "$(Agent.TempDirectory)/package-size-context"
+      name: FindBaseline
+      displayName: Find an exact-target inventory or already-built unsigned packages
+      env:
+        SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+    - task: UseDotNet@2
+      condition: and(succeeded(), eq(variables['FindBaseline.BaselinePackagesAvailable'], 'true'))
+      inputs:
+        packageType: sdk
+        useGlobalJson: true
+    - task: DownloadPipelineArtifact@2
+      displayName: Download existing unsigned target packages without rebuilding
+      condition: and(succeeded(), eq(variables['FindBaseline.BaselinePackagesAvailable'], 'true'))
+      continueOnError: true
+      inputs:
+        buildType: specific
+        project: $(System.TeamProject)
+        definition: $(FindBaseline.BaselinePipelineId)
+        buildVersionToDownload: specific
+        pipelineId: $(FindBaseline.BaselineBuildId)
+        artifact: Final_Build_Distribution
+        patterns: |
+          **/*.nupkg
+          **/azcli-*.zip
+          **/azcli-*.tar.gz
+          **/azps-cmdlets-*.tar.gz
+        path: $(Agent.TempDirectory)/package-size-existing-baseline
+    - bash: |
+        set -euo pipefail
+        python3 "$(Build.SourcesDirectory)/devops/scripts/ci/package_sizes.py" collect-baseline \
+          --root "$(Agent.TempDirectory)/package-size-existing-baseline" \
+          --output "$(Agent.TempDirectory)/package-size-context"
+      displayName: Measure existing target archives with original build provenance
+      condition: and(succeeded(), eq(variables['Agent.JobStatus'], 'Succeeded'), eq(variables['FindBaseline.BaselinePackagesAvailable'], 'true'))
+    - task: PublishPipelineArtifact@1
+      inputs:
+        targetPath: $(Agent.TempDirectory)/package-size-context
+        artifact: PackageSizeBaselineContext
+
+  - job: Compare
+    displayName: Report unsigned PR package-size changes
+    dependsOn: ResolveBaseline
+    pool:
+      name: ${{ parameters.ubuntu_pool }}
+    steps:
+    - checkout: self
+      clean: true
+    - task: UseDotNet@2
+      inputs:
+        packageType: sdk
+        useGlobalJson: true
+    - task: DownloadPipelineArtifact@2
+      inputs:
+        artifact: PackageSizeBaselineContext
+        path: $(Agent.TempDirectory)/package-size-context
+    - task: DownloadPipelineArtifact@2
+      inputs:
+        artifact: PackageSizesUnsigned
+        path: $(Agent.TempDirectory)/package-size-current
+    - bash: |
+        set -euo pipefail
+        python3 "$(Build.SourcesDirectory)/devops/scripts/ci/package_sizes.py" compare \
+          --context "$(Agent.TempDirectory)/package-size-context" \
+          --current "$(Agent.TempDirectory)/package-size-current/sizes.json" \
+          --output "$(Agent.TempDirectory)/package-size-comparison"
+      displayName: Generate unsigned exact-target comparison or baseline-unavailable summary
+    - task: PublishPipelineArtifact@1
+      inputs:
+        targetPath: $(Agent.TempDirectory)/package-size-comparison
+        artifact: PackageSizeComparison

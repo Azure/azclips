@@ -269,3 +269,25 @@ jobs:
       targetPath: $(Pipeline.Workspace)/${{ parameters.final_artifact_name }}
       artifact: ${{ parameters.final_artifact_name }}
       publishLocation: pipeline
+
+- job: PackageSizesUnsigned
+  displayName: Measure unsigned distribution packages
+  dependsOn: Summary
+  pool:
+    name: ${{ parameters.ubuntu_pool }}
+  steps:
+  - checkout: self
+    clean: true
+  - task: DownloadPipelineArtifact@2
+    inputs:
+      artifact: ${{ parameters.final_artifact_name }}
+      patterns: |
+        **/*.nupkg
+        **/azcli-*.zip
+        **/azcli-*.tar.gz
+        **/azps-cmdlets-*.tar.gz
+      path: $(Agent.TempDirectory)/unsigned-size-source
+  - template: ../steps/report-package-sizes.yml
+    parameters:
+      root: $(Agent.TempDirectory)/unsigned-size-source
+      state: unsigned
