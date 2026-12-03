@@ -1,4 +1,4 @@
-# Author a benchmark
+# Authoring a benchmark
 
 This walkthrough adds benchmarks for a new extension. This guide assumes that the extension has already implemented the related commands which are looking to be benchmarked.
 
@@ -32,17 +32,12 @@ Prepare the `Benchmark` directory as set out in the provided structure below. Th
 
 ## 2. Reference the projects
 
-Add these entries to the existing project-reference `<ItemGroup>` in
+Add the extension reference to the existing project-reference `<ItemGroup>` in
 [`tests\Benchmark\Benchmark.csproj`](../../tests/Benchmark/Benchmark.csproj):
 
 ```xml
 <ProjectReference Include="..\..\src\Extensions\<ExtensionName>\Extensions.<ExtensionName>.csproj" />
-<ProjectReference Include="..\..\src\PS\<ExtensionName>\Cmdlets.<ExtensionName>.csproj" />
 ```
-
-This makes the benchmark build include the extension and PowerShell module.
-The project already copies `Fixtures\**\*.json` to its output, so no additional fixture
-entries are needed.
 
 ## 3. Add the CLI benchmark
 
@@ -95,8 +90,19 @@ across both products. Match descriptions after `CLI: ` / `PS: ` so charts pair t
 
 ## 5. HTTP fixtures
 
-Create `tests\Benchmark\Fixtures\<extensionName>\get<ExtensionName>.json` with the response
-both commands need. Substitute your ARM resource provider and resource type below:
+Create `tests\Benchmark\Fixtures\<extensionName>\<camelCaseBenchmarkName>.json`with the response both commands need. Substitute your ARM resource provider and resource type below:
+
+The fixture contains every HTTP response needed for the command to run end to end.
+Each key identifies a request by method and path; its value is the response body returned
+at runtime instead of calling Azure. Hosts and `api-version` are ignored, but other query
+parameters must match. Entries are matched by key, not by their order in the file.
+
+There are two common cases.
+
+### Processor-backed commands
+
+Processor-backed commands typically target one API operation, so a simple get usually
+needs only one response body. Substitute your ARM resource provider and resource type:
 
 ```json
 {
@@ -110,10 +116,56 @@ both commands need. Substitute your ARM resource provider and resource type belo
 }
 ```
 
-Replace the provider, path, and body with the shape your command expects. The fixture
-folder and filename come from `<ExtensionName>` and `Get<ExtensionName>`, with their first characters
-lowercased. Include every request the command makes; missing entries fail with the key
-to add. Use synthetic data, not live credentials or production responses.
+Pagination or long-running operations can require additional responses even for a
+processor-backed command. Include those follow-up requests too.
+
+### Orchestrator-backed commands
+
+Orchestrator-backed commands combine several API operations, often creating dependent
+resources before the requested resource. Keep all their responses in the **same fixture**,
+not a separate fixture for each resource.
+
+For example, an illustrative create command might create a dependency, read it back to
+confirm completion, then create the main resource using its ID:
+
+```json
+{
+  "PUT /<Provider>/<dependencyType>/bench-dependency": {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/<Provider>/<dependencyType>/bench-dependency",
+    "name": "bench-dependency",
+    "location": "eastus",
+    "properties": { "provisioningState": "Succeeded" }
+  },
+  "GET /<Provider>/<dependencyType>/bench-dependency": {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/<Provider>/<dependencyType>/bench-dependency",
+    "name": "bench-dependency",
+    "location": "eastus",
+    "properties": { "provisioningState": "Succeeded" }
+  },
+  "PUT /<Provider>/<resourceType>/bench-<extensionName>": {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/<Provider>/<resourceType>/bench-<extensionName>",
+    "name": "bench-<extensionName>",
+    "location": "eastus",
+    "properties": {
+      "provisioningState": "Succeeded",
+      "dependency": {
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/<Provider>/<dependencyType>/bench-dependency"
+      }
+    }
+  }
+}
+```
+
+Replace these illustrative paths and properties with the requests and response shapes
+your orchestrator actually uses. A `PUT` and a `GET` of the same resource need separate
+entries because their methods differ. Repeated requests with the same key reuse the
+same response; fixtures do not describe a sequence of changing responses.
+
+For a real example, see the
+[VM creation fixture](../../tests/Benchmark/Fixtures/compute/createVirtualMachine.json),
+which includes virtual-network, network-security-group, public-IP, network-interface,
+and VM responses.
+
 See [fixture matching rules](../spec/benchmark-workflows.md#http-fixtures) for details.
 
 ## 6. Build and run
@@ -132,11 +184,6 @@ dotnet run -c Release --project tests\Benchmark\Benchmark.csproj -- --extension 
 
 Check that discovery lists both classes and the run finishes with `PASS`.
 Results are under `artifacts\Benchmark\<timestamp>`.
-No Azure sign-in or separate module-staging command is needed.
-
-CI discovers the new extension from `[BenchmarkExtension]`; no workflow or runner
-registration is required. A PR containing these files selects the new extension's
-benchmarks. Results are reported on the PR, and subsequent `main` runs publish its history.
 
 For other run options, see the [Benchmark README](../../tests/Benchmark/README.md).
 For data-plane authentication scopes or measurement internals, see
