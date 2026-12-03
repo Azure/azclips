@@ -44,7 +44,7 @@ This means:
     dotnet run --project tools/Help/Azclips.Help.Tool -- --scaffold vm
     ```
 
-    This walks `IExtensionIndex.GetCommandTable(ClientType.CLI)` for the extension that contributes the verb, strips the verb prefix from each routed key, and emits one `.md` stub per command into `src/CLI/Help/Docs/<verb>/`. Existing files are left untouched (idempotent).
+    This walks `IExtensionIndex.GetCommandTable(ClientType.CLI)` for the extension that contributes the verb, strips the verb prefix from each routed key, and emits one `.md` stub per command into `src/CLI/Help/Docs/<verb>/`. New files include their canonical preview Learn URL in `online version:`. Existing files are left untouched (idempotent).
 
 2. **Fill in `summary`, `Description`, and at least one bash example.** The scaffolder emits `TODO` markers in `summary` and `Description`, and an example pre-inlined with `--<name> <type>` shape placeholders. Both shapes fail CI on purpose — replace them with prose and a real, runnable invocation before merging. See [Placeholder rules](#placeholder-rules) below for what the validators accept inside example fences.
 
@@ -54,6 +54,44 @@ This means:
     .\build\build.ps1 -GenerateHelpArtifacts
     dotnet .\artifacts\Debug\Core.Cli\az.dll <group> <command> --help
     ```
+
+### Updating CLI online-help URLs
+
+The checked-in `online version:` field is the canonical online-help destination.
+Generation uses `onlineHelpBaseUrl` and `moniker` from
+[`build/cli-docs-sync.config.json`](../../build/cli-docs-sync.config.json).
+Groups link to their reference page; leaf commands link to anchors on the parent
+group page. Root executables such as `az login` link to `reference-index#az-login`.
+Runtime reads the authored URL from packaged markdown; it does not read build configuration.
+
+To populate missing URLs or repair stale URLs for one verb without changing authored prose:
+
+```powershell
+dotnet run --project tools\Help\Azclips.Help.Tool -- --update-online-version vm
+```
+
+This operation is idempotent and preserves the document's line endings and all
+content outside the `online version:` field. Unlike scaffolding, it updates existing
+files and does not create missing documents. Missing frontmatter or duplicate URL
+fields are errors rather than silently repaired.
+
+The normal help validation command reports `CLI_InvalidOnlineVersion` for missing
+or incorrect URLs, including expected/actual values and the update command:
+
+```powershell
+dotnet run --project tools\Help\Azclips.Help.Tool -- --artifacts-root artifacts\Debug
+```
+
+Validation never rewrites markdown and does not contact Learn. For a walkthrough,
+scaffold a document, fill its prose/examples, clear its URL and validate to see the
+error, then run `--update-online-version <verb>` and validate again. Other verbs
+with missing URLs continue to fail until updated.
+
+Commands without a published destination are listed with a reason in
+`onlineHelpExceptions` in the same configuration. Their field must stay empty;
+validation reports `CLI_OnlineVersionUnavailable` as a warning. Currently this
+applies to the intrinsic `version` command, which is not exported to reference docs.
+Its existing document can be maintained with `--update-online-version version`.
 
 ## Quick Start — PowerShell
 
@@ -174,7 +212,7 @@ Every CLI help file opens with YAML frontmatter, then a `Description:` paragraph
 summary: Create a virtual machine and its networking stack in a single call.
 status: ga
 schema: 1.0.0
-online version:
+online version: https://learn.microsoft.com/cli/azure/vm?view=azure-cli-preview#az-vm-create
 ---
 
 Description: Provisions the full networking + VM stack as a single
@@ -195,7 +233,7 @@ az vm create --name myvm --location eastus --resource-group myrg --subscription-
 | `summary:`        | yes      | Max ~80 chars. Used in command listings.                |
 | `status:`         | no       | `ga` (default), `preview`, `deprecated`, or `internal`. |
 | `schema:`         | yes      | Always `1.0.0`.                                         |
-| `online version:` | no       | MSLearn URL or empty.                                   |
+| `online version:` | yes      | Canonical Learn URL; empty only for configured unpublished-topic exceptions. |
 | `relatedLinks:`   | no       | Flat list of related `az ...` invocations.              |
 
 **Example fences must use `bash` or `sh`.** PowerShell fences are not consumed from CLI markdown — author those in `src/PS/<Module>/help/` instead.
@@ -420,6 +458,7 @@ This:
 3. Runs `Azclips.Help.Tool`:
     - `MarkdownStructureValidator` — frontmatter shape.
     - `HelpCompletenessValidator` — every CLI command in `IExtensionIndex` has a markdown file.
+    - `CliOnlineVersionValidator` — canonical CLI Learn URL, or an explicit unpublished-topic exception.
     - `ExampleSyntaxValidator` — CLI fences resolve.
     - `PowerShellExampleSyntaxValidator` — PS fences resolve against cmdlet binaries; checks catch placeholders, empty links and invalid dates (PSL1–PSL8, PSL12, PSL16–PSL17, `PS_TodoPlaceholder`, `PS_ExamplePlaceholder`).
     - `PsCompletenessValidator` — every cmdlet in `<Module>.psd1`'s `CmdletsToExport` has a `help/<Verb-Noun>.md` file (PSL9–PSL11).
