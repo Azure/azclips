@@ -10,7 +10,7 @@ using Moq;
 
 namespace Cli.Tests;
 
-[Collection("Azclips Service Provider Tests")]
+[Collection(CliProcessStateCollectionDefinition.Name)]
 public class RuntimeHelpDispatcherTests
 {
     [Theory]

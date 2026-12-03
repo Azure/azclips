@@ -21,7 +21,7 @@ namespace Cli.Tests;
 /// A test-only CLI host mocks ARM subscription access alongside the mock IMDS endpoint.
 /// </para>
 /// </summary>
-[Collection("Azclips Service Provider Tests")]
+[Collection(CliProcessStateCollectionDefinition.Name)]
 public class ManagedIdentityE2ETests : IAsyncLifetime
 {
     // Resolve artifacts against the configuration these tests were built with,

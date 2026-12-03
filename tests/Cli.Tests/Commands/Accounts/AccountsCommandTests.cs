@@ -3,9 +3,7 @@
 
 using Core.Abstractions;
 using Core.Abstractions.Runtime;
-using Core.DependencyInjection;
 using Core.Engine;
-using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using static Cli.Tests.Commands.CommandTestHelpers;
 using AccountsIndex = Microsoft.Azure.Azclips.Extensions.Accounts.ExtensionIndex;
@@ -17,7 +15,6 @@ namespace Cli.Tests.Commands.Accounts;
 /// and the profile, auth, subscription and logging service mocks are strict with no setups, so each test also
 /// proves no request, sign-in or profile change was made.
 /// </summary>
-[Collection("Azclips Service Provider Tests")]
 public sealed class AccountsCommandTests : IDisposable
 {
     private const string ExtensionName = "Accounts";
@@ -29,6 +26,8 @@ public sealed class AccountsCommandTests : IDisposable
     private readonly Mock<IAuthService> _mockAuth = new(MockBehavior.Strict);
     private readonly Mock<ISubscriptionService> _mockSubscriptions = new(MockBehavior.Strict);
     private readonly Mock<ILoggingService> _mockLogging = new(MockBehavior.Strict);
+    private readonly Mock<IServicePrincipalSecretStore> _mockServicePrincipalSecrets = new(MockBehavior.Strict);
+    private readonly Mock<IAssemblyLoadingService> _mockAssemblyLoading = new(MockBehavior.Strict);
     private readonly List<object> _output = [];
 
     private readonly string _noLoginParameterSetMessage = string.Join(
@@ -57,23 +56,21 @@ public sealed class AccountsCommandTests : IDisposable
 
     public AccountsCommandTests()
     {
-        // The Accounts processors resolve these services from AzclipsServiceProvider, not from the engine.
-        AzclipsServiceProvider.Dispose();
-        AzclipsServiceProvider.OverrideRegistration(services =>
-        {
-            services.AddSingleton(_mockProfiles.Object);
-            services.AddSingleton(_mockAuth.Object);
-            services.AddSingleton(_mockSubscriptions.Object);
-            services.AddSingleton(_mockLogging.Object);
-        });
-        AzclipsServiceProvider.Initialize(new ClientMetadata(ClientType.CLI, "00000000-0000-0000-0000-000000000000"));
-        _engine = CreateEngine(typeof(AccountsIndex).Assembly, _mockWire);
+        var clientMetadata = new ClientMetadata(ClientType.CLI, "00000000-0000-0000-0000-000000000000");
+        var accountsDependencies = CreateAccountsDependencies(
+            auth: _mockAuth.Object,
+            profiles: _mockProfiles.Object,
+            subscriptions: _mockSubscriptions.Object,
+            servicePrincipalSecrets: _mockServicePrincipalSecrets.Object,
+            logging: _mockLogging.Object,
+            assemblyLoading: _mockAssemblyLoading.Object,
+            clientMetadata: clientMetadata);
+        _engine = CreateEngine(typeof(AccountsIndex).Assembly, _mockWire, accountsDependencies: accountsDependencies);
     }
 
     public void Dispose()
     {
         _engine.Dispose();
-        AzclipsServiceProvider.Dispose();
     }
 
     // One case per required CLI parameter in the extension index: that parameter is left out and every

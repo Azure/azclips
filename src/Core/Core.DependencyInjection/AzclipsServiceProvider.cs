@@ -56,6 +56,7 @@ public static class AzclipsServiceProvider
             .RegisterTelemetryServices()
             .RegisterRuntimeServices()
             .RegisterAuthenticationServices()
+            .AddSingleton<IAccountsProcessorDependencies, AccountsProcessorDependencies>()
             .RegisterEngineServices()
             .RegisterAssemblyLoadingServices()
             .RegisterArgumentParsingServices();

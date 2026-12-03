@@ -20,7 +20,7 @@ using Tests.Common.Stubs;
 
 namespace Cli.Tests;
 
-[Collection("Azclips Service Provider Tests")]
+[Collection(AzclipsServiceProviderCollectionDefinition.Name)]
 public sealed class SelectedExtensionIntegrationTests
 {
     [Theory]

@@ -10,7 +10,7 @@ using Core.Configuration.Schema;
 
 namespace Cli.Tests;
 
-[Collection("Azclips Service Provider Tests")]
+[Collection(CliProcessStateCollectionDefinition.Name)]
 public class CliLoggingPolicyTests
 {
     [Theory]

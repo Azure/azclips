@@ -11,7 +11,7 @@ using Moq;
 
 namespace Cli.Tests;
 
-[Collection("Azclips Service Provider Tests")]
+[Collection(CliProcessStateCollectionDefinition.Name)]
 public sealed class ServicePrincipalSecretTokenTests : IDisposable
 {
     private const string ClientId = "aaaaaaaa-1111-1111-1111-111111111111";

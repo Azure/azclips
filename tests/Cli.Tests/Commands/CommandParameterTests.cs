@@ -22,9 +22,8 @@ public sealed class CommandParameterTests
 {
     private const string Value = "value";
 
-    // Add an extension here to give its commands every check in this file. Accounts is not listed: its processors
-    // resolve services from the global AzclipsServiceProvider, which needs the non-parallel setup in
-    // Accounts/AccountsCommandTests.cs, so its binder checks live there.
+    // Add an extension here to give its commands every check in this file. Accounts keeps a dedicated suite in
+    // Accounts/AccountsCommandTests.cs because it asserts detailed parameter-set and validation messages.
     private static readonly (string ExtensionName, IExtensionIndex Index)[] s_extensions =
     [
         ("KeyVault", new KeyVaultIndex()),

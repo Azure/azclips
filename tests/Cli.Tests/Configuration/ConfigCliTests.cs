@@ -24,7 +24,7 @@ using Microsoft.Azure.Azclips.Extensions.Config;
 
 namespace Cli.Tests;
 
-[Collection("Azclips Service Provider Tests")]
+[Collection(AzclipsServiceProviderCollectionDefinition.Name)]
 public class ConfigCliTests
 {
     [Theory]

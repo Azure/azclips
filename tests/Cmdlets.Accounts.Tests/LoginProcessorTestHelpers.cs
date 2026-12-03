@@ -2,6 +2,8 @@
 // Licensed under the MIT License.
 
 using System.Reflection;
+using Core.Abstractions;
+using Core.DependencyInjection;
 using Microsoft.Azure.Azclips.Extensions.Accounts.Processors;
 
 namespace Cmdlets.Accounts.Tests;
@@ -28,6 +30,10 @@ internal static class LoginProcessorTestHelpers
     /// </summary>
     internal static string ResolveParameterSet(LoginProcessor processor)
     {
+        typeof(LoginProcessorBase)
+            .GetField("ClientMetadata", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .SetValue(processor, AzclipsServiceProvider.GetRequiredService<ClientMetadata>());
+
         typeof(LoginProcessorBase)
             .GetMethod("ConfigureParameterSets", BindingFlags.NonPublic | BindingFlags.Instance)!
             .Invoke(processor, null);

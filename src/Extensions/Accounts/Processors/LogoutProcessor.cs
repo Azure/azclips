@@ -3,7 +3,6 @@
 
 using Core.Abstractions;
 using Core.Abstractions.Runtime;
-using Core.DependencyInjection;
 
 namespace Microsoft.Azure.Azclips.Extensions.Accounts.Processors
 {
@@ -17,18 +16,16 @@ namespace Microsoft.Azure.Azclips.Extensions.Accounts.Processors
         {
             await Publisher.Publish(Events.ProcessorProcessAsyncStart);
 
-            var profileService = AzclipsServiceProvider.GetRequiredService<IProfileService>();
-            Profile? activeProfile = await profileService.GetActiveProfileAsync();
+            Profile? activeProfile = await ProfileService.GetActiveProfileAsync();
 
             if (activeProfile is not null)
             {
                 // 1. Remove the active profile's account from the shared MSAL token cache. When the
                 //    profile has no recorded user principal name, no account can be identified.
-                var authService = AzclipsServiceProvider.GetRequiredService<IAuthService>();
-                await authService.LogoutAsync(activeProfile.Name);
+                await AuthService.LogoutAsync(activeProfile.Name);
 
                 // 2. Unset the active-profile pointer.
-                await profileService.SetActiveProfileNameAsync(null);
+                await ProfileService.SetActiveProfileNameAsync(null);
             }
 
             await Publisher.Publish(Events.ProcessorProcessAsyncEnd);

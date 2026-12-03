@@ -34,12 +34,14 @@ namespace Core.Engine
         IConfigurationService configurationService,
         IHttpPipelineService httpPipelineService,
         DataBoundaryResolver boundaryResolver,
-        CommandTimingRecorder? commandTimingRecorder = null) : IEngine
+        CommandTimingRecorder? commandTimingRecorder = null,
+        IAccountsProcessorDependencies? accountsProcessorDependencies = null) : IEngine
     {
         // Extension indices are cached with Lazy<T> to ensure single initialization per extension
         // even under concurrent access. The factory runs exactly once per key.
         private LFUCache<Lazy<IExtensionIndex>>? _extensionIndices;
         private bool _disposed;
+        private readonly IAccountsProcessorDependencies? _accountsProcessorDependencies = accountsProcessorDependencies;
 
         public ISession OpenExecutionSession(CommandInvocation invocation, OutputStreams outputStreams, CancellationToken cancellationToken = default)
         {
@@ -150,7 +152,11 @@ namespace Core.Engine
                 AuthHandler: authHandler,
                 OutputHandler: outputHandler,
                 Profile:session.Profile
-            );
+            )
+            {
+                LoggingService = loggingService,
+                Accounts = _accountsProcessorDependencies,
+            };
             // stamp User-Agent header on every outgoing request
             httpPipeline.Prepend(httpPipelineService.HttpAddUserAgentStep);
             // Prepend last so correlation is available to User-Agent and other downstream handlers.
@@ -166,6 +172,7 @@ namespace Core.Engine
 
             return context;
         }
+
 
         /// <summary>
         /// Resolves the profile for an invocation: the explicit <c>--profile</c> override if provided,

@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using AccountsModuleInitializer = Microsoft.Azure.Azclips.Cmdlets.Accounts.ModuleInitializer;
 
-namespace Cmdlets.Resources.Tests;
+namespace Cmdlets.Tests.Commands.Resources;
 
 [Collection("Azclips Service Provider Tests")]
 public class TenantDeploymentCmdletPathTests
@@ -41,6 +41,7 @@ public class TenantDeploymentCmdletPathTests
                     captured = invocation;
                     return session.Object;
                 });
+
             AzclipsServiceProvider.OverrideRegistration(services =>
             {
                 services.AddSingleton(engine.Object);
@@ -132,6 +133,7 @@ public class TenantDeploymentCmdletPathTests
                     captured = invocation;
                     return session.Object;
                 });
+
             AzclipsServiceProvider.OverrideRegistration(services =>
             {
                 services.AddSingleton(engine.Object);

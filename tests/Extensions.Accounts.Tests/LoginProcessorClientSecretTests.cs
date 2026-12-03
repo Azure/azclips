@@ -5,18 +5,17 @@ using System.Reflection;
 using System.Text.Json;
 using Core.Abstractions;
 using Core.Abstractions.Runtime;
-using Core.DependencyInjection;
 using Microsoft.Azure.Azclips.Extensions.Accounts;
 using Microsoft.Azure.Azclips.Extensions.Accounts.Models;
 using Microsoft.Azure.Azclips.Extensions.Accounts.Processors;
-using Microsoft.Extensions.DependencyInjection;
 using Moq;
 
 namespace Extensions.Accounts.Tests;
 
-[Collection("Azclips Service Provider Tests")]
 public class LoginProcessorClientSecretTests
 {
+    private static IAccountsProcessorDependencies s_accounts = null!;
+
     private const string ClientId = "aaaaaaaa-1111-1111-1111-111111111111";
     private const string TenantId = "bbbbbbbb-2222-2222-2222-222222222222";
     private const string SubscriptionId = "cccccccc-3333-3333-3333-333333333333";
@@ -37,16 +36,13 @@ public class LoginProcessorClientSecretTests
         ISubscriptionService? subscriptions = null,
         IServicePrincipalSecretStore? secrets = null)
     {
-        AzclipsServiceProvider.Dispose();
-        AzclipsServiceProvider.OverrideRegistration(services =>
-        {
-            services.AddSingleton(Mock.Of<ILoggingService>());
-            if (auth is not null) services.AddSingleton(auth);
-            if (profiles is not null) services.AddSingleton(profiles);
-            if (subscriptions is not null) services.AddSingleton(subscriptions);
-            if (secrets is not null) services.AddSingleton(secrets);
-        });
-        AzclipsServiceProvider.Initialize(new ClientMetadata(surface, ClientId));
+        s_accounts = LoginProcessorTestHelpers.CreateAccountsDependencies(
+            auth: auth,
+            profiles: profiles,
+            subscriptions: subscriptions,
+            servicePrincipalSecrets: secrets,
+            logging: Mock.Of<ILoggingService>(),
+            clientMetadata: new ClientMetadata(surface, ClientId));
     }
 
     private static void Configure(
@@ -63,7 +59,7 @@ public class LoginProcessorClientSecretTests
                 onOutput?.Invoke(value);
                 return Task.CompletedTask;
             }));
-        LoginProcessorTestHelpers.ResolveParameterSet(processor);
+        LoginProcessorTestHelpers.ResolveParameterSet(processor, s_accounts);
     }
 
     [Theory]
@@ -119,7 +115,7 @@ public class LoginProcessorClientSecretTests
         var processor = CreateLogin();
         processor.ServicePrincipal = flag;
 
-        Assert.Equal("SPWithSecret", LoginProcessorTestHelpers.ResolveParameterSet(processor));
+        Assert.Equal("SPWithSecret", LoginProcessorTestHelpers.ResolveParameterSet(processor, s_accounts));
     }
 
     public static IEnumerable<object[]> InvalidArguments()
@@ -156,7 +152,7 @@ public class LoginProcessorClientSecretTests
         typeof(LoginProcessor).GetProperty(property)!.SetValue(processor, value);
 
         var error = Assert.Throws<InvalidInputException>(
-            () => LoginProcessorTestHelpers.ResolveParameterSet(processor));
+            () => LoginProcessorTestHelpers.ResolveParameterSet(processor, s_accounts));
 
         var command = new ExtensionIndex().GetAllCommands(surface)
             .First(c => c.ProcessorType == typeof(LoginProcessor));

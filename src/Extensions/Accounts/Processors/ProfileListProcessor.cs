@@ -1,6 +1,5 @@
 using Core.Abstractions;
 using Core.Abstractions.Runtime;
-using Core.DependencyInjection;
 using Microsoft.Azure.Azclips.Extensions.Accounts.Models;
 
 namespace Microsoft.Azure.Azclips.Extensions.Accounts.Processors
@@ -11,10 +10,8 @@ namespace Microsoft.Azure.Azclips.Extensions.Accounts.Processors
         public override async Task ProcessAsync()
         {
             await Publisher.Publish(Events.ProcessorProcessAsyncStart);
-            var profileService = AzclipsServiceProvider.GetRequiredService<IProfileService>();
-
-            var profiles = await profileService.GetAllProfilesAsync();
-            var active = await profileService.GetActiveProfileNameAsync();
+            var profiles = await ProfileService.GetAllProfilesAsync();
+            var active = await ProfileService.GetActiveProfileNameAsync();
             var results = profiles
                 .Select(profile => ProfileResult.From(
                     profile,

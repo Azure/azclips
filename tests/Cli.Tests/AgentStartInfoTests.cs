@@ -8,7 +8,7 @@ using Xunit;
 namespace Cli.Tests;
 
 /// <summary>Tests explicit telemetry launch context and removal of legacy handoff variables.</summary>
-[Collection("Azclips Service Provider Tests")]
+[Collection(CliProcessStateCollectionDefinition.Name)]
 public class AgentStartInfoTests
 {
     private const string Traceparent = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";

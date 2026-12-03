@@ -2,10 +2,8 @@
 // Licensed under the MIT License.
 
 using Core.Abstractions;
-using Core.DependencyInjection;
 using Microsoft.Azure.Azclips.Extensions.Accounts.Models;
 using Microsoft.Azure.Azclips.Extensions.Accounts.Processors;
-using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Tests.Common.Stubs;
 
@@ -17,9 +15,10 @@ namespace Extensions.Accounts.Tests;
 /// (CLI <c>--plaintext</c> flag, PowerShell <c>-AsPlainText</c> switch), and scope resolution flowing through to the
 /// auth service.
 /// </summary>
-[Collection("Azclips Service Provider Tests")]
 public class GetAccessTokenProcessorTests
 {
+    private static IAccountsProcessorDependencies s_accounts = null!;
+
     private static Mock<IAuthService> AuthReturning(string token, Action<string[]?, string?>? capture = null)
     {
         var mock = new Mock<IAuthService>();
@@ -38,10 +37,9 @@ public class GetAccessTokenProcessorTests
 
     private static void InitDi(ClientType clientType, IAuthService auth)
     {
-        AzclipsServiceProvider.Dispose();
-        AzclipsServiceProvider.OverrideRegistration(services => services.AddSingleton(auth));
-        AzclipsServiceProvider.Initialize(
-            new ClientMetadata(clientType, "00000000-0000-0000-0000-000000000000"));
+        s_accounts = LoginProcessorTestHelpers.CreateAccountsDependencies(
+            auth: auth,
+            clientMetadata: new ClientMetadata(clientType, "00000000-0000-0000-0000-000000000000"));
     }
 
     private static Profile ProfileWith(AuthMethod method, string tenantId = "tid", string? managedIdentityId = null) => new()
@@ -63,7 +61,11 @@ public class GetAccessTokenProcessorTests
             new FakeEventPublisher { Token = publisherToken },
             new FakeAuthHandler(profile),
             output,
-            Profile: profile);
+            Profile: profile)
+        {
+            Accounts = s_accounts,
+            LoggingService = s_accounts.LoggingService,
+        };
         processor.Init(context);
         return processor;
     }

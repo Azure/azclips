@@ -15,6 +15,15 @@ namespace Microsoft.Azure.Azclips.Extensions.Accounts.Processors
         protected IEventPublisher Publisher = null!;
         protected readonly JsonSerializerOptions JsonOptions = null!;
         protected OutputStreamDelegate WriteOutput = null!;
+        protected IProfileService ProfileService = null!;
+        protected ILoggingService LoggingService = null!;
+        protected IAuthService AuthService = null!;
+        protected ISubscriptionService SubscriptionService = null!;
+        protected IServicePrincipalSecretStore ServicePrincipalSecretStore = null!;
+        // Some parameter-resolution unit tests call Validate/Resolve paths without running Init().
+        // Default to CLI metadata so those pre-init paths remain deterministic.
+        protected ClientMetadata ClientMetadata = new(ClientType.CLI, string.Empty);
+        protected ClientType ClientType => ClientMetadata.ClientType;
 
         /// <summary>The default cloud environment name stored on profiles created by login.</summary>
         protected const string DefaultCloudName = "AzureCloud";
@@ -48,6 +57,14 @@ namespace Microsoft.Azure.Azclips.Extensions.Accounts.Processors
             HttpPipeline = context.HttpPipeline;
             Publisher = context.Publisher;
             WriteOutput = context.OutputHandler.WriteOutput;
+            var accounts = context.Accounts
+                ?? throw new InvalidOperationException("Accounts processor dependencies were not provided in ProcessorContext.");
+            ProfileService = accounts.ProfileService;
+            LoggingService = accounts.LoggingService;
+            AuthService = accounts.AuthService;
+            SubscriptionService = accounts.SubscriptionService;
+            ServicePrincipalSecretStore = accounts.ServicePrincipalSecretStore;
+            ClientMetadata = accounts.ClientMetadata;
 
             ConfigureParameterSets();
 

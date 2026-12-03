@@ -15,7 +15,7 @@ namespace Cli.Tests;
 // MSAL HTTP factory. These run the real MsalAuthService and MSAL against token cache files in a
 // temp directory, with the network blocked. Shares the serialized collection with the other cache
 // tests, so ForcePlaintextForTests is never observed by a test that did not set it.
-[Collection("Azclips Service Provider Tests")]
+[Collection(CliProcessStateCollectionDefinition.Name)]
 public class MsalClientOptionsIntegrationTests : IDisposable
 {
     public MsalClientOptionsIntegrationTests() => MsalTokenCacheFactory.ForcePlaintextForTests = true;
