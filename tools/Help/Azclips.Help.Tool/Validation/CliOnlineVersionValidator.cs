@@ -51,7 +51,7 @@ public sealed class CliOnlineVersionValidator(CliHelpOnlineVersion onlineVersion
             report.AddError(
                 ProblemIds.CLI_InvalidOnlineVersion,
                 $"Expected online version {expectedDisplay}; found {actualDisplay}. " +
-                $"Run Azclips.Help.Tool --update-online-version {verb}.",
+                $@"Run 'dotnet run --project tools\Help\Azclips.Help.Tool -- --update-online-version {verb}' from the repository root.",
                 filePath);
         }
 
