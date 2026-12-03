@@ -5,47 +5,54 @@ description: Design, dependency usage, POC achievements, and conclusions for tem
 
 # Bicep create POC
 
-This POC explores using TypeSpec-derived resource contracts and Azure Resource Manager (ARM)
-deployments as an alternative way to execute resource-create commands. The key idea is to
-reuse existing command customization, rather than rewrite its decisions in Bicep.
+This POC explores three connected targets: generate resource schemas from TypeSpec, bind
+customization-produced inputs to resource templates, and compose related resources into
+Azure Resource Manager (ARM) deployments. Existing customization keeps its command decisions;
+the POC does not rewrite those decisions in Bicep.
 
 ## Design
 
-Keep command behavior in one place, and allow the same prepared resource inputs to feed
-either direct resource APIs or a template deployment:
+The design builds from resource contracts to single-resource templates, then to command-level
+composition. TypeSpec supplies resource structure, existing customization supplies values and
+create/reuse decisions, and our tooling connects them:
 
 ```text
-                       Command inputs
-                             |
-                   Shared customization
-                             |
-           Normalized resource inputs + references
-                    /                    \
-            API processors          Template composer
-                    |                    |
-              Resource APIs        Bicep -> ARM deployment
-                    \                    /
-                   Readback and command output
+Azure API TypeSpec                     Command inputs
+        |                                    |
+Target 1: Resource schemas          Existing customization
+        |                                    |
+Target 2: Input bindings            Normalized resource inputs
+          + resource templates               + references
+        |                                    |
+        +------------------+-----------------+
+                           |
+             Target 3: Resource composition
+                           |
+             Bicep compilation + ARM deployment
+                           |
+                    Readback + output
 ```
 
-The responsibilities are:
+The three targets separate the responsibilities:
 
-1. **Resource contracts:** derive selected resource fields and types from Azure API TypeSpec
-   models at explicit API versions.
-2. **Shared customization:** retain defaults, lookups, naming, nested value construction, and
-   create/reuse decisions. For example, customization turns a VM size option into
+1. **Generate resource schemas:** derive selected fields and types from Azure API TypeSpec
+   models at explicit API versions. A resource schema describes a resource; it is not itself
+   a deployment template.
+2. **Bind inputs to resource templates:** generate mappings from normalized resource inputs
+   to template fields and produce parameterized resource templates. Preserve absent, null,
+   and empty values distinctly, and identify sensitive inputs. Customization still owns
+   defaults, lookups, naming, and nested values. For example, it turns a VM size option into
    `hardwareProfile.vmSize`; TypeSpec does not make that command decision.
-3. **Input bindings:** map customization-produced resource inputs to template fields.
-   Preserve the difference between absent, null, and empty values, and identify sensitive inputs.
-4. **Composition:** connect the resources selected by the command. New resources become
-   deployment declarations; existing resources remain references. A command-specific composer
-   supplies the relationships that resource schemas alone cannot infer.
-5. **Execution:** compile Bicep into ARM JSON, supply actual parameter values, deploy, and
-   read back the result. ARM handles provisioning dependencies; the command layer still owns
-   its user-facing waiting, error, and output behavior.
+3. **Compose and execute resource workflows:** connect the resources selected by a command.
+   New resources become deployment declarations; existing resources remain references.
+   A command-specific composer supplies relationships that resource schemas alone cannot
+   infer. ARM handles provisioning dependencies; the command layer still owns user-facing
+   waiting, errors, readback, and output.
 
 **Generate field placement; keep value construction and command policy in customization.**
-The aim is to avoid maintaining a second implementation of command behavior for templates.
+Targets 1 and 2 support single-resource deployment; target 3 extends that foundation to
+multi-resource commands such as VM creation. Composition reuses bindings and template-building
+logic, rather than merging precompiled single-resource ARM files.
 
 ## Dependencies
 
@@ -76,18 +83,41 @@ is outside the upstream emitter's declared peer range; POC success is not upstre
 
 ## POC achievements
 
-The POC demonstrates selected parts of this architecture without changing normal product commands.
+The POC achieved the following three targets for selected Public IP and VM cases, without
+changing normal product commands. These are bounded results, not general command coverage.
 
-| Area | Achieved result |
-| --- | --- |
-| Resource schemas | Generated selected Public IP and VM-related resource schemas from TypeSpec. |
-| Input bindings | Connected customization-produced inputs to template fields, with selected checks for omission/null handling and secure parameters. |
-| Composition | Generated multi-resource VM deployments, plus offline examples using an existing NIC or existing network dependencies. |
-| Public IP validation | Collected bounded live evidence for CLI and PowerShell paths. |
-| API/template comparison | Compared selected API-backed and template-backed results for Public IP and VM workflows. |
-| Live VM deployment | Exported current Windows VM customization inputs, composed and compiled a deployment, created the VM through Azure CLI, read it back, and verified cleanup. |
+### Target 1: Generate resource schemas from TypeSpec
 
-### Implemented VM-create flow
+Generated Bicep resource-type schemas for Public IP and the selected VM-related resources:
+VM, NIC, NSG, and VNet. The generation uses selected Azure TypeSpec models and explicit API
+versions through `typespec-bicep`.
+
+**Achieved:** a TypeSpec-to-resource-schema path, rather than hand-authoring a second set of
+resource definitions. These schemas support binding generation and qualification, not deployment
+on their own.
+
+### Target 2: Bind normalized inputs to resource templates
+
+Generated source-aware field bindings and parameterized resource templates, with Public IP
+as the single-resource pilot. Existing customization supplies normalized values; the bindings
+place them into Bicep resource fields, and Bicep compilation produces the ARM template.
+Selected checks cover omission/null handling and secure parameters.
+
+**Achieved:** a normalized-input-to-template path that preserves customization's value construction.
+Bounded Public IP CLI/PowerShell live validation and selected API/template comparisons provide
+evidence for this target. This does not establish complete runtime parameter validation.
+
+### Target 3: Compose and deploy a multi-resource command
+
+Reused current VM customization inputs and generated bindings to compose a five-resource
+Windows VM deployment. The live flow compiled and deployed the template, read back the VM,
+and verified cleanup. Selected VM API/template comparisons provide additional parity evidence.
+
+**Achieved:** command-level resource composition and a successful end-to-end template deployment.
+Existing-NIC and existing-network variations are qualified offline; the demonstrated live entry
+point supports the five-all-new Windows case.
+
+#### Implemented VM-create flow
 
 We first generate the selected resource schemas and input bindings from TypeSpec. At runtime,
 a standalone planner runs current AzCLIPS VM customization. It permits selected image-metadata
@@ -128,10 +158,11 @@ values, including the password, stayed in memory.
 
 ## Conclusion
 
-**The POC demonstrates feasibility for the selected cases:** TypeSpec-derived resource contracts
-can connect existing customization to ARM deployment without duplicating command policy in
-Bicep. `typespec-bicep` supplies the core resource-schema conversion; our work connects those
-schemas to command inputs, resource composition, and execution.
+**The POC achieved all three targets for the selected cases:** TypeSpec-derived resource schemas,
+input-bound resource templates, and command-level multi-resource composition. Together, they
+connect existing customization to ARM deployment without duplicating command policy in Bicep.
+`typespec-bicep` supplies the core resource-schema conversion; our work connects those schemas
+to command inputs, resource composition, and execution.
 
 It does **not** yet establish a general production backend. The remaining work is:
 
