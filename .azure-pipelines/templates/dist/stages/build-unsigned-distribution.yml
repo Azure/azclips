@@ -193,7 +193,6 @@ stages:
   displayName: Benchmark
   dependsOn:
   - Init
-  - BuildCommon
   condition: succeeded()
   jobs:
   - template: ../jobs/benchmark-suite.yml
