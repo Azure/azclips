@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796281576420,
+  "lastUpdate": 1796339419973,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips PS Startup (warm)": [
@@ -6410,6 +6410,42 @@ window.BENCHMARK_DATA = {
             "range": "± 5890864.995832496"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "b85d678b09aa4073248a449e1aa8937bd202ff89",
+          "message": "[CLI] Add canonical online help URL authoring and validation (#1547)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\nCLI help authoring for all verbs, including `az vm list` and `az login`.\n\nTracks Azure/CLIPS#1205 under Azure/CLIPS#276. Establishes URL metadata\nreadiness for Azure/azclips#658; no online-help flags or browser\nlaunching are added.\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\nMirror the PowerShell help authoring model for CLI `online version:`\nmetadata:\n\n- Generate canonical preview Learn URLs when scaffolding new help\ndocuments, using shared base URL and moniker configuration.\n- Add `--update-online-version <verb>` to populate or correct existing\nURLs without replacing authored prose or changing line endings.\n- Validate expected versus actual URLs, duplicate fields, and missing\nfrontmatter with actionable file-specific diagnostics.\n- Handle group pages, nested command anchors, and root executable\ncommands on `reference-index`.\n- Explicitly exempt the unpublished intrinsic `version` command, with a\nreason and warning rather than a fabricated destination.\n- Preserve authored URLs through packaged markdown loading, runtime\nhelp, manifests, and indexes without changing terminal rendering or\nCLI2Yaml output.\n- Add focused regression coverage and document the authoring/update\nworkflow.\n\n**Intentional draft state:** At the author's request, none of the 225\nCLI corpus markdown documents are backfilled yet. The help validation\ngate is expected to fail with 224 `CLI_InvalidOnlineVersion` errors and\none `CLI_OnlineVersionUnavailable` warning for `version`. The author\nwill exercise scaffold/error/update flows before backfilling the corpus.\nThis draft is not ready to merge while that gate remains red.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\nExecuted locally:\n\n- `dotnet build .\\azclips.slnx --no-restore --verbosity quiet` — passed;\n0 errors, 6 existing warnings in that invocation.\n- `dotnet test\n.\\tools\\Help\\Azclips.Help.Tool.Tests\\Azclips.Help.Tool.Tests.csproj\n--no-restore --verbosity quiet` — passed, 261 tests.\n- `dotnet test .\\tests\\Cli.Tests\\Cli.Tests.csproj --no-restore --filter\n'FullyQualifiedName~Cli.Tests.MarkdownCommandHelpProviderTests|FullyQualifiedName~Cli.Tests.OnlineVersionPropagationTests|FullyQualifiedName~Cli.Tests.ExtensionIndexHelpAdapterTests|FullyQualifiedName~Cli.Tests.ExtensionHelpManifestBuilderTests|FullyQualifiedName~Cli.Tests.HelpArtifactWriterTests|FullyQualifiedName~Cli.Tests.RuntimeHelpRendererTests|FullyQualifiedName~Cli.Tests.RuntimeHelpDispatcherTests'\n--verbosity quiet` — passed, 148 tests.\n- `dotnet run --project\n.\\tools\\Help\\Azclips.Help.Tool\\Azclips.Help.Tool.csproj --no-build\n--configuration Debug -- --artifacts-root artifacts\\Debug --output-root\nartifacts\\help` — failed as expected, exit 1; exactly 224 missing URL\nerrors and the explicit `version` warning, with no other validation\nerrors.\n- `dotnet run --project\n.\\tools\\Help\\Azclips.Help.Tool\\Azclips.Help.Tool.csproj --no-build --\n--scaffold vm` — passed; 0 created, 9 existing documents skipped, no\ncorpus edits.\n- `dotnet run --project\n.\\tools\\Help\\Azclips.Help.Tool\\Azclips.Help.Tool.csproj --no-build --\n--update-online-version version` — passed; 0 files changed, explicit\nunpublished-destination reason printed.\n- `dotnet .\\artifacts\\Debug\\Core.Cli\\az.dll vm list --help` — passed;\nterminal help rendered normally.\n- `git diff --check` — passed; verified no changes under\n`src/CLI/Help/Docs` and all 225 URL fields remain empty.\n\nRegression tests exercise scaffold → invalid/missing URL → update →\nsuccessful validation using temporary documents, plus packaged-layout\nruntime discovery and serialized metadata propagation. Tests do not\nlaunch browsers or contact Learn.\n\nManual walkthrough (from the repository root):\n\n```powershell\n# Observe missing URL diagnostics; validation does not rewrite files.\ndotnet run --project tools\\Help\\Azclips.Help.Tool\n\n# Existing files are skipped; newly scaffolded documents get their URL.\ndotnet run --project tools\\Help\\Azclips.Help.Tool -- --scaffold vm\n\n# Repair all existing VM document URLs while preserving authored content.\ndotnet run --project tools\\Help\\Azclips.Help.Tool -- --update-online-version vm\n\n# VM URL errors disappear; other verbs still fail until updated.\ndotnet run --project tools\\Help\\Azclips.Help.Tool\n```\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n[CLI] Preserve canonical Learn URLs in CLI help metadata and add\nauthoring validation\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-03T22:23:17Z",
+          "tree_id": "245f9ca5b356db8f382923871adb209c655e0fb0",
+          "url": "https://github.com/Azure/azclips/commit/b85d678b09aa4073248a449e1aa8937bd202ff89"
+        },
+        "date": 1796339419973,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.PsWarmStartupBenchmarks.Config",
+            "value": 236305198.87,
+            "unit": "ns",
+            "range": "± 5314956.433561279"
+          },
+          {
+            "name": "Benchmark.Startup.PsWarmStartupBenchmarks.Login",
+            "value": 236077275.59,
+            "unit": "ns",
+            "range": "± 6050922.31806502"
+          }
+        ]
       }
     ],
     "Azclips PS Startup (cold)": [
@@ -12818,6 +12854,42 @@ window.BENCHMARK_DATA = {
             "value": 427646909.91,
             "unit": "ns",
             "range": "± 12690569.250761798"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "b85d678b09aa4073248a449e1aa8937bd202ff89",
+          "message": "[CLI] Add canonical online help URL authoring and validation (#1547)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\nCLI help authoring for all verbs, including `az vm list` and `az login`.\n\nTracks Azure/CLIPS#1205 under Azure/CLIPS#276. Establishes URL metadata\nreadiness for Azure/azclips#658; no online-help flags or browser\nlaunching are added.\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\nMirror the PowerShell help authoring model for CLI `online version:`\nmetadata:\n\n- Generate canonical preview Learn URLs when scaffolding new help\ndocuments, using shared base URL and moniker configuration.\n- Add `--update-online-version <verb>` to populate or correct existing\nURLs without replacing authored prose or changing line endings.\n- Validate expected versus actual URLs, duplicate fields, and missing\nfrontmatter with actionable file-specific diagnostics.\n- Handle group pages, nested command anchors, and root executable\ncommands on `reference-index`.\n- Explicitly exempt the unpublished intrinsic `version` command, with a\nreason and warning rather than a fabricated destination.\n- Preserve authored URLs through packaged markdown loading, runtime\nhelp, manifests, and indexes without changing terminal rendering or\nCLI2Yaml output.\n- Add focused regression coverage and document the authoring/update\nworkflow.\n\n**Intentional draft state:** At the author's request, none of the 225\nCLI corpus markdown documents are backfilled yet. The help validation\ngate is expected to fail with 224 `CLI_InvalidOnlineVersion` errors and\none `CLI_OnlineVersionUnavailable` warning for `version`. The author\nwill exercise scaffold/error/update flows before backfilling the corpus.\nThis draft is not ready to merge while that gate remains red.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\nExecuted locally:\n\n- `dotnet build .\\azclips.slnx --no-restore --verbosity quiet` — passed;\n0 errors, 6 existing warnings in that invocation.\n- `dotnet test\n.\\tools\\Help\\Azclips.Help.Tool.Tests\\Azclips.Help.Tool.Tests.csproj\n--no-restore --verbosity quiet` — passed, 261 tests.\n- `dotnet test .\\tests\\Cli.Tests\\Cli.Tests.csproj --no-restore --filter\n'FullyQualifiedName~Cli.Tests.MarkdownCommandHelpProviderTests|FullyQualifiedName~Cli.Tests.OnlineVersionPropagationTests|FullyQualifiedName~Cli.Tests.ExtensionIndexHelpAdapterTests|FullyQualifiedName~Cli.Tests.ExtensionHelpManifestBuilderTests|FullyQualifiedName~Cli.Tests.HelpArtifactWriterTests|FullyQualifiedName~Cli.Tests.RuntimeHelpRendererTests|FullyQualifiedName~Cli.Tests.RuntimeHelpDispatcherTests'\n--verbosity quiet` — passed, 148 tests.\n- `dotnet run --project\n.\\tools\\Help\\Azclips.Help.Tool\\Azclips.Help.Tool.csproj --no-build\n--configuration Debug -- --artifacts-root artifacts\\Debug --output-root\nartifacts\\help` — failed as expected, exit 1; exactly 224 missing URL\nerrors and the explicit `version` warning, with no other validation\nerrors.\n- `dotnet run --project\n.\\tools\\Help\\Azclips.Help.Tool\\Azclips.Help.Tool.csproj --no-build --\n--scaffold vm` — passed; 0 created, 9 existing documents skipped, no\ncorpus edits.\n- `dotnet run --project\n.\\tools\\Help\\Azclips.Help.Tool\\Azclips.Help.Tool.csproj --no-build --\n--update-online-version version` — passed; 0 files changed, explicit\nunpublished-destination reason printed.\n- `dotnet .\\artifacts\\Debug\\Core.Cli\\az.dll vm list --help` — passed;\nterminal help rendered normally.\n- `git diff --check` — passed; verified no changes under\n`src/CLI/Help/Docs` and all 225 URL fields remain empty.\n\nRegression tests exercise scaffold → invalid/missing URL → update →\nsuccessful validation using temporary documents, plus packaged-layout\nruntime discovery and serialized metadata propagation. Tests do not\nlaunch browsers or contact Learn.\n\nManual walkthrough (from the repository root):\n\n```powershell\n# Observe missing URL diagnostics; validation does not rewrite files.\ndotnet run --project tools\\Help\\Azclips.Help.Tool\n\n# Existing files are skipped; newly scaffolded documents get their URL.\ndotnet run --project tools\\Help\\Azclips.Help.Tool -- --scaffold vm\n\n# Repair all existing VM document URLs while preserving authored content.\ndotnet run --project tools\\Help\\Azclips.Help.Tool -- --update-online-version vm\n\n# VM URL errors disappear; other verbs still fail until updated.\ndotnet run --project tools\\Help\\Azclips.Help.Tool\n```\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n[CLI] Preserve canonical Learn URLs in CLI help metadata and add\nauthoring validation\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-03T22:23:17Z",
+          "tree_id": "245f9ca5b356db8f382923871adb209c655e0fb0",
+          "url": "https://github.com/Azure/azclips/commit/b85d678b09aa4073248a449e1aa8937bd202ff89"
+        },
+        "date": 1796339419973,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.PsColdStartupBenchmarks.Config",
+            "value": 385631363.95,
+            "unit": "ns",
+            "range": "± 8076305.370873134"
+          },
+          {
+            "name": "Benchmark.Startup.PsColdStartupBenchmarks.Login",
+            "value": 381466626.52,
+            "unit": "ns",
+            "range": "± 5611643.580306771"
           }
         ]
       }
