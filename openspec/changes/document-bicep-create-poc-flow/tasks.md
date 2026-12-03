@@ -13,7 +13,21 @@
 - [x] 3.2 Remove guide/walkthrough links and include prerequisites, preparation boundaries, run/reset commands, and verification behavior.
 - [x] 3.3 Check links, command names, formatting, and OpenSpec without installing dependencies or invoking Azure.
 
-## Follow-up validation
+## 4. Loop-ready POC narrative
+
+- [x] 4.1 Rewrite the overview around clear design and brief dependency usage, with `typespec-bicep` prominent.
+- [x] 4.2 State the bounded POC achievements and conclusion; remove local-file links and runbook content.
+- [x] 4.3 Validate the four-section structure, absence of local links, formatting, and OpenSpec; commit and push only owned documentation.
+
+## Loop-ready revision validation
+
+- Passed: exactly four main sections, in the requested order.
+- Passed: all six links are external HTTPS references; no local-file links, navigation, or setup/demo procedures remain.
+- Passed: balanced text-diagram fences and whitespace checks for all four owned documentation files.
+- Passed: `openspec validate document-bicep-create-poc-flow --strict`.
+- Documentation only; no dependency installation, product builds/tests, or Azure operations.
+
+## Previous follow-up validation
 
 - Passed: 10 local links, balanced fences, and no implementation/demo guide links in the overview.
 - Passed: documented setup scripts, VM dependency versions, source/compiler/SDK pins, and demo step names checked against repository manifests and the launcher.

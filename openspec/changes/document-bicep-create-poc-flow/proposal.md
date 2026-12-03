@@ -1,14 +1,18 @@
 ## Why
 
-The design document does not yet explain the current VM demo end to end. Make it the POC overview, using simple text and diagrams to distinguish the intended design from what is implemented.
+The POC overview needs to work as a Loop-ready discussion document, not a local setup or demo
+runbook. Explain the design, briefly identify its dependencies, state what the POC achieved,
+and conclude with what the results mean and what remains.
 
 ## What Changes
 
-- Retitle the existing design document as the POC overview while preserving its URL.
-- Describe TypeSpec generation, offline examples, live customization capture, composition, deployment parameters, Azure CLI execution, and cleanup.
-- Explain the three live artifacts and the current template-reuse and input-validation boundaries.
-- Make the overview self-contained: describe POC dependencies (especially `typespec-bicep`),
-  prerequisites, preparation limits, and run/reset commands without links to other guides.
+- Preserve the document title and URL while organizing its narrative as design, dependencies,
+  POC achievements, and conclusion.
+- Clearly separate the intended shared-customization architecture from the selected implemented flows.
+- Briefly explain how we use `typespec-bicep` and the other dependencies.
+- Summarize schema generation, bindings, composition, and bounded live deployment evidence.
+- Remove local-file links, setup instructions, version inventories, and demo command procedures.
+- Retain the important coverage, template-reuse, input-validation, and production-readiness limits.
 
 ## Capabilities
 
@@ -22,6 +26,5 @@ None. Documentation only; `skip_specs: true`.
 
 ## Impact
 
-The POC overview and its implementation-walkthrough link label. The follow-up expands only the
-overview and its planning artifacts. No code, generated files, deployment, or changes to the
-user-edited demo guide.
+This follow-up changes only the POC overview and its planning artifacts. No code, generated
+files, deployments, or changes to the user-edited demo guide.
