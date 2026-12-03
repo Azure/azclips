@@ -5,7 +5,6 @@ using System.Diagnostics;
 using Core.Abstractions;
 using Core.DependencyInjection;
 using Core.Telemetry;
-using Microsoft.Azure.Azclips.Cmdlets.Common;
 
 namespace Microsoft.Azure.Azclips.Cmdlets.Accounts.Telemetry;
 
@@ -84,7 +83,7 @@ internal static class ImportTelemetry
             {
                 // Check the opt-out before resolving ITelemetryService: resolving it builds
                 // the exporter, which a user who disabled telemetry should never get.
-                var configuration = CmdletServiceResolver.GetRequiredService<IConfigurationService>();
+                var configuration = AzclipsServiceProvider.GetRequiredService<IConfigurationService>();
                 if (!configuration.GetConfiguration<TelemetryOptions>().Enabled)
                 {
                     return;
@@ -94,14 +93,14 @@ internal static class ImportTelemetry
                 // any command, so there is no --profile override to bind against yet). Runs
                 // BEFORE Emit so the tag is on the root before Replay creates the phase spans.
                 var (tenantId, uploadRegion, subscriptionId, authType) = await TelemetryRoutingResolver.ResolveRoutingAsync(
-                    CmdletServiceResolver.GetRequiredService<DataBoundaryResolver>(),
-                    CmdletServiceResolver.GetRequiredService<IProfileService>(),
-                    CmdletServiceResolver.GetRequiredService<IAuthService>(),
+                    AzclipsServiceProvider.GetRequiredService<DataBoundaryResolver>(),
+                    AzclipsServiceProvider.GetRequiredService<IProfileService>(),
+                    AzclipsServiceProvider.GetRequiredService<IAuthService>(),
                     profileNameOverride: null,
                     CancellationToken.None);
 
                 Emit(
-                    CmdletServiceResolver.GetRequiredService<ITelemetryService>(),
+                    AzclipsServiceProvider.GetRequiredService<ITelemetryService>(),
                     timeline,
                     importKind,
                     importEnd,

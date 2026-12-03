@@ -39,7 +39,7 @@ public class SaveResourceGroupDeploymentTemplateCmdlet : PSCmdlet
     protected override void BeginProcessing()
     {
         streams = CmdletOutputStreamsFactory.Create(this, "ResourceGroupDeploymentError", ErrorCategory.NotSpecified);
-        engine = CmdletServiceResolver.GetRequiredService<IEngine>();
+        engine = AzclipsServiceProvider.GetRequiredService<IEngine>();
     }
 
     protected override void ProcessRecord()
@@ -49,7 +49,7 @@ public class SaveResourceGroupDeploymentTemplateCmdlet : PSCmdlet
             return;
         }
 
-        var telemetryService = CmdletServiceResolver.GetRequiredService<ITelemetryService>();
+        var telemetryService = AzclipsServiceProvider.GetRequiredService<ITelemetryService>();
         using var activity = telemetryService.StartRootActivity();
 
         // Resolve the output path here: a relative path is relative to the PowerShell session's

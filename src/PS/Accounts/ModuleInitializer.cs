@@ -14,7 +14,6 @@ namespace Microsoft.Azure.Azclips.Cmdlets.Accounts;
 public class ModuleInitializer : IModuleAssemblyInitializer, IModuleAssemblyCleanup
 {
     private const string FirstPartyApplicationId = "1950a258-227b-4e31-a9cf-717495945fc2";
-    private readonly AzclipsServiceProviderHost _serviceProviderHost = new();
 
     public void OnImport()
     {
@@ -24,17 +23,17 @@ public class ModuleInitializer : IModuleAssemblyInitializer, IModuleAssemblyClea
 
         using (timeline.Measure(ImportTelemetry.ContainerSpanName))
         {
-            _serviceProviderHost.PrependRegistration(services =>
+            AzclipsServiceProvider.PrependRegistration(services =>
                 services.AddSingleton<ITelemetrySender, DirectTelemetrySender>());
 
-            _serviceProviderHost.OverrideRegistration(services =>
+            AzclipsServiceProvider.OverrideRegistration(services =>
             {
                 services.AddSingleton<IArgumentParsingProvider, PSArgumentParsingProvider>();
                 services.AddSingleton<ITelemetryProvider, PSTelemetryProvider>();
                 services.AddSingleton<IUserAgentHandler, PSUserAgentHandler>();
                 services.AddSingleton<IProductVersionProvider, PSVersionProvider>();
             });
-            _serviceProviderHost.Initialize(
+            AzclipsServiceProvider.Initialize(
                 new ClientMetadata(ClientType.PowerShell, FirstPartyApplicationId));
         }
 
@@ -43,7 +42,7 @@ public class ModuleInitializer : IModuleAssemblyInitializer, IModuleAssemblyClea
 
     public void OnRemove(PSModuleInfo module)
     {
-        _serviceProviderHost.Dispose();
+        AzclipsServiceProvider.Dispose();
     }
 
 }

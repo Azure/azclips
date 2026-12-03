@@ -27,8 +27,8 @@ public abstract class KeyVaultCmdletBase : PSCmdlet
 
     protected override void BeginProcessing()
     {
-        engine = CmdletServiceResolver.GetRequiredService<IEngine>();
-        telemetry = CmdletServiceResolver.GetRequiredService<ITelemetryService>();
+        engine = AzclipsServiceProvider.GetRequiredService<IEngine>();
+        telemetry = AzclipsServiceProvider.GetRequiredService<ITelemetryService>();
         streams = CmdletOutputStreamsFactory.Create(this, "KeyVaultError", ErrorCategory.NotSpecified, enumerateOutput: true);
     }
 
