@@ -150,11 +150,10 @@ Migrate existing legacy clips commands to AzClips extensions while following the
 			- Keep the table's feature ID in each heading, so the OpenSpec review can name the features it covers.
 		3. Ask the user to review the generated OpenSpec artifacts. If the user requests changes, update the spec and ask for review again. Repeat until the user gives explicit affirmative approval, then run `/opsx:apply <change-id>` to implement the approved spec as customization code.
 		4. Ask whether the user wants to retain the OpenSpec change. If yes, run `/opsx:archive <change-id>`; otherwise, leave it unarchived.
-	- Customization should strickly follow `<project-root>/eng-docs/howto/Extension-Development-For-Private-Preview.md` and `<project-root>/src/Extensions/Compute/Customization`
+	- Customization should strickly follow `<project-root>/eng-docs/howto/Extension-Development-Guide.md` and `<project-root>/src/Extensions/Compute/Customization`
 	- Customization should be placed under `<output-path>/Customization`
 	- Customization folder can contain any kinds of C# code. But those classes implement or inherited processors are the customer facing "commands". That is to say, if there is a finalized workflow requires customization, there has to be a customized class implementing or inheriting the relevant processor.
 	- Inherit processor only when the interface covers all parameters from the parent processor. It can have more but no less.
-	- Customization never owns the endpoint: no `Method`, `CreateRequestUri()`, api-version, or request URL under `Customization/`. Every route comes from an atomic processor, inherited or composed with `CreateExtendedProcessor<T>` — never copied.
 	- Customization should only write those entries provided by processors to wire with runtime. Otherwise should be private helper functions only.
 	- When customization engages multiple processors, strictly follow the `CreateExtendedProcessor` usage in `<project-root>/src/Extensions/Compute/Customization`.
 	- If external API needed for customization, see step 11.
