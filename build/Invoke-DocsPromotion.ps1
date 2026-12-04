@@ -27,7 +27,7 @@ if ($LASTEXITCODE -ne 0 -or $sourceCommit -notmatch '^[a-f0-9]{40}$') { throw 'C
 $comparison = & gh api "repos/$repository/compare/$sourceCommit...live" --jq .status
 if ($LASTEXITCODE -ne 0) { throw 'Could not compare the source commit with live.' }
 if ($comparison -notin @('ahead', 'behind', 'diverged', 'identical')) { throw 'Could not determine the relationship between main and live.' }
-if ($comparison -in @('ahead', 'identical')) {
+if ($comparison -eq 'identical') {
     Write-Host 'The main commit is already in live; no promotion PR created.'
     return 'none'
 }

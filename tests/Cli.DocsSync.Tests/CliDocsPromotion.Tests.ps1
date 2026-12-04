@@ -42,6 +42,7 @@ Describe 'Preview docs promotion' {
         $global:PromotionTestSource = $script:Source
         $global:PromotionTestRepository = 'MicrosoftDocs/azure-docs-cli'
         $global:PromotionTestPrNumber = '43'
+        $global:PromotionTestComparison = 'behind'
         git -C $work switch --quiet live
         git clone --quiet --bare $work $script:Remote
         git clone --quiet --bare $work $script:Fork
@@ -68,7 +69,7 @@ Describe 'Preview docs promotion' {
             if ($args[0] -eq 'api' -and $args[1] -match '/commits/main') {
                 $global:PromotionTestSource
             } elseif ($args[0] -eq 'api' -and $args[1] -match '/compare/') {
-                'behind'
+                $global:PromotionTestComparison
             } elseif ($args[0] -eq 'pr' -and $args[1] -eq 'create') {
                 $global:PromotionPrArgs = @($args)
                 "https://github.com/$global:PromotionTestRepository/pull/$global:PromotionTestPrNumber"
@@ -78,7 +79,7 @@ Describe 'Preview docs promotion' {
 
     AfterEach {
         foreach ($name in $script:Saved.Keys) { [Environment]::SetEnvironmentVariable($name, $script:Saved[$name]) }
-        Remove-Variable -Name PromotionPrArgs, PromotionTestSource, PromotionTestRepository, PromotionTestPrNumber -Scope Global -ErrorAction SilentlyContinue
+        Remove-Variable -Name PromotionPrArgs, PromotionTestSource, PromotionTestRepository, PromotionTestPrNumber, PromotionTestComparison -Scope Global -ErrorAction SilentlyContinue
     }
 
     It 'promotes main preview folders with source PR context <Sync>' -ForEach @(@{ Sync = '42' }, @{ Sync = 'none' }) {
@@ -107,17 +108,63 @@ Describe 'Preview docs promotion' {
         Should -Invoke gh -Times 0 -Exactly
     }
 
-    It 'does not create a PR when the source is already in live' {
-        Mock gh {
-            $global:LASTEXITCODE = 0
-            if ($args[1] -match '/commits/main') {
-                $global:PromotionTestSource
-            } else {
-                'ahead'
-            }
-        }
+    It 'does not create a PR when main and live are identical' {
+        $global:PromotionTestSource = $script:Base
+        $global:PromotionTestComparison = 'identical'
         $output = & $script:PromotionScript -PullRequestNumber 42 6>&1
         ($output -join "`n") | Should -Match 'already in live'
+        $output[-1] | Should -Be 'none'
+        Should -Invoke gh -Times 0 -Exactly -ParameterFilter { $args[0] -eq 'pr' -and $args[1] -eq 'create' }
+    }
+
+    It 'promotes the main <Product> snapshot when live is ahead with a preview edit' -ForEach @(
+        @{ Product = 'Cli'; Path = 'docs-ref-autogen/preview-version/latest/a.yml'; Repo = 'MicrosoftDocs/azure-docs-cli'; Number = '43'; HeadPrefix = 'azclibot:' },
+        @{ Product = 'PowerShell'; Path = 'mapping/az-groupMapping-preview.json'; Repo = 'MicrosoftDocs/azure-docs-powershell'; Number = '44'; HeadPrefix = 'azure-powershell-bot:' }
+    ) {
+        $work = Join-Path $script:Root 'work'
+        git -C $work merge --quiet --ff-only main
+        if ($LASTEXITCODE -ne 0) { throw 'Could not fast-forward live to main.' }
+        Set-Content (Join-Path $work $Path) 'live edit'
+        Set-Content (Join-Path $work 'unrelated.txt') 'live unrelated edit'
+        git -C $work add --all
+        git -C $work commit --quiet -m 'live-only edits'
+        if ($LASTEXITCODE -ne 0) { throw 'Could not commit live edits.' }
+        git -C $work merge-base --is-ancestor $script:Source live
+        if ($LASTEXITCODE -ne 0) { throw 'Live does not contain main.' }
+        $liveCommit = (git -C $work rev-parse HEAD).Trim()
+        git -C $work push --quiet $script:Remote live
+        if ($LASTEXITCODE -ne 0) { throw 'Could not update live.' }
+        $global:PromotionTestComparison = 'ahead'
+        $global:PromotionTestRepository = $Repo
+        $global:PromotionTestPrNumber = $Number
+
+        & $script:SharedPromotionScript -Product $Product -PullRequestNumber none | Should -Be $Number
+        $headIndex = [array]::IndexOf($global:PromotionPrArgs, '--head')
+        $headIndex | Should -BeGreaterOrEqual 0
+        $head = $global:PromotionPrArgs[$headIndex + 1]
+        $head | Should -Match ('^' + [regex]::Escape($HeadPrefix))
+        $branch = $head.Substring($HeadPrefix.Length)
+        (git --git-dir $script:Fork show "${branch}:$Path").Trim() | Should -Be 'new'
+        (git --git-dir $script:Fork show "${branch}:unrelated.txt").Trim() | Should -Be 'live unrelated edit'
+        $changed = @(git --git-dir $script:Fork diff --name-only "${liveCommit}...$branch")
+        $changed.Count | Should -Be 1
+        $changed | Should -Contain $Path
+    }
+
+    It 'does not create a PR when live is ahead only outside preview paths' {
+        $work = Join-Path $script:Root 'work'
+        git -C $work merge --quiet --ff-only main
+        if ($LASTEXITCODE -ne 0) { throw 'Could not fast-forward live to main.' }
+        Set-Content (Join-Path $work 'unrelated.txt') 'live unrelated edit'
+        git -C $work add --all
+        git -C $work commit --quiet -m 'live-only unrelated edit'
+        if ($LASTEXITCODE -ne 0) { throw 'Could not commit live edit.' }
+        git -C $work push --quiet $script:Remote live
+        if ($LASTEXITCODE -ne 0) { throw 'Could not update live.' }
+        $global:PromotionTestComparison = 'ahead'
+
+        $output = & $script:PromotionScript -PullRequestNumber none 6>&1
+        ($output -join "`n") | Should -Match 'Preview content already matches live'
         $output[-1] | Should -Be 'none'
         Should -Invoke gh -Times 0 -Exactly -ParameterFilter { $args[0] -eq 'pr' -and $args[1] -eq 'create' }
     }

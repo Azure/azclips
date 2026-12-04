@@ -69,7 +69,7 @@ is not checked. Promotion snapshots current `main` and opens a PR against
 It can include other preview changes and omit an unmerged source PR. `main` is
 the source of truth for these paths; reviewers must check the PR diff, including
 any changes that would overwrite live-only edits. No PR is created
-if main is already in live or the preview content matches. If a promotion PR is
+if main and live are identical or the preview content matches. If a promotion PR is
 created, a second manual gate asks for its review and merge; after resume the
 pipeline verifies that exact PR was merged to `live`. If no promotion PR is
 needed, the verification stage is skipped.
