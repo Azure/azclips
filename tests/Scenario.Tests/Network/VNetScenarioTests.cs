@@ -32,11 +32,13 @@ public class VNetScenarioTests
     private const string Location = "westus2";
 
     [Fact]
+    [Trait("Category", "Live")]
+    [Trait("Module", "Network")]
     public void CreateShowListDeleteVirtualNetwork()
     {
         var recording = SessionRecordFiles.OpenSession(typeof(VNetScenarioTests), nameof(CreateShowListDeleteVirtualNetwork));
 
-        if (recording.Mode == RecorderMode.Record)
+        if (recording.UsesLiveServices)
         {
             var groupName = TestRun.ScopedName(ResourceGroupName, recording.Mode);
             using var host = new ScenarioHost(
@@ -149,20 +151,22 @@ public class VNetScenarioTests
     /// Remove's -Force must skip the High-impact prompt that a host without UI cannot answer.
     /// </summary>
     [Fact]
+    [Trait("Category", "Live")]
+    [Trait("Module", "Network")]
     public void PowerShellCmdlets_ConvertTheirParameters_AndRouteParameterSets()
     {
         var recording = SessionRecordFiles.OpenSession(
             typeof(VNetScenarioTests),
             nameof(PowerShellCmdlets_ConvertTheirParameters_AndRouteParameterSets),
             new DefaultRequestMatcher(matchBody: true));
-        var isRecording = recording.Mode == RecorderMode.Record;
+        var usesLiveServices = recording.UsesLiveServices;
         var groupName = TestRun.ScopedName(ResourceGroupName, recording.Mode);
         using var host = new ScenarioHost(
             ClientType.PowerShell,
             recording.CreateInterceptor(),
-            useLiveAuth: isRecording,
+            useLiveAuth: usesLiveServices,
             extensions: [ExtensionUnderTest.Resources, ExtensionUnderTest.Network]);
-        var subscriptionId = isRecording ? host.LiveSubscriptionId() : SubscriptionId;
+        var subscriptionId = usesLiveServices ? host.LiveSubscriptionId() : SubscriptionId;
         var identity = new Dictionary<string, object>
         {
             ["SubscriptionId"] = subscriptionId,
@@ -205,7 +209,7 @@ public class VNetScenarioTests
         }
         finally
         {
-            if (isRecording)
+            if (usesLiveServices)
             {
                 // After the save, so cleanup never lands in the recording.
                 try

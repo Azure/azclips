@@ -1,4 +1,5 @@
 using Tests.Common.Recording;
+using Tests.Recording;
 
 namespace Scenario.Tests;
 
@@ -13,10 +14,10 @@ public class VmCreateScriptScenarioTests
     private static string RecordingPath
         => SessionRecordFiles.GetPath(typeof(VmCreateScenarioTests), "CreatesVirtualMachine");
 
-    [Fact]
+    [PlaybackFact]
     public void PowerShellScript_ReplaysTheWholeRecording()
     {
-        var result = ScriptScenarioRunner.RunPlayback("vm-create.ps1", RecordingPath);
+        var result = ScriptScenarioRunner.Run("vm-create.ps1", RecordingPath);
 
         Assert.True(result.ExitCode == 0, $"exit {result.ExitCode}\n{result.StdOut}\n{result.StdErr}");
         Assert.Contains("created scenario-vm in scenario-vm-rg: Succeeded", result.StdOut);
@@ -26,7 +27,7 @@ public class VmCreateScriptScenarioTests
     [BashFact]
     public void BashScript_ReplaysTheWholeRecording()
     {
-        var result = ScriptScenarioRunner.RunPlayback("vm-create.sh", RecordingPath);
+        var result = ScriptScenarioRunner.Run("vm-create.sh", RecordingPath);
 
         Assert.True(result.ExitCode == 0, $"exit {result.ExitCode}\n{result.StdOut}\n{result.StdErr}");
         Assert.Contains("created scenario-vm in scenario-vm-rg: Succeeded", result.StdOut);
@@ -36,14 +37,27 @@ public class VmCreateScriptScenarioTests
     [DebugArtifactsFact]
     public void ModuleScript_ReplaysTheWholeRecording()
     {
-        var result = ScriptScenarioRunner.RunPlayback("vm-create-module.ps1", RecordingPath);
+        var result = ScriptScenarioRunner.Run("vm-create-module.ps1", RecordingPath);
 
         Assert.True(result.ExitCode == 0, $"exit {result.ExitCode}\n{result.StdOut}\n{result.StdErr}");
         Assert.Contains("created scenario-vm in scenario-vm-rg: Succeeded", result.StdOut);
         Assert.Equal(result.EntriesTotal, result.EntriesConsumed);
     }
 
-    private sealed class BashFactAttribute : FactAttribute
+    private class PlaybackFactAttribute : FactAttribute
+    {
+        public PlaybackFactAttribute()
+        {
+            // These fixed playback scripts use placeholder subscriptions and have no resource cleanup.
+            // Do not mistake replay success for Live coverage or send them to a real subscription.
+            if (RecorderModeResolver.FromEnvironment() == RecorderMode.Live)
+            {
+                Skip = "Playback-only VM script fixture: placeholder subscription and no live cleanup.";
+            }
+        }
+    }
+
+    private sealed class BashFactAttribute : PlaybackFactAttribute
     {
         public BashFactAttribute()
         {
@@ -54,7 +68,7 @@ public class VmCreateScriptScenarioTests
         }
     }
 
-    private sealed class DebugArtifactsFactAttribute : FactAttribute
+    private sealed class DebugArtifactsFactAttribute : PlaybackFactAttribute
     {
         public DebugArtifactsFactAttribute()
         {

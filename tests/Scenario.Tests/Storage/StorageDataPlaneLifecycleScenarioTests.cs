@@ -51,11 +51,13 @@ public class StorageDataPlaneLifecycleScenarioTests
     private static readonly ExtensionUnderTest[] s_extensions = [ExtensionUnderTest.Storage];
 
     [Fact]
+    [Trait("Category", "Live")]
+    [Trait("Module", "Storage")]
     public void ContainerBlobLifecycle()
     {
         var recording = SessionRecordFiles.OpenSession(typeof(StorageDataPlaneLifecycleScenarioTests), nameof(ContainerBlobLifecycle));
 
-        if (recording.Mode == RecorderMode.Record)
+        if (recording.UsesLiveServices)
         {
             // Shared Key needs no ARM token, so the stubbed profile/auth stay in place.
             using var host = new ScenarioHost(ClientType.CLI, recording.CreateInterceptor(), extensions: s_extensions);
@@ -85,11 +87,13 @@ public class StorageDataPlaneLifecycleScenarioTests
     }
 
     [Fact]
+    [Trait("Category", "Live")]
+    [Trait("Module", "Storage")]
     public void ShareDirectoryFileLifecycle()
     {
         var recording = SessionRecordFiles.OpenSession(typeof(StorageDataPlaneLifecycleScenarioTests), nameof(ShareDirectoryFileLifecycle));
 
-        if (recording.Mode == RecorderMode.Record)
+        if (recording.UsesLiveServices)
         {
             using var host = new ScenarioHost(ClientType.CLI, recording.CreateInterceptor(), extensions: s_extensions);
             var accountKey = LiveAccountKey();

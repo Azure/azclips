@@ -1,5 +1,8 @@
 # Live recording refresh
 
+For live-test health reporting without recording generation or repair, see
+[REPORTING.md](REPORTING.md). The standalone reporter does not change this workflow.
+
 The `Refresh recordings` workflow replays every scenario on a schedule, re-records only the
 ones that fail, and opens a pull request with the rewritten files. Playback that still passes
 proves nothing about today's Azure; this catches recordings that have gone stale.

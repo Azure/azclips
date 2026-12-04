@@ -29,7 +29,9 @@ public class ManagementGroupDeploymentScenarioTests
         RecordingSession recording =
             SessionRecordFiles.OpenSession(typeof(ManagementGroupDeploymentScenarioTests), nameof(ManagementGroupDeploymentScenarioTests), new DefaultRequestMatcher(matchBody: true));
 
-        if (recording.Mode == RecorderMode.Record)
+        // This scenario's source is an offline backend, not a live management group.
+        // Live may exercise it without capture, but must not send its placeholder IDs to Azure.
+        if (recording.UsesLiveServices)
         {
             using var host = new ScenarioHost(
                 ClientType.CLI,

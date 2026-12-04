@@ -10,7 +10,8 @@ internal sealed record ScriptRunResult(int ExitCode, string StdOut, string StdEr
 /// Runs a scenario script in a real shell (pwsh for .ps1, bash for .sh) against the built az
 /// binary, with the recording hook active. The environment layer gives each run an isolated
 /// azclips home (via AZCLIPS_HOME) seeded with a placeholder profile, plus a private copy of
-/// the recording so the consumption ledger never touches the committed file.
+/// the recording so the consumption ledger never touches the committed file. Explicit Live
+/// instead inherits the real home/auth environment and never opens or copies the recording.
 /// </summary>
 internal static class ScriptScenarioRunner
 {
@@ -20,13 +21,19 @@ internal static class ScriptScenarioRunner
     private const string BuildConfiguration = "Release";
 #endif
 
-    public static ScriptRunResult RunPlayback(string scriptName, string recordingPath)
+    public static ScriptRunResult Run(string scriptName, string recordingPath)
     {
         var repoRoot = RepoLocator.GetRepoRoot();
         var scriptPath = Path.Combine(repoRoot, "tests", "Scenario.Tests", "Scripts", scriptName);
         if (!File.Exists(scriptPath))
         {
             throw new FileNotFoundException($"Scenario script not found: {scriptPath}");
+        }
+
+        // Record historically replays script fixtures. Only explicit Live opts into real execution.
+        if (RecorderModeResolver.FromEnvironment() == RecorderMode.Live)
+        {
+            return Execute(CreateStartInfo(repoRoot, scriptName, scriptPath, RecorderMode.Live), scriptName, RecorderMode.Live);
         }
 
         var home = Path.Combine(Path.GetTempPath(), "azclips-scenario-" + Guid.NewGuid().ToString("N"));
@@ -37,55 +44,75 @@ internal static class ScriptScenarioRunner
             File.Copy(recordingPath, recordingCopy);
             SeedPlaybackProfile(home);
 
-            var (shell, arguments) = scriptName.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase)
-                ? ("pwsh", new[] { "-NoProfile", "-File", scriptPath })
-                : (ResolveBash(), [scriptPath]);
-
-            var psi = new ProcessStartInfo
-            {
-                FileName = shell,
-                // scripts import PS modules by repo-relative paths
-                WorkingDirectory = repoRoot,
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-            };
-            foreach (var argument in arguments)
-            {
-                psi.ArgumentList.Add(argument);
-            }
-
-            // Forward slashes keep the same value valid for pwsh, bash, and the CLI itself.
-            psi.Environment["AZCLIPS_HOME"] = home.Replace('\\', '/');
-            psi.Environment[RecordingHook.RecordingPathVariable] = recordingCopy.Replace('\\', '/');
-            psi.Environment["AZCLIPS_TEST_AZ"] = ResolveCliBinary(repoRoot).Replace('\\', '/');
-            // The product has no test awareness; the runtime injects the recording assembly
-            // into every spawned az and pwsh process.
-            psi.Environment["DOTNET_STARTUP_HOOKS"] = typeof(RecordingHook).Assembly.Location;
-            // Script tests always replay; an ambient record-mode run must not leak in.
-            psi.Environment.Remove(RecorderModeResolver.EnvironmentVariable);
-
-            using var process = Process.Start(psi)
-                ?? throw new InvalidOperationException($"Failed to start {shell}.");
-            var stdout = process.StandardOutput.ReadToEndAsync();
-            var stderr = process.StandardError.ReadToEndAsync();
-            if (!process.WaitForExit(120_000))
-            {
-                process.Kill(entireProcessTree: true);
-                throw new TimeoutException($"Scenario script {scriptName} did not finish within two minutes.");
-            }
-
-            return new ScriptRunResult(
-                process.ExitCode,
-                stdout.GetAwaiter().GetResult(),
-                stderr.GetAwaiter().GetResult(),
-                new ConsumptionLedger(recordingCopy + ".consumed").Read().Count,
-                SessionRecord.Load(recordingCopy).Entries.Count);
+            return Execute(CreateStartInfo(repoRoot, scriptName, scriptPath, RecorderMode.Playback, home),
+                scriptName, RecorderMode.Playback, recordingCopy);
         }
         finally
         {
             try { Directory.Delete(home, recursive: true); } catch { }
         }
+    }
+
+    private static ProcessStartInfo CreateStartInfo(string repoRoot, string scriptName, string scriptPath, RecorderMode mode, string? playbackHome = null)
+    {
+        var (shell, arguments) = scriptName.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase)
+            ? ("pwsh", new[] { "-NoProfile", "-File", scriptPath })
+            : (ResolveBash(), [scriptPath]);
+        var psi = new ProcessStartInfo
+        {
+            FileName = shell,
+            WorkingDirectory = repoRoot,
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+        foreach (var argument in arguments)
+        {
+            psi.ArgumentList.Add(argument);
+        }
+        psi.Environment["AZCLIPS_TEST_AZ"] = ResolveCliBinary(repoRoot).Replace('\\', '/');
+        ConfigureRecordingEnvironment(psi, mode, playbackHome);
+        return psi;
+    }
+
+    // Kept separate so the Live environment contract can be tested without launching a shell or Azure.
+    internal static void ConfigureRecordingEnvironment(ProcessStartInfo psi, RecorderMode mode, string? playbackHome = null)
+    {
+        if (mode == RecorderMode.Live)
+        {
+            // Inherit AZCLIPS_HOME and credentials; do not seed a fake profile or inject a recorder.
+            psi.Environment.Remove(RecordingHook.RecordingPathVariable);
+            psi.Environment[RecorderModeResolver.EnvironmentVariable] = nameof(RecorderMode.Live);
+            return;
+        }
+
+        ArgumentNullException.ThrowIfNull(playbackHome);
+        psi.Environment["AZCLIPS_HOME"] = playbackHome.Replace('\\', '/');
+        psi.Environment[RecordingHook.RecordingPathVariable] = Path.Combine(playbackHome, "recording.json").Replace('\\', '/');
+        psi.Environment["DOTNET_STARTUP_HOOKS"] = typeof(RecordingHook).Assembly.Location;
+        psi.Environment.Remove(RecorderModeResolver.EnvironmentVariable);
+    }
+
+    private static ScriptRunResult Execute(ProcessStartInfo psi, string scriptName, RecorderMode mode, string? recordingCopy = null)
+    {
+        using var process = Process.Start(psi)
+            ?? throw new InvalidOperationException($"Failed to start {psi.FileName}.");
+        var stdout = process.StandardOutput.ReadToEndAsync();
+        var stderr = process.StandardError.ReadToEndAsync();
+        // Real provisioning takes longer than replaying a fixture.
+        var timeout = mode == RecorderMode.Live ? TimeSpan.FromMinutes(30) : TimeSpan.FromMinutes(2);
+        if (!process.WaitForExit((int)timeout.TotalMilliseconds))
+        {
+            process.Kill(entireProcessTree: true);
+            throw new TimeoutException($"Scenario script {scriptName} did not finish within {timeout.TotalMinutes} minutes.");
+        }
+
+        return new ScriptRunResult(
+            process.ExitCode,
+            stdout.GetAwaiter().GetResult(),
+            stderr.GetAwaiter().GetResult(),
+            mode == RecorderMode.Live ? 0 : new ConsumptionLedger(recordingCopy! + ".consumed").Read().Count,
+            mode == RecorderMode.Live ? 0 : SessionRecord.Load(recordingCopy!).Entries.Count);
     }
 
     // On Windows, PATH's bash is often the System32 WSL relay, which fails without a distro.

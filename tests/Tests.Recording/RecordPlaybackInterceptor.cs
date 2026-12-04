@@ -11,8 +11,16 @@ namespace Tests.Recording;
 
 public enum RecorderMode
 {
-    Record,
-    Playback,
+    Record = 0,
+    Playback = 1,
+    Live = 2,
+}
+
+public static class RecorderModeExtensions
+{
+    /// <summary>Both modes execute real scenarios; only Record captures traffic.</summary>
+    public static bool UsesLiveServices(this RecorderMode mode)
+        => mode is RecorderMode.Record or RecorderMode.Live;
 }
 
 /// <summary>
@@ -23,6 +31,7 @@ public enum RecorderMode
 /// subscription, or tenant id reaches disk. Playback matches the request via <see cref="IRequestMatcher"/>
 /// (default: method + URI, each entry used once, duplicates in recorded order) and returns the stored
 /// response without hitting the network; an unmatched request throws, listing the unconsumed entries.
+/// Live forwards unchanged without snapshots, body buffering, sanitization, or recording callbacks.
 /// </para>
 /// </summary>
 public sealed class RecordPlaybackInterceptor(
@@ -40,7 +49,7 @@ public sealed class RecordPlaybackInterceptor(
 
     // Scripted scenarios run one process per command; the seed and callbacks let consumption
     // and captured entries persist across those processes (see RecordingHook).
-    private readonly HashSet<int> _consumed = [.. alreadyConsumed ?? []];
+    private readonly HashSet<int> _consumed = mode == RecorderMode.Live ? [] : [.. alreadyConsumed ?? []];
 
     // Orchestrators fan out requests concurrently (e.g. vm create fires vnet + nsg in parallel),
     // so every touch of the shared lists goes through this gate.
@@ -50,7 +59,7 @@ public sealed class RecordPlaybackInterceptor(
 
     public SessionRecord SessionRecord { get; } = sessionRecord;
 
-    /// <summary>Every request that reached this step, in send order (kept in memory only, unsanitized).</summary>
+    /// <summary>Record/playback requests in send order (in memory, unsanitized). Always empty in Live.</summary>
     public IReadOnlyList<CapturedHttpRequest> Sent
     {
         get
@@ -64,6 +73,12 @@ public sealed class RecordPlaybackInterceptor(
 
     public SendAsyncStep SendAsync => async (HttpRequestMessage request, IEventPublisher callback, ISendAsync next) =>
     {
+        // Live is not "record without saving": do not even read/capture the request or response body.
+        if (Mode == RecorderMode.Live)
+        {
+            return await next.SendAsync(request, callback);
+        }
+
         var snapshot = await CapturedHttpRequest.SnapshotAsync(request);
         lock (_gate)
         {
