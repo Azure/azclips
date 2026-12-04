@@ -33,6 +33,7 @@ public sealed class AccountsRealAuthTests : IDisposable
     private const string TokenEndpoint = $"{Authority}/{TenantId}/oauth2/v2.0/token";
     private const string SubscriptionUrl = $"https://management.azure.com/subscriptions/{SubscriptionId}?api-version=2022-12-01";
     private const string AccessToken = "access-token-1";
+    private const string ArmScope = "https://management.core.windows.net//.default";
 
     private readonly string _home = Directory.CreateTempSubdirectory("azclips-real-auth-").FullName;
     private readonly FakeAzure _azure = new();
@@ -87,7 +88,7 @@ public sealed class AccountsRealAuthTests : IDisposable
 
         Assert.Equal(
             [
-                $"POST {TokenEndpoint} grant_type=client_credentials client_id={ClientId} client_secret={ClientSecret} scope={AuthConstants.ArmDefaultScope}",
+                $"POST {TokenEndpoint} grant_type=client_credentials client_id={ClientId} client_secret={ClientSecret} scope={ArmScope}",
                 $"GET {SubscriptionUrl} Bearer {AccessToken}",
             ],
             _azure.Requests);
@@ -143,7 +144,7 @@ public sealed class AccountsRealAuthTests : IDisposable
                     owner.Requests.Add(
                         $"POST {url} grant_type={form["grant_type"]} client_id={form["client_id"]} client_secret={form["client_secret"]} scope={form["scope"]}");
                     return Json($$"""
-                        {"token_type":"Bearer","expires_in":3600,"ext_expires_in":3600,"access_token":"{{AccessToken}}","scope":"{{AuthConstants.ArmDefaultScope}}"}
+                        {"token_type":"Bearer","expires_in":3600,"ext_expires_in":3600,"access_token":"{{AccessToken}}","scope":"{{ArmScope}}"}
                         """);
                 }
 
