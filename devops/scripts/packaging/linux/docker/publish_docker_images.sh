@@ -300,8 +300,12 @@ publish_manifest "$POWERSHELL_REPOSITORY" azurelinux-3.0 \
 
 mark_older_versions_eol() {
   local repository="$1"
-  local eol_time tag digest existing tags
-  eol_time="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+  local eol_time tag digest existing existing_json tags
+  if ! command -v oras >/dev/null 2>&1; then
+    echo "ERROR: oras is required to mark previous images EOL but was not found."
+    exit 1
+  fi
+  eol_time=
 
   az acr login --name "$REGISTRY_NAME" --output none
   tags="$(az acr repository show-tags \
@@ -318,10 +322,11 @@ mark_older_versions_eol() {
     if grep -qF "@$digest" "$digest_file"; then
       continue
     fi
-    existing="$(oras discover \
+    existing_json="$(oras discover \
       --artifact-type "application/vnd.microsoft.artifact.lifecycle" \
       --format json \
-      "$REGISTRY_SERVER/$repository@$digest" | grep -c '"artifactType"' || true)"
+      "$REGISTRY_SERVER/$repository@$digest")"
+    existing="$(grep -c '"artifactType"' <<< "$existing_json" || true)"
     if [[ "$existing" != "0" ]]; then
       continue
     fi
