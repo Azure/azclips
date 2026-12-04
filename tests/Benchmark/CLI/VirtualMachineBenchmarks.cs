@@ -10,34 +10,30 @@ namespace Benchmark.CLI;
 
 /// <summary>
 /// CLI benchmarks for the Compute extension — Virtual Machine List / Create / Get,
-/// run against the resource-aware stub (no Azure calls). Create exercises the
-/// orchestrated `vm create` path (VNet -> NSG -> NIC -> VM). Cold start per call.
+/// run against its benchmark fixture (no Azure calls). Create exercises the
+/// orchestrated `vm create` path (VNet -> NSG -> public IP -> NIC -> VM). Cold start per call.
 /// </summary>
 [BenchmarkExtension("Compute")]
 public class VirtualMachineBenchmarks : CLIBenchmarkBase
 {
     private const string ResourceGroup = "bench-rg";
-    private int VmCounter = 0;
 
     [Benchmark(Description = "CLI: List VM")]
     public int ListVirtualMachines() =>
         RunCli("vm", "list", "--subscription-id", SubscriptionId, "--resource-group", ResourceGroup);
 
     [Benchmark(Description = "CLI: Create VM")]
-    public int CreateVirtualMachine()
-    {
-        var n = Interlocked.Increment(ref VmCounter);
-        return RunCli(
+    public int CreateVirtualMachine() =>
+        RunCli(
             "vm", "create",
             "--subscription-id", SubscriptionId,
-            "--name", $"bench-vm-{n}",
+            "--name", "bench-vm",
             "--location", "eastus",
             "--resource-group", ResourceGroup,
             "--size", "Standard_D2s_v5",
             "--admin-username", "benchadmin",
             "--admin-password", "Benchmark!Pass123",
-            "--virtual-network-name", $"bench-vnet-{n}");
-    }
+            "--virtual-network-name", "bench-vnet");
 
     [Benchmark(Description = "CLI: Get VM")]
     public int GetVirtualMachine() =>

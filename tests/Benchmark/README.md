@@ -97,7 +97,7 @@ Each iteration runs the benchmark method exactly once (`[InvocationCount(1, 1)]`
 | CLI | In-process `Core.Cli.Program.Main(args)` | Warm CLI command pipeline (extension loaded once into a process-wide ALC) |
 | PS | Cmdlet invocation on a runspace + module imported in `[IterationSetup]` (PowerShell SDK) | Warm cmdlet execution (runspace creation + module import excluded) |
 
-HTTP is short-circuited by a resource-aware stub terminate handler (`StubHttpTerminateHandler`, backed by `StubResponseMappings` + `Stubs/Fixtures/*.json`): it returns a minimal, correctly-shaped ARM body per resource type (or `{}` for unmapped paths, and an empty body for DELETEs whose real API returns none, such as user assigned identities) plus a `Retry-After: 0` header, so benchmarks measure the local CLI/PS pipeline only, never call Azure, and orchestrated long-running creates complete without real polling.
+HTTP is short-circuited by `StubHttpTerminateHandler` (`tests/Benchmark/Stubs/`), which answers every request from the running benchmark's fixture (see [Benchmark Fixtures](#benchmark-fixtures)) and adds `Retry-After: 0`, so benchmarks measure the local CLI/PS pipeline only, never call Azure, and long-running operations complete without real polling. A request with no fixture entry fails the benchmark.
 
 ---
 
@@ -110,6 +110,13 @@ tests/Benchmark/
 ├── BenchmarkEventListener.cs   # BenchmarkEventPublisher: no-op IEventPublisher stub
 ├── BenchmarkExtensionAttribute.cs  # [BenchmarkExtension("Name")] discovery marker
 ├── ChartGenerator.cs           # HTML/JSON chart generation
+├── Fixtures/
+│   ├── MsalCache.seed.json                     # Seeded MSAL token cache
+│   └── <extension>/                            # One folder per [BenchmarkExtension], camelCased
+│       └── <benchmarkName>.json                # One HTTP stub fixture per benchmark method, camelCased
+├── Stubs/
+│   ├── BenchmarkFixture.cs                     # Loads a fixture by convention, matches requests
+│   └── StubHttpTerminateHandler.cs             # Answers HTTP from the benchmark's fixture
 ├── CLI/
 │   ├── CLIBenchmarkBase.cs                       # BDN attributes, extension staging + DI overrides
 │   ├── BenchmarkAssemblyConfigurationService.cs  # Points extension loaders at the staged home
@@ -139,7 +146,7 @@ tests/Benchmark/
 
 ## Current Test Scenarios
 
-Azure Resource Group operations, run against stubbed HTTP (no real Azure calls):
+Azure Resource Group operations, run against their benchmark fixtures (no real Azure calls):
 
 | Operation | CLI command | PowerShell cmdlet | Conceptual REST call |
 |-----------|-------------|-------------------|----------------------|
@@ -149,21 +156,21 @@ Azure Resource Group operations, run against stubbed HTTP (no real Azure calls):
 
 ### Compute (Virtual Machine)
 
-Azure Virtual Machine operations, run against the resource-aware stubbed HTTP (no real Azure calls):
+Azure Virtual Machine operations, run against their benchmark fixtures (no real Azure calls):
 
 | Operation | CLI command | PowerShell cmdlet | Notes |
 |-----------|-------------|-------------------|-------|
 | List | `vm list` | `Get-AzVM` (by resource group) | GET, non-LRO |
-| Create | `vm create` | `New-AzVM` | Orchestrated: VNet -> NSG -> NIC -> VM (LRO) |
+| Create | `vm create` | `New-AzVM` | Orchestrated: VNet -> NSG -> public IP -> NIC -> VM (LRO) |
 | Get | `vm show` | `Get-AzVM -Name` | GET, non-LRO |
 
-Create is a long-running operation; the benchmark stub returns `Retry-After: 0` and a
-minimally-shaped virtual-network body so the orchestrated create completes without
-real polling. See "Project Structure" and `tests/Common/Stubs/`.
+Create is a long-running operation; the stub handler returns `Retry-After: 0` and the
+benchmark's fixture supplies a minimally-shaped virtual-network body so the orchestrated create completes without
+real polling. See [Benchmark Fixtures](#benchmark-fixtures).
 
 ### ManagedServiceIdentity (User-Assigned Managed Identity)
 
-Azure user-assigned managed identity operations, run against the resource-aware stubbed HTTP (no real Azure calls):
+Azure user-assigned managed identity operations, run against their benchmark fixtures (no real Azure calls):
 
 | Operation | CLI command | PowerShell cmdlet | Notes |
 |-----------|-------------|-------------------|-------|
@@ -220,7 +227,7 @@ change still shows in its parent's `Δ%`.
 
 Baselines refresh only from the `main` builds whose changes select that extension, so each extension's
 baseline sits at its own commit. The header states which: `main @ abc1234 · 13 days ago`.
-A shared change (`src/Core`, `tests/Common`, the benchmark base classes) re-runs every
+A shared change (`src/Core`, `tests/Common`, the benchmark base classes, fixtures and stubs) re-runs every
 extension and realigns them all.
 
 To compare two local runs without CI:
@@ -243,6 +250,34 @@ Omitting `--baseline` renders the single-tree view.
 
 ---
 
+## Benchmark Fixtures
+
+Each benchmark method has one fixture holding every HTTP response it needs to run end to end.
+The CLI and PS classes for an extension share it.
+
+```
+tests/Benchmark/Fixtures/<extension>/<method>.json   # e.g. keyVault/setSecret.json, compute/createVirtualMachine.json
+```
+
+`<extension>` is the `[BenchmarkExtension]` name and `<method>` the benchmark method name, both
+camelCased. The file maps `"METHOD /path[?query]"` to a minimal response body:
+
+```json
+{
+  "GET /secrets?maxresults=1": { "value": [ ... ], "nextLink": "https://bench-vault.vault.azure.net/secrets?api-version=2025-07-01&skiptoken=benchmark-next" },
+  "GET /secrets?skiptoken=benchmark-next": { "value": [ ... ] }
+}
+```
+
+- Host and `api-version` are ignored; other query parameters must match exactly, in any order. Paths are case-insensitive.
+- ARM keys are short: everything before the first `/providers` is dropped (`GET /Microsoft.Network/virtualNetworks/bench-vnet`); other ARM paths drop `/subscriptions/{sub}` (`GET /resourcegroups/bench-rg`).
+- A pure processor benchmark has entries for one endpoint; an orchestrator benchmark has an entry for every call it makes.
+- Keep bodies to the properties the command reads.
+- Use `null` for a response with no body (e.g. `"DELETE /Microsoft.ManagedIdentity/userAssignedIdentities/bench-identity": null`), matching ARM DELETEs that return 200 with an empty body.
+- A missing fixture fails benchmark setup; an unmatched request fails the benchmark with the missing key, so a new fixture is built by running the benchmark and adding each reported key.
+
+---
+
 ## Adding a New Extension
 
 1. Add `CLI/<Resource>Benchmarks.cs` and `PS/<Resource>Benchmarks.cs`, each tagged
@@ -252,8 +287,8 @@ Omitting `--baseline` renders the single-tree view.
    there is nothing else to wire up on the class.
 2. Keep the product source under `src/Extensions/<Name>/` (and/or `src/PS/<Name>/`) —
    the standard folder convention CI uses to detect which extension changed.
-3. If the extension makes orchestrated/LRO calls that read response fields, add the
-   minimal shape to `tests/Common/Stubs/StubResponseMappings.cs` + a fixture file.
+3. Add `tests/Benchmark/Fixtures/<extension>/<method>.json` for every benchmark method
+   (see [Benchmark Fixtures](#benchmark-fixtures)).
 
 That's it — **no pipeline or `Program.cs` edits are required.** The extension universe,
 the CI run matrix, per-extension change detection, the publish dashboards, and the

@@ -1,0 +1,9 @@
+{
+  "GET /Microsoft.Compute/virtualMachines": {
+    "value": [{ "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Compute/virtualMachines/bench-vm", "name": "bench-vm", "location": "eastus" }],
+    "nextLink": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Compute/virtualMachines?api-version=2025-11-01&skiptoken=benchmark-next"
+  },
+  "GET /Microsoft.Compute/virtualMachines?skiptoken=benchmark-next": {
+    "value": [{ "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Compute/virtualMachines/bench-vm-two", "name": "bench-vm-two", "location": "eastus" }]
+  }
+}

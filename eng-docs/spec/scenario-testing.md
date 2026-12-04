@@ -128,8 +128,8 @@ flat while ARM nests it under `properties` (needs its own issue).
 Current work, in order:
 
 1. #564: the Compute `New-AzVM` scenario, the first LRO + orchestration recording. One recording
-   shared with the benchmarks, replacing their hand-written fixtures (`StubResponseMappings` and
-   `Stubs/Fixtures/*.json`).
+   shared with the benchmarks, replacing their hand-written fixtures
+   (`tests/Benchmark/Fixtures/<extension>/<method>.json`).
 2. Secret-scan follow-ups: a negative drill (draft PR with a deliberately bad specimen, confirm
    the check goes red, close it) and adding `recording-secret-scan` to the required status checks
    so red blocks merge.

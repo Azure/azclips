@@ -1,0 +1,11 @@
+{
+  "POST /certificates/bench-certificate/create": {
+    "id": "https://bench-vault.vault.azure.net/certificates/bench-certificate/pending",
+    "status": "inProgress"
+  },
+  "GET /certificates/bench-certificate/pending": {
+    "id": "https://bench-vault.vault.azure.net/certificates/bench-certificate/pending",
+    "status": "completed",
+    "target": "https://bench-vault.vault.azure.net/certificates/bench-certificate/version1"
+  }
+}

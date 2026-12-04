@@ -1,0 +1,9 @@
+{
+  "PUT /resourcegroups/bench-rg": {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg",
+    "name": "bench-rg",
+    "type": "Microsoft.Resources/resourceGroups",
+    "location": "eastus",
+    "properties": { "provisioningState": "Succeeded" }
+  }
+}

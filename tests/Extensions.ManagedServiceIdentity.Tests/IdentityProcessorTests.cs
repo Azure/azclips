@@ -12,7 +12,6 @@ using Microsoft.Azure.Azclips.Extensions.ManagedServiceIdentity.Customization;
 using Microsoft.Azure.Azclips.Extensions.ManagedServiceIdentity.Models;
 using Microsoft.Azure.Azclips.Extensions.ManagedServiceIdentity.Processors;
 using Moq;
-using Tests.Common.Stubs;
 
 namespace Extensions.ManagedServiceIdentity.Tests;
 
@@ -645,35 +644,8 @@ public class IdentityProcessorTests
     }
 
     [Fact]
-    public async Task Delete_AgainstBenchmarkStub_WritesNoOutput_ForCliAndPowerShellProcessors()
-    {
-        var pipeline = CreatePipeline((request, publisher) =>
-            new StubHttpTerminateHandler().SendAsync(request, publisher, null!).GetAwaiter().GetResult());
-
-        // CLI `identity delete` is registered to the orchestrator; PowerShell Remove- to the base processor.
-        var cliOutput = new List<object>();
-        var cli = CreateProcessor<DeleteIdentityProcessor_Orchestrator>(pipeline, CreateOutputHandler(cliOutput));
-        cli.SubscriptionId = TestSubscriptionId;
-        cli.ResourceGroup = "bench-rg";
-        cli.ResourceName = "bench-identity";
-        await cli.ProcessAsync();
-
-        var psOutput = new List<object>();
-        var ps = CreateProcessor<DeleteIdentityProcessor>(pipeline, CreateOutputHandler(psOutput));
-        ps.SubscriptionId = TestSubscriptionId;
-        ps.ResourceGroup = "bench-rg";
-        ps.ResourceName = "bench-identity";
-        await ps.ProcessAsync();
-
-        Assert.Empty(cliOutput);
-        Assert.Empty(psOutput);
-    }
-
-    [Fact]
     public async Task Delete_WithJsonObjectBody_WritesOutput()
     {
-        // Guards the test above: the old "{}" stub body is deserialized and written, which is the
-        // path the delete benchmarks must not measure.
         var pipeline = CreatePipeline((_, _) => Json("{}"));
         var writtenValues = new List<object>();
         var processor = CreateProcessor<DeleteIdentityProcessor>(pipeline, CreateOutputHandler(writtenValues));

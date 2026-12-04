@@ -41,6 +41,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/Cli.Tests/Cli.Tests.csproj" />
     <Project Path="tests/Benchmark/Benchmark.csproj" />
+    <Project Path="tests/Benchmark.Tests/Benchmark.Tests.csproj" />
     <Project Path="tests/Cmdlets.Tests/Cmdlets.Tests.csproj" />
     <Project Path="tests/Cmdlets.Accounts.Tests/Cmdlets.Accounts.Tests.csproj" />
     <Project Path="tests/Cmdlets.ManagedServiceIdentity.Tests/Cmdlets.ManagedServiceIdentity.Tests.csproj" />

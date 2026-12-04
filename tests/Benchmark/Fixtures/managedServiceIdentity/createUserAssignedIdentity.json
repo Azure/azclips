@@ -1,0 +1,15 @@
+{
+  "PUT /Microsoft.ManagedIdentity/userAssignedIdentities/bench-identity": {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.ManagedIdentity/userAssignedIdentities/bench-identity",
+    "name": "bench-identity",
+    "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+    "location": "eastus",
+    "tags": { "env": "benchmark" },
+    "properties": {
+      "tenantId": "00000000-0000-0000-0000-000000000001",
+      "principalId": "00000000-0000-0000-0000-000000000002",
+      "clientId": "00000000-0000-0000-0000-000000000003",
+      "isolationScope": "Regional"
+    }
+  }
+}

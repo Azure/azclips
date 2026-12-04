@@ -1,0 +1,9 @@
+{
+  "GET /Microsoft.ManagedIdentity/userAssignedIdentities": {
+    "value": [{ "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.ManagedIdentity/userAssignedIdentities/bench-identity", "name": "bench-identity", "location": "eastus" }],
+    "nextLink": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.ManagedIdentity/userAssignedIdentities?api-version=2025-05-31-preview&skiptoken=benchmark-next"
+  },
+  "GET /Microsoft.ManagedIdentity/userAssignedIdentities?skiptoken=benchmark-next": {
+    "value": [{ "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.ManagedIdentity/userAssignedIdentities/bench-identity-two", "name": "bench-identity-two", "location": "eastus" }]
+  }
+}
