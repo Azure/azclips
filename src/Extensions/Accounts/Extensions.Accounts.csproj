@@ -10,7 +10,7 @@
         <RepositoryUrl>https://github.com/Azure/azclips</RepositoryUrl>
 
         <PackageId>Microsoft.Azure.Azclips.Extensions.Accounts</PackageId>
-        <Version>0.1.5</Version>
+        <Version>0.1.6</Version>
         <Authors>Microsoft Corporation</Authors>
         <Company>Microsoft Corporation</Company>
         <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
@@ -22,10 +22,12 @@
     <ItemGroup Condition="'$(Configuration)' == 'Release'">
         <InternalsVisibleTo Include="Extensions.Accounts.Tests" Key="$(MSSharedLibPublicKey)" />
         <InternalsVisibleTo Include="Cmdlets.Tests" Key="$(MSSharedLibPublicKey)" />
+        <InternalsVisibleTo Include="Cmdlets.Accounts.Tests" Key="$(MSSharedLibPublicKey)" />
     </ItemGroup>
     <ItemGroup Condition="'$(Configuration)' != 'Release'">
         <InternalsVisibleTo Include="Extensions.Accounts.Tests" />
         <InternalsVisibleTo Include="Cmdlets.Tests" />
+        <InternalsVisibleTo Include="Cmdlets.Accounts.Tests" />
     </ItemGroup>
 
     <ItemGroup>
