@@ -28,15 +28,14 @@ public class CreateIdentityProcessor_OrchestratorTests
             Assert.IsType<InvalidInputException>(exception).Message);
     }
 
-    // Malformed JSON surfaces the framework JsonException (a derived type), not a custom message.
     [Fact]
-    public async Task ProcessAsync_InvalidResourceRestrictionJson_ThrowsJsonException()
+    public async Task ProcessAsync_InvalidResourceRestrictionJson_ThrowsInvalidInput()
     {
         var processor = CreateOrchestrator(tagsInput: null, resourceRestriction: ["{bad-json"]);
 
         Exception? exception = await Record.ExceptionAsync(processor.ProcessAsync);
 
-        Assert.IsAssignableFrom<JsonException>(exception);
+        Assert.StartsWith("Invalid resource restriction '{bad-json'.", Assert.IsType<InvalidInputException>(exception).Message);
     }
 
     private CreateIdentityProcessor_Orchestrator CreateOrchestrator(string[]? tagsInput, string[]? resourceRestriction) =>
