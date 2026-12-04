@@ -18782,7 +18782,7 @@ window.BENCHMARK_DATA = {
         ]
       }
     ],
-    "Azclips Identity PS Benchmarks": [
+    "Azclips Managedserviceidentity PS Benchmarks": [
       {
         "commit": {
           "author": {
@@ -20270,9 +20270,7 @@ window.BENCHMARK_DATA = {
             "range": "± 52819.845190173226"
           }
         ]
-      }
-    ],
-    "Azclips Managedserviceidentity PS Benchmarks": [
+      },
       {
         "commit": {
           "author": {

@@ -19032,7 +19032,7 @@ window.BENCHMARK_DATA = {
         ]
       }
     ],
-    "Azclips Identity CLI Benchmarks": [
+    "Azclips Managedserviceidentity CLI Benchmarks": [
       {
         "commit": {
           "author": {
@@ -20520,9 +20520,7 @@ window.BENCHMARK_DATA = {
             "range": "± 120200.9895029412"
           }
         ]
-      }
-    ],
-    "Azclips Managedserviceidentity CLI Benchmarks": [
+      },
       {
         "commit": {
           "author": {
