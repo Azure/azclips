@@ -53,7 +53,7 @@ stages:
     displayName: Sync CLI Preview Docs
     dependsOn: ValidateDocsSetup
     jobs:
-    - template: ../jobs/sync-preview-docs.yml
+    - template: ../jobs/sync-docs.yml
       parameters:
         job_name: SyncCliDocs
         display_name: Sync CLI Preview Docs
@@ -72,7 +72,7 @@ stages:
     displayName: Sync PowerShell Preview Docs
     dependsOn: ValidateDocsSetup
     jobs:
-    - template: ../jobs/sync-preview-docs.yml
+    - template: ../jobs/sync-docs.yml
       parameters:
         job_name: SyncPowerShellDocs
         display_name: Sync PowerShell Preview Docs

@@ -11,13 +11,13 @@ BeforeAll {
         [scriptblock]::Create([regex]::Replace($match.Groups['body'].Value, '(?m)^ {8}', ''))
     }
 
-    $script:ValidateTag = Get-PipelineScript "$PSScriptRoot/../../.azure-pipelines/templates/dist/stages/sync-preview-docs.yml" 'name: ValidateTag'
-    $script:StageYaml = Get-Content -Raw "$PSScriptRoot/../../.azure-pipelines/templates/dist/stages/sync-preview-docs.yml"
+    $script:ValidateTag = Get-PipelineScript "$PSScriptRoot/../../.azure-pipelines/templates/dist/stages/sync-docs.yml" 'name: ValidateTag'
+    $script:StageYaml = Get-Content -Raw "$PSScriptRoot/../../.azure-pipelines/templates/dist/stages/sync-docs.yml"
     $verifyMatches = [regex]::Matches($script:StageYaml, '(?m)^      - pwsh: \|\r?\n(?<body>(?: {10}[^\r\n]*\r?\n)+?)        displayName: Verify Promotion Merge')
     if ($verifyMatches.Count -ne 2) { throw 'Cannot find both promotion verification scripts' }
     $script:VerifyPromotion = [scriptblock]::Create([regex]::Replace($verifyMatches[0].Groups['body'].Value, '(?m)^ {10}', ''))
     $script:VerifyPowerShellPromotion = [scriptblock]::Create([regex]::Replace($verifyMatches[1].Groups['body'].Value, '(?m)^ {10}', ''))
-    $jobYaml = Get-Content -Raw "$PSScriptRoot/../../.azure-pipelines/templates/dist/jobs/sync-preview-docs.yml"
+    $jobYaml = Get-Content -Raw "$PSScriptRoot/../../.azure-pipelines/templates/dist/jobs/sync-docs.yml"
     $jobMatch = [regex]::Match($jobYaml, '(?m)^      script: \|\r?\n(?<body>(?: {8}[^\r\n]*\r?\n)+?)    env:')
     if (-not $jobMatch.Success) { throw 'Cannot find docs sync job script' }
     $jobScript = [regex]::Replace($jobMatch.Groups['body'].Value, '(?m)^ {8}', '')

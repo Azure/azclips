@@ -1,4 +1,4 @@
-name: azclips-preview-docs-sync-$(Date:yyyyMMdd)$(Rev:.r)
+name: azclips-docs-sync-$(Date:yyyyMMdd)$(Rev:.r)
 
 trigger: none
 pr: none
@@ -24,7 +24,7 @@ variables:
 - template: templates/dist/variables/common.yml
 
 stages:
-- template: templates/dist/stages/sync-preview-docs.yml
+- template: templates/dist/stages/sync-docs.yml
   parameters:
     ubuntu_pool: ${{ variables.ubuntu_pool }}
     release_tag: ${{ parameters.release_tag }}
