@@ -21,10 +21,33 @@ public class CreateIdentityProcessor_Orchestrator : CreateIdentityProcessor
     SerializedName = @"ResourceRestriction")]
     public string[]? ResourceRestriction { get; set; }
 
+    protected override Task BeforeProcessAsync()
+    {
+        if (string.IsNullOrWhiteSpace(ResourceGroup))
+        {
+            throw AzclipsErrorException.InvalidInput("Resource group is required.");
+        }
+
+        if (string.IsNullOrWhiteSpace(ResourceName))
+        {
+            throw AzclipsErrorException.InvalidInput("Identity name is required.");
+        }
+
+        return base.BeforeProcessAsync();
+    }
+
     protected override UserAssignedIdentity CreateRequestBody()
     {
-        Tags = IdentityCliArgumentParser.ParseTags(TagsInput);
-        ResourceRestrictionProviders = IdentityCliArgumentParser.ParseResourceRestrictionProviders(ResourceRestriction);
+        if (TagsInput is not null)
+        {
+            Tags = IdentityCliArgumentParser.ParseTags(TagsInput);
+        }
+
+        if (ResourceRestriction is not null)
+        {
+            ResourceRestrictionProviders = IdentityCliArgumentParser.ParseResourceRestrictionProviders(ResourceRestriction);
+        }
+
         return base.CreateRequestBody();
     }
 }

@@ -13,12 +13,12 @@ namespace Microsoft.Azure.Azclips.Extensions.ManagedServiceIdentity
 
         #region PS Command Metadata
         private static readonly CommandMetadata psIdentityCreate = new(
-            Name: nameof(Processors.CreateIdentityProcessor),
+            Name: nameof(CreateIdentityProcessor_Orchestrator),
             InvocationName: $"New-{PSCommandPrefix}UserAssignedIdentity",
             Aliases: [],
-            FullName: typeof(Processors.CreateIdentityProcessor).FullName!,
-            AssemblyName: typeof(Processors.CreateIdentityProcessor).Assembly.GetName().Name!,
-            ProcessorType: typeof(Processors.CreateIdentityProcessor),
+            FullName: typeof(CreateIdentityProcessor_Orchestrator).FullName!,
+            AssemblyName: typeof(CreateIdentityProcessor_Orchestrator).Assembly.GetName().Name!,
+            ProcessorType: typeof(CreateIdentityProcessor_Orchestrator),
             Parameters: new Dictionary<string, ParameterMetadata>
             {
                 ["SubscriptionId"] = new("SubscriptionId", "SubscriptionId", typeof(string), "Azure Subscription Id.", IsRequired: false, Aliases: [], AllowedValues: []),
@@ -122,12 +122,12 @@ namespace Microsoft.Azure.Azclips.Extensions.ManagedServiceIdentity
         );
 
         private static readonly CommandMetadata psFederatedCredentialList = new(
-            Name: nameof(Processors.ListFederatedCredentialProcessor),
+            Name: nameof(ListFederatedCredentialProcessor_Orchestrator),
             InvocationName: $"Get-{PSCommandPrefix}FederatedIdentityCredential_List",
             Aliases: [],
-            FullName: typeof(Processors.ListFederatedCredentialProcessor).FullName!,
-            AssemblyName: typeof(Processors.ListFederatedCredentialProcessor).Assembly.GetName().Name!,
-            ProcessorType: typeof(Processors.ListFederatedCredentialProcessor),
+            FullName: typeof(ListFederatedCredentialProcessor_Orchestrator).FullName!,
+            AssemblyName: typeof(ListFederatedCredentialProcessor_Orchestrator).Assembly.GetName().Name!,
+            ProcessorType: typeof(ListFederatedCredentialProcessor_Orchestrator),
             Parameters: new Dictionary<string, ParameterMetadata>
             {
                 ["SubscriptionId"] = new("SubscriptionId", "SubscriptionId", typeof(string), "Azure Subscription Id.", IsRequired: false, Aliases: [], AllowedValues: []),
@@ -325,12 +325,12 @@ namespace Microsoft.Azure.Azclips.Extensions.ManagedServiceIdentity
         );
 
         private static readonly CommandMetadata cliFederatedCredentialList = new(
-            Name: nameof(Processors.ListFederatedCredentialProcessor),
+            Name: nameof(ListFederatedCredentialProcessor_Orchestrator),
             InvocationName: "identity federated-credential list",
             Aliases: [],
-            FullName: typeof(Processors.ListFederatedCredentialProcessor).FullName!,
-            AssemblyName: typeof(Processors.ListFederatedCredentialProcessor).Assembly.GetName().Name!,
-            ProcessorType: typeof(Processors.ListFederatedCredentialProcessor),
+            FullName: typeof(ListFederatedCredentialProcessor_Orchestrator).FullName!,
+            AssemblyName: typeof(ListFederatedCredentialProcessor_Orchestrator).Assembly.GetName().Name!,
+            ProcessorType: typeof(ListFederatedCredentialProcessor_Orchestrator),
             Parameters: new Dictionary<string, ParameterMetadata>
             {
                 ["subscription"] = new("SubscriptionId", "subscription", typeof(string), "Name or ID of subscription.", IsRequired: false, Aliases: [], AllowedValues: []),
