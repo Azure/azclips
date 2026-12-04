@@ -28,6 +28,10 @@ separate, current build containing the reviewed live-method traits.
   If the OS cannot confirm teardown, the runner retains its lock rather than allow
   another invocation to delete outputs still being written. The execution deadline
   does not impose a separate deadline on that safety wait.
+- Windows teardown prevents new job members, retains verified process handles,
+  then terminates and waits for each process object to become signalled. Zero job
+  accounting alone is not the completion barrier: process termination and pending
+  I/O cleanup can still be in progress. Integrity checks run only after both waits.
 - The runner does not build, sign in, validate credentials, or create a credential
   profile. Credentialed execution remains pending separate explicit authorization
   and approved, provisioned credentials. Adding the runner or these docs authorizes
@@ -96,6 +100,12 @@ The parser checks definitions, counters, unique executions, summary outcome and
 partial, aborted, inconsistent, or multiple TRX files cannot yield a passing run.
 A nonzero process exit without per-test failures is an execution error; startup
 failure and timeout also produce fresh error reports when output is available.
+VSTest may place xUnit's fixed `Class.Method [FAIL]` notification in a `RunInfo`
+error entry even when the run completed normally. The parser accepts that exact
+adapter envelope only when it matches an independently failed test result. Other
+run-level diagnostics remain execution errors, and diagnostic text is never published.
+The console result includes the same safe execution-reason code as the JSON report,
+so an execution error can be distinguished without exposing raw diagnostics.
 
 Every `NotExecuted` result counts as skipped. Other non-success outcomes are failures
 or execution errors. A class with passes and skips is failed; an all-skipped class is

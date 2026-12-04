@@ -32,6 +32,14 @@ output/staging path, update this guide in the same PR so it stays accurate.
 | `packaging/signing/`    | ESRP input prep, repack, and verification of signed outputs, including collision-resistant macOS bundle ZIP mapping.                                                                                               |
 | `publishing/`           | Release publishing helpers (`Update-ReleaseChangelog.ps1`, `Update-ChangedExtensionVersions.ps1`).                                                                                                                 |
 
+Report parsing must distinguish xUnit's fixed failed-method `RunInfo` notification
+from test-host errors. Accept it only when its class/method matches an independently
+failed result; never publish diagnostic text or relax other completion/counter checks.
+
+Windows process teardown must wait on retained member process handles, not only
+zero job accounting. Block new job members before the snapshot, validate membership
+to avoid PID-reuse races, and retain the checkout lock until process exit is signalled.
+
 ## Installer Download Validation
 
 - The Linux/macOS lifecycle validators use `packaging/common/validate_cli_download.sh` for the download install, then continue their native runtime and extension checks. The shared fixture substitutes `curl` with local release metadata and the exact pipeline archive; it restricts the installer to standard system utilities and exercises missing/duplicate assets, invalid or truncated URLs, malformed metadata, HTTP failures, piped help, and truncated scripts. It preserves the existing local-archive safety coverage.

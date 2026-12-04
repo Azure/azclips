@@ -62,6 +62,7 @@ class _WindowsJob:
 
         self.ctypes = ctypes
         self.accounting_type = Accounting
+        self.limits_type = ExtendedLimits
         self.api = ctypes.WinDLL("kernel32", use_last_error=True)
         signatures = {
             "CreateJobObjectW": ([ctypes.c_void_p, wintypes.LPCWSTR], wintypes.HANDLE),
@@ -70,6 +71,8 @@ class _WindowsJob:
             "AssignProcessToJobObject": ([wintypes.HANDLE, wintypes.HANDLE], wintypes.BOOL),
             "TerminateJobObject": ([wintypes.HANDLE, wintypes.UINT], wintypes.BOOL),
             "OpenProcess": ([wintypes.DWORD, wintypes.BOOL, wintypes.DWORD], wintypes.HANDLE),
+            "IsProcessInJob": ([wintypes.HANDLE, wintypes.HANDLE, ctypes.POINTER(wintypes.BOOL)], wintypes.BOOL),
+            "WaitForSingleObject": ([wintypes.HANDLE, wintypes.DWORD], wintypes.DWORD),
             "CloseHandle": ([wintypes.HANDLE], wintypes.BOOL),
         }
         for name, (arguments, result) in signatures.items():
@@ -96,11 +99,87 @@ class _WindowsJob:
         finally:
             self.api.CloseHandle(handle)
 
+    def _stop_new_processes(self) -> None:
+        # With a limit of one, no existing member can add another process to this
+        # job. Existing members are not evicted. This closes the enumeration/spawn
+        # race before retaining handles for the final termination barrier.
+        limits = self.limits_type()
+        limits.basic.flags = 0x2000 | 0x0008  # KILL_ON_JOB_CLOSE | ACTIVE_PROCESS.
+        limits.basic.active_limit = 1
+        if not self.api.SetInformationJobObject(
+                self.handle, 9, self.ctypes.byref(limits), self.ctypes.sizeof(limits)):
+            raise self.ctypes.WinError(self.ctypes.get_last_error())
+
+    def _member_handles(self) -> list[int]:
+        """Retain waitable handles, not reusable PIDs, before starting termination."""
+        from ctypes import wintypes
+
+        capacity = 16
+        while True:
+            class Members(self.ctypes.Structure):
+                _fields_ = [("assigned", wintypes.DWORD), ("count", wintypes.DWORD),
+                            ("pids", self.ctypes.c_size_t * capacity)]
+
+            members = Members()
+            if self.api.QueryInformationJobObject(
+                    self.handle, 3, self.ctypes.byref(members), self.ctypes.sizeof(members), None):
+                if members.count == members.assigned:
+                    break
+            elif self.ctypes.get_last_error() != 234:  # ERROR_MORE_DATA: grow buffer.
+                raise self.ctypes.WinError(self.ctypes.get_last_error())
+            capacity = max(capacity * 2, members.assigned)
+
+        handles = []
+        try:
+            for pid in members.pids[:members.count]:
+                # SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, never all access.
+                handle = self.api.OpenProcess(0x00100000 | 0x1000, False, pid)
+                if not handle:
+                    error = self.ctypes.get_last_error()
+                    if error == 87:  # Process naturally exited before OpenProcess.
+                        continue
+                    raise self.ctypes.WinError(error)
+                handles.append(handle)
+                contained = wintypes.BOOL()
+                if not self.api.IsProcessInJob(handle, self.handle, self.ctypes.byref(contained)):
+                    raise self.ctypes.WinError(self.ctypes.get_last_error())
+                if not contained.value:
+                    # The PID was reused outside this job. Never wait on or terminate
+                    # that unrelated process, and retain all genuine member handles.
+                    handles.pop()
+                    self.api.CloseHandle(handle)
+            return handles
+        except BaseException:
+            for handle in handles:
+                self.api.CloseHandle(handle)
+            raise
+
     def terminate_and_wait(self) -> None:
         delay = Event()
         while True:
+            try:
+                self._stop_new_processes()
+                handles = self._member_handles()
+                break
+            except OSError:
+                # Fail closed: do not release the checkout lock on an unverified
+                # snapshot or process-creation restriction.
+                delay.wait(0.01)
+        try:
+            while True:
+                self.api.TerminateJobObject(self.handle, 1)
+                # ActiveProcesses can reach zero before terminated process objects
+                # are signalled. Their handles are the I/O-completion barrier.
+                stopped = [self.api.WaitForSingleObject(handle, 10) == 0 for handle in handles]
+                if all(stopped):
+                    break
+                delay.wait(0.01)
+        finally:
+            for handle in handles:
+                self.api.CloseHandle(handle)
+        while True:
             # Do not unwind to recording checks on an OS cleanup failure. Retain
-            # containment and the checkout lock until job accounting confirms zero.
+            # containment and the checkout lock until accounting also confirms zero.
             self.api.TerminateJobObject(self.handle, 1)
             accounting = self.accounting_type()
             queried = self.api.QueryInformationJobObject(

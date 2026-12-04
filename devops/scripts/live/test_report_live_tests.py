@@ -226,6 +226,136 @@ class LiveReportTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(report["execution"]["reason"], "incomplete-trx")
 
+    def test_xunit_failed_test_notification_is_not_a_host_error(self):
+        document = ET.fromstring(trx([("Scenario.Tests.AlphaTests", "Runs", "Failed")], summary="Failed"))
+        summary = document.find(f"{{{NS}}}ResultSummary")
+        infos = ET.SubElement(summary, f"{{{NS}}}RunInfos")
+        info = ET.SubElement(infos, f"{{{NS}}}RunInfo", outcome="Error")
+        ET.SubElement(info, f"{{{NS}}}Text").text = (
+            "[xUnit.net 00:00:00.72]     Scenario.Tests.AlphaTests.Runs [FAIL]"
+        )
+        code, report = self.execute(ET.tostring(document), code=1)
+        self.assertEqual((code, report["status"]), (3, "failed"))
+        self.assertEqual(report["execution"], {"status": "completed", "reason": None})
+        self.assertEqual(report["tests"], {"total": 1, "passed": 0, "failed": 1, "skipped": 0})
+        self.assertEqual(report["classes"][0]["failedTests"], ["Runs"])
+
+    def test_unmatched_or_extra_runinfo_diagnostics_still_fail_closed(self):
+        for notification in (
+            CANARY,
+            "[xUnit.net 00:00:00.72]     Scenario.Tests.AlphaTests.Other [FAIL]",
+            "[xUnit.net 00:00:00.72]     Scenario.Tests.Other.AlphaTests.Runs [FAIL]",
+            "[xUnit.net 00:00:00.72]     Scenario.Tests.AlphaTests.Runs(value) [FAIL]",
+            "[xUnit.net 00:00:00.72]     Scenario.Tests.AlphaTests.Runs [FAIL]\n" + CANARY,
+        ):
+            with self.subTest(notification_index=notification == CANARY):
+                document = ET.fromstring(trx([("Scenario.Tests.AlphaTests", "Runs", "Failed")], summary="Failed"))
+                summary = document.find(f"{{{NS}}}ResultSummary")
+                infos = ET.SubElement(summary, f"{{{NS}}}RunInfos")
+                info = ET.SubElement(infos, f"{{{NS}}}RunInfo", outcome="Error")
+                ET.SubElement(info, f"{{{NS}}}Text").text = notification
+                code, report = self.execute(ET.tostring(document), code=1)
+                self.assertEqual((code, report["status"]), (2, "error"))
+                self.assertEqual(report["execution"]["reason"], "incomplete-trx")
+
+    def test_xunit_notification_cannot_claim_a_passing_test_failed(self):
+        document = ET.fromstring(trx())
+        summary = document.find(f"{{{NS}}}ResultSummary")
+        infos = ET.SubElement(summary, f"{{{NS}}}RunInfos")
+        info = ET.SubElement(infos, f"{{{NS}}}RunInfo", outcome="Error")
+        ET.SubElement(info, f"{{{NS}}}Text").text = (
+            "[xUnit.net 00:00:00.72]     Scenario.Tests.AlphaTests.Runs [FAIL]"
+        )
+        code, report = self.execute(ET.tostring(document))
+        self.assertEqual(code, 2)
+        self.assertEqual(report["execution"]["reason"], "incomplete-trx")
+
+    def test_reported_mixed_counts_with_xunit_notifications_are_completed_failures(self):
+        # Match the reported aggregate counts, without importing live diagnostics.
+        rows = [("Scenario.Tests.AlphaTests", f"Pass{index}", "Passed") for index in range(8)]
+        rows += [("Scenario.Tests.BetaTests", f"Fail{index}", "Failed") for index in range(15)]
+        document = ET.fromstring(trx(rows, summary="Failed"))
+        summary = document.find(f"{{{NS}}}ResultSummary")
+        infos = ET.SubElement(summary, f"{{{NS}}}RunInfos")
+        for index in range(15):
+            info = ET.SubElement(infos, f"{{{NS}}}RunInfo", outcome="Error")
+            ET.SubElement(info, f"{{{NS}}}Text").text = (
+                f"[xUnit.net 00:01:02.34]     Scenario.Tests.BetaTests.Fail{index} [FAIL]"
+            )
+        code, report = self.execute(ET.tostring(document), code=1)
+        self.assertEqual((code, report["status"]), (3, "failed"))
+        self.assertEqual(report["execution"], {"status": "completed", "reason": None})
+        self.assertEqual(report["tests"], {"total": 23, "passed": 8, "failed": 15, "skipped": 0})
+
+    def test_recognized_notification_does_not_hide_other_host_evidence(self):
+        for evidence in ("sibling-error", "nested-error", "leading-text", "trailing-text",
+                         "summary-error", "aborted-summary", "bad-counter"):
+            with self.subTest(evidence=evidence):
+                document = ET.fromstring(trx([("Scenario.Tests.AlphaTests", "Runs", "Failed")], summary="Failed"))
+                summary = document.find(f"{{{NS}}}ResultSummary")
+                infos = ET.SubElement(summary, f"{{{NS}}}RunInfos")
+                info = ET.SubElement(infos, f"{{{NS}}}RunInfo", outcome="Error")
+                text = ET.SubElement(info, f"{{{NS}}}Text")
+                text.text = "[xUnit.net 00:00:00.72]     Scenario.Tests.AlphaTests.Runs [FAIL]"
+                if evidence == "sibling-error":
+                    extra = ET.SubElement(infos, f"{{{NS}}}RunInfo", outcome="Error")
+                    ET.SubElement(extra, f"{{{NS}}}Text").text = CANARY
+                elif evidence == "nested-error":
+                    ET.SubElement(info, f"{{{NS}}}ErrorInfo").text = CANARY
+                elif evidence == "leading-text":
+                    info.text = CANARY
+                elif evidence == "trailing-text":
+                    text.tail = CANARY
+                elif evidence == "summary-error":
+                    output = ET.SubElement(summary, f"{{{NS}}}Output")
+                    ET.SubElement(output, f"{{{NS}}}ErrorInfo").text = CANARY
+                elif evidence == "aborted-summary":
+                    summary.set("outcome", "Aborted")
+                else:
+                    summary.find(f"{{{NS}}}Counters").set("total", "2")
+                code, report = self.execute(ET.tostring(document), code=1)
+                self.assertEqual((code, report["status"]), (2, "error"))
+                self.assertEqual(report["execution"]["reason"], "incomplete-trx")
+
+    def test_unverified_nonfailure_outcomes_are_not_explained_by_failure_notification(self):
+        # Only the observed xUnit Failed case is allowlisted. A failure-shaped
+        # message does not establish that an Error, abort or timeout completed.
+        for outcome in ("Error", "Timeout", "Aborted", "NotExecuted"):
+            with self.subTest(outcome=outcome):
+                document = ET.fromstring(trx([("Scenario.Tests.AlphaTests", "Runs", outcome)], summary="Failed"))
+                summary = document.find(f"{{{NS}}}ResultSummary")
+                infos = ET.SubElement(summary, f"{{{NS}}}RunInfos")
+                info = ET.SubElement(infos, f"{{{NS}}}RunInfo", outcome="Error")
+                ET.SubElement(info, f"{{{NS}}}Text").text = (
+                    "[xUnit.net 00:00:00.72]     Scenario.Tests.AlphaTests.Runs [FAIL]"
+                )
+                code, report = self.execute(ET.tostring(document), code=1)
+                self.assertEqual((code, report["status"]), (2, "error"))
+                self.assertEqual(report["execution"]["reason"], "incomplete-trx")
+
+    def test_partial_notification_coverage_does_not_drop_other_failed_results(self):
+        document = ET.fromstring(trx([
+            ("Scenario.Tests.AlphaTests", "Runs", "Failed"),
+            ("Scenario.Tests.AlphaTests", "Other", "Failed"),
+        ], summary="Failed"))
+        summary = document.find(f"{{{NS}}}ResultSummary")
+        infos = ET.SubElement(summary, f"{{{NS}}}RunInfos")
+        info = ET.SubElement(infos, f"{{{NS}}}RunInfo", outcome="Error")
+        ET.SubElement(info, f"{{{NS}}}Text").text = (
+            "[xUnit.net 00:00:00.72]     Scenario.Tests.AlphaTests.Runs [FAIL]"
+        )
+        code, report = self.execute(ET.tostring(document), code=1)
+        self.assertEqual((code, report["status"]), (3, "failed"))
+        self.assertEqual(report["tests"]["failed"], 2)
+        self.assertEqual(report["classes"][0]["failedTests"], ["Other", "Runs"])
+
+    def test_console_execution_reason_uses_safe_constant_not_diagnostic_text(self):
+        self.process.side_effect = OSError(CANARY)
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(runner.main(["--execute"], repo_root=self.root), 2)
+        self.assertIn("reason=execution-failed; exit=2", output.getvalue())
+        self.assertNotIn("SYNTHETIC", output.getvalue())
+
     def test_unreported_definition_and_aborted_execution_result_are_error(self):
         for mutation in ("unreported-test", "aborted-execution"):
             with self.subTest(mutation=mutation):
