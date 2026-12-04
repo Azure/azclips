@@ -21,11 +21,29 @@ public sealed class TelemetryLayerScopeFactory : ITelemetryLayerScopeFactory
         IConfigurationService configuration,
         IAssemblyLoadingService assemblyLoadingService,
         TelemetryLayerCatalog? catalog = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        ILoggingService? logging = null)
         : this(traceDirectory, configuration, assemblyLoadingService, catalog,
-            new TelemetryLayerScopeOptions { TimeProvider = timeProvider ?? TimeProvider.System })
+            CreateOptions(timeProvider ?? TimeProvider.System, catalog ?? new TelemetryLayerCatalog(),
+                TelemetryTargetResolver.BypassesRules, message => logging?.Debug(message)))
     {
     }
+
+    /// <summary>
+    /// The default options. In local mode, layer records stay in memory and are replayed to the
+    /// local collector when the scope publishes, so no layer file is written.
+    /// </summary>
+    internal static TelemetryLayerScopeOptions CreateOptions(
+        TimeProvider timeProvider, TelemetryLayerCatalog catalog, bool bypassRules, Action<string> reportDebug) =>
+        new()
+        {
+            TimeProvider = timeProvider,
+            FileSystem = bypassRules
+                ? new LocalCollectorLayerFileSystem(
+                    catalog.Layers, LocalCollector.Create(reportDebug),
+                    new TracerProviderExportSink([TelemetryTarget.Local]))
+                : new LayerTraceFileSystem(),
+        };
 
     internal TelemetryLayerScopeFactory(
         ITraceDirectoryProvider traceDirectory,
