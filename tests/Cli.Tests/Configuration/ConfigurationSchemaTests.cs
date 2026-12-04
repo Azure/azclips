@@ -58,7 +58,7 @@ public class ConfigurationSchemaTests
         {
             "agent.interactive.verbose", "agent.provider", "agent.reasoningEffort", "agent.recovery.historySize", "agent.recovery.style", "agent.recovery.trigger", "agent.trace.enabled", "agent.trace.path",
             "assemblyLoading.bypassExtensionCache", "assemblyLoading.extensionFolderPrefix", "assemblyLoading.installedExtensionsRoot",
-            "clients.cli.output.format", "clients.cli.output.simpleFormat", "clients.powershell.output.format", "completion.enabled",
+            "clients.cli.helpFormat", "clients.cli.output.format", "clients.cli.output.simpleFormat", "clients.powershell.output.format", "completion.enabled",
             "core.engine.extensionIndexCacheSize", "core.http.maxRetries", "core.http.maxRetriesFor429", "core.logging.level", "core.output.color",
             "defaults.acr", "defaults.group", "defaults.location", "defaults.vm", "defaults.vmss", "defaults.web",
             "extensions.resources.arm.apiVersionOverride", "telemetry.enabled"

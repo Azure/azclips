@@ -48,7 +48,7 @@ public static class KnownGlobalFlags
         new KnownGlobalFlag(
             Name: "--help",
             Aliases: ["-h", "-help", "-?", "--?"],
-            Summary: "Show help for the command or group and exit.",
+            Summary: "Show help and exit. Use --help=terminal or --help=online to override clients.cli.helpFormat.",
             Default: null,
             Choices: null,
             Action: null),

@@ -64,6 +64,16 @@ Groups link to their reference page; leaf commands link to anchors on the parent
 group page. Root executables such as `az login` link to `reference-index#az-login`.
 Runtime reads the authored URL from packaged markdown; it does not read build configuration.
 
+Users can open that destination with `az vm list --help=online`. Bare `--help`,
+its aliases, and `az help vm list` follow `clients.cli.helpFormat` (`terminal` by
+default); `--help=terminal` always requests terminal output. Online navigation uses
+the same discovery-selected command or group as terminal help and accepts only
+absolute HTTPS URLs. Root and version help stay terminal-only; an explicit online
+request explains this exception and succeeds. Other missing URLs and OS URL-handler
+startup failures produce actionable errors rather than silently rendering terminal help.
+See [CLI configuration](../../docs/azure-cli/docs-conceptual/config.md#terminal-and-online-help)
+for syntax, preference setup, and headless recovery.
+
 To populate missing URLs or repair stale URLs for one verb without changing authored prose:
 
 ```powershell

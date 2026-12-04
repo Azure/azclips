@@ -486,6 +486,9 @@ public class Program
         using (debugTiming?.MeasureLocal("AzureCLI.DispatchHelp"))
         {
             var engine = AzclipsServiceProvider.GetRequiredService<IEngine>();
+            var helpFormat = HelpFormatPolicy.Resolve(help, () =>
+                AzclipsServiceProvider.GetRequiredService<IConfigurationService>()
+                    .GetConfiguration<ClientsOptions>().Cli.HelpFormat);
             var renderer = new RuntimeHelpDispatcher(engine, streams, output)
             {
                 Performance = debugTiming,
@@ -500,12 +503,12 @@ public class Program
                 {
                     WelcomeBanner.Write(Console.Out);
                 }
-                var rootExit = renderer.RenderRoot();
+                var rootExit = renderer.RenderRoot(helpFormat);
                 activity?.SetStatus(ActivityStatusCode.Ok, "Help requested");
                 return rootExit;
             }
             // Render extension help; known errors are handled by Main.
-            var extExit = renderer.RenderExtensionHelp(help.Path);
+            var extExit = renderer.RenderExtensionHelp(help.Path, helpFormat);
             activity?.SetStatus(ActivityStatusCode.Ok, "Extension help requested");
             return extExit;
         }

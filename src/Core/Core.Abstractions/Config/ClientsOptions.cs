@@ -16,6 +16,9 @@ public sealed class ClientsOptions
 
 public sealed class CliClientOptions
 {
+    [ConfigurationKey("helpFormat", Description = "Default destination for explicitly requested CLI help. Root and version help always stay in the terminal.", AllowedValues = ["terminal", "online"])]
+    public string HelpFormat { get; set; } = "terminal";
+
     public CliOutputOptions Output { get; set; } = new() { Format = "json" };
 }
 

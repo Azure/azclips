@@ -27,6 +27,17 @@ namespace Cli.Tests;
 [Collection("Azclips Service Provider Tests")]
 public class ConfigCliTests
 {
+    [Fact]
+    public void HelpFormat_CanBeSetReadAndDeletedUsingExistingPositionalSyntax()
+    {
+        using var fixture = new ConfigCommandFixture();
+        Assert.Contains("terminal", fixture.ExecuteCli(["config", "get", "clients.cli.helpFormat"]).Single());
+        fixture.ExecuteCli(["config", "set", "clients.cli.helpFormat", "online"]);
+        Assert.Contains("online", fixture.ExecuteCli(["config", "get", "clients.cli.helpFormat"]).Single());
+        fixture.ExecuteCli(["config", "delete", "--key", "clients.cli.helpFormat", "--force"]);
+        Assert.Contains("terminal", fixture.ExecuteCli(["config", "get", "clients.cli.helpFormat"]).Single());
+    }
+
     [Theory]
     [InlineData("agent.recovery.trigger", "off", "agent.recovery.trigger", "off")]
     [InlineData("Agent.Recovery.Trigger", "manual", "agent.recovery.trigger", "manual")]
@@ -610,6 +621,7 @@ public class ConfigCliTests
     [Theory]
     [InlineData("core.output.color", "auto", "adsf", "auto, always, never")]
     [InlineData("core.logging.level", "warn", "verbose", "debug, info, warn, error")]
+    [InlineData("clients.cli.helpFormat", "terminal", "web", "terminal, online")]
     public void CliInvocation_ShouldRejectInvalidValue_WithAllowedValues_WithoutChangingConfiguration(
         string key, string validValue, string invalidValue, string allowedValues)
     {

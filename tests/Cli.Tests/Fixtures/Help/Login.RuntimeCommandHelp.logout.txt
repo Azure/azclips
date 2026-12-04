@@ -10,7 +10,7 @@ Sign out of the active profile.
 Increase logging verbosity to show all debug logs.
 
 --help -h -help -? --?:
-Show help for the command or group and exit.
+Show help and exit. Use --help=terminal or --help=online to override clients.cli.helpFormat.
 
 --no-cache:
 Bypass the extension discovery cache and reload extensions from disk.

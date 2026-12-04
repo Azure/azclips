@@ -38,6 +38,7 @@ invocation, even if `core.output.color=always` or `FORCE_COLOR` requests styling
 | `agent.trace.enabled`                         | bool   | `false`            | Write a JSONL trace of each agent session (events, tool I/O) for local debugging/evaluation                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `agent.trace.path`                            | string | `~/.azclips/agent/trace` | Directory for agent trace files (used when `agent.trace.enabled` is true; created on first write)                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `completion.enabled`                          | bool   | `true`             | Enable `az` shell tab-completion; set `false` to stop suggestions even while the completion script stays sourced                                                                                                                                                                                                                                                                                                                                                                                             |
+| `clients.cli.helpFormat`                      | string | `terminal`         | Default destination for explicitly requested command/group help: `terminal` or `online`. Override with `--help=terminal` or `--help=online`. Root, version, and automatic error help remain terminal-only. |
 | `extensions.resources.arm.apiVersionOverride` | string | (empty)            | Override ARM API version                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `clients.cli.output.format`                   | string | `json`             | Default `--output` format when the flag isn't passed: `json`, `jsonc`, `table`, `tsv`, `yaml`, `yamlc`. `jsonc`/`yamlc` are the colorized variants, subject to `core.output.color`'s gating (`NO_COLOR` makes them render as plain `json`/`yaml`); `json`/`yaml` are never colored, even when color is forced. `table`/`tsv` drop nested object/array columns entirely (matches classic `az`). `--output` overrides this per invocation.                                                                     |
 | `clients.cli.output.simpleFormat`             | string | `tsv`              | Default `--output` format for scalar (string/number/bool/null) results, e.g. after a `--query` that narrows to a single field. Same allowed values as `clients.cli.output.format`; that key still governs object/array results. `--output` overrides both.                                                                                                                                                                                                                                                   |
@@ -47,6 +48,40 @@ invocation, even if `core.output.color=always` or `FORCE_COLOR` requests styling
 | `defaults.vm`                                 | string | (empty)            | Default VM name                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `defaults.vmss`                               | string | (empty)            | Default VMSS name                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `defaults.acr`                                | string | (empty)            | Default ACR name                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+
+## Terminal and online help
+
+Help stays in the terminal by default. Choose online help for one invocation, or
+save it as your CLI preference:
+
+```bash
+az vm list --help=online
+az config set clients.cli.helpFormat online
+az vm list --help
+az vm list --help=terminal
+az config delete clients.cli.helpFormat
+```
+
+Bare `--help`, its aliases (such as `-h`), and `az help vm list` follow the
+preference. Only long `--help` accepts an attached mode: use `--help=online`, not
+`--help online` or `-h=online`. Multiple help options are rejected if any has a
+mode, including identical repeated modes.
+
+Bare `az`, explicit root help, `az version --help`, `az --version --help`, and
+automatic help after errors always stay in the terminal. Requesting online root
+or version help explains the exception, shows terminal help, and succeeds.
+Ordinary commands and PowerShell help are unaffected.
+
+Online help opens the resolved topic's authored HTTPS reference URL using the
+operating system's default URL handler. It does not execute the command, require
+its resource arguments, or probe the documentation website. Redirected stdout
+does not disable an online request. A successful handoff does not guarantee that
+the browser loaded the page.
+
+Unexpectedly missing or invalid URLs and browser startup failures are errors,
+not silent terminal fallbacks. If a browser cannot start (for example on a
+headless host), the error includes the URL when available and a terminal-help
+command. Open that URL elsewhere, or use `az vm list --help=terminal`.
 
 ## AI recovery configuration
 
