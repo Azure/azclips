@@ -16,6 +16,90 @@ namespace Cli.Tests;
 /// </summary>
 public class StreamRoutingIntegrationTests
 {
+    private const string OnlineHelpConfiguration =
+        """{"clients":{"cli":{"helpFormat":"online"}},"telemetry":{"enabled":false}}""";
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("--debug")]
+    [InlineData("--help")]
+    [InlineData("--help=online")]
+    [InlineData("version --help")]
+    [InlineData("--version --help")]
+    [InlineData("version --help=online")]
+    [InlineData("--version --help=online")]
+    [InlineData("vm list --help=terminal")]
+    [InlineData("vm")]
+    public async Task OnlineHelpPreference_PreservesTerminalOnlyRequests(string command)
+    {
+        var (exit, stdout, stderr) = await RunCliWithConfigurationAsync(OnlineHelpConfiguration,
+            command.Length == 0 ? [] : command.Split(' '));
+        Assert.True(exit == 0, stderr);
+        Assert.Contains(command.Contains("version", StringComparison.Ordinal)
+            || command.Contains("vm list", StringComparison.Ordinal) ? "# COMMAND" : "# GROUP", stdout);
+        Assert.DoesNotContain("Opening online help", stdout);
+        Assert.DoesNotContain("ERROR:", stderr);
+        if (command.Contains("--help=online", StringComparison.Ordinal))
+        {
+            Assert.Contains("Showing terminal help instead", stdout);
+        }
+    }
+
+    [Fact]
+    public async Task OnlineHelpPreference_RedirectedUsageErrorStaysOnStderr()
+    {
+        var (exit, stdout, stderr) = await RunCliWithConfigurationAsync(OnlineHelpConfiguration, "vm", "create");
+        Assert.Equal(2, exit);
+        Assert.Empty(stdout);
+        Assert.Contains("--name", stderr);
+        Assert.Contains("ERROR: [UsageError]", stderr);
+        Assert.DoesNotContain("# COMMAND", stderr);
+        Assert.DoesNotContain("Opening online help", stderr);
+        Assert.DoesNotContain("OnlineHelp", stderr);
+    }
+
+    [Fact]
+    public async Task OnlineHelpPreference_DoesNotRedirectOrdinaryCommands()
+    {
+        var (exit, stdout, stderr) = await RunCliWithConfigurationAsync(OnlineHelpConfiguration,
+            "config", "get", "clients.cli.helpFormat");
+        Assert.True(exit == 0, stderr);
+        AssertConfigGetResult(stdout, "clients.cli.helpFormat", "online");
+    }
+
+    [Theory]
+    [InlineData("--help=")]
+    [InlineData("--help=web")]
+    public async Task InvalidHelpMode_IsAUsageErrorAndNeverExecutesTheCommand(string flag)
+    {
+        var (exit, stdout, stderr) = await RunCliWithConfigurationAsync(OnlineHelpConfiguration, "vm", "create", flag);
+        Assert.Equal(2, exit);
+        Assert.Empty(stdout);
+        Assert.Contains("Accepted values: terminal, online", stderr);
+        Assert.DoesNotContain("Required parameter", stderr);
+    }
+
+    [Theory]
+    [InlineData("--help", 2)]
+    [InlineData("-h", 2)]
+    [InlineData("--help=terminal", 0)]
+    public async Task ExplicitHelp_ReadsPreferenceUnlessOverridden(string flag, int expectedExit)
+    {
+        var (exit, stdout, stderr) = await RunCliWithConfigurationAsync(
+            """{"clients":{"cli":{"helpFormat":"invalid"}},"telemetry":{"enabled":false}}""",
+            "vm", "list", flag);
+        Assert.Equal(expectedExit, exit);
+        if (expectedExit == 0)
+        {
+            Assert.Contains("az vm list:", stdout);
+        }
+        else
+        {
+            Assert.Contains("Invalid help format", stderr);
+            Assert.Empty(stdout);
+        }
+    }
+
     // Resolve artifacts against the configuration these tests were built with,
     // so the suite works whether the solution is built Debug (local/GitHub) or
     // Release (distribution pipeline).

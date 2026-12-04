@@ -14,6 +14,131 @@ namespace Cli.Tests;
 public class RuntimeHelpDispatcherTests
 {
     [Theory]
+    [InlineData("http://example.test/help")]
+    [InlineData("file:///C:/Windows/notepad.exe")]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("relative/help")]
+    [InlineData("https://example.test/custom?view=preview#command")]
+    public void OnlineHelp_PackagedMarkdownIsValidatedBeforeLaunching(string url)
+    {
+        var verb = "online-launch-" + Guid.NewGuid().ToString("N");
+        var helpDir = Path.Combine(AppContext.BaseDirectory, "help", verb);
+        using var output = new StringWriter();
+        var opened = new List<Uri>();
+        try
+        {
+            Directory.CreateDirectory(helpDir);
+            File.WriteAllText(Path.Combine(helpDir, "list.md"),
+                $"---\nsummary: Packaged help.\nonline version: {url}\n---\n");
+            var dispatcher = CreateDispatcher([MakeInfo("Test.Online", [$"{verb} list"])], output,
+                openBrowser: opened.Add);
+            if (url.StartsWith("https:", StringComparison.Ordinal))
+            {
+                Assert.Equal(0, dispatcher.RenderExtensionHelp([verb, "list"], HelpFormat.Online));
+                Assert.Equal(url, Assert.Single(opened).AbsoluteUri);
+            }
+            else
+            {
+                var error = Assert.Throws<AzclipsErrorException>(() =>
+                    dispatcher.RenderExtensionHelp([verb, "list"], HelpFormat.Online));
+                Assert.Equal("InvalidOnlineHelpUri", error.Code);
+                Assert.Empty(opened);
+                Assert.Empty(output.ToString());
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(helpDir))
+            {
+                Directory.Delete(helpDir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void OnlineHelp_NullProcessResultIsAnActionableFailure()
+    {
+        using var output = new StringWriter();
+        var dispatcher = CreateDispatcher([MakeInfo("Test.Online", ["vm list"])], output,
+            openBrowser: uri => HelpBrowser.Open(uri, startInfo =>
+            {
+                Assert.Equal(uri.AbsoluteUri, startInfo.FileName);
+                Assert.True(startInfo.UseShellExecute);
+                return null;
+            }));
+        var error = Assert.Throws<AzclipsErrorException>(() =>
+            dispatcher.RenderExtensionHelp(["vm", "list"], HelpFormat.Online));
+        Assert.Equal("OnlineHelpLaunchFailed", error.Code);
+        Assert.Contains("https://learn.microsoft.com/cli/azure/vm?", error.Message);
+        Assert.Contains("--help=terminal", error.Message);
+    }
+
+    [Theory]
+    [InlineData("vm", "https://learn.microsoft.com/cli/azure/vm?view=azure-cli-preview")]
+    [InlineData("vm list", "https://learn.microsoft.com/cli/azure/vm?view=azure-cli-preview#az-vm-list")]
+    [InlineData("network vnet", "https://learn.microsoft.com/cli/azure/network/vnet?view=azure-cli-preview")]
+    [InlineData("login", "https://learn.microsoft.com/cli/azure/reference-index?view=azure-cli-preview#az-login")]
+    public void OnlineHelp_UsesResolvedAuthoredUrlWithoutRendering(string path, string expected)
+    {
+        using var output = new StringWriter();
+        var opened = new List<Uri>();
+        var info = MakeInfo("Test.Online", ["vm list", "network vnet list", "login"]);
+        var renderer = new Mock<IHelpRenderer>(MockBehavior.Strict);
+        var dispatcher = CreateDispatcher([info], output, renderer: renderer.Object, openBrowser: opened.Add);
+
+        Assert.Equal(0, dispatcher.RenderExtensionHelp(path.Split(' '), HelpFormat.Online));
+        Assert.Equal(expected, Assert.Single(opened).AbsoluteUri);
+        Assert.Contains(expected, output.ToString());
+        Assert.DoesNotContain("# COMMAND", output.ToString());
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("version")]
+    [InlineData("--version")]
+    public void OnlineRootAndVersion_ExplainAndRenderTerminalWithoutOpening(string path)
+    {
+        using var output = new StringWriter();
+        var dispatcher = CreateDispatcher([], output,
+            openBrowser: _ => throw new InvalidOperationException("Must not launch."));
+        Assert.Equal(0, path.Length == 0 ? dispatcher.RenderRoot(HelpFormat.Online)
+            : dispatcher.RenderExtensionHelp([path], HelpFormat.Online));
+        Assert.Contains("Showing terminal help instead", output.ToString());
+        Assert.Contains("--help=terminal", output.ToString());
+        if (path.Length > 0)
+        {
+            Assert.Contains("az version:", output.ToString());
+        }
+    }
+
+    [Fact]
+    public void OnlineHelp_LaunchFailureIncludesUrlAndTerminalEscapeHatch()
+    {
+        using var output = new StringWriter();
+        var dispatcher = CreateDispatcher([MakeInfo("Test.Online", ["vm list"])], output,
+            openBrowser: _ => throw new System.ComponentModel.Win32Exception("No URL handler."));
+        var error = Assert.Throws<AzclipsErrorException>(() =>
+            dispatcher.RenderExtensionHelp(["vm", "list"], HelpFormat.Online));
+        Assert.Equal("OnlineHelpLaunchFailed", error.Code);
+        Assert.Equal(1, error.ExitCode);
+        Assert.Contains("https://learn.microsoft.com/cli/azure/vm?", error.Message);
+        Assert.Contains("az vm list --help=terminal", error.Message);
+        Assert.Empty(output.ToString());
+    }
+
+    [Fact]
+    public void OnlineHelp_MissingAuthoredUrlDoesNotInventOne()
+    {
+        using var output = new StringWriter();
+        var dispatcher = CreateDispatcher([MakeInfo("Test.Online", ["no-online-test list"])], output,
+            openBrowser: _ => throw new InvalidOperationException("Must not launch."));
+        var error = Assert.Throws<AzclipsErrorException>(() =>
+            dispatcher.RenderExtensionHelp(["no-online-test", "list"], HelpFormat.Online));
+        Assert.Equal("OnlineHelpUnavailable", error.Code);
+        Assert.Contains("--help=terminal", error.Message);
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData("timing")]
     [InlineData("timing group")]
@@ -364,7 +489,8 @@ public class RuntimeHelpDispatcherTests
         List<string>? debugMessages = null,
         IHelpRenderer? renderer = null,
         CommandTimingRecorder? performance = null,
-        ExtensionHintTable? hintTable = null)
+        ExtensionHintTable? hintTable = null,
+        Action<Uri>? openBrowser = null)
     {
         var engine = new Mock<IEngine>(MockBehavior.Strict);
         engine.Setup(engine => engine.OpenDiscoverySession(
@@ -394,6 +520,7 @@ public class RuntimeHelpDispatcherTests
         {
             SelectedPackageIds = _ => infos.Select(info => info.PackageId).ToArray(),
             Performance = performance,
+            OpenBrowser = openBrowser ?? (_ => throw new InvalidOperationException("Unexpected browser launch.")),
         };
     }
 

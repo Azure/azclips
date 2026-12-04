@@ -88,10 +88,15 @@ public sealed class RuntimeHelpDispatcher
     /// </summary>
     internal Func<string?, IReadOnlyList<string>>? SelectedPackageIds { get; init; }
     internal CommandTimingRecorder? Performance { get; init; }
+    internal Action<Uri> OpenBrowser { get; init; } = HelpBrowser.Open;
 
     /// <summary>Renders the top-level <c>az</c> help (every registered extension's root groups).</summary>
-    public int RenderRoot()
+    public int RenderRoot(HelpFormat format = HelpFormat.Terminal)
     {
+        if (format == HelpFormat.Online)
+        {
+            WriteTerminalException("az");
+        }
         var rootGroups = EnumerateAllVerbRoots().ToArray();
         WriteLines(() => _renderer.RenderRoot(rootGroups, TerminalWidth()));
         return 0;
@@ -100,7 +105,7 @@ public sealed class RuntimeHelpDispatcher
     /// <summary>Renders help for a group or command path. <paramref name="path"/>[0] is the verb; extra
     /// tokens indicate a command-help request (the caller supplies whatever tokens the user typed after
     /// <c>--help</c> / <c>help</c>).</summary>
-    public int RenderExtensionHelp(IReadOnlyList<string> path)
+    public int RenderExtensionHelp(IReadOnlyList<string> path, HelpFormat format = HelpFormat.Terminal)
     {
         ArgumentNullException.ThrowIfNull(path);
         if (path.Count == 0)
@@ -119,7 +124,7 @@ public sealed class RuntimeHelpDispatcher
         {
             // Intrinsic host verbs (e.g. `version`) are not owned by any installed extension, but
             // their help still lives in the markdown corpus so `az <verb> --help` keeps working.
-            if (TryRenderIntrinsicHelp(verb, out var intrinsicExitCode))
+            if (TryRenderIntrinsicHelp(verb, format, out var intrinsicExitCode))
             {
                 return intrinsicExitCode;
             }
@@ -167,6 +172,7 @@ public sealed class RuntimeHelpDispatcher
         var helpProvider = new ExtensionIndexHelpAdapter(commands, verb);
 
         Func<IEnumerable<string>> render;
+        string? onlineVersion;
         if (isCommandHelp)
         {
             // Extra tokens may name an intermediate group; fall back to group help if no command matches.
@@ -174,12 +180,14 @@ public sealed class RuntimeHelpDispatcher
             if (command != null)
             {
                 render = () => _renderer.RenderCommand(command, TerminalWidth());
+                onlineVersion = command.OnlineVersion;
             }
             else
             {
                 var group = helpProvider.GetGroupHelp(path)
                     ?? throw new KeyNotFoundException($"No help found for path '{string.Join(" ", path)}'.");
                 render = () => _renderer.RenderGroup(group, TerminalWidth());
+                onlineVersion = group.OnlineVersion;
             }
         }
         else
@@ -189,16 +197,58 @@ public sealed class RuntimeHelpDispatcher
             if (rootCommand != null)
             {
                 render = () => _renderer.RenderCommand(rootCommand, TerminalWidth());
+                onlineVersion = rootCommand.OnlineVersion;
             }
             else
             {
                 var group = helpProvider.GetGroupHelp(path)
                     ?? throw new KeyNotFoundException($"Group help not found for path '{string.Join(" ", path)}'.");
                 render = () => _renderer.RenderGroup(group, TerminalWidth());
+                onlineVersion = group.OnlineVersion;
             }
         }
 
+        if (format == HelpFormat.Online)
+        {
+            return OpenOnlineHelp(path, onlineVersion);
+        }
+
         WriteLines(render);
+        return 0;
+    }
+
+    private void WriteTerminalException(string command)
+        => _output.WriteLine($"Online help is unavailable for '{command}'. Showing terminal help instead. Use {command} --help=terminal to request it explicitly.");
+
+    private int OpenOnlineHelp(IReadOnlyList<string> path, string? onlineVersion)
+    {
+        var command = "az " + string.Join(" ", path);
+        if (string.IsNullOrWhiteSpace(onlineVersion))
+        {
+            throw new AzclipsErrorException("OnlineHelpUnavailable", 1,
+                $"Online help is unavailable for '{command}'. Run '{command} --help=terminal'.");
+        }
+
+        if (!Uri.TryCreate(onlineVersion, UriKind.Absolute, out var uri)
+            || uri.Scheme != Uri.UriSchemeHttps)
+        {
+            throw new AzclipsErrorException("InvalidOnlineHelpUri", 1,
+                $"Online help for '{command}' must have an absolute HTTPS URL. Run '{command} --help=terminal'.");
+        }
+
+        try
+        {
+            OpenBrowser(uri);
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception
+            or InvalidOperationException or NotSupportedException or IOException)
+        {
+            throw new AzclipsErrorException("OnlineHelpLaunchFailed", 1,
+                $"Could not open online help. Open {uri.AbsoluteUri} in a browser, or run '{command} --help=terminal'. {ex.Message}",
+                innerException: ex);
+        }
+
+        _output.WriteLine($"Opening online help: {uri.AbsoluteUri}");
         return 0;
     }
 
@@ -214,7 +264,7 @@ public sealed class RuntimeHelpDispatcher
     // Renders help for an intrinsic host verb straight from its markdown doc, bypassing discovery
     // and the ExtensionIndex adapter (there is no extension to project). Returns false for
     // non-intrinsic verbs so the caller can fall through to the hint-table / not-found path.
-    private bool TryRenderIntrinsicHelp(string verb, out int exitCode)
+    private bool TryRenderIntrinsicHelp(string verb, HelpFormat format, out int exitCode)
     {
         exitCode = 0;
 
@@ -223,6 +273,11 @@ public sealed class RuntimeHelpDispatcher
         if (!IntrinsicVerbs.TryResolve(verb, out var canonicalVerb))
         {
             return false;
+        }
+
+        if (format == HelpFormat.Online)
+        {
+            WriteTerminalException($"az {canonicalVerb}");
         }
 
         var markdown = MarkdownCommandHelpProvider.Get(canonicalVerb, string.Empty);

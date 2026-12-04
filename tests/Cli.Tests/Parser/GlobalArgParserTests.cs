@@ -16,6 +16,63 @@ namespace Cli.Tests.Parser;
 /// </summary>
 public class GlobalArgParserTests
 {
+    [Theory]
+    [InlineData("online", Core.Cli.Help.HelpFormat.Online)]
+    [InlineData("terminal", Core.Cli.Help.HelpFormat.Terminal)]
+    public void Parse_HelpModePreservesTopicAndDoesNotRequireResourceArguments(string mode, Core.Cli.Help.HelpFormat expected)
+    {
+        foreach (var args in new[]
+        {
+            new[] { "vm", "create", $"--help={mode}" },
+            new[] { "vm", "create", "--name", "example", $"--help={mode}" },
+            new[] { "help", "vm", "create", $"--help={mode}" },
+        })
+        {
+            var result = GlobalArgParser.Parse(args);
+            Assert.NotNull(result.Help);
+            Assert.Equal(["vm", "create"], result.Help.Path);
+            Assert.Equal(expected, result.Help.Format);
+            Assert.True(result.Help.IsExplicit);
+            Assert.Null(result.Version);
+        }
+    }
+
+    [Theory]
+    [InlineData("--help=")]
+    [InlineData("--help=web")]
+    [InlineData("--help=invalid")]
+    [InlineData("-h=online")]
+    public void Parse_RejectsInvalidHelpMode(string flag)
+    {
+        var error = Assert.ThrowsAny<Core.Abstractions.AzclipsErrorException>(
+            () => GlobalArgParser.Parse(new[] { "vm", "list", flag }));
+        Assert.Equal(2, error.ExitCode);
+        Assert.Contains("terminal", error.Message);
+        Assert.Contains("online", error.Message);
+    }
+
+    [Theory]
+    [InlineData("--help", "--help=online")]
+    [InlineData("--help=online", "--help")]
+    [InlineData("-h", "--help=terminal")]
+    [InlineData("--help=terminal", "--help=online")]
+    [InlineData("--help=online", "--help=online")]
+    public void Parse_RejectsMultipleHelpOptionsWhenAnyHasAValue(string first, string second)
+    {
+        var error = Assert.ThrowsAny<Core.Abstractions.AzclipsErrorException>(
+            () => GlobalArgParser.Parse(new[] { "vm", "list", first, second }));
+        Assert.Contains("Specify only one help option", error.Message);
+    }
+
+    [Fact]
+    public void Parse_PreservesBareRepeatsAndMarksOnlyUserHelpExplicit()
+    {
+        Assert.True(GlobalArgParser.Parse(new[] { "vm", "list", "--help", "--help" }).Help!.IsExplicit);
+        Assert.False(GlobalArgParser.Parse(Array.Empty<string>()).Help!.IsExplicit);
+        Assert.False(GlobalArgParser.Parse(new[] { "--debug" }).Help!.IsExplicit);
+        Assert.True(GlobalArgParser.Parse(new[] { "help", "vm" }).Help!.IsExplicit);
+    }
+
     // ─── Bare invocation ─────────────────────────────────────────────────────────────
 
     [Fact]

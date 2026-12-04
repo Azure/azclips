@@ -125,6 +125,47 @@ internal static class GlobalArgParser
     // Recognized shapes: `az help ...` or `az <verb> ... --help`. `az --help <trailing>` intentionally falls through.
     private static HelpRequest? TryClassifyHelp(IReadOnlyList<string> positional)
     {
+        var normalized = positional.ToArray();
+        HelpFormat? format = null;
+        var helpOptions = 0;
+        for (var i = 0; i < normalized.Length; i++)
+        {
+            var token = normalized[i];
+            var equals = token.IndexOf('=');
+            if (equals >= 0 && IsHelpFlag(token[..equals]))
+            {
+                if (!token[..equals].Equals("--help", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw AzclipsErrorException.UsageError(
+                        "Help modes require --help=terminal or --help=online; help aliases do not accept values.");
+                }
+
+                format = HelpFormatPolicy.Parse(token[(equals + 1)..]);
+                normalized[i] = "--help";
+                helpOptions++;
+            }
+            else if (IsHelpFlag(token))
+            {
+                helpOptions++;
+            }
+        }
+
+        if (format is not null && helpOptions > 1)
+        {
+            throw AzclipsErrorException.UsageError("Specify only one help option when using --help=terminal or --help=online.");
+        }
+
+        var request = TryClassifyHelpPath(normalized);
+        return request is null ? null : request with
+        {
+            IsExplicit = helpOptions > 0 || (normalized.Length > 0
+                && normalized[0].Equals(HelpSubcommand, StringComparison.OrdinalIgnoreCase)),
+            Format = format,
+        };
+    }
+
+    private static HelpRequest? TryClassifyHelpPath(IReadOnlyList<string> positional)
+    {
         if (positional.Count == 0)
         {
             // `az --debug` alone → root help; preserves pre-refactor behavior.
