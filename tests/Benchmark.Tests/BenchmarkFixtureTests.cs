@@ -56,6 +56,29 @@ public class BenchmarkFixtureTests
         Assert.True(fixture.TryGetBody(request, out _));
     }
 
+    [Theory]
+    [InlineData("GET /secrets?a=1&b=2", "https://any.host/secrets?a=1%26b%3D2", false)]
+    [InlineData("GET /secrets?a=1&a=2", "https://any.host/secrets?a=1%2C2", false)]
+    [InlineData("GET /secrets", "https://any.host/secrets?flag", false)]
+    [InlineData("GET /secrets?a=1&a=2", "https://any.host/secrets?a=2&a=1", true)]
+    [InlineData("GET /secrets?flag", "https://any.host/secrets?flag", true)]
+    public void TryGetBody_DistinguishesEncodedDuplicateAndValuelessQueryParameters(string key, string url, bool matches)
+    {
+        var fixture = BenchmarkFixture.Parse("test.json", $$"""{ "{{key}}": {} }""");
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+
+        Assert.Equal(matches, fixture.TryGetBody(request, out _));
+    }
+
+    [Fact]
+    public void KeyFor_KeepsQueryNamesReadable()
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get,
+            "https://management.azure.com/subscriptions/0000/resourceGroups/bench-rg/providers/Microsoft.Compute/virtualMachines/bench-vm?api-version=2025-11-01&$expand=instanceView");
+
+        Assert.Equal("GET /Microsoft.Compute/virtualMachines/bench-vm?$expand=instanceView", BenchmarkFixture.KeyFor(request));
+    }
+
     [Fact]
     public void TryGetBody_NullEntry_ReturnsEmptyBody()
     {

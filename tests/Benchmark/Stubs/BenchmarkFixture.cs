@@ -78,13 +78,17 @@ internal sealed class BenchmarkFixture
     {
         var parameters = HttpUtility.ParseQueryString(query);
         var normalizedQuery = string.Join('&', parameters.AllKeys
-            .Where(name => name is not null && !name.Equals(ApiVersion, StringComparison.OrdinalIgnoreCase))
-            .Order(StringComparer.Ordinal)
-            .Select(name => $"{name}={parameters[name]}"));
+            .Where(name => name is null || !name.Equals(ApiVersion, StringComparison.OrdinalIgnoreCase))
+            .SelectMany(name => (parameters.GetValues(name) ?? []).Select(value =>
+                name is null ? EscapeQueryPart(value) : $"{EscapeQueryPart(name)}={EscapeQueryPart(value)}"))
+            .Order(StringComparer.Ordinal));
 
         var key = $"{method.ToUpperInvariant()} {ShortenArmPath(path.TrimEnd('/'))}";
         return normalizedQuery.Length == 0 ? key : $"{key}?{normalizedQuery}";
     }
+
+    private static string EscapeQueryPart(string part) =>
+        part.Replace("%", "%25").Replace("&", "%26").Replace("=", "%3D");
 
     private static string ShortenArmPath(string path)
     {
