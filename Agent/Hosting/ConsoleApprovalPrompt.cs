@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using System.Threading.Channels;
+using Core.Agent.Hooks;
 using GitHub.Copilot;
 
 namespace Core.Agent.Hosting;
@@ -217,45 +218,106 @@ public sealed class ConsoleApprovalPrompt
 
     internal const string Disclaimer = "AI-generated content may be incorrect";
 
-    // The "⚠ Values to review before running" block (plan.review): the values the
-    // user should look at before running — both the ones the agent chose/derived
-    // (shown as the real value, plain) and the secrets the user must fill in
-    // (shown as <name> placeholders). Empty block is skipped.
+    internal const string UndeclaredNote = "Added by AI. Please check before running.";
+
     private static void RenderReviewValues(
         IReadOnlyList<PlanStep>? steps,
         IReadOnlyList<ChosenDefault>? defaults,
         IReadOnlyList<UserInputNeed>? placeholders)
     {
-        var hasDefaults = defaults is { Count: > 0 };
-        var hasPlaceholders = placeholders is { Count: > 0 };
-        if (!hasDefaults && !hasPlaceholders) return;
+        var lines = BuildReviewLines(steps, defaults, placeholders);
+        if (lines.Count == 0) return;
 
         Console.WriteLine();
         WriteColor(ConsoleColor.DarkYellow, "⚠ Values to review before running:");
-        if (hasDefaults)
-            foreach (var d in defaults!)
+        foreach (var line in lines)
+            Console.WriteLine($"• {line}");
+    }
+
+    // The lines of the "⚠ Values to review before running" block (plan.review), from
+    // the least settled value to the most:
+    //   1. Placeholders the plan describes. Each line is a placeholder found in a step
+    //      command, shown as the command has it, without its flag; the full command is
+    //      shown above. A placeholders entry describes the first placeholder not yet
+    //      shown that the entry names, or that follows the entry's flag in a step
+    //      command ("--flag <x>" or "--flag=<x>"). An entry that matches no placeholder
+    //      shows its flag as the command has it.
+    //   2. The values the agent chose or derived (defaults), read from the command.
+    //   3. Every other placeholder in the commands, with UndeclaredNote.
+    // A placeholder counts as shown when it, or a placeholder nested in it, is in the
+    // value part of an earlier line; the description or note after it does not count.
+    // Placeholders are found with PlaceholderDetector, the same rules that stop a
+    // command that still has one. internal for unit testing.
+    internal static List<string> BuildReviewLines(
+        IReadOnlyList<PlanStep>? steps,
+        IReadOnlyList<ChosenDefault>? defaults,
+        IReadOnlyList<UserInputNeed>? placeholders)
+    {
+        var commands = steps?.Select(s => s.Cmd).Where(c => !string.IsNullOrEmpty(c)).ToList() ?? [];
+        var tokens = commands.SelectMany(c => PlaceholderDetector.FindAll(c)).Select(m => m.Value)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+        var lines = new List<string>();
+        var shown = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (placeholders is not null)
+            foreach (var p in placeholders)
+            {
+                var name = p.Flag?.Trim() ?? string.Empty;
+                if (name.Length == 0) continue;
+                var flag = name.StartsWith('-') ? name : "--" + name;
+                var token = tokens.FirstOrDefault(t => !IsShown(t)
+                    && (string.Equals(t, name, StringComparison.OrdinalIgnoreCase) || Follows(flag, t)));
+                string display;
+                if (token is not null)
+                {
+                    display = token;
+                }
+                else
+                {
+                    // No placeholder in the commands fits the entry: show its flag as it
+                    // appears in the step command, or the bare flag with a <flag-derived>
+                    // placeholder when the commands do not have it.
+                    var found = FindFlagToken(steps, p.Flag!);
+                    display = found.Contains(' ') || found.Contains('<')
+                        ? found
+                        : $"{found} <{OneLine(found.TrimStart('-'))}>";
+                }
+                MarkShown(display);
+                lines.Add($"{OneLine(display)}: {OneLine(p.Description)}");
+            }
+        if (defaults is not null)
+            foreach (var d in defaults)
             {
                 // Show the flag exactly as it appears in the step command — with its
                 // real value if it takes one, bare if it's a switch — so the review
                 // line matches what runs. The value is never stored on ChosenDefault;
                 // it's read from the command here.
-                var token = FindFlagToken(steps, d.Flag);
+                var found = FindFlagToken(steps, d.Flag);
+                MarkShown(found);
                 var note = string.IsNullOrWhiteSpace(d.Note) ? "" : $": {OneLine(d.Note)}";
-                Console.WriteLine($"• {OneLine(token)}{note}");
+                lines.Add($"{OneLine(found)}{note}");
             }
-        if (hasPlaceholders)
-            foreach (var p in placeholders!)
-            {
-                // Show the flag with its value as it appears in the step command (e.g.
-                // "--admin-password <admin-password>"). If the step didn't include the flag,
-                // FindFlagToken returns the bare flag; append a <flag-derived> placeholder so
-                // the "you must fill this in" cue isn't lost.
-                var token = FindFlagToken(steps, p.Flag);
-                var display = token.Contains(' ') || token.Contains('<')
-                    ? token
-                    : $"{token} <{OneLine(token.TrimStart('-'))}>";
-                Console.WriteLine($"• {OneLine(display)}: {OneLine(p.Description)}");
-            }
+        foreach (var t in tokens)
+        {
+            if (IsShown(t)) continue;
+            MarkShown(t);
+            lines.Add($"{OneLine(t)}: {UndeclaredNote}");
+        }
+        return lines;
+
+        // The step commands have the flag directly followed by the placeholder.
+        bool Follows(string flag, string token) =>
+            commands.Any(c => c.Contains($"{flag} {token}", StringComparison.OrdinalIgnoreCase)
+                || c.Contains($"{flag}={token}", StringComparison.OrdinalIgnoreCase));
+
+        void MarkShown(string displayed)
+        {
+            foreach (var m in PlaceholderDetector.FindAll(OneLine(displayed)))
+                shown.Add(m.Value);
+        }
+
+        bool IsShown(string token) =>
+            shown.Contains(token) || PlaceholderDetector.FindAll(token).Any(m => shown.Contains(m.Value));
     }
 
     // Locate a flag in the plan's step commands and return the flag with its value
