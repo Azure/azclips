@@ -19,8 +19,8 @@ jobs:
 
   - bash: |
       set -euo pipefail
-      python3 -m unittest discover -s devops/scripts/ci -p test_pipeline_input_safety.py -v
-    displayName: Run Pipeline Input Safety Tests
+      python3 -m unittest devops.scripts.ci.test_pipeline_input_safety devops.scripts.ci.test_stable_release_tag -v
+    displayName: Run Pipeline Input Safety And Stable Release Tests
 
   - bash: |
       set -euo pipefail
