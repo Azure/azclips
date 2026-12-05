@@ -232,11 +232,16 @@ stages:
   - ValidateWindowsArtifacts
   - ValidateLinuxArtifacts
   - ValidateMacOSArtifacts
+  # Direct dependency so stageDependencies can read the signed macOS artifact names.
+  - SignMacOSArtifacts
   jobs:
   - job: ValidateAndAssemble
     displayName: Validate And Assemble Final Signed Artifact
     pool:
       name: ${{ parameters.ubuntu_pool }}
+    variables:
+      SignedMacOSArtifactArm64: $[ stageDependencies.SignMacOSArtifacts.CreateSignedMacOSTarballs.outputs['arm64.SignedMacOS.ArtifactName'] ]
+      SignedMacOSArtifactX64: $[ stageDependencies.SignMacOSArtifacts.CreateSignedMacOSTarballs.outputs['x64.SignedMacOS.ArtifactName'] ]
     steps:
     - checkout: self
       clean: true
@@ -270,18 +275,32 @@ stages:
         artifact: signed-linux
         path: $(Pipeline.Workspace)/signed-linux
 
+    - template: ../steps/select-macos-artifact.yml
+      parameters:
+        display_name: Select Signed macOS Artifact [arm64]
+        variable_name: SignedMacOSArtifactArm64
+        architecture: arm64
+        arm64_artifact: $(SignedMacOSArtifactArm64)
+        x64_artifact: $(SignedMacOSArtifactX64)
+    - template: ../steps/select-macos-artifact.yml
+      parameters:
+        display_name: Select Signed macOS Artifact [x64]
+        variable_name: SignedMacOSArtifactX64
+        architecture: x64
+        arm64_artifact: $(SignedMacOSArtifactArm64)
+        x64_artifact: $(SignedMacOSArtifactX64)
     - task: DownloadPipelineArtifact@2
       displayName: Download Signed macOS Artifacts [arm64]
       inputs:
         buildType: current
-        artifact: signed-macos-arm64
+        artifact: $(SignedMacOSArtifactArm64)
         path: $(Pipeline.Workspace)/signed-macos/arm64
 
     - task: DownloadPipelineArtifact@2
       displayName: Download Signed macOS Artifacts [x64]
       inputs:
         buildType: current
-        artifact: signed-macos-x64
+        artifact: $(SignedMacOSArtifactX64)
         path: $(Pipeline.Workspace)/signed-macos/x64
 
     - bash: |
