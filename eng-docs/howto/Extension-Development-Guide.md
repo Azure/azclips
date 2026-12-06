@@ -58,7 +58,7 @@ description: Container service extension for AzClips
 * Generate extension
 ```
 cd Azclips/src/Extensions/{ExtensionsName}
-node ../../../toolkit/packages/cli/dist/src/cli.js compile
+node Azclips/toolkit\packages\cli\dist\src\cli.js compile
 ```
 * For extensions that require multiple API spec sources, follow the [Storage Blob](https://github.com/Azure/azclips/tree/main/src/Extensions/Storage/Blob) example. We will support emit multiple source from the aceconfig.yaml soon and update this document accordingly.
 * Add `Azclips/src/Extensions/{ExtensionName}/{project-name}.csproj` to `Azclips/azclips.slnx`, replacing `{project-name}` with the value from `aceconfig.yaml` (for this sample, `Microsoft.Azure.AzClips.Extensions.ContainerService`).
