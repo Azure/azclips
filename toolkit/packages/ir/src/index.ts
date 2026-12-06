@@ -274,6 +274,8 @@ export {
   type PSPreview,
 } from "./ps-dialect.js";
 
+export { PsCommandFamiliesSchema } from "./ps-validation.js";
+
 export {
   IRTargetSchema,
   type IRTarget,

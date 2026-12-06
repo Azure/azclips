@@ -5,6 +5,7 @@ import {
   PsCommandDialectSchema,
   PsTargetDialectSchema,
   PsParameterDialectSchema,
+  PsCommandFamiliesSchema,
   IRCommandSchema,
   IRTargetSchema,
   emptyIR,
@@ -323,31 +324,48 @@ describe("PowerShell parameter-set families", () => {
     return input;
   }
 
+  it.each([
+    { name: "undeclared", defaults: ["Missing"] },
+    { name: "omitted", defaults: ["ByName", undefined] },
+    { name: "conflicting", defaults: ["ByName", "ById"] },
+  ])("keeps $name PowerShell family defaults out of neutral IR validation", ({ defaults }) => {
+    expect(safeParseTransformedIR(familyDocument(defaults)).success).toBe(true);
+  });
+
+  it("ignores families without PowerShell command dialects", () => {
+    const commands = familyDocument(["ByName", "ById"]).commands.map((command) => ({
+      ...command,
+      dialect: undefined,
+    }));
+
+    expect(PsCommandFamiliesSchema.safeParse(commands).success).toBe(true);
+  });
+
   it("accepts sibling commands that agree on a declared family default", () => {
-    expect(safeParseTransformedIR(familyDocument(["ByName", "ByName"])).success).toBe(true);
+    expect(PsCommandFamiliesSchema.safeParse(familyDocument(["ByName", "ByName"]).commands).success).toBe(true);
   });
 
   it("accepts a default covered by an omitted all-set membership", () => {
     const input = familyDocument(["ByName"]);
     delete input.commands[0]!.parameters[0]!.dialect.ps.parameterSets;
 
-    expect(safeParseTransformedIR(input).success).toBe(true);
+    expect(PsCommandFamiliesSchema.safeParse(input.commands).success).toBe(true);
   });
 
   it("accepts a default covered by an unnamed all-set membership", () => {
     const input = familyDocument(["ByName"]);
     input.commands[0]!.parameters[0]!.dialect.ps.parameterSets = [{ mandatory: true }];
 
-    expect(safeParseTransformedIR(input).success).toBe(true);
+    expect(PsCommandFamiliesSchema.safeParse(input.commands).success).toBe(true);
   });
 
   it("rejects a default that no visible parameter membership covers", () => {
-    const result = safeParseTransformedIR(familyDocument(["Missing"]));
+    const result = PsCommandFamiliesSchema.safeParse(familyDocument(["Missing"]).commands);
 
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(result.error.issues).toEqual(expect.arrayContaining([
-        expect.objectContaining({ path: ["commands", 0, "dialect", "ps", "defaultParameterSet"] }),
+        expect.objectContaining({ path: [0, "dialect", "ps", "defaultParameterSet"] }),
       ]));
     }
   });
@@ -365,35 +383,35 @@ describe("PowerShell parameter-set families", () => {
       dialect: parameterSets === undefined ? undefined : { ps: { parameterSets } },
     };
     sibling.parameters = [internalParameter];
-    const result = safeParseTransformedIR(input);
+    const result = PsCommandFamiliesSchema.safeParse(input.commands);
 
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(result.error.issues).toEqual(expect.arrayContaining([
-        expect.objectContaining({ path: ["commands", 0, "dialect", "ps", "defaultParameterSet"] }),
+        expect.objectContaining({ path: [0, "dialect", "ps", "defaultParameterSet"] }),
       ]));
     }
   });
 
   it("rejects a sibling that omits the family default", () => {
-    const result = safeParseTransformedIR(familyDocument(["ByName", undefined]));
+    const result = PsCommandFamiliesSchema.safeParse(familyDocument(["ByName", undefined]).commands);
 
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(result.error.issues).toEqual(expect.arrayContaining([
-        expect.objectContaining({ path: ["commands", 1, "dialect", "ps", "defaultParameterSet"] }),
+        expect.objectContaining({ path: [1, "dialect", "ps", "defaultParameterSet"] }),
       ]));
     }
   });
 
   it("rejects conflicting sibling defaults", () => {
-    const result = safeParseTransformedIR(familyDocument(["ByName", "ById"]));
+    const result = PsCommandFamiliesSchema.safeParse(familyDocument(["ByName", "ById"]).commands);
 
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(result.error.issues).toEqual(expect.arrayContaining([
-        expect.objectContaining({ path: ["commands", 0, "dialect", "ps", "defaultParameterSet"] }),
-        expect.objectContaining({ path: ["commands", 1, "dialect", "ps", "defaultParameterSet"] }),
+        expect.objectContaining({ path: [0, "dialect", "ps", "defaultParameterSet"] }),
+        expect.objectContaining({ path: [1, "dialect", "ps", "defaultParameterSet"] }),
       ]));
     }
   });

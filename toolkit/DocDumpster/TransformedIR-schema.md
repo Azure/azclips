@@ -417,7 +417,11 @@ Per document (`TransformedIRSchema.superRefine`), in addition to `IR`'s server r
 - every `command.server` resolves into `IR.servers`;
 - every `steps[].operation` resolves into `IR.operations`;
 - `name` is unique document-wide (it is the generated C# type stem);
-- `commandKey(id)` is unique;
+- `commandKey(id)` is unique.
+
+PowerShell command families (`PsCommandFamiliesSchema` in `ps-validation.ts`),
+validated explicitly by PowerShell consumers over `TransformedIR.commands`:
+
 - PowerShell sibling commands agree on one default parameter set, and that default
   is covered by a public parameter's named or all-set membership; parameters with
   `access: "internal"` never contribute coverage.
@@ -432,6 +436,17 @@ if (!document.success) { /* report; do not spawn the generator */ }
 That is what `createCsharpGenerator` does before spawning the out-of-process host,
 turning "the command stage never ran" or "the projection is malformed" into a
 diagnostic at the boundary.
+
+The generic IR parser does not enforce client-specific family rules. A PowerShell
+transform or generator validates the command dialects separately:
+
+```ts
+const psCommands = PsCommandFamiliesSchema.safeParse(document.data.commands);
+if (!psCommands.success) { /* report the PowerShell validation issues */ }
+```
+
+Issue paths from this array schema start at the command index; prefix them with
+`commands` when reporting against the whole document.
 
 A step can state its phase in its own type:
 
@@ -460,8 +475,9 @@ packages/ir/src/*.ts  ──emit-json-schema.mjs──▶  ir.schema.json  ─�
 Two things to remember:
 
 - **`.superRefine` rules do not cross into JSON Schema**, and therefore not into C#.
-  Everything under [Validation](#validation) is Zod-side only; the C# generator must
-  not assume it has been checked unless the pipeline called `parseTransformedIR`.
+  Everything under [Validation](#validation) is Zod-side only. `parseTransformedIR`
+  checks the client-neutral document rules; PowerShell consumers must also call
+  `PsCommandFamiliesSchema` for their command-family rules.
 - **`zodToJsonSchema` collapses structurally identical types.** If `PsCommandDialect`
   and `CliCommandDialect` ever carry the same fields, they will generate as one C#
   type — the same way `IRModel.rendering` once generated as `OperationHints?`.
