@@ -633,6 +633,15 @@ public partial class CliParameterDialect
     public string? Group { get; set; }
 }
 
+public partial class CliTargetDialect
+{
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = default !;
+
+    [JsonPropertyName("description")]
+    public string? Description { get; set; }
+}
+
 public partial class ClientApiHint
 {
     [JsonPropertyName("name")]
@@ -2044,22 +2053,10 @@ public partial class IRTarget
 public partial class IRTargetDialect
 {
     [JsonPropertyName("ps")]
-    public IRTargetDialectPs? Ps { get; set; }
-}
+    public PsTargetDialect? Ps { get; set; }
 
-public partial class IRTargetDialectPs
-{
-    [JsonPropertyName("name")]
-    public string Name { get; set; } = default !;
-
-    [JsonPropertyName("description")]
-    public string? Description { get; set; }
-
-    [JsonPropertyName("prefix")]
-    public string? Prefix { get; set; }
-
-    [JsonPropertyName("subjectPrefix")]
-    public string? SubjectPrefix { get; set; }
+    [JsonPropertyName("cli")]
+    public CliTargetDialect? Cli { get; set; }
 }
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
@@ -2285,6 +2282,21 @@ public partial class PsParameterSetMembership
 
     [JsonPropertyName("valueFromPipelineByPropertyName")]
     public bool? ValueFromPipelineByPropertyName { get; set; }
+}
+
+public partial class PsTargetDialect
+{
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = default !;
+
+    [JsonPropertyName("description")]
+    public string? Description { get; set; }
+
+    [JsonPropertyName("prefix")]
+    public string? Prefix { get; set; }
+
+    [JsonPropertyName("subjectPrefix")]
+    public string? SubjectPrefix { get; set; }
 }
 
 public partial class RequestBodyHints

@@ -3,9 +3,11 @@ import {
   PSDeprecatedSchema,
   PSPreviewSchema,
   PsCommandDialectSchema,
-  PsModuleDialectSchema,
+  PsTargetDialectSchema,
   PsParameterDialectSchema,
+  CliTargetDialectSchema,
   IRCommandSchema,
+  IRTargetSchema,
   emptyIR,
   safeParseTransformedIR,
 } from "../src/index.js";
@@ -15,13 +17,34 @@ const target = {
   projectName: "Widgets",
 };
 
-describe("PsModuleDialect", () => {
+describe("PsTargetDialect", () => {
   it("carries module naming metadata without client-surface declarations", () => {
-    const result = PsModuleDialectSchema.safeParse({
+    const result = PsTargetDialectSchema.safeParse({
       name: "ElasticSan",
       description: "Manages Elastic SAN resources.",
       prefix: "Az",
       subjectPrefix: "ElasticSan",
+    });
+
+    describe("CliTargetDialect", () => {
+      it("round-trips CLI naming alongside PowerShell target metadata", () => {
+        const input = {
+          ...target,
+          dialect: {
+            ps: { name: "Az.Widgets", prefix: "Az", subjectPrefix: "Widget" },
+            cli: { name: "widgets", description: "Manages widgets." },
+          },
+        };
+
+        expect(IRTargetSchema.parse(input)).toEqual(input);
+      });
+
+      it.each([
+        { description: "Missing a target name." },
+        { name: "widgets", prefix: "Az" },
+      ])("rejects missing names and PowerShell-specific target fields", (input) => {
+        expect(CliTargetDialectSchema.safeParse(input).success).toBe(false);
+      });
     });
 
     expect(result.success).toBe(true);

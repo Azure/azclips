@@ -245,7 +245,10 @@ export {
 } from "./command.js";
 
 export {
-  PsModuleDialectSchema,
+  CommandDialectSchema,
+  ParameterDialectSchema,
+  TargetDialectSchema,
+  PsTargetDialectSchema,
   PsCommandDialectSchema,
   PsParameterDialectSchema,
   PsParameterSetMembershipSchema,
@@ -254,8 +257,11 @@ export {
   PSPreviewSchema,
   CliCommandDialectSchema,
   CliParameterDialectSchema,
-  type IRClientDialect,
-  type PsModuleDialect,
+  CliTargetDialectSchema,
+  type CommandDialect,
+  type ParameterDialect,
+  type TargetDialect,
+  type PsTargetDialect,
   type PsCommandDialect,
   type PsParameterDialect,
   type PsParameterSetMembership,
@@ -264,6 +270,7 @@ export {
   type PSPreview,
   type CliCommandDialect,
   type CliParameterDialect,
+  type CliTargetDialect,
 } from "./dialect.js";
 
 export {

@@ -326,15 +326,21 @@ IRCommandDialect          = { ps?: PsCommandDialect,   cli?: CliCommandDialect }
 IRCommandParameterDialect = { ps?: PsParameterDialect, cli?: CliParameterDialect }
 ```
 
+The shared bases are scoped to their owner:
+
+- `CommandDialect` -> `PsCommandDialect` / `CliCommandDialect`.
+- `ParameterDialect` -> `PsParameterDialect` / `CliParameterDialect`.
+- `TargetDialect` -> `PsTargetDialect` / `CliTargetDialect`.
+
 **Surface dialects live on commands, their parameters, and the target.** Models are
 client-neutral: they are output shapes that serialize themselves. Hints on models and
 properties shape the emitted **C# type**; dialects shape the **client surface** and
 module output. That bounds growth to client-owned presentation metadata.
 
-Each client's type spreads `clientDialectFields` — the **intersection**
-(`name`, `aliases`, `hidden`, `description`), never the union. A field enters the
-base only when no client can do without it; otherwise it goes in that client's own
-type.
+Command and parameter bases carry optional `name`, `aliases`, `hidden`, and
+`description`. The target base carries required `name` and optional `description`.
+Each client's schema extends the corresponding base; client-specific fields stay
+in that client's subtype.
 
 The member set is **closed**: adding a client edits this file plus its schema and
 transform, which that client needs regardless — and a closed shape generates far
@@ -362,7 +368,7 @@ IRTarget = {
   projectName:   string
   serviceName?:  string    // identity facts: temporary home, see below
   description?:  string
-  dialect?:      { ps?: PsModuleDialect }
+  dialect?:      { ps?: PsTargetDialect, cli?: CliTargetDialect }
 }
 ```
 
@@ -376,6 +382,7 @@ Document-level rather than per-command because models, the processor base, and t
 project file all need placement. Anything that genuinely varies per command stays on
 the command. PowerShell module naming (`name`, `description`, `prefix`, and
 `subjectPrefix`) therefore lives in `IRTarget.dialect.ps`.
+CLI target naming (`name` and `description`) lives in `IRTarget.dialect.cli`.
 
 **Optional on `IR`, required here.** A field is required on `IR` only if the emitter
 produces it, and the emitter cannot produce a target. A transform writes it:

@@ -28,12 +28,11 @@
  * sequence. A command with no dialect is complete and valid; the field is simply
  * absent.
  *
- * ## The base is an intersection, not a union
+ * ## Bases are scoped to their owner
  *
- * `clientDialectFields` holds only what *every* client has. A field belongs there
- * when no client can do without it; anything one client needs goes in that client's
- * own type. Letting client-specific fields drift into the base would hand every
- * client a surface that means nothing to it.
+ * `CommandDialect`, `ParameterDialect`, and `TargetDialect` hold the shared fields
+ * for their respective owners. Client-specific fields belong in the corresponding
+ * PowerShell or CLI subtype, not in a universal client base.
  */
 
 import { z } from "zod";
@@ -42,29 +41,26 @@ import { IRTypeRefSchema, type IRTypeRef } from "./type-ref.js";
 
 // ─── Shared base ────────────────────────────────────────────────────────
 
-/** What every client dialect carries, whatever the client. */
-export type IRClientDialect = {
-  /** Client-facing name, when it differs from the neutral command or parameter name. */
-  name?: string | undefined;
-  /** Alternate names that also resolve here. */
-  aliases?: string[] | undefined;
-  /** Usable but not advertised in help or completion. */
-  hidden?: boolean | undefined;
-  /** Client-facing description, when it differs from the neutral docs. */
-  description?: string | undefined;
-};
-
-/**
- * Spread into every client's dialect, the way `multipartValueFields` is spread into
- * the multipart types. Not exported as a schema on its own: a bare base is never a
- * valid dialect, only the client-specific types are.
- */
-const clientDialectFields = {
+const presentationFields = {
   name: z.string().min(1).optional(),
   aliases: z.array(z.string().min(1)).optional(),
   hidden: z.boolean().optional(),
   description: z.string().optional(),
 };
+
+export const CommandDialectSchema = z.object(presentationFields).strict();
+export type CommandDialect = z.infer<typeof CommandDialectSchema>;
+
+export const ParameterDialectSchema = z.object(presentationFields).strict();
+export type ParameterDialect = z.infer<typeof ParameterDialectSchema>;
+
+export const TargetDialectSchema = z
+  .object({
+    name: z.string().min(1),
+    description: z.string().optional(),
+  })
+  .strict();
+export type TargetDialect = z.infer<typeof TargetDialectSchema>;
 
 // ─── PowerShell ─────────────────────────────────────────────────────────
 
@@ -94,20 +90,16 @@ export const PSPreviewSchema: z.ZodType<PSPreview> = z
   })
   .strict();
 
-/** PowerShell metadata shared by every command emitted into one module. */
-export type PsModuleDialect = {
-  name: string;
-  description?: string | undefined;
+/** PowerShell metadata shared by every command emitted into one target. */
+export type PsTargetDialect = TargetDialect & {
   /** Module-owned noun prefix, for example `Az`. */
   prefix?: string | undefined;
   /** Service/subject prefix appended after `prefix`, for example `ApplicationInsights`. */
   subjectPrefix?: string | undefined;
 };
 
-export const PsModuleDialectSchema: z.ZodType<PsModuleDialect> = z
-  .object({
-    name: z.string().min(1),
-    description: z.string().optional(),
+export const PsTargetDialectSchema: z.ZodType<PsTargetDialect> = TargetDialectSchema
+  .extend({
     prefix: z.string().min(1).optional(),
     subjectPrefix: z.string().min(1).optional(),
   })
@@ -121,7 +113,7 @@ export const PsModuleDialectSchema: z.ZodType<PsModuleDialect> = z
  * into one cmdlet — each sibling contributing the parameter sets its own parameters
  * declare.
  */
-export type PsCommandDialect = IRClientDialect & {
+export type PsCommandDialect = CommandDialect & {
   /** Approved PowerShell verb (`Get`, `New`, `Set`, `Remove`, …). */
   verb: string;
   /** Cmdlet subject, prefix included (`AzElasticSan`). */
@@ -153,9 +145,8 @@ export type PsCommandDialect = IRClientDialect & {
   httpPath?: { path: string; apiVersion: string } | undefined;
 };
 
-export const PsCommandDialectSchema: z.ZodType<PsCommandDialect> = z
-  .object({
-    ...clientDialectFields,
+export const PsCommandDialectSchema: z.ZodType<PsCommandDialect> = CommandDialectSchema
+  .extend({
     verb: z.string().min(1),
     subject: z.string().min(1),
     defaultParameterSet: z.string().min(1).optional(),
@@ -208,7 +199,7 @@ export const PsParameterSetMembershipSchema: z.ZodType<PsParameterSetMembership>
   .strict();
 
 /** A command parameter as a cmdlet parameter. */
-export type PsParameterDialect = IRClientDialect & {
+export type PsParameterDialect = ParameterDialect & {
   /**
    * One entry per set this parameter belongs to. Absent means it belongs to every
    * set, taking its requiredness from `IRCommandParameter.required` — so a dialect
@@ -225,9 +216,8 @@ export type PsParameterDialect = IRClientDialect & {
   preview?: PSPreview | undefined;
 };
 
-export const PsParameterDialectSchema: z.ZodType<PsParameterDialect> = z
-  .object({
-    ...clientDialectFields,
+export const PsParameterDialectSchema: z.ZodType<PsParameterDialect> = ParameterDialectSchema
+  .extend({
     parameterSets: z.array(PsParameterSetMembershipSchema).min(1).optional(),
     completer: z.array(IRLiteralValueSchema).min(1).optional(),
     defaultValue: IRLiteralValueSchema.optional(),
@@ -298,6 +288,9 @@ export const PsParameterDialectSchema: z.ZodType<PsParameterDialect> = z
 
 // ─── CLI ────────────────────────────────────────────────────────────────
 
+export type CliTargetDialect = TargetDialect;
+export const CliTargetDialectSchema = TargetDialectSchema;
+
 /**
  * A command as a CLI verb.
  *
@@ -305,20 +298,19 @@ export const PsParameterDialectSchema: z.ZodType<PsParameterDialect> = z
  * sets, the CLI generally surfaces them as one command whose flags differ — so
  * `path` is normally shared across siblings too.
  */
-export type CliCommandDialect = IRClientDialect & {
+export type CliCommandDialect = CommandDialect & {
   /** Invocation path, outermost first (`["elastic-san", "create"]`). */
   path: string[];
 };
 
-export const CliCommandDialectSchema: z.ZodType<CliCommandDialect> = z
-  .object({
-    ...clientDialectFields,
+export const CliCommandDialectSchema: z.ZodType<CliCommandDialect> = CommandDialectSchema
+  .extend({
     path: z.array(z.string().min(1)).min(1),
   })
   .strict();
 
 /** A command parameter as a CLI flag. */
-export type CliParameterDialect = IRClientDialect & {
+export type CliParameterDialect = ParameterDialect & {
   /** Long flag, without leading dashes (`base-size-tib`). */
   flag: string;
   /** Single-character short flag, without its dash (`n`). */
@@ -327,9 +319,8 @@ export type CliParameterDialect = IRClientDialect & {
   group?: string | undefined;
 };
 
-export const CliParameterDialectSchema: z.ZodType<CliParameterDialect> = z
-  .object({
-    ...clientDialectFields,
+export const CliParameterDialectSchema: z.ZodType<CliParameterDialect> = ParameterDialectSchema
+  .extend({
     flag: z.string().min(1),
     shorthand: z.string().length(1).optional(),
     group: z.string().min(1).optional(),

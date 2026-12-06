@@ -19,7 +19,12 @@
  */
 
 import { z } from "zod";
-import { PsModuleDialectSchema, type PsModuleDialect } from "./dialect.js";
+import {
+  PsTargetDialectSchema,
+  CliTargetDialectSchema,
+  type PsTargetDialect,
+  type CliTargetDialect,
+} from "./dialect.js";
 
 export type IRTarget = {
   /**
@@ -45,7 +50,10 @@ export type IRTarget = {
   /** Description of the generated extension. */
   description?: string | undefined;
   /** Client-specific metadata that applies to the generated project as a whole. */
-  dialect?: { ps?: PsModuleDialect | undefined } | undefined;
+  dialect?: {
+    ps?: PsTargetDialect | undefined;
+    cli?: CliTargetDialect | undefined;
+  } | undefined;
 };
 
 export const IRTargetSchema: z.ZodType<IRTarget> = z
@@ -56,7 +64,8 @@ export const IRTargetSchema: z.ZodType<IRTarget> = z
     description: z.string().optional(),
     dialect: z
       .object({
-        ps: PsModuleDialectSchema.optional(),
+        ps: PsTargetDialectSchema.optional(),
+        cli: CliTargetDialectSchema.optional(),
       })
       .strict()
       .optional(),

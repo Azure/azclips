@@ -130,11 +130,13 @@ import {
   IRCommandDialectSchema,
   IRCommandParameterDialectSchema,
   // Per-client dialects.
+  PsTargetDialectSchema,
   PsCommandDialectSchema,
   PsParameterDialectSchema,
   PsParameterSetMembershipSchema,
   CliCommandDialectSchema,
   CliParameterDialectSchema,
+  CliTargetDialectSchema,
   // Resolved placement for the generated project.
   IRTargetSchema,
 } from "../dist/src/index.js";
@@ -243,11 +245,13 @@ const definitions = {
   IRCommandParameterDialect: IRCommandParameterDialectSchema,
   // Dialects. Each client's type is structurally distinct, which matters:
   // zodToJsonSchema collapses identical shapes into one definition.
+  PsTargetDialect: PsTargetDialectSchema,
   PsCommandDialect: PsCommandDialectSchema,
   PsParameterDialect: PsParameterDialectSchema,
   PsParameterSetMembership: PsParameterSetMembershipSchema,
   CliCommandDialect: CliCommandDialectSchema,
   CliParameterDialect: CliParameterDialectSchema,
+  CliTargetDialect: CliTargetDialectSchema,
   // Placement.
   IRTarget: IRTargetSchema,
   // PowerShell metadata shared by dialects.
