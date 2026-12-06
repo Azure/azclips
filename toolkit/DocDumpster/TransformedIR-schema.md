@@ -6,8 +6,8 @@
 > transformer↔generator contract. Its sibling, [`IR-schema.md`](./IR-schema.md),
 > covers the emitter↔transformer contract.
 >
-> The Zod source in `packages/ir/src/command.ts`, `dialect.ts`, `target.ts`, and
-> `ir.ts` is authoritative.
+> The Zod source in `packages/ir/src/command.ts`, `dialect.ts`, `ps-dialect.ts`,
+> `target.ts`, and `ir.ts` is authoritative.
 
 ## What it is
 
@@ -331,6 +331,10 @@ The shared bases are scoped to their owner:
 - `CommandDialect` -> `PsCommandDialect` / `CliCommandDialect`.
 - `ParameterDialect` -> `PsParameterDialect` / `CliParameterDialect`.
 - `TargetDialect` -> `PsTargetDialect`.
+
+All PowerShell dialect types, schemas, lifecycle metadata, and per-parameter
+membership validation live in `packages/ir/src/ps-dialect.ts`, which imports the shared bases
+from `dialect.ts`. Package-level exports remain unchanged.
 
 This change adds only PowerShell target metadata. CLI target dialects are deferred
 to a separate PR; the existing CLI command and parameter dialects are unchanged.

@@ -39,13 +39,15 @@ import { AccessKinds, FormatKinds, type FormatKind, type IRAccess } from "./prim
 import {
   CliCommandDialectSchema,
   CliParameterDialectSchema,
-  PsCommandDialectSchema,
-  PsParameterDialectSchema,
   type CliCommandDialect,
   type CliParameterDialect,
+} from "./dialect.js";
+import {
+  PsCommandDialectSchema,
+  PsParameterDialectSchema,
   type PsCommandDialect,
   type PsParameterDialect,
-} from "./dialect.js";
+} from "./ps-dialect.js";
 import {
   CollectionFormats,
   HttpMethods,
@@ -536,8 +538,8 @@ export const IRCommandSurfaceSchema: z.ZodType<IRCommandSurface> = z
 
 /**
  * Per-client presentation — the "dialect" a command is spoken in. The shapes live
- * in `dialect.ts`, which is the contract projected into the generator's POCOs and
- * into the generated extension's runtime metadata.
+ * in `dialect.ts` (shared bases and CLI) and `ps-dialect.ts` (PowerShell), projected
+ * into the generator's POCOs and the generated extension's runtime metadata.
  *
  * Command and parameter dialects live here; module-wide dialect metadata lives on
  * `IRTarget`. Models stay client-neutral: they are output shapes that serialize

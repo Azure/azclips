@@ -19,7 +19,7 @@
  */
 
 import { z } from "zod";
-import { PsTargetDialectSchema, type PsTargetDialect } from "./dialect.js";
+import { PsTargetDialectSchema, type PsTargetDialect } from "./ps-dialect.js";
 
 export type IRTarget = {
   /**

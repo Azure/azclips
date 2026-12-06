@@ -248,6 +248,16 @@ export {
   CommandDialectSchema,
   ParameterDialectSchema,
   TargetDialectSchema,
+  CliCommandDialectSchema,
+  CliParameterDialectSchema,
+  type CommandDialect,
+  type ParameterDialect,
+  type TargetDialect,
+  type CliCommandDialect,
+  type CliParameterDialect,
+} from "./dialect.js";
+
+export {
   PsTargetDialectSchema,
   PsCommandDialectSchema,
   PsParameterDialectSchema,
@@ -255,11 +265,6 @@ export {
   ConfirmImpacts,
   PSDeprecatedSchema,
   PSPreviewSchema,
-  CliCommandDialectSchema,
-  CliParameterDialectSchema,
-  type CommandDialect,
-  type ParameterDialect,
-  type TargetDialect,
   type PsTargetDialect,
   type PsCommandDialect,
   type PsParameterDialect,
@@ -267,9 +272,7 @@ export {
   type ConfirmImpact,
   type PSDeprecated,
   type PSPreview,
-  type CliCommandDialect,
-  type CliParameterDialect,
-} from "./dialect.js";
+} from "./ps-dialect.js";
 
 export {
   IRTargetSchema,

@@ -1,0 +1,238 @@
+/**
+ * PowerShell presentation metadata for commands, parameters, and generation targets.
+ * Shared owner-scoped interfaces and schemas live in dialect.ts.
+ */
+
+import { z } from "zod";
+import {
+  CommandDialectSchema,
+  ParameterDialectSchema,
+  TargetDialectSchema,
+  type CommandDialect,
+  type ParameterDialect,
+  type TargetDialect,
+} from "./dialect.js";
+import { IRLiteralValueSchema, type IRLiteralValue } from "./literal.js";
+import { IRTypeRefSchema, type IRTypeRef } from "./type-ref.js";
+
+/** PowerShell `ConfirmImpact` level. */
+export const ConfirmImpacts = ["None", "Low", "Medium", "High"] as const;
+export type ConfirmImpact = (typeof ConfirmImpacts)[number];
+
+/** Deprecation announcement emitted for a PowerShell command or parameter. */
+export type PSDeprecated = {
+  message: string;
+};
+
+export const PSDeprecatedSchema: z.ZodType<PSDeprecated> = z
+  .object({ message: z.string().min(1) })
+  .strict();
+
+/** Preview announcement emitted for a PowerShell command or parameter. */
+export type PSPreview = {
+  message: string;
+  estimatedGaDate?: string | undefined;
+};
+
+export const PSPreviewSchema: z.ZodType<PSPreview> = z
+  .object({
+    message: z.string().min(1),
+    estimatedGaDate: z.string().min(1).optional(),
+  })
+  .strict();
+
+/** PowerShell metadata shared by every command emitted into one target. */
+export type PsTargetDialect = TargetDialect & {
+  /** Module-owned noun prefix, for example `Az`. */
+  prefix?: string | undefined;
+  /** Service/subject prefix appended after `prefix`, for example `ApplicationInsights`. */
+  subjectPrefix?: string | undefined;
+};
+
+export const PsTargetDialectSchema: z.ZodType<PsTargetDialect> = TargetDialectSchema
+  .extend({
+    prefix: z.string().min(1).optional(),
+    subjectPrefix: z.string().min(1).optional(),
+  })
+  .strict();
+
+/**
+ * A command as a PowerShell cmdlet.
+ *
+ * `verb` and `subject` are the cmdlet's identity, so sibling commands (same
+ * `id.subject` and `id.action`, different `id.variant`) normally share them and fold
+ * into one cmdlet — each sibling contributing the parameter sets its own parameters
+ * declare.
+ */
+export type PsCommandDialect = CommandDialect & {
+  /** Approved PowerShell verb (`Get`, `New`, `Set`, `Remove`, …). */
+  verb: string;
+  /** Cmdlet subject, prefix included (`AzElasticSan`). */
+  subject: string;
+  /**
+   * Set chosen when an invocation does not identify one. A family-level fact, so
+   * sibling commands folded into one cmdlet must agree on it — nothing in this
+   * schema can check that, since it spans commands.
+   *
+   * Note this is the *dialect's* notion of a set, not necessarily a literal
+   * PowerShell parameter set; how it maps to `[Parameter(ParameterSetName = …)]` is
+   * the PS transform's business.
+   *
+   * Which command the extension index dispatches to is **not** here: that is
+   * `IRCommandId.variant`, which is client-neutral and already distinguishes
+   * siblings.
+   */
+  defaultParameterSet?: string | undefined;
+  /** Emit `SupportsShouldProcess` (`-WhatIf` / `-Confirm`). */
+  supportsShouldProcess?: boolean | undefined;
+  confirmImpact?: ConfirmImpact | undefined;
+  examples?: string[] | undefined;
+  deprecated?: PSDeprecated | undefined;
+  preview?: PSPreview | undefined;
+  helpUri?: string | undefined;
+  /** PowerShell output types when the cmdlet writes more than the canonical primary output. */
+  outputTypes?: IRTypeRef[] | undefined;
+  /** Runtime API-version metadata when the cmdlet must surface a dynamic version. */
+  httpPath?: { path: string; apiVersion: string } | undefined;
+};
+
+export const PsCommandDialectSchema: z.ZodType<PsCommandDialect> = CommandDialectSchema
+  .extend({
+    verb: z.string().min(1),
+    subject: z.string().min(1),
+    defaultParameterSet: z.string().min(1).optional(),
+    supportsShouldProcess: z.boolean().optional(),
+    confirmImpact: z.enum(ConfirmImpacts).optional(),
+    examples: z.array(z.string().min(1)).optional(),
+    deprecated: PSDeprecatedSchema.optional(),
+    preview: PSPreviewSchema.optional(),
+    helpUri: z.string().url().optional(),
+    outputTypes: z.array(IRTypeRefSchema).min(1).optional(),
+    httpPath: z
+      .object({ path: z.string().min(1), apiVersion: z.string().min(1) })
+      .strict()
+      .optional(),
+  })
+  .strict();
+
+/**
+ * A parameter's membership in one parameter set.
+ *
+ * Mirrors a single `[Parameter(...)]` attribute, so **every field here is per-set**:
+ * a parameter can be mandatory in one set and optional in another, or positional in
+ * only one. A parameter carries one of these per set it belongs to, which is how a
+ * property ends up with several `[Parameter]` attributes.
+ */
+export type PsParameterSetMembership = {
+  /** Set name. Absent means every set — PowerShell's `__AllParameterSets`. */
+  set?: string | undefined;
+  /**
+   * Whether *this set* requires a value. May differ from the command-neutral
+   * `IRCommandParameter.required`, which is why it lives here and not there.
+   */
+  mandatory: boolean;
+  /** Positional index within this set, when the value may be supplied unnamed. */
+  position?: number | undefined;
+  /** Bind from the pipeline object itself. */
+  valueFromPipeline?: boolean | undefined;
+  /** Bind from a property of the pipeline object with the same name. */
+  valueFromPipelineByPropertyName?: boolean | undefined;
+};
+
+export const PsParameterSetMembershipSchema: z.ZodType<PsParameterSetMembership> = z
+  .object({
+    set: z.string().min(1).optional(),
+    mandatory: z.boolean(),
+    position: z.number().int().min(0).optional(),
+    valueFromPipeline: z.boolean().optional(),
+    valueFromPipelineByPropertyName: z.boolean().optional(),
+  })
+  .strict();
+
+/** A command parameter as a cmdlet parameter. */
+export type PsParameterDialect = ParameterDialect & {
+  /**
+   * One entry per set this parameter belongs to. Absent means it belongs to every
+   * set, taking its requiredness from `IRCommandParameter.required` — so a dialect
+   * that only renames a parameter need not restate its membership.
+   */
+  parameterSets?: PsParameterSetMembership[] | undefined;
+  /** Fixed completion values offered for this parameter. */
+  completer?: IRLiteralValue[] | undefined;
+  /** PowerShell-specific default value. */
+  defaultValue?: IRLiteralValue | undefined;
+  /** Closed set of valid string values, projected from a closed enum. */
+  validateSet?: string[] | undefined;
+  deprecated?: PSDeprecated | undefined;
+  preview?: PSPreview | undefined;
+};
+
+export const PsParameterDialectSchema: z.ZodType<PsParameterDialect> = ParameterDialectSchema
+  .extend({
+    parameterSets: z.array(PsParameterSetMembershipSchema).min(1).optional(),
+    completer: z.array(IRLiteralValueSchema).min(1).optional(),
+    defaultValue: IRLiteralValueSchema.optional(),
+    validateSet: z.array(z.string().min(1)).min(1).optional(),
+    deprecated: PSDeprecatedSchema.optional(),
+    preview: PSPreviewSchema.optional(),
+  })
+  .strict()
+  .superRefine((dialect, ctx) => {
+    const completer = dialect.completer;
+    if (completer !== undefined) {
+      const values = new Set<string>();
+      completer.forEach((value, index) => {
+        const key = JSON.stringify(value);
+        if (values.has(key)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `Completer value ${key} is declared more than once.`,
+            path: ["completer", index],
+          });
+        }
+        values.add(key);
+      });
+    }
+
+    const validateSet = dialect.validateSet;
+    if (validateSet !== undefined) {
+      const values = new Set<string>();
+      validateSet.forEach((value, index) => {
+        if (values.has(value)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `ValidateSet value '${value}' is declared more than once.`,
+            path: ["validateSet", index],
+          });
+        }
+        values.add(value);
+      });
+    }
+
+    const memberships = dialect.parameterSets;
+    if (memberships === undefined) return;
+
+    const named = new Set<string>();
+    let hasFallback = false;
+    memberships.forEach((membership, index) => {
+      if (membership.set === undefined) {
+        if (hasFallback) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "A parameter can declare at most one unnamed fallback membership.",
+            path: ["parameterSets", index],
+          });
+        }
+        hasFallback = true;
+        return;
+      }
+      if (named.has(membership.set)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `Parameter set '${membership.set}' is declared more than once.`,
+          path: ["parameterSets", index, "set"],
+        });
+      }
+      named.add(membership.set);
+    });
+  });
