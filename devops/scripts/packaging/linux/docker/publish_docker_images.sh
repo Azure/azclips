@@ -305,7 +305,7 @@ mark_older_versions_eol() {
     echo "ERROR: oras is required to mark previous images EOL but was not found."
     exit 1
   fi
-  eol_time=
+  eol_time="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
 
   az acr login --name "$REGISTRY_NAME" --output none
   tags="$(az acr repository show-tags \
@@ -326,7 +326,7 @@ mark_older_versions_eol() {
       --artifact-type "application/vnd.microsoft.artifact.lifecycle" \
       --format json \
       "$REGISTRY_SERVER/$repository@$digest")"
-    existing="$(grep -c '"artifactType"' <<< "$existing_json" || true)"
+    existing="$(grep -cE 'end-of-life\.date"\s*:\s*"[^"]+"' <<< "$existing_json" || true)"
     if [[ "$existing" != "0" ]]; then
       continue
     fi
