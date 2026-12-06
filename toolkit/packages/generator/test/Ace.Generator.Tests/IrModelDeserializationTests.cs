@@ -123,7 +123,7 @@ public sealed class IrModelDeserializationTests
     }
 
     [Fact]
-    public void TargetDialects_RoundTripOnTarget()
+    public void PowerShellTargetDialect_RoundTripsOnTarget()
     {
         IRTarget target = Parse<IRTarget>(
             """
@@ -138,10 +138,6 @@ public sealed class IrModelDeserializationTests
                   "description": "Manages widgets.",
                   "prefix": "Az",
                   "subjectPrefix": "Widget"
-                },
-                "cli": {
-                  "name": "widgets",
-                  "description": "Manages widgets from the CLI."
                 }
               }
             }
@@ -156,9 +152,6 @@ public sealed class IrModelDeserializationTests
         Assert.Equal("Manages widgets.", psTarget.Description);
         Assert.Equal("Az", psTarget.Prefix);
         Assert.Equal("Widget", psTarget.SubjectPrefix);
-        CliTargetDialect cliTarget = roundTripped.Dialect.Cli!;
-        Assert.Equal("widgets", cliTarget.Name);
-        Assert.Equal("Manages widgets from the CLI.", cliTarget.Description);
     }
 
     [Fact]

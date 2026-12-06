@@ -330,7 +330,10 @@ The shared bases are scoped to their owner:
 
 - `CommandDialect` -> `PsCommandDialect` / `CliCommandDialect`.
 - `ParameterDialect` -> `PsParameterDialect` / `CliParameterDialect`.
-- `TargetDialect` -> `PsTargetDialect` / `CliTargetDialect`.
+- `TargetDialect` -> `PsTargetDialect`.
+
+This change adds only PowerShell target metadata. CLI target dialects are deferred
+to a separate PR; the existing CLI command and parameter dialects are unchanged.
 
 **Surface dialects live on commands, their parameters, and the target.** Models are
 client-neutral: they are output shapes that serialize themselves. Hints on models and
@@ -368,7 +371,7 @@ IRTarget = {
   projectName:   string
   serviceName?:  string    // identity facts: temporary home, see below
   description?:  string
-  dialect?:      { ps?: PsTargetDialect, cli?: CliTargetDialect }
+  dialect?:      { ps?: PsTargetDialect }
 }
 ```
 
@@ -382,7 +385,6 @@ Document-level rather than per-command because models, the processor base, and t
 project file all need placement. Anything that genuinely varies per command stays on
 the command. PowerShell module naming (`name`, `description`, `prefix`, and
 `subjectPrefix`) therefore lives in `IRTarget.dialect.ps`.
-CLI target naming (`name` and `description`) lives in `IRTarget.dialect.cli`.
 
 **Optional on `IR`, required here.** A field is required on `IR` only if the emitter
 produces it, and the emitter cannot produce a target. A transform writes it:

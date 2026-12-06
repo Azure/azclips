@@ -5,7 +5,6 @@ import {
   PsCommandDialectSchema,
   PsTargetDialectSchema,
   PsParameterDialectSchema,
-  CliTargetDialectSchema,
   IRCommandSchema,
   IRTargetSchema,
   emptyIR,
@@ -26,28 +25,27 @@ describe("PsTargetDialect", () => {
       subjectPrefix: "ElasticSan",
     });
 
-    describe("CliTargetDialect", () => {
-      it("round-trips CLI naming alongside PowerShell target metadata", () => {
-        const input = {
-          ...target,
-          dialect: {
-            ps: { name: "Az.Widgets", prefix: "Az", subjectPrefix: "Widget" },
-            cli: { name: "widgets", description: "Manages widgets." },
-          },
-        };
+    expect(result.success).toBe(true);
+  });
 
-        expect(IRTargetSchema.parse(input)).toEqual(input);
-      });
+  it("round-trips PowerShell metadata on the generation target", () => {
+    const input = {
+      ...target,
+      dialect: {
+        ps: { name: "Az.Widgets", prefix: "Az", subjectPrefix: "Widget" },
+      },
+    };
 
-      it.each([
-        { description: "Missing a target name." },
-        { name: "widgets", prefix: "Az" },
-      ])("rejects missing names and PowerShell-specific target fields", (input) => {
-        expect(CliTargetDialectSchema.safeParse(input).success).toBe(false);
-      });
+    expect(IRTargetSchema.parse(input)).toEqual(input);
+  });
+
+  it("keeps target dialects scoped to PowerShell", () => {
+    const result = IRTargetSchema.safeParse({
+      ...target,
+      dialect: { cli: { name: "widgets" } },
     });
 
-    expect(result.success).toBe(true);
+    expect(result.success).toBe(false);
   });
 });
 

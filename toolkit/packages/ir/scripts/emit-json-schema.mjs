@@ -136,7 +136,6 @@ import {
   PsParameterSetMembershipSchema,
   CliCommandDialectSchema,
   CliParameterDialectSchema,
-  CliTargetDialectSchema,
   // Resolved placement for the generated project.
   IRTargetSchema,
 } from "../dist/src/index.js";
@@ -251,7 +250,6 @@ const definitions = {
   PsParameterSetMembership: PsParameterSetMembershipSchema,
   CliCommandDialect: CliCommandDialectSchema,
   CliParameterDialect: CliParameterDialectSchema,
-  CliTargetDialect: CliTargetDialectSchema,
   // Placement.
   IRTarget: IRTargetSchema,
   // PowerShell metadata shared by dialects.

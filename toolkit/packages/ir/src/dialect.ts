@@ -288,9 +288,6 @@ export const PsParameterDialectSchema: z.ZodType<PsParameterDialect> = Parameter
 
 // ─── CLI ────────────────────────────────────────────────────────────────
 
-export type CliTargetDialect = TargetDialect;
-export const CliTargetDialectSchema = TargetDialectSchema;
-
 /**
  * A command as a CLI verb.
  *

@@ -633,15 +633,6 @@ public partial class CliParameterDialect
     public string? Group { get; set; }
 }
 
-public partial class CliTargetDialect
-{
-    [JsonPropertyName("name")]
-    public string Name { get; set; } = default !;
-
-    [JsonPropertyName("description")]
-    public string? Description { get; set; }
-}
-
 public partial class ClientApiHint
 {
     [JsonPropertyName("name")]
@@ -2054,9 +2045,6 @@ public partial class IRTargetDialect
 {
     [JsonPropertyName("ps")]
     public PsTargetDialect? Ps { get; set; }
-
-    [JsonPropertyName("cli")]
-    public CliTargetDialect? Cli { get; set; }
 }
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]

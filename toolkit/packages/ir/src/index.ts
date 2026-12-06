@@ -257,7 +257,6 @@ export {
   PSPreviewSchema,
   CliCommandDialectSchema,
   CliParameterDialectSchema,
-  CliTargetDialectSchema,
   type CommandDialect,
   type ParameterDialect,
   type TargetDialect,
@@ -270,7 +269,6 @@ export {
   type PSPreview,
   type CliCommandDialect,
   type CliParameterDialect,
-  type CliTargetDialect,
 } from "./dialect.js";
 
 export {
