@@ -33,6 +33,13 @@ output/staging path, update this guide in the same PR so it stays accurate.
 | `packaging/signing/`    | ESRP input prep, repack, and verification of signed outputs, including collision-resistant macOS bundle ZIP mapping.                                                                                               |
 | `publishing/`           | Release publishing helpers (`Update-ReleaseChangelog.ps1`, `Update-ChangedExtensionVersions.ps1`).                                                                                                                 |
 
+`ci/test_stable_release_tag.py` exercises the stable-release pipeline's inline Bash
+offline: fortnightly Sydney scheduling across year and daylight-saving boundaries,
+non-scheduled runs, invalid schedule names, release PR auto-merge (with stubbed `gh`),
+and post-merge tagging against local Git
+repositories. Run with `python3 -m unittest discover -s devops/scripts/ci -p test_stable_release_tag.py -v`
+on Linux with Bash and Sydney timezone data available.
+
 ## Installer Download Validation
 
 - The Linux/macOS lifecycle validators use `packaging/common/validate_cli_download.sh` for the download install, then continue their native runtime and extension checks. The shared fixture substitutes `curl` with local release metadata and the exact pipeline archive; it restricts the installer to standard system utilities and exercises missing/duplicate assets, invalid or truncated URLs, malformed metadata, HTTP failures, piped help, and truncated scripts. It preserves the existing local-archive safety coverage.
