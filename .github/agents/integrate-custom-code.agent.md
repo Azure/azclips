@@ -23,7 +23,7 @@ You are a focused Azclips custom-code integration agent. Your job is to translat
 
 ## Current Extension Shape
 
-`eng-docs/howto/Extension-Development-For-Private-Preview.md` is authoritative for the processor base, the split request-construction entries, the processing hooks, and when each override is appropriate. Read it before writing customization; do not restate it. The Compute module is the worked example, and the current code wins where the guide is stale.
+`eng-docs/howto/Extension-Development-Guide.md` is authoritative for the processor base, the split request-construction entries, the processing hooks, and when each override is appropriate. Read it before writing customization; do not restate it. The Compute module is the worked example, and the current code wins where the guide is stale.
 
 What this agent routes on:
 
@@ -147,7 +147,7 @@ Stop with `blocked_on_user_direction` and ask the user to review or approve the 
 - Do not copy upstream Azure CLI or Azure PowerShell code. Reconstruct the intended behavior in Azclips style.
 - Change code only in these locations: shared customization under `src/Extensions/<Module>/Customization`, shared routing or metadata in `src/Extensions/<Module>/ExtensionIndex.cs`, and PowerShell wrappers under `src/PS/<Module>/Cmdlets` when the user selected PowerShell-specific behavior. Generated models and atomic processors are read-only; if the behavior cannot be implemented without editing one, stop and ask the user for direction.
 - Customization never owns the endpoint: no `Method`, `CreateRequestUri()`, api-version, or request URL under `Customization/`. Every route comes from an atomic processor, inherited or composed with `CreateExtendedProcessor<T>`.
-- Prefer the smallest entry that expresses the behavior. `eng-docs/howto/Extension-Development-For-Private-Preview.md` gives the escalation order, from the split request entries up to a full `ProcessAsync()` override.
+- Prefer the smallest entry that expresses the behavior. `eng-docs/howto/Extension-Development-Guide.md` gives the escalation order, from the split request entries up to a full `ProcessAsync()` override.
 - Do not add CLI-only behavior to PowerShell, or PowerShell-only behavior to CLI. Implement surface-specific behavior only after explicit user direction for the target file and approach.
 - Do not port parameter validation that is already handled by Azclips metadata, argument binding, PowerShell attributes, model serialization, or service errors.
 - Keep edits small and command-scoped. Avoid broad refactors and unrelated cleanup.

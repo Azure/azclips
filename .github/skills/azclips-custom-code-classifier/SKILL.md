@@ -53,7 +53,7 @@ Likely implementation locations:
 - Handwritten shared behavior: `src/Extensions/<Module>/Customization`.
 - Routing: `src/Extensions/<Module>/ExtensionIndex.cs` so CLI and PowerShell point to the shared customization class when it replaces an atomic command.
 
-Which override expresses the behavior is settled by `eng-docs/howto/Extension-Development-For-Private-Preview.md`, which carries the full escalation order and the bypass warnings that come with each entry.
+Which override expresses the behavior is settled by `eng-docs/howto/Extension-Development-Guide.md`, which carries the full escalation order and the bypass warnings that come with each entry.
 
 Forbidden locations:
 - Do not edit atomic processors under `src/Extensions/<Module>/Processors`.
