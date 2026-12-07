@@ -407,3 +407,41 @@ stages:
         targetPath: $(Build.ArtifactStagingDirectory)/signed-release
         artifact: ${{ parameters.signed_artifact_name }}
         publishLocation: pipeline
+
+  - job: PackageSizesSigned
+    displayName: Measure signed distribution packages
+    dependsOn: ValidateAndAssemble
+    pool:
+      name: ${{ parameters.ubuntu_pool }}
+    steps:
+    - checkout: self
+      clean: true
+    - task: DownloadPipelineArtifact@2
+      displayName: Get final signed packages without rebuilding
+      inputs:
+        artifact: ${{ parameters.signed_artifact_name }}
+        path: $(Agent.TempDirectory)/signed-size-source
+    - ${{ if eq(parameters.source_artifact_source, 'current') }}:
+      - task: DownloadPipelineArtifact@2
+        displayName: Get original unsigned package sizes
+        continueOnError: true
+        inputs:
+          artifact: PackageSizesUnsigned
+          path: $(Agent.TempDirectory)/source-package-sizes
+    - ${{ if ne(parameters.source_artifact_source, 'current') }}:
+      - task: DownloadPipelineArtifact@2
+        displayName: Get original unsigned package sizes
+        continueOnError: true
+        inputs:
+          buildType: specific
+          project: ${{ parameters.SourceProject }}
+          definition: ${{ parameters.source_pipeline_name }}
+          buildVersionToDownload: specific
+          pipelineId: ${{ parameters.source_build_id }}
+          artifact: PackageSizesUnsigned
+          path: $(Agent.TempDirectory)/source-package-sizes
+    - template: ../steps/report-package-sizes.yml
+      parameters:
+        root: $(Agent.TempDirectory)/signed-size-source
+        state: signed
+        unsigned_report: $(Agent.TempDirectory)/source-package-sizes/sizes.json

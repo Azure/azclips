@@ -33,6 +33,11 @@ jobs:
       packageType: sdk
       useGlobalJson: true
 
+  - bash: |
+      set -euo pipefail
+      python3 -m unittest discover -s devops/scripts/ci -p test_package_sizes.py -v
+    displayName: Run Package Size Reporting Tests
+
   - script: |
       set -euo pipefail
       dotnet restore azclips.slnx
