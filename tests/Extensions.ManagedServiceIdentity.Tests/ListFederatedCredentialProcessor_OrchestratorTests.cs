@@ -30,6 +30,8 @@ public class ListFederatedCredentialProcessor_OrchestratorTests
         var exception = await Assert.ThrowsAsync<InvalidInputException>(processor.ProcessAsync);
 
         Assert.Equal("Resource group is required.", exception.Message);
+        _mockPipeline.Verify(p=> p.SendAsync(It.IsAny<HttpRequestMessage>(),It.IsAny<IEventPublisher>()),Times.Never);
+    
     }
 
     [Theory]
@@ -49,5 +51,6 @@ public class ListFederatedCredentialProcessor_OrchestratorTests
         var exception = await Assert.ThrowsAsync<InvalidInputException>(processor.ProcessAsync);
 
         Assert.Equal("Identity name is required.", exception.Message);
+        _mockPipeline.Verify(p=> p.SendAsync(It.IsAny<HttpRequestMessage>(),It.IsAny<IEventPublisher>()),Times.Never);
     }
 }

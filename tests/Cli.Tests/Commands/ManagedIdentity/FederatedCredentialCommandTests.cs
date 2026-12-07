@@ -12,12 +12,14 @@ namespace Cli.Tests.Commands.ManagedIdentity;
 
 /// <summary>
 /// Runs managed identity federated credential CLI commands through the real engine and checks the error for each
-/// rejected input. The wire mock is strict with no responses, so each test also proves no request was sent.
+/// rejected input.
 /// </summary>
 public sealed class FederatedCredentialCommandTests : IDisposable
 {
     private const string ExtensionName = "ManagedServiceIdentity";
     private const string ClaimsMatchingExpressionMessage = "Both 'ClaimsMatchingExpressionVersion' and 'ClaimsMatchingExpressionValue' must be specified together.";
+    private const string ResourceGroupMessage = "Resource group is required.";
+    private const string IdentityNameMessage = "Identity name is required.";
 
     private readonly Mock<ISendAsync> _mockWire = new(MockBehavior.Strict);
     private readonly List<object> _output = [];
@@ -40,8 +42,8 @@ public sealed class FederatedCredentialCommandTests : IDisposable
 
         Exception? exception = await Record.ExceptionAsync(session.RunAsync);
 
-        Assert.Equal("Resource group is required.", Assert.IsType<InvalidInputException>(exception).Message);
-        _mockWire.Verify(w => w.SendAsync(It.IsAny<HttpRequestMessage>(), It.IsAny<IEventPublisher>()), Times.Never);
+        Assert.Equal(ResourceGroupMessage, Assert.IsType<InvalidInputException>(exception).Message);
+        
     }
 
     [Theory]
@@ -57,8 +59,8 @@ public sealed class FederatedCredentialCommandTests : IDisposable
 
         Exception? exception = await Record.ExceptionAsync(session.RunAsync);
 
-        Assert.Equal("Identity name is required.", Assert.IsType<InvalidInputException>(exception).Message);
-        _mockWire.Verify(w => w.SendAsync(It.IsAny<HttpRequestMessage>(), It.IsAny<IEventPublisher>()), Times.Never);
+        Assert.Equal(IdentityNameMessage, Assert.IsType<InvalidInputException>(exception).Message);
+        
     }
 
     // ── identity federated-credential create / update ──────────────────────────────────────────

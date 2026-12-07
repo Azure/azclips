@@ -15,12 +15,14 @@ namespace Cmdlets.Tests.Commands.ManagedIdentity;
 
 /// <summary>
 /// Runs federated identity credential cmdlets in PowerShell through the real engine and checks the error for each
-/// rejected input. The wire mock is strict with no responses, so each test also proves no request was sent.
+/// rejected input. 
 /// </summary>
 [Collection("Azclips Service Provider Tests")]
 public sealed class FederatedCredentialCommandTests : IDisposable
 {
     private const string ClaimsMatchingExpressionMessage = "Both 'ClaimsMatchingExpressionVersion' and 'ClaimsMatchingExpressionValue' must be specified together.";
+    private const string ResourceGroupMessage = "Resource group is required.";
+    private const string IdentityNameMessage = "Identity name is required.";
 
     private readonly Mock<ISendAsync> _mockWire = new(MockBehavior.Strict);
     private readonly Engine _engine;
@@ -47,9 +49,9 @@ public sealed class FederatedCredentialCommandTests : IDisposable
         Exception? exception = Record.Exception(() => shell.Invoke());
 
         Assert.Equal(
-            "Resource group is required.",
+            ResourceGroupMessage,
             Assert.IsType<InvalidInputException>(Assert.IsType<CmdletInvocationException>(exception).InnerException).Message);
-        _mockWire.Verify(w => w.SendAsync(It.IsAny<HttpRequestMessage>(), It.IsAny<IEventPublisher>()), Times.Never);
+        
     }
 
     [Fact]
@@ -62,9 +64,9 @@ public sealed class FederatedCredentialCommandTests : IDisposable
         Exception? exception = Record.Exception(() => shell.Invoke());
 
         Assert.Equal(
-            "Identity name is required.",
+            IdentityNameMessage,
             Assert.IsType<InvalidInputException>(Assert.IsType<CmdletInvocationException>(exception).InnerException).Message);
-        _mockWire.Verify(w => w.SendAsync(It.IsAny<HttpRequestMessage>(), It.IsAny<IEventPublisher>()), Times.Never);
+        
     }
 
     // ── claims matching expression (New- and Update-AzFederatedIdentityCredential) ─────────────
