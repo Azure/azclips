@@ -112,11 +112,28 @@ public sealed class ConsoleKeyReader : IDisposable
         }
 
         Draw(() => editor.Render(output, prompt));
+        try
+        {
+            return await ReadKeysAsync(editor, prompt, output, Draw, ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // Ctrl+C: end the line so later output starts on its own row.
+            try { Draw(() => editor.Finish(output, prompt)); }
+            catch (IOException) { }
+            catch (ObjectDisposedException) { }
+            throw;
+        }
+    }
+
+    private async Task<LineRead> ReadKeysAsync(
+        LineEditor editor, string prompt, TextWriter output, Action<Action> draw, CancellationToken ct)
+    {
         while (true)
         {
             if (!await _keys.Reader.WaitToReadAsync(ct).ConfigureAwait(false))
             {
-                Draw(() => editor.Finish(output, prompt));
+                draw(() => editor.Finish(output, prompt));
                 return new LineRead(LineReadKind.EndOfInput);
             }
 
@@ -127,15 +144,15 @@ public sealed class ConsoleKeyReader : IDisposable
                 switch (editor.Apply(key))
                 {
                     case LineEditResult.Submit:
-                        Draw(() => editor.Finish(output, prompt));
+                        draw(() => editor.Finish(output, prompt));
                         return new LineRead(LineReadKind.Submitted, editor.Text);
                     case LineEditResult.EndOfInput:
-                        Draw(() => editor.Finish(output, prompt));
+                        draw(() => editor.Finish(output, prompt));
                         return new LineRead(LineReadKind.EndOfInput);
                 }
             }
 
-            Draw(() => editor.Render(output, prompt));
+            draw(() => editor.Render(output, prompt));
         }
     }
 

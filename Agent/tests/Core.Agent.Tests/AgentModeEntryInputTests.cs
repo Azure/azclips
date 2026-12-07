@@ -373,6 +373,10 @@ public class AgentModeEntryInputTests
         Task<bool>? tool = null;
         turns.Then(async _ =>
         {
+            // The typed keys are already queued; the thinking view is their only reader
+            // until a request opens the approval, so an empty queue means it took them.
+            while (keys.QueuedCount > 0)
+                await Task.Yield();
             tool = approval.RequestRewriteAsync("powershell", "az group delete", CancellationToken.None);
             await tool;
         });

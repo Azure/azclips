@@ -204,6 +204,23 @@ public class ConsoleKeyReaderTests
     }
 
     [Fact]
+    public async Task CtrlC_WithADraft_EndsTheLineBeforeTheReadIsCancelled()
+    {
+        var source = new FakeKeySource();
+        using var session = new CancellationTokenSource();
+        using var reader = new ConsoleKeyReader(source, session.Cancel);
+        reader.Start();
+        var output = new FlushSignalWriter("> draft");
+        var read = reader.ReadLineAsync(new LineEditor(() => 80), "> ", output, session.Token);
+        source.Type("draft");
+        await output.Shown.Task.WaitAsync(AgentTestTimeouts.HangGuard);
+        source.Type(Keys.CtrlC);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => read.WaitAsync(AgentTestTimeouts.HangGuard));
+        // The draft row is ended, so the next output starts on a new row.
+        Assert.EndsWith(Environment.NewLine, output.ToString());
+    }
+
+    [Fact]
     public void SystemConsoleKeySource_RestoresTheSavedControlCMode()
     {
         var mode = false;
