@@ -373,11 +373,11 @@ public class ConsoleApprovalPromptTests
     {
         var (outcome, approved) = await DriveKeysAsync(s =>
         {
-            s.Type(new ConsoleKeyInfo('\u00A9', ConsoleKey.C, false, true, true));
+            s.Type(new ConsoleKeyInfo('@', ConsoleKey.C, false, true, true));
             s.Type(Keys.Enter);
         });
         Assert.False(approved);
-        Assert.Equal("\u00A9", outcome.FeedbackPrompt);
+        Assert.Equal("@", outcome.FeedbackPrompt);
     }
 
     /// <summary>Line reader that ends the turn while the read is blocked, then returns the answer.</summary>

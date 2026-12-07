@@ -181,13 +181,13 @@ public class ConsoleKeyReaderTests
         using var reader = new ConsoleKeyReader(source, () => { });
         reader.Start();
         // AltGr arrives as Ctrl+Alt with the typed character.
-        source.Type(new ConsoleKeyInfo('©', ConsoleKey.C, false, true, true));
-        source.Type(new ConsoleKeyInfo('ð', ConsoleKey.D, false, true, true));
-        source.Type(new ConsoleKeyInfo('æ', ConsoleKey.Z, false, true, true));
+        source.Type(new ConsoleKeyInfo('@', ConsoleKey.C, false, true, true));
+        source.Type(new ConsoleKeyInfo('\\', ConsoleKey.D, false, true, true));
+        source.Type(new ConsoleKeyInfo('|', ConsoleKey.Z, false, true, true));
         source.Type(Keys.Enter);
         var read = await reader.ReadLineAsync(new LineEditor(), "> ", new StringWriter(), CancellationToken.None)
             .WaitAsync(AgentTestTimeouts.HangGuard);
-        Assert.Equal(new LineRead(LineReadKind.Submitted, "©ðæ"), read);
+        Assert.Equal(new LineRead(LineReadKind.Submitted, "@\\|"), read);
     }
 
     [Fact]
