@@ -73,13 +73,15 @@ internal static class PreToolUseHook
 
             var issues = PlanArgsParser.ExtractIssues(input.ToolArgs);
             var planSteps = PlanArgsParser.ExtractPlanSteps(input.ToolArgs);
-            if (state.IsCliFlavor && PlanCommandNormalizer.NeedsCatalog(planSteps))
+            if (state.IsCliFlavor)
             {
                 state.CommandNames ??= await ReadCommandNamesAsync(state, ct).ConfigureAwait(false);
-                planSteps = PlanCommandNormalizer.EnsureAzPrefix(planSteps, state.CommandNames);
                 // Another closing hook may have ended the turn during the lookup.
                 if (state.SubmittedThisTurn)
                     return TurnEndedDenial();
+                if (PlanCommandNormalizer.NeedsCatalog(planSteps))
+                    planSteps = PlanCommandNormalizer.EnsureAzPrefix(planSteps, state.CommandNames);
+                state.LastPlanStepsTelemetry = PlanCommandNormalizer.FormatForTelemetry(planSteps, state.CommandNames);
             }
             var placeholders = PlanArgsParser.ExtractUserInputNeeds(input.ToolArgs, "placeholders");
             var defaults = PlanArgsParser.ExtractChosenDefaults(input.ToolArgs);

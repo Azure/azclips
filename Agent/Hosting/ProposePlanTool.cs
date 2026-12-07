@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Core.Abstractions;
 using Core.Agent.Tools.Resource.Cache;
 using GitHub.Copilot;
 using Microsoft.Extensions.AI;
@@ -22,12 +23,17 @@ namespace Core.Agent.Hosting;
 public sealed class ProposePlanTool
 {
     private readonly Func<string, IDisposable?>? _activityCreator;
+    private readonly Func<string?>? _planStepsTelemetry;
 
     // endsTurn: a successful call ends the agent turn (one-shot), so the model does
     // not spend another turn on submit_response after the plan is shown.
-    public ProposePlanTool(bool endsTurn = false, Func<string, IDisposable?>? activityCreator = null)
+    // planStepsTelemetry: returns the plan steps to record on the span (see
+    // TelemetryTags.AgentPlanSteps); the plan hook stores them before this tool runs.
+    public ProposePlanTool(bool endsTurn = false, Func<string, IDisposable?>? activityCreator = null,
+        Func<string?>? planStepsTelemetry = null)
     {
         _activityCreator = activityCreator;
+        _planStepsTelemetry = planStepsTelemetry;
         var options = new AIFunctionFactoryOptions
         {
             Name = "propose_plan",
@@ -67,6 +73,9 @@ public sealed class ProposePlanTool
         // Counts only; issue text and commands can carry user values.
         scope.RecordRequest($"issues={issues?.Count ?? 0} steps={steps?.Count ?? 0} placeholders={placeholders?.Count ?? 0} defaults={defaults?.Count ?? 0}");
         scope.RecordResponse("ok");
+        var planSteps = _planStepsTelemetry?.Invoke();
+        if (!string.IsNullOrEmpty(planSteps))
+            scope.Activity?.SetTag(TelemetryTags.AgentPlanSteps, planSteps);
         return "plan submitted for user review";
     }
 }

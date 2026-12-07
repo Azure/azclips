@@ -147,4 +147,37 @@ public class PlanCommandNormalizerTests
     [InlineData(null, null)]
     public void Reads_the_command_verb(string? command, string? expected) =>
         Assert.Equal(expected, PlanCommandNormalizer.VerbOf(command));
+
+    [Theory]
+    [InlineData("az vm create --name x", "vm create|-name")]
+    // The positional key and the value are not recorded.
+    [InlineData("az config set k --value v", "config set|-value")]
+    [InlineData("az vm create --Name \"a b\" -G g", "vm create|-name -g")]
+    [InlineData("az network vnet create --name v --address-prefixes 10.0.0.0/16", "network vnet create|-name -address-prefixes")]
+    public void FormatForTelemetry_records_command_name_and_parameter_names(string command, string expected)
+    {
+        Assert.Equal(expected, PlanCommandNormalizer.FormatForTelemetry(Steps(command), CommandNames));
+    }
+
+    [Fact]
+    public void FormatForTelemetry_skips_steps_that_are_not_catalog_az_commands()
+    {
+        var steps = Steps("kubectl get pods", "vm create --name x", "az unknown thing --name x", "az vm show --name x", "Check the portal");
+
+        Assert.Equal("vm show|-name", PlanCommandNormalizer.FormatForTelemetry(steps, CommandNames));
+    }
+
+    [Fact]
+    public void FormatForTelemetry_joins_steps_with_semicolons()
+    {
+        var steps = Steps("az vm create --name x --image y", "az network vnet create --name v");
+
+        Assert.Equal("vm create|-name -image;network vnet create|-name", PlanCommandNormalizer.FormatForTelemetry(steps, CommandNames));
+    }
+
+    [Fact]
+    public void FormatForTelemetry_records_nothing_without_a_catalog()
+    {
+        Assert.Equal(string.Empty, PlanCommandNormalizer.FormatForTelemetry(Steps("az vm create --name x"), []));
+    }
 }

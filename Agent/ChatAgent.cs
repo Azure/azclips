@@ -245,9 +245,10 @@ public sealed class ChatAgent : IAsyncDisposable
         // One-shot ends on the first valid plan (or on submit_response when there is
         // no plan), so both tools end the agent turn there; see PreToolUseHook.
         var submitTool = new SubmitResponseTool(endsTurn: oneShot, invocationContext.StartToolActivity);
-        var planTool = new ProposePlanTool(endsTurn: oneShot, invocationContext.StartToolActivity);
-
         ChatAgent? self = null;
+        var planTool = new ProposePlanTool(endsTurn: oneShot, invocationContext.StartToolActivity,
+            () => self?._state?.LastPlanStepsTelemetry);
+
         SessionErrored? earlyError = null;
 
         var eventRenderer = new EventRenderer

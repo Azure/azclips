@@ -43,6 +43,32 @@ internal static class PlanCommandNormalizer
         return fixedSteps ?? steps;
     }
 
+    // The az steps as "<command name>|-param -param", joined by ';' ("vm create|-name -image").
+    // A step is recorded only when it starts with `az` and its words after `az` start with
+    // a catalog command name. Parameters are the words that start with '-', written in
+    // lower case with one leading '-'. Values and positional words are not recorded.
+    internal static string FormatForTelemetry(
+        IReadOnlyList<ConsoleApprovalPrompt.PlanStep>? steps, IReadOnlyCollection<string> commandNames)
+    {
+        if (steps is null) return string.Empty;
+
+        var recorded = new List<string>();
+        foreach (var step in steps)
+        {
+            if (!StartsWithAz(step.Cmd)) continue;
+            var words = step.Cmd.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            var command = string.Join(' ', words.Skip(1));
+            var name = MatchCommandName(command, commandNames);
+            if (name is null) continue;
+
+            var parameters = words.Skip(1)
+                .Where(word => word.StartsWith('-'))
+                .Select(word => "-" + word.TrimStart('-').ToLowerInvariant());
+            recorded.Add(name + "|" + string.Join(' ', parameters));
+        }
+        return string.Join(';', recorded);
+    }
+
     // The longest catalog command name that the command's words before its first
     // option start with ("deployment group create" for "deployment group create
     // --resource-group g"), or null. Whole words only, and case-sensitive like the

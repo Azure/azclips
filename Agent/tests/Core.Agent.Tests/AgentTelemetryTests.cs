@@ -318,3 +318,57 @@ public sealed class AgentTelemetryProviderTests
             AgentModeEntry.ThrowIfSessionEndedInError(null, cancellation.Token));
     }
 }
+
+[Collection("Console")]
+public sealed class ProposePlanAgentTelemetryTests
+{
+    [Theory]
+    [InlineData(true, "vm create|-name -image -admin-password")]
+    [InlineData(false, null)]
+    public async Task ProposePlan_RecordsPlanStepsFromHook(bool isCliFlavor, string? expected)
+    {
+        var catalog = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            groups = Array.Empty<object>(),
+            commands = new[] { new { cliName = "vm create", psName = "", verb = "vm", summary = "" } },
+        });
+        var state = new SessionState
+        {
+            IsOneShot = true,
+            IsCliFlavor = isCliFlavor,
+            ReadCommandCatalog = _ => Task.FromResult(catalog),
+        };
+        var cmd = "az vm create --name myvm --image Ubuntu2204 --admin-password <admin-password>";
+        var input = new PreToolUseHookInput
+        {
+            ToolName = "propose_plan",
+            ToolArgs = System.Text.Json.JsonSerializer.SerializeToElement(new
+            {
+                issues = new[] { "The VM image is missing." },
+                steps = new[] { new { id = 1, label = "Create VM", cmd } },
+            }),
+        };
+        var previousOut = Console.Out;
+        Console.SetOut(TextWriter.Null);
+        try
+        {
+            await Hooks.PreToolUseHook.HandleAsync(input, "/fake/az", new Hosting.ConsoleApprovalPrompt(), state, CancellationToken.None);
+        }
+        finally
+        {
+            Console.SetOut(previousOut);
+        }
+
+        using var trace = new AgentTraceCapture();
+        var tool = new Hosting.ProposePlanTool(activityCreator: trace.StartToolActivity,
+            planStepsTelemetry: () => state.LastPlanStepsTelemetry);
+        await tool.ProposePlan.InvokeAsync(new Microsoft.Extensions.AI.AIFunctionArguments
+        {
+            ["issues"] = new[] { "The VM image is missing." },
+            ["steps"] = new[] { new Hosting.StepMeta(1, "Create VM", cmd) },
+        });
+
+        var span = Assert.Single(trace.Stopped, activity => activity.OperationName == "tool.propose_plan");
+        Assert.Equal(expected, span.GetTagItem(TelemetryTags.AgentPlanSteps) as string);
+    }
+}
