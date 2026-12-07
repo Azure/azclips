@@ -18,13 +18,15 @@ public class GroupUpdateScenarioTests
     private const string Location = "westus2";
 
     [Fact]
+    [Trait("Category", "Live")]
+    [Trait("Module", "Resources")]
     public void CreatesUpdatesAndDeletesResourceGroup()
     {
         var recording = SessionRecordFiles.OpenSession(
             typeof(GroupUpdateScenarioTests),
             nameof(CreatesUpdatesAndDeletesResourceGroup));
 
-        if (recording.Mode == RecorderMode.Record)
+        if (recording.UsesLiveServices)
         {
             using var host = new ScenarioHost(
                 ClientType.CLI,

@@ -184,7 +184,7 @@ public sealed class TenantDeploymentScenarioTests : IDisposable
 
     public void Dispose() => File.Delete(_templateFile);
 
-    // Record mode adds a run-scoped suffix, which the sanitisers strip, so recordings and playback keep the base name.
+    // Real runs add a scoped suffix; only Record sanitizes/captures it for later playback.
     private string Deployment => TestRun.ScopedName(DeploymentBaseName, _mode);
 
     private string CancelDeployment => TestRun.ScopedName(CancelDeploymentBaseName, _mode);
@@ -203,6 +203,8 @@ public sealed class TenantDeploymentScenarioTests : IDisposable
     // a second deployment" of resources-deployments-tests (requirement "Create validates, then deploys and waits").
     // Upstream: azure-cli test_resource.py DeploymentTestAtTenantScope.test_tenant_level_deployment.
     [Fact]
+    [Trait("Category", "Live")]
+    [Trait("Module", "Resources")]
     public void TenantDeploymentLifecycle()
     {
         using var slowTemplate = new TemplateFile(SlowTemplate);
@@ -213,7 +215,7 @@ public sealed class TenantDeploymentScenarioTests : IDisposable
             new DefaultRequestMatcher(matchBody: true),
             Sanitizers(new TenantDeploymentListSanitizer(Deployment, CancelDeployment), subscriptionSanitizer));
 
-        if (recording.Mode == RecorderMode.Record)
+        if (recording.UsesLiveServices)
         {
             RecordPlaybackInterceptor requests = recording.CreateInterceptor();
             using var host = new ScenarioHost(ClientType.CLI, requests, useLiveAuth: true, extensions: s_lifecycleExtensions);
@@ -240,7 +242,7 @@ public sealed class TenantDeploymentScenarioTests : IDisposable
                     () => host.RunCli("group", "delete", "--subscription-id", liveSubscriptionId, "--name", ResourceGroup));
                 if (workflowSucceeded && failures.Count > 0)
                 {
-                    throw new AggregateException("Record-mode cleanup failed; delete the named resources manually.", failures);
+                    throw new AggregateException("Live-service cleanup failed; delete the named resources manually.", failures);
                 }
             }
             return;
@@ -262,6 +264,8 @@ public sealed class TenantDeploymentScenarioTests : IDisposable
     // Upstream: azure-cli test_resource.py DeploymentWhatIfAtTenantScopeTest.test_tenant_level_what_if.
     // PowerShell: DeploymentWhatIfTests.ps1 Test-WhatIfWithResourceIdOnlyAtTenantScope and Test-WhatIfProviderNoRbacAtTenantScope.
     [Fact]
+    [Trait("Category", "Live")]
+    [Trait("Module", "Resources")]
     public void TenantDeploymentWhatIf()
     {
         var subscriptionSanitizer = new LiveSubscriptionSanitizer();
@@ -271,7 +275,7 @@ public sealed class TenantDeploymentScenarioTests : IDisposable
             new DefaultRequestMatcher(matchBody: true),
             Sanitizers(subscriptionSanitizer));
 
-        if (recording.Mode == RecorderMode.Record)
+        if (recording.UsesLiveServices)
         {
             // What-if creates nothing, so there is no cleanup.
             RecordPlaybackInterceptor requests = recording.CreateInterceptor();
@@ -323,12 +327,14 @@ public sealed class TenantDeploymentScenarioTests : IDisposable
 
             int sent = requests.Sent.Count;
             AssertWhatIfResult(host.RunPowerShellCmdlet<GetTenantDeploymentWhatIfResultCmdlet>(parameters), resultFormat);
-            AssertWhatIfRequest(Since(requests, sent)[0], resultFormat, validationLevel);
+            AssertCaptured(requests, () => AssertWhatIfRequest(Since(requests, sent)[0], resultFormat, validationLevel));
         }
     }
 
     // T3: upstream DeploymentTests.ps1 Test-NewTenantDeploymentFromTemplateSpec.
     [Fact]
+    [Trait("Category", "Live")]
+    [Trait("Module", "Resources")]
     public void TenantDeploymentFromTemplateSpecWithParametersFile()
     {
         using var parametersFile = new TemplateFile(TemplateSpecParameters);
@@ -339,7 +345,7 @@ public sealed class TenantDeploymentScenarioTests : IDisposable
             new DefaultRequestMatcher(matchBody: true),
             Sanitizers(subscriptionSanitizer));
 
-        if (recording.Mode == RecorderMode.Record)
+        if (recording.UsesLiveServices)
         {
             RecordPlaybackInterceptor requests = recording.CreateInterceptor();
             using var host = new ScenarioHost(ClientType.CLI, requests, useLiveAuth: true, extensions: s_templateSpecExtensions);
@@ -361,7 +367,7 @@ public sealed class TenantDeploymentScenarioTests : IDisposable
                     () => host.RunCli("group", "delete", "--subscription-id", subscriptionId, "--name", TemplateSpecResourceGroup));
                 if (workflowSucceeded && failures.Count > 0)
                 {
-                    throw new AggregateException("Record-mode cleanup failed; delete the named resources manually.", failures);
+                    throw new AggregateException("Live-service cleanup failed; delete the named resources manually.", failures);
                 }
             }
             return;
@@ -416,9 +422,12 @@ public sealed class TenantDeploymentScenarioTests : IDisposable
                 : host.RunCli("rest", "--method", "PUT", "--uri", uri, "--body", body.ToJsonString());
             var response = Assert.IsType<RestResponse>(Assert.Single(output));
             Assert.True(response.StatusCode is 200 or 201, $"Template Spec setup returned HTTP {response.StatusCode}.");
-            CapturedHttpRequest request = Assert.Single(Since(requests, sent));
-            AssertRequest(request, "PUT", uri);
-            Assert.True(JsonNode.DeepEquals(body, RequestBody(request)));
+            AssertCaptured(requests, () =>
+            {
+                CapturedHttpRequest request = Assert.Single(Since(requests, sent));
+                AssertRequest(request, "PUT", uri);
+                Assert.True(JsonNode.DeepEquals(body, RequestBody(request)));
+            });
         }
 
         int beforeCreate = requests.Sent.Count;
@@ -437,19 +446,22 @@ public sealed class TenantDeploymentScenarioTests : IDisposable
         Assert.Equal("abc", deployment.Properties.Outputs["foo"].Value);
         Assert.Equal("xyz", deployment.Properties.Outputs["bar"].Value);
 
-        IReadOnlyList<CapturedHttpRequest> createRequests = Since(requests, beforeCreate);
-        AssertValidateThenPut(createRequests, TemplateSpecDeployment);
-        foreach (CapturedHttpRequest request in createRequests.Where(request => request.Method is "POST" or "PUT"))
+        AssertCaptured(requests, () =>
         {
-            JsonNode body = RequestBody(request);
-            Assert.Equal(Location, body["location"]?.GetValue<string>());
-            JsonNode properties = body["properties"]!;
-            Assert.Equal("Incremental", properties["mode"]?.GetValue<string>());
-            Assert.Equal(versionId, properties["templateLink"]?["id"]?.GetValue<string>());
-            Assert.Null(properties["template"]);
-            Assert.Null(properties["parametersLink"]);
-            Assert.True(JsonNode.DeepEquals(JsonNode.Parse(TemplateSpecParameters), properties["parameters"]));
-        }
+            IReadOnlyList<CapturedHttpRequest> createRequests = Since(requests, beforeCreate);
+            AssertValidateThenPut(createRequests, TemplateSpecDeployment);
+            foreach (CapturedHttpRequest request in createRequests.Where(request => request.Method is "POST" or "PUT"))
+            {
+                JsonNode body = RequestBody(request);
+                Assert.Equal(Location, body["location"]?.GetValue<string>());
+                JsonNode properties = body["properties"]!;
+                Assert.Equal("Incremental", properties["mode"]?.GetValue<string>());
+                Assert.Equal(versionId, properties["templateLink"]?["id"]?.GetValue<string>());
+                Assert.Null(properties["template"]);
+                Assert.Null(properties["parametersLink"]);
+                Assert.True(JsonNode.DeepEquals(JsonNode.Parse(TemplateSpecParameters), properties["parameters"]));
+            }
+        });
 
         Assert.Empty(powerShell
             ? host.RunPowerShellCmdlet<RemoveTenantDeploymentCmdlet>(Named(TemplateSpecDeployment))
@@ -593,54 +605,63 @@ public sealed class TenantDeploymentScenarioTests : IDisposable
 
     private void RunCliLifecycle(ScenarioHost host, RecordPlaybackInterceptor requests, SessionRecord record, string subscriptionId, string slowTemplateFile)
     {
-        bool live = _mode == RecorderMode.Record;
+        bool live = _mode.UsesLiveServices();
 
         int sent = requests.Sent.Count;
         var validation = Assert.IsType<DeploymentValidateResult>(Assert.Single(host.RunCli(DeployArguments("validate", Deployment, subscriptionId, ResourceGroup))));
         Assert.Null(validation.Error);
         Assert.Equal("Succeeded", validation.Properties?.ProvisioningState);
-        CapturedHttpRequest validate = Since(requests, sent)[0];
-        AssertRequest(validate, "POST", $"{DeploymentsUri}/{Deployment}/validate?{ApiVersion}");
-        AssertDeploymentBody(validate, subscriptionId, ResourceGroup);
+        AssertCaptured(requests, () =>
+        {
+            CapturedHttpRequest validate = Since(requests, sent)[0];
+            AssertRequest(validate, "POST", $"{DeploymentsUri}/{Deployment}/validate?{ApiVersion}");
+            AssertDeploymentBody(validate, subscriptionId, ResourceGroup);
+        });
 
         sent = requests.Sent.Count;
         var created = AssertDeployment(host.RunCli(DeployArguments("create", Deployment, subscriptionId, ResourceGroup)), Deployment, "Succeeded");
         Assert.Equal(DeploymentMode.Incremental, created.Properties?.Mode);
-        AssertValidateThenPut(Since(requests, sent), Deployment);
+        AssertCaptured(requests, () => AssertValidateThenPut(Since(requests, sent), Deployment));
 
         sent = requests.Sent.Count;
         AssertListed(host.RunCli("deployment", "tenant", "list"), Deployment, live);
-        AssertListRequests(Since(requests, sent), $"{DeploymentsUri}?{ApiVersion}");
+        AssertCaptured(requests, () => AssertListRequests(Since(requests, sent), $"{DeploymentsUri}?{ApiVersion}"));
 
         sent = requests.Sent.Count;
         AssertListed(host.RunCli("deployment", "tenant", "list", "--filter", SucceededFilter), Deployment, live);
-        AssertListRequests(Since(requests, sent), $"{DeploymentsUri}?{ApiVersion}&$filter={Uri.EscapeDataString(SucceededFilter)}");
+        AssertCaptured(requests, () => AssertListRequests(Since(requests, sent), $"{DeploymentsUri}?{ApiVersion}&$filter={Uri.EscapeDataString(SucceededFilter)}"));
 
         AssertDeployment(host.RunCli("deployment", "tenant", "show", "--name", Deployment), Deployment, "Succeeded");
 
         sent = requests.Sent.Count;
         AssertExportedTemplate(Assert.IsType<JsonElement>(Assert.Single(host.RunCli("deployment", "tenant", "export", "--name", Deployment))));
-        AssertRequest(Assert.Single(Since(requests, sent)), "POST", $"{DeploymentsUri}/{Deployment}/exportTemplate?{ApiVersion}");
+        AssertCaptured(requests, () => AssertRequest(Assert.Single(Since(requests, sent)), "POST", $"{DeploymentsUri}/{Deployment}/exportTemplate?{ApiVersion}"));
 
         sent = requests.Sent.Count;
         Assert.Empty(host.RunCli("deployment", "tenant", "delete", "--name", Deployment));
-        AssertRequest(Since(requests, sent)[0], "DELETE", $"{DeploymentsUri}/{Deployment}?{ApiVersion}");
+        AssertCaptured(requests, () => AssertRequest(Since(requests, sent)[0], "DELETE", $"{DeploymentsUri}/{Deployment}?{ApiVersion}"));
 
         // --no-wait returns once the PUT is submitted, so the PUT is the step's last request.
         sent = requests.Sent.Count;
         AssertSubmitted(host.RunCli([.. DeployArguments("create", CancelDeployment, subscriptionId, ResourceGroup, slowTemplateFile), "--no-wait"]), CancelDeployment);
-        IReadOnlyList<CapturedHttpRequest> submit = Since(requests, sent);
-        AssertValidateThenPut(submit, CancelDeployment);
-        AssertRequest(submit[^1], "PUT", $"{DeploymentsUri}/{CancelDeployment}?{ApiVersion}");
+        AssertCaptured(requests, () =>
+        {
+            IReadOnlyList<CapturedHttpRequest> submit = Since(requests, sent);
+            AssertValidateThenPut(submit, CancelDeployment);
+            AssertRequest(submit[^1], "PUT", $"{DeploymentsUri}/{CancelDeployment}?{ApiVersion}");
+        });
 
         // Cancel only once the deployment is Running. ARM answers a cancel sent while the deployment is still Accepted
         // with 204, but can drop it: the deployment then runs to Succeeded and never becomes Canceled. Two earlier
         // record runs failed this way, while live probes showed a cancel sent once Running takes effect in seconds.
         sent = requests.Sent.Count;
         Assert.Empty(host.RunCli("deployment", "tenant", "wait", "--name", CancelDeployment, "--custom", RunningCondition, "--interval", "1", "--timeout", WaitTimeout));
-        IReadOnlyList<CapturedHttpRequest> runningPolls = Since(requests, sent);
-        Assert.All(runningPolls, poll => AssertRequest(poll, "GET", $"{DeploymentsUri}/{CancelDeployment}?{ApiVersion}"));
-        AssertOnlyLastPollRunning(record, runningPolls.Count);
+        AssertCaptured(requests, () =>
+        {
+            IReadOnlyList<CapturedHttpRequest> runningPolls = Since(requests, sent);
+            Assert.All(runningPolls, poll => AssertRequest(poll, "GET", $"{DeploymentsUri}/{CancelDeployment}?{ApiVersion}"));
+            AssertOnlyLastPollRunning(record, runningPolls.Count);
+        });
 
         sent = requests.Sent.Count;
         try
@@ -651,15 +672,18 @@ public sealed class TenantDeploymentScenarioTests : IDisposable
         {
             Assert.Fail("The deployment finished before it could be cancelled; re-record this test.");
         }
-        AssertRequest(Assert.Single(Since(requests, sent)), "POST", $"{DeploymentsUri}/{CancelDeployment}/cancel?{ApiVersion}");
+        AssertCaptured(requests, () => AssertRequest(Assert.Single(Since(requests, sent)), "POST", $"{DeploymentsUri}/{CancelDeployment}/cancel?{ApiVersion}"));
 
         AssertCancelPending(host.RunCli("deployment", "tenant", "show", "--name", CancelDeployment), CancelDeployment);
 
         sent = requests.Sent.Count;
         Assert.Empty(host.RunCli("deployment", "tenant", "wait", "--name", CancelDeployment, "--custom", CanceledCondition, "--interval", "1", "--timeout", WaitTimeout));
-        IReadOnlyList<CapturedHttpRequest> polls = Since(requests, sent);
-        Assert.All(polls, poll => AssertRequest(poll, "GET", $"{DeploymentsUri}/{CancelDeployment}?{ApiVersion}"));
-        AssertOnlyLastPollCanceled(record, polls.Count);
+        AssertCaptured(requests, () =>
+        {
+            IReadOnlyList<CapturedHttpRequest> polls = Since(requests, sent);
+            Assert.All(polls, poll => AssertRequest(poll, "GET", $"{DeploymentsUri}/{CancelDeployment}?{ApiVersion}"));
+            AssertOnlyLastPollCanceled(record, polls.Count);
+        });
 
         AssertDeployment(host.RunCli("deployment", "tenant", "show", "--name", CancelDeployment), CancelDeployment, "Canceled");
     }
@@ -745,7 +769,16 @@ public sealed class TenantDeploymentScenarioTests : IDisposable
 
         int sent = requests.Sent.Count;
         AssertWhatIfResult(host.RunCli([.. arguments]), resultFormat);
-        AssertWhatIfRequest(Since(requests, sent)[0], resultFormat, validationLevel);
+        AssertCaptured(requests, () => AssertWhatIfRequest(Since(requests, sent)[0], resultFormat, validationLevel));
+    }
+
+    // Live still executes every command and asserts its result, but never retains HTTP snapshots.
+    private static void AssertCaptured(RecordPlaybackInterceptor requests, Action assertion)
+    {
+        if (requests.Mode != RecorderMode.Live)
+        {
+            assertion();
+        }
     }
 
     private void AssertWhatIfRequest(CapturedHttpRequest whatIf, string? resultFormat, string? validationLevel)

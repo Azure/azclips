@@ -56,6 +56,8 @@ public sealed class DeploymentGroupLifecycleScenarioTests
         [ExtensionUnderTest.Resources, ExtensionUnderTest.ResourceGroupDeployments, ExtensionUnderTest.Rest];
 
     [Fact]
+    [Trait("Category", "Live")]
+    [Trait("Module", "Resources")]
     public void ValidateWhatIfCreateShowListExportCancelDeleteDeployment()
     {
         var recording = SessionRecordFiles.OpenSession(typeof(DeploymentGroupLifecycleScenarioTests), RecordingName, new DefaultRequestMatcher(matchBody: true));
@@ -64,7 +66,7 @@ public sealed class DeploymentGroupLifecycleScenarioTests
 
         try
         {
-            if (recording.Mode == RecorderMode.Record)
+            if (recording.UsesLiveServices)
             {
                 var groupName = TestRun.ScopedName(ResourceGroupName, recording.Mode);
                 using var host = new ScenarioHost(
@@ -77,7 +79,11 @@ public sealed class DeploymentGroupLifecycleScenarioTests
                 try
                 {
                     Lifecycle(new Target(host, ClientType.CLI, subscriptionId, groupName), template, live: true);
-                    AssertRequestBodies(recording.Record);
+                    // Live asserts results, not captured traffic: there is deliberately no recording.
+                    if (recording.Mode == RecorderMode.Record)
+                    {
+                        AssertRequestBodies(recording.Record);
+                    }
                     recording.Save();
                 }
                 finally

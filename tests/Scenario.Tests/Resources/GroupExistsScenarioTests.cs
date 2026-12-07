@@ -17,13 +17,15 @@ public class GroupExistsScenarioTests
     private const string Location = "westus2";
 
     [Fact]
+    [Trait("Category", "Live")]
+    [Trait("Module", "Resources")]
     public void ReportsExistingAndDeletedResourceGroup()
     {
         var recording = SessionRecordFiles.OpenSession(
             typeof(GroupExistsScenarioTests),
             nameof(ReportsExistingAndDeletedResourceGroup));
 
-        if (recording.Mode == RecorderMode.Record)
+        if (recording.UsesLiveServices)
         {
             var groupName = TestRun.ScopedName(ResourceGroupName, recording.Mode);
             using var host = new ScenarioHost(

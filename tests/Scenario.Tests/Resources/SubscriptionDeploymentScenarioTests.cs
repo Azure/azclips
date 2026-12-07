@@ -139,6 +139,8 @@ public sealed class SubscriptionDeploymentScenarioTests
         new RegexSanitizer("bicep-generator", "\"_generator\"\\s*:\\s*\\{[^{}]*\\}", "\"_generator\":{}");
 
     [Fact]
+    [Trait("Category", "Live")]
+    [Trait("Module", "Resources")]
     public void ValidateWhatIfCreateShowListExportCancelDeleteSubscriptionDeployment()
     {
         // Trims every deployment list to this run's deployments. It runs before the run-scoped-name
@@ -158,7 +160,7 @@ public sealed class SubscriptionDeploymentScenarioTests
             new DefaultRequestMatcher(matchBody: true),
             sanitizers);
 
-        if (recording.Mode == RecorderMode.Record)
+        if (recording.UsesLiveServices)
         {
             using var host = new ScenarioHost(
                 ClientType.CLI,
@@ -170,13 +172,16 @@ public sealed class SubscriptionDeploymentScenarioTests
             try
             {
                 RunCliWorkflow(host, subscriptionId, recording.Mode);
-                AssertRequestBodies(recording.Record);
+                if (recording.Mode == RecorderMode.Record)
+                {
+                    AssertRequestBodies(recording.Record);
+                }
                 recording.Save();
             }
             finally
             {
                 // The cleanup runs after the save, so the recording never includes it.
-                CleanUp(host, subscriptionId);
+                CleanUp(host, subscriptionId, recording.Mode);
             }
             return;
         }
@@ -301,7 +306,7 @@ public sealed class SubscriptionDeploymentScenarioTests
 
     // Record mode only. Deletes what the run created; a step that fails, such as deleting a deployment
     // the workflow never reached, doesn't stop the others.
-    private static void CleanUp(ScenarioHost host, string subscriptionId)
+    private static void CleanUp(ScenarioHost host, string subscriptionId, RecorderMode mode)
     {
         string[] deployments =
         [
@@ -312,7 +317,7 @@ public sealed class SubscriptionDeploymentScenarioTests
         {
             try
             {
-                host.RunCli("deployment", "sub", "delete", "--subscription-id", subscriptionId, "--name", TestRun.ScopedName(name, RecorderMode.Record));
+                host.RunCli("deployment", "sub", "delete", "--subscription-id", subscriptionId, "--name", TestRun.ScopedName(name, mode));
             }
             catch (Exception exception)
             {
@@ -325,7 +330,7 @@ public sealed class SubscriptionDeploymentScenarioTests
         {
             try
             {
-                host.RunCli("group", "delete", "--subscription-id", subscriptionId, "--name", TestRun.ScopedName(group, RecorderMode.Record));
+                host.RunCli("group", "delete", "--subscription-id", subscriptionId, "--name", TestRun.ScopedName(group, mode));
             }
             catch (Exception exception)
             {
@@ -850,9 +855,9 @@ public sealed class SubscriptionDeploymentScenarioTests
         }
     }
 
-    // A record run must compile the Bicep file, so it fails without the Bicep CLI. Playback skips the
+    // A real run must compile the Bicep file, so it fails without the Bicep CLI. Playback skips the
     // Bicep steps when the CLI isn't installed.
-    private static bool CanCompileBicep(RecorderMode mode) => mode == RecorderMode.Record || BicepCliInstalled();
+    private static bool CanCompileBicep(RecorderMode mode) => mode.UsesLiveServices() || BicepCliInstalled();
 
     private static void RunCliFromFile(ScenarioHost host, string subscriptionId, string name, string greeting, string[] template)
     {
@@ -986,7 +991,7 @@ public sealed class SubscriptionDeploymentScenarioTests
 
     /// <summary>
     /// Shows the deployment until it reaches a wanted state or any terminal one. Playback replays the
-    /// recorded responses in order, so it takes the same number of polls; only record mode waits between them.
+    /// recorded responses in order, so it takes the same number of polls; Record and Live wait between them.
     /// </summary>
     private static DeploymentExtended WaitForState(Func<IReadOnlyList<object>> show, RecorderMode mode, int attempts, params string[] wanted)
     {
@@ -1000,7 +1005,7 @@ public sealed class SubscriptionDeploymentScenarioTests
                 break;
             }
 
-            if (mode == RecorderMode.Record)
+            if (mode.UsesLiveServices())
             {
                 Thread.Sleep(TimeSpan.FromSeconds(2));
             }

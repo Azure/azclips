@@ -12,10 +12,20 @@ public class TestRunTests
     }
 
     [Fact]
-    public void ScopedName_SuffixesOnlyInRecordMode()
+    public void ScopedName_SuffixesRealRunsOnly()
     {
         Assert.Equal($"scenario-test-rg-t{TestRun.RunId}", TestRun.ScopedName("scenario-test-rg", RecorderMode.Record));
+        Assert.Equal($"scenario-test-rg-t{TestRun.RunId}", TestRun.ScopedName("scenario-test-rg", RecorderMode.Live));
         Assert.Equal("scenario-test-rg", TestRun.ScopedName("scenario-test-rg", RecorderMode.Playback));
+    }
+
+    [Theory]
+    [InlineData(RecorderMode.Record, true)]
+    [InlineData(RecorderMode.Live, true)]
+    [InlineData(RecorderMode.Playback, false)]
+    public void UsesLiveServices_IdentifiesRealExecution(RecorderMode mode, bool expected)
+    {
+        Assert.Equal(expected, mode.UsesLiveServices());
     }
 
     [Fact]

@@ -33,6 +33,22 @@ output/staging path, update this guide in the same PR so it stays accurate.
 | `packaging/signing/`    | ESRP input prep, repack, and verification of signed outputs, including collision-resistant macOS bundle ZIP mapping.                                                                                               |
 | `publishing/`           | Release publishing helpers (`Update-ReleaseChangelog.ps1`, `Update-ChangedExtensionVersions.ps1`).                                                                                                                 |
 
+## Report-only live health
+
+- `live/report_live_tests.py` is independent of recording refresh. Its default is a
+  read-only plan; `--execute` explicitly starts one prebuilt `Category=Live` test run
+  with child `AZURE_TEST_MODE=Live`. Build and authorized sign-in happen separately.
+- Keep schema-2 JSON and Markdown under `artifacts/live-report`; raw TRX and test
+  output stay under `artifacts/live-test-results` and must never be published.
+  Failures, skips, incomplete runs and execution errors must not appear healthy.
+- Live mode must not read, capture or write recordings. Preserve the before/after
+  recording inventory check, OS execution lock and atomic report publication. Never
+  restore owner files, retry, re-record, change Git state or open an automated PR.
+- Derive module attribution from scenario source, not recording existence. Only
+  reviewed method-level live traits enroll tests; the independent catalog guards them.
+- The standalone runner requires Python 3.12 or later. Its contract and safe usage
+  are in `live/REPORTING.md`; `live/test_report_live_tests.py` runs entirely offline.
+
 ## Installer Download Validation
 
 - The Linux/macOS lifecycle validators use `packaging/common/validate_cli_download.sh` for the download install, then continue their native runtime and extension checks. The shared fixture substitutes `curl` with local release metadata and the exact pipeline archive; it restricts the installer to standard system utilities and exercises missing/duplicate assets, invalid or truncated URLs, malformed metadata, HTTP failures, piped help, and truncated scripts. It preserves the existing local-archive safety coverage.

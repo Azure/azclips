@@ -21,11 +21,13 @@ public class ManagedServiceIdentityLifecycleScenarioTests
     private const string Location = "westus2";
 
     [Fact]
+    [Trait("Category", "Live")]
+    [Trait("Module", "ManagedServiceIdentity")]
     public void CreateListShowUpdateDeleteIdentity()
     {
         var recording = SessionRecordFiles.OpenSession(typeof(ManagedServiceIdentityLifecycleScenarioTests), nameof(CreateListShowUpdateDeleteIdentity));
 
-        if (recording.Mode == RecorderMode.Record)
+        if (recording.UsesLiveServices)
         {
             var groupName = TestRun.ScopedName(ResourceGroupName, recording.Mode);
             using var host = new ScenarioHost(
