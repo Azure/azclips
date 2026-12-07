@@ -507,7 +507,7 @@ function buildRequest(
 ): IRCommandStep["request"] {
   const byId = new Map<string, string>();
   for (const parameter of parameters) {
-    if (parameter.source.kind === "path" || parameter.source.kind === "query" || parameter.source.kind === "header") {
+    if (parameter.source.kind !== "body") {
       byId.set(serializeId(parameter.source.parameter), parameter.name);
     }
   }
