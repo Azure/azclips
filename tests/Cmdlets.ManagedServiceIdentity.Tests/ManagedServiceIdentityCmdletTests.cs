@@ -13,6 +13,7 @@ using Core.Runtime.Persistence;
 using Microsoft.Azure.Azclips.Cmdlets.Accounts;
 using Microsoft.Azure.Azclips.Cmdlets.ManagedServiceIdentity;
 using Microsoft.Azure.Azclips.Extensions.ManagedServiceIdentity;
+using Microsoft.Azure.Azclips.Extensions.ManagedServiceIdentity.Customization;
 using Microsoft.Azure.Azclips.Extensions.ManagedServiceIdentity.Processors;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -97,7 +98,7 @@ public class ManagedServiceIdentityCmdletTests
     public void PSBinding_NewRoute_MapsTagAndRestrictionToCreateProcessor()
     {
         var metadata = new ExtensionIndex().GetCommandMetadata("New-AzUserAssignedIdentity", ClientType.PowerShell);
-        var processor = new CreateIdentityProcessor();
+        var processor = new CreateIdentityProcessor_Orchestrator();
 
         PSBinder().BindArgumentsToProcessor(
             processor,
@@ -114,7 +115,7 @@ public class ManagedServiceIdentityCmdletTests
             metadata,
             new Profile());
 
-        Assert.Equal(typeof(CreateIdentityProcessor), metadata.ProcessorType);
+        Assert.Equal(typeof(CreateIdentityProcessor_Orchestrator), metadata.ProcessorType);
         Assert.Equal("sub-1", processor.SubscriptionId);
         Assert.Equal("rg1", processor.ResourceGroup);
         Assert.Equal("id1", processor.ResourceName);
