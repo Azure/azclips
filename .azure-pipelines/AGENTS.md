@@ -22,13 +22,13 @@ guide in the same PR so it stays accurate.
 | `azclips-beta-sign.yml` | Daily scheduled `main` run (`cron '0 0 * * *'`, `always: true`) + pipeline resource `betaBuild` tagged `sign-beta` | release | Scheduled/manual runs default to the latest successful `main` beta build without requiring a tag; ESRP-signs the selected build, verifies signatures/content, runs the full native lifecycle matrix, and builds/validates signed PowerShell Docker images without registry publication. |
 | `azclips-trigger-stable-release.yml` | Manual (guarded) opens the PR; path-trigger on `src/CLI/Core.Cli.csproj` | release | Manual run bumps CLI and changed extension/PowerShell module versions, then opens the release PR via `gh` (Key Vault PAT). After the PR merges, a CI run of the same pipeline (`CreateStableTag`) creates the stable tag via `git tag`/`git push`. |
 | `azclips-stable-release.yml` | Stable tag `v*.*.*.*T*Z` | release | Full build (in `release`) → ESRP sign → verify → signed lifecycle validation → publish GitHub release. In parallel after verify, signed PowerShell images are built/validated and CLI + PowerShell images are published to the ACR repositories configured by the `Docker*Registry*`/`Docker*Repository` variables in the entry pipeline, then verified from ACR and from MCR after a 10-minute delay. |
-| `azclips-docs-sync.yml` | Manual | release | Standalone, tag-selected preview docs sync and promotion. `validate` checks the tag; `dry-run` publishes CLI output and reports the PowerShell copy plan; `create-pr` opens docs PRs and provides promotion gates. |
+| `azclips-docs-sync.yml` | Manual | release | Standalone, tag-selected preview docs sync and promotion. `dry-run` publishes CLI output and reports the PowerShell copy plan; `create-pr` opens docs PRs and provides promotion gates. |
 
 ## Preview Docs Sync and Promotion
 
-The standalone pipeline defaults to `validate` and has no automatic trigger.
-Manual runs select a tag via `release_tag`; the optional `expected_commit`
-detects an unexpected tag target.
+The standalone pipeline defaults to `dry-run` and has no automatic trigger.
+Both modes validate the tag before syncing. Manual runs select a tag via
+`release_tag`; the optional `expected_commit` detects an unexpected tag target.
 
 Its CLI job in `dry-run` and `create-pr` modes requires authorization to the
 `DocsReference_WIF` Azure service connection, whose workload identity reads the CLI2Yaml feed. The CLI

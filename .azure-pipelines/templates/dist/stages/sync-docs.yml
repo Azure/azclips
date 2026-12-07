@@ -48,44 +48,43 @@ stages:
       env:
         RELEASE_TAG: ${{ parameters.release_tag }}
         EXPECTED_COMMIT: ${{ parameters.expected_commit }}
-- ${{ if ne(parameters.sync_mode, 'validate') }}:
-  - stage: SyncCliDocs
-    displayName: Sync CLI Preview Docs
-    dependsOn: ValidateDocsSetup
-    jobs:
-    - template: ../jobs/sync-docs.yml
-      parameters:
-        job_name: SyncCliDocs
-        display_name: Sync CLI Preview Docs
-        ubuntu_pool: ${{ parameters.ubuntu_pool }}
-        sync_script: Sync-AzClipsCliDocs.ps1
-        target_repository: MicrosoftDocs/azure-docs-cli
-        head_repository: azclibot/azure-docs-cli
-        fetch_cli2yaml: true
-        release_tag: ${{ parameters.release_tag }}
-        sync_mode: ${{ parameters.sync_mode }}
-        cli2yaml_feed_service_connection: ${{ parameters.cli2yaml_feed_service_connection }}
-        github_service_connection: Azure CLI release
-        github_key_vault: kv-azuresdk
-        github_secret_name: azclibot-pat
-  - stage: SyncPowerShellDocs
-    displayName: Sync PowerShell Preview Docs
-    dependsOn: ValidateDocsSetup
-    jobs:
-    - template: ../jobs/sync-docs.yml
-      parameters:
-        job_name: SyncPowerShellDocs
-        display_name: Sync PowerShell Preview Docs
-        ubuntu_pool: ${{ parameters.ubuntu_pool }}
-        sync_script: Sync-AzclipsPowerShellDocs.ps1
-        target_repository: MicrosoftDocs/azure-docs-powershell
-        head_repository: azure-powershell-bot/azure-docs-powershell
-        release_tag: ${{ parameters.release_tag }}
-        sync_mode: ${{ parameters.sync_mode }}
-        cli2yaml_feed_service_connection: ${{ parameters.cli2yaml_feed_service_connection }}
-        github_service_connection: azureps-infra-sp
-        github_key_vault: azurepsdev
-        github_secret_name: azpsbot-github-pat
+- stage: SyncCliDocs
+  displayName: Sync CLI Preview Docs
+  dependsOn: ValidateDocsSetup
+  jobs:
+  - template: ../jobs/sync-docs.yml
+    parameters:
+      job_name: SyncCliDocs
+      display_name: Sync CLI Preview Docs
+      ubuntu_pool: ${{ parameters.ubuntu_pool }}
+      sync_script: Sync-AzClipsCliDocs.ps1
+      target_repository: MicrosoftDocs/azure-docs-cli
+      head_repository: azclibot/azure-docs-cli
+      fetch_cli2yaml: true
+      release_tag: ${{ parameters.release_tag }}
+      sync_mode: ${{ parameters.sync_mode }}
+      cli2yaml_feed_service_connection: ${{ parameters.cli2yaml_feed_service_connection }}
+      github_service_connection: Azure CLI release
+      github_key_vault: kv-azuresdk
+      github_secret_name: azclibot-pat
+- stage: SyncPowerShellDocs
+  displayName: Sync PowerShell Preview Docs
+  dependsOn: ValidateDocsSetup
+  jobs:
+  - template: ../jobs/sync-docs.yml
+    parameters:
+      job_name: SyncPowerShellDocs
+      display_name: Sync PowerShell Preview Docs
+      ubuntu_pool: ${{ parameters.ubuntu_pool }}
+      sync_script: Sync-AzclipsPowerShellDocs.ps1
+      target_repository: MicrosoftDocs/azure-docs-powershell
+      head_repository: azure-powershell-bot/azure-docs-powershell
+      release_tag: ${{ parameters.release_tag }}
+      sync_mode: ${{ parameters.sync_mode }}
+      cli2yaml_feed_service_connection: ${{ parameters.cli2yaml_feed_service_connection }}
+      github_service_connection: azureps-infra-sp
+      github_key_vault: azurepsdev
+      github_secret_name: azpsbot-github-pat
 
 - ${{ if eq(parameters.sync_mode, 'create-pr') }}:
   - stage: PrepareCliPromotion

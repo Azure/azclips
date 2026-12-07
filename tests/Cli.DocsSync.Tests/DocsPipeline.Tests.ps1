@@ -247,7 +247,7 @@ Write-Host 'https://github.com/MicrosoftDocs/azure-docs-powershell/pull/123'
         $env:FETCH_CLI2YAML = 'False'
         $env:SYNC_SCRIPT = 'fake.ps1'
         $env:FAKE_BUILD_DIR = Join-Path $script:Repo 'build'
-        $psStage = [regex]::Match($script:StageYaml, '(?ms)^  - stage: SyncPowerShellDocs\r?\n.*?^        target_repository: (?<target>[^\r\n]+)\r?\n        head_repository: (?<head>[^\r\n]+)')
+        $psStage = [regex]::Match($script:StageYaml, '(?ms)^- stage: SyncPowerShellDocs\r?\n.*?^      target_repository: (?<target>[^\r\n]+)\r?\n      head_repository: (?<head>[^\r\n]+)')
         $psStage.Success | Should -BeTrue
         $env:DOCS_REPOSITORY = $psStage.Groups['target'].Value
         $env:DOCS_HEAD_REPOSITORY = $psStage.Groups['head'].Value

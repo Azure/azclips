@@ -14,9 +14,8 @@ parameters:
 - name: sync_mode
   displayName: Sync mode
   type: string
-  default: validate
+  default: dry-run
   values:
-  - validate
   - dry-run
   - create-pr
 variables:
