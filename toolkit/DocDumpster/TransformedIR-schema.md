@@ -332,9 +332,9 @@ The shared bases are scoped to their owner:
 - `ParameterDialect` -> `PsParameterDialect` / `CliParameterDialect`.
 - `TargetDialect` -> `PsTargetDialect`.
 
-All PowerShell dialect types, schemas, lifecycle metadata, and per-parameter
-membership validation live in `packages/ir/src/ps-dialect.ts`, which imports the shared bases
-from `dialect.ts`. Package-level exports remain unchanged.
+All PowerShell dialect types, schemas, lifecycle metadata, and parameter-set
+membership shapes live in `packages/ir/src/ps-dialect.ts`, which imports the shared
+bases from `dialect.ts`. Package-level dialect exports remain unchanged.
 
 This change adds only PowerShell target metadata. CLI target dialects are deferred
 to a separate PR; the existing CLI command and parameter dialects are unchanged.
@@ -404,6 +404,12 @@ not among them: it is decided at release, not at generation, so 0.15.0 removed
 
 ## Validation
 
+This PR adds only declarative Zod validation for PowerShell dialects: strict object
+shapes, field types, required/non-empty values, enum choices, and URI format.
+PowerShell-specific uniqueness, membership/fallback consistency, sibling default
+agreement, and default-set coverage checks are deferred until the transformers are
+developed. The existing client-neutral IR validation below is unchanged.
+
 Per command (`IRCommandSchema.superRefine`):
 
 - step count matches the template's arity;
@@ -419,13 +425,6 @@ Per document (`TransformedIRSchema.superRefine`), in addition to `IR`'s server r
 - `name` is unique document-wide (it is the generated C# type stem);
 - `commandKey(id)` is unique.
 
-PowerShell command families (`PsCommandFamiliesSchema` in `ps-validation.ts`),
-validated explicitly by PowerShell consumers over `TransformedIR.commands`:
-
-- PowerShell sibling commands agree on one default parameter set, and that default
-  is covered by a public parameter's named or all-set membership; parameters with
-  `access: "internal"` never contribute coverage.
-
 ## Consuming it
 
 ```ts
@@ -437,16 +436,9 @@ That is what `createCsharpGenerator` does before spawning the out-of-process hos
 turning "the command stage never ran" or "the projection is malformed" into a
 diagnostic at the boundary.
 
-The generic IR parser does not enforce client-specific family rules. A PowerShell
-transform or generator validates the command dialects separately:
-
-```ts
-const psCommands = PsCommandFamiliesSchema.safeParse(document.data.commands);
-if (!psCommands.success) { /* report the PowerShell validation issues */ }
-```
-
-Issue paths from this array schema start at the command index; prefix them with
-`commands` when reporting against the whole document.
+The generic IR parser does not enforce client-specific family rules. Those checks
+will be designed alongside the PowerShell transformers, rather than being imposed
+by the dialect schema now.
 
 A step can state its phase in its own type:
 
@@ -475,9 +467,9 @@ packages/ir/src/*.ts  ──emit-json-schema.mjs──▶  ir.schema.json  ─�
 Two things to remember:
 
 - **`.superRefine` rules do not cross into JSON Schema**, and therefore not into C#.
-  Everything under [Validation](#validation) is Zod-side only. `parseTransformedIR`
-  checks the client-neutral document rules; PowerShell consumers must also call
-  `PsCommandFamiliesSchema` for their command-family rules.
+  The existing client-neutral cross-field checks are Zod-side only.
+  PowerShell-specific business rules are deferred to transformer development;
+  the dialects currently use only declarative Zod schema constraints.
 - **`zodToJsonSchema` collapses structurally identical types.** If `PsCommandDialect`
   and `CliCommandDialect` ever carry the same fields, they will generate as one C#
   type — the same way `IRModel.rendering` once generated as `OperationHints?`.
