@@ -12,12 +12,14 @@ namespace Cli.Tests.Commands.ManagedIdentity;
 
 /// <summary>
 /// Runs managed identity federated credential CLI commands through the real engine and checks the error for each
-/// rejected input. The wire mock is strict with no responses, so each test also proves no request was sent.
+/// rejected input.
 /// </summary>
 public sealed class FederatedCredentialCommandTests : IDisposable
 {
     private const string ExtensionName = "ManagedServiceIdentity";
     private const string ClaimsMatchingExpressionMessage = "Both 'ClaimsMatchingExpressionVersion' and 'ClaimsMatchingExpressionValue' must be specified together.";
+    private const string ResourceGroupMessage = "Resource group is required.";
+    private const string IdentityNameMessage = "Identity name is required.";
 
     private readonly Mock<ISendAsync> _mockWire = new(MockBehavior.Strict);
     private readonly List<object> _output = [];
@@ -26,6 +28,40 @@ public sealed class FederatedCredentialCommandTests : IDisposable
     public FederatedCredentialCommandTests() => _engine = CreateEngine(typeof(ManagedServiceIdentityIndex).Assembly, _mockWire);
 
     public void Dispose() => _engine.Dispose();
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task RunAsync_ListBlankResourceGroup_ThrowsInvalidInput(string resourceGroup)
+    {
+        CommandInvocation invocation = CreateInvocation(
+            ExtensionName,
+            ["identity", "federated-credential", "list", "--resource-group", resourceGroup, "--identity-name", "id"]);
+        OutputStreams streams = CreateOutput(_output);
+        using ISession session = _engine.OpenExecutionSession(invocation, streams);
+
+        Exception? exception = await Record.ExceptionAsync(session.RunAsync);
+
+        Assert.Equal(ResourceGroupMessage, Assert.IsType<InvalidInputException>(exception).Message);
+        
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task RunAsync_ListBlankIdentityName_ThrowsInvalidInput(string identityName)
+    {
+        CommandInvocation invocation = CreateInvocation(
+            ExtensionName,
+            ["identity", "federated-credential", "list", "--resource-group", "rg", "--identity-name", identityName]);
+        OutputStreams streams = CreateOutput(_output);
+        using ISession session = _engine.OpenExecutionSession(invocation, streams);
+
+        Exception? exception = await Record.ExceptionAsync(session.RunAsync);
+
+        Assert.Equal(IdentityNameMessage, Assert.IsType<InvalidInputException>(exception).Message);
+        
+    }
 
     // ── identity federated-credential create / update ──────────────────────────────────────────
     // Current behaviour: the message names the PowerShell-style property names instead of the CLI flags

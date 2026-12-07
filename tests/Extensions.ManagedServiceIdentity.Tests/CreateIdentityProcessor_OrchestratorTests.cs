@@ -39,6 +39,119 @@ public class CreateIdentityProcessor_OrchestratorTests
         Assert.IsAssignableFrom<JsonException>(exception);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task ProcessAsync_BlankResourceGroup_ThrowsInvalidInput(string resourceGroup)
+    {
+        var processor = Initialize(
+            new CreateIdentityProcessor_Orchestrator
+            {
+                SubscriptionId = TestSubscriptionId,
+                ResourceGroup = resourceGroup,
+                ResourceName = "id1",
+                Location = "eastus",
+            },
+            _mockPipeline);
+
+        var exception = await Assert.ThrowsAsync<InvalidInputException>(processor.ProcessAsync);
+
+        Assert.Equal("Resource group is required.", exception.Message);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task ProcessAsync_BlankResourceName_ThrowsInvalidInput(string resourceName)
+    {
+        var processor = Initialize(
+            new CreateIdentityProcessor_Orchestrator
+            {
+                SubscriptionId = TestSubscriptionId,
+                ResourceGroup = "rg1",
+                ResourceName = resourceName,
+                Location = "eastus",
+            },
+            _mockPipeline);
+
+        var exception = await Assert.ThrowsAsync<InvalidInputException>(processor.ProcessAsync);
+
+        Assert.Equal("Identity name is required.", exception.Message);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task ProcessAsync_BlankResourceGroup_SendAsyncIsNotCalled(string resourceGroup)
+    {
+        var processor = CreateOrchestrator(tagsInput: null, resourceRestriction: null);
+        processor.ResourceGroup = resourceGroup;
+
+        await Assert.ThrowsAsync<InvalidInputException>(processor.ProcessAsync);
+
+        _mockPipeline.Verify(p => p.SendAsync(It.IsAny<HttpRequestMessage>(), It.IsAny<IEventPublisher>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task ProcessAsync_BlankResourceName_SendAsyncIsNotCalled(string resourceName)
+    {
+        var processor = CreateOrchestrator(tagsInput: null, resourceRestriction: null);
+        processor.ResourceName = resourceName;
+
+        await Assert.ThrowsAsync<InvalidInputException>(processor.ProcessAsync);
+
+        _mockPipeline.Verify(p => p.SendAsync(It.IsAny<HttpRequestMessage>(), It.IsAny<IEventPublisher>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ProcessAsync_ValidIdentity_SendsSinglePutRequest()
+    {
+        string expectedPath = $"/subscriptions/{TestSubscriptionId}/resourceGroups/rg1/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id1";
+        _mockPipeline
+            .Setup(p => p.SendAsync(
+                It.Is<HttpRequestMessage>(request =>
+                    request.Method == HttpMethod.Put &&
+                    request.RequestUri!.AbsolutePath == expectedPath),
+                It.IsAny<IEventPublisher>()))
+            .ReturnsAsync(new HttpResponseMessage(System.Net.HttpStatusCode.NoContent));
+        var processor = CreateOrchestrator(tagsInput: null, resourceRestriction: null);
+
+        await processor.ProcessAsync();
+
+        _mockPipeline.Verify(p => p.SendAsync(It.IsAny<HttpRequestMessage>(), It.IsAny<IEventPublisher>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task ProcessAsync_DirectTagsAndRestrictionsWithoutCliInputs_PreservesPowerShellBindings()
+    {
+        string? capturedBody = null;
+        _mockPipeline
+            .Setup(p => p.SendAsync(It.IsAny<HttpRequestMessage>(), It.IsAny<IEventPublisher>()))
+            .Callback<HttpRequestMessage, IEventPublisher>((req, _) =>
+                capturedBody = req.Content!.ReadAsStringAsync().GetAwaiter().GetResult())
+            .ReturnsAsync(new HttpResponseMessage(System.Net.HttpStatusCode.NoContent));
+
+        var processor = Initialize(
+            new CreateIdentityProcessor_Orchestrator
+            {
+                SubscriptionId = TestSubscriptionId,
+                ResourceGroup = "rg1",
+                ResourceName = "id1",
+                Location = "eastus",
+                Tags = new Dictionary<string, string> { ["env"] = "prod" },
+                ResourceRestrictionProviders = ["Microsoft.Compute"],
+            },
+            _mockPipeline);
+
+        await processor.ProcessAsync();
+
+        Assert.NotNull(capturedBody);
+        Assert.Contains("\"env\":\"prod\"", capturedBody);
+        Assert.Contains("Microsoft.Compute", capturedBody);
+    }
+
     private CreateIdentityProcessor_Orchestrator CreateOrchestrator(string[]? tagsInput, string[]? resourceRestriction) =>
         Initialize(
             new CreateIdentityProcessor_Orchestrator
