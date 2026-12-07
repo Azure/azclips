@@ -334,7 +334,8 @@ The shared bases are scoped to their owner:
 
 All PowerShell dialect types, schemas, lifecycle metadata, and parameter-set
 membership shapes live in `packages/ir/src/ps-dialect.ts`, which imports the shared
-bases from `dialect.ts`. Package-level dialect exports remain unchanged.
+bases from `dialect.ts`. Package exports replace `IRClientDialect` with the
+owner-scoped bases; see the TypeScript migration below.
 
 This change adds only PowerShell target metadata. CLI target dialects are deferred
 to a separate PR; the existing CLI command and parameter dialects are unchanged.
@@ -363,9 +364,14 @@ closed-enum `validateSet[]`, and structured deprecation/preview lifecycle.
 `CliCommandDialect` carries `path[]`;
 `CliParameterDialect` carries `flag`, `shorthand`, `group`.
 
-**Migration from 0.17.0:** PowerShell command dialects now require `subject`
-instead of `noun`. Regenerate captures containing PowerShell dialects, or rename
-that field and stamp the updated document with schema version `0.18.0`.
+**Migration from 0.17.0:**
+
+- **Serialized contract:** PowerShell command dialects now require `subject`
+  instead of `noun`. Regenerate captures containing PowerShell dialects, or rename
+  that field and stamp the updated document with schema version `0.18.0`.
+- **TypeScript API:** The public `IRClientDialect` export is removed. Update
+  imports and extensions to use `CommandDialect` for commands, `ParameterDialect`
+  for parameters, and `TargetDialect` for targets.
 
 ## Target
 

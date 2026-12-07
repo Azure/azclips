@@ -156,6 +156,10 @@ root namespace and the other document facts come only from the config file
 
 ## IR POCOs (single source of truth)
 
+The current IR contract is **0.18.0**, including the checked-in ElasticSan capture.
+Version labels in the feature sections below describe when each feature was
+introduced, not the current contract version.
+
 The IR is defined once, in Zod, in `@azure-client-engine/ir`. To avoid
 hand-duplicating it in C#, the POCOs in `src/Model/Ir/Ir.Generated.cs` are
 **code-generated** from the IR JSON Schema artifact, which is itself derived from

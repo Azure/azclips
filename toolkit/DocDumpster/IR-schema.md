@@ -262,12 +262,12 @@ change. Producers stamp; consumers verify. Recent history:
 
 | version | change |
 |---|---|
-| 0.18.0 | PowerShell command dialect `noun` is renamed to required `subject`; module, lifecycle, value, and parameter-family metadata live on the canonical target, commands, and parameters |
+| 0.18.0 | PowerShell command dialect `noun` is renamed to required `subject`; target, lifecycle, value, and parameter-family metadata extend the canonical target, commands, and parameters; TypeScript consumers replace `IRClientDialect` with owner-scoped dialect bases |
 | 0.17.0 | optional `allowReserved` on `IRParameter` and `IRCommandParameter`: a path value that goes on the wire as written, reserved characters included |
 | 0.16.0 | `IREnum.valueType` carries the precise primitive kind (`string` or an integer or float kind) instead of collapsing every numeric enum to `number` |
 | 0.15.0 | `IRTarget` loses `directories` (the generator's own folders) and `version` (decided at release, not generation) |
 | 0.14.0 | optional `target` on `IR`; `IRTarget` gains optional `serviceName`, `version`, `description` |
-| 0.13.0 | `IRPropertyRef` (`property` + `via`) replaces id `path`s in flattening, body sources, and command pagination (`items`/`nextLink`); PowerShell command and parameter dialect metadata |
+| 0.13.0 | `IRPropertyRef` (`property` + `via`) replaces id `path`s in flattening, body sources, and command pagination (`items`/`nextLink`) |
 | 0.12.0 | flattening — `ModelHints.flattened`, `RequestBodyHints.parameters` |
 | 0.11.0 | `IRVisibility` moved to `primitives.ts` |
 | 0.9.0 | multipart metadata |
