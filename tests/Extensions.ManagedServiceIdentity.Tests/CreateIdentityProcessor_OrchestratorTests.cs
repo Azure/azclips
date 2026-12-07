@@ -79,6 +79,50 @@ public class CreateIdentityProcessor_OrchestratorTests
         Assert.Equal("Identity name is required.", exception.Message);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task ProcessAsync_BlankResourceGroup_SendAsyncIsNotCalled(string resourceGroup)
+    {
+        var processor = CreateOrchestrator(tagsInput: null, resourceRestriction: null);
+        processor.ResourceGroup = resourceGroup;
+
+        await Assert.ThrowsAsync<InvalidInputException>(processor.ProcessAsync);
+
+        _mockPipeline.Verify(p => p.SendAsync(It.IsAny<HttpRequestMessage>(), It.IsAny<IEventPublisher>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task ProcessAsync_BlankResourceName_SendAsyncIsNotCalled(string resourceName)
+    {
+        var processor = CreateOrchestrator(tagsInput: null, resourceRestriction: null);
+        processor.ResourceName = resourceName;
+
+        await Assert.ThrowsAsync<InvalidInputException>(processor.ProcessAsync);
+
+        _mockPipeline.Verify(p => p.SendAsync(It.IsAny<HttpRequestMessage>(), It.IsAny<IEventPublisher>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ProcessAsync_ValidIdentity_SendsSinglePutRequest()
+    {
+        string expectedPath = $"/subscriptions/{TestSubscriptionId}/resourceGroups/rg1/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id1";
+        _mockPipeline
+            .Setup(p => p.SendAsync(
+                It.Is<HttpRequestMessage>(request =>
+                    request.Method == HttpMethod.Put &&
+                    request.RequestUri!.AbsolutePath == expectedPath),
+                It.IsAny<IEventPublisher>()))
+            .ReturnsAsync(new HttpResponseMessage(System.Net.HttpStatusCode.NoContent));
+        var processor = CreateOrchestrator(tagsInput: null, resourceRestriction: null);
+
+        await processor.ProcessAsync();
+
+        _mockPipeline.Verify(p => p.SendAsync(It.IsAny<HttpRequestMessage>(), It.IsAny<IEventPublisher>()), Times.Once);
+    }
+
     [Fact]
     public async Task ProcessAsync_DirectTagsAndRestrictionsWithoutCliInputs_PreservesPowerShellBindings()
     {

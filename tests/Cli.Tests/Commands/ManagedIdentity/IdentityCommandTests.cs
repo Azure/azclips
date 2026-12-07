@@ -12,8 +12,7 @@ using ManagedServiceIdentityIndex = Microsoft.Azure.Azclips.Extensions.ManagedSe
 namespace Cli.Tests.Commands.ManagedIdentity;
 
 /// <summary>
-/// Runs managed identity CLI commands through the real engine and checks the error for each rejected input. The wire
-/// mock is strict with no responses, so each test also proves no request was sent.
+/// Runs managed identity CLI commands through the real engine and checks the error for each rejected input.
 /// </summary>
 public sealed class IdentityCommandTests : IDisposable
 {
@@ -33,6 +32,7 @@ public sealed class IdentityCommandTests : IDisposable
     [InlineData("   ")]
     public async Task RunAsync_CreateBlankResourceGroup_ThrowsInvalidInput(string resourceGroup)
     {
+        string resourceGroupMessage = "Resource group is required.";
         CommandInvocation invocation = CreateInvocation(
             ExtensionName,
             ["identity", "create", "--resource-group", resourceGroup, "--name", "id", "--location", "westus"]);
@@ -41,8 +41,7 @@ public sealed class IdentityCommandTests : IDisposable
 
         Exception? exception = await Record.ExceptionAsync(session.RunAsync);
 
-        Assert.Equal("Resource group is required.", Assert.IsType<InvalidInputException>(exception).Message);
-        _mockWire.Verify(w => w.SendAsync(It.IsAny<HttpRequestMessage>(), It.IsAny<IEventPublisher>()), Times.Never);
+        Assert.Equal(resourceGroupMessage, Assert.IsType<InvalidInputException>(exception).Message);
     }
 
     [Theory]
@@ -50,6 +49,7 @@ public sealed class IdentityCommandTests : IDisposable
     [InlineData("   ")]
     public async Task RunAsync_CreateBlankName_ThrowsInvalidInput(string name)
     {
+        string identityNameMessage = "Identity name is required.";
         CommandInvocation invocation = CreateInvocation(
             ExtensionName,
             ["identity", "create", "--resource-group", "rg", "--name", name, "--location", "westus"]);
@@ -58,8 +58,7 @@ public sealed class IdentityCommandTests : IDisposable
 
         Exception? exception = await Record.ExceptionAsync(session.RunAsync);
 
-        Assert.Equal("Identity name is required.", Assert.IsType<InvalidInputException>(exception).Message);
-        _mockWire.Verify(w => w.SendAsync(It.IsAny<HttpRequestMessage>(), It.IsAny<IEventPublisher>()), Times.Never);
+        Assert.Equal(identityNameMessage, Assert.IsType<InvalidInputException>(exception).Message);
     }
 
     // ── identity show / update / delete ────────────────────────────────────────────────────────

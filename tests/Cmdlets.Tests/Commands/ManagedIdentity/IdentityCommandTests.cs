@@ -43,6 +43,7 @@ public sealed class IdentityCommandTests : IDisposable
     [Fact]
     public void Invoke_NewUserAssignedIdentityBlankResourceGroup_ThrowsInvalidInput()
     {
+        string resourceGroupMessage = "Resource group is required.";
         using PowerShell shell = CreateShell<NewAzUserAssignedIdentityCmdlet>();
         shell.AddParameter("ResourceGroupName", "   ")
             .AddParameter("Name", "id")
@@ -51,14 +52,14 @@ public sealed class IdentityCommandTests : IDisposable
         Exception? exception = Record.Exception(() => shell.Invoke());
 
         Assert.Equal(
-            "Resource group is required.",
+            resourceGroupMessage,
             Assert.IsType<InvalidInputException>(Assert.IsType<CmdletInvocationException>(exception).InnerException).Message);
-        _mockWire.Verify(w => w.SendAsync(It.IsAny<HttpRequestMessage>(), It.IsAny<IEventPublisher>()), Times.Never);
     }
 
     [Fact]
     public void Invoke_NewUserAssignedIdentityBlankName_ThrowsInvalidInput()
     {
+        string identityNameMessage = "Identity name is required.";
         using PowerShell shell = CreateShell<NewAzUserAssignedIdentityCmdlet>();
         shell.AddParameter("ResourceGroupName", "rg")
             .AddParameter("Name", "   ")
@@ -67,9 +68,8 @@ public sealed class IdentityCommandTests : IDisposable
         Exception? exception = Record.Exception(() => shell.Invoke());
 
         Assert.Equal(
-            "Identity name is required.",
+            identityNameMessage,
             Assert.IsType<InvalidInputException>(Assert.IsType<CmdletInvocationException>(exception).InnerException).Message);
-        _mockWire.Verify(w => w.SendAsync(It.IsAny<HttpRequestMessage>(), It.IsAny<IEventPublisher>()), Times.Never);
     }
 
     [Fact]
@@ -103,12 +103,6 @@ public sealed class IdentityCommandTests : IDisposable
             ["Microsoft.Compute"],
             body.RootElement.GetProperty("properties").GetProperty("assignmentRestrictions").GetProperty("providers")
                 .EnumerateArray().Select(provider => provider.GetString()));
-        _mockWire.Verify(w => w.SendAsync(
-            It.Is<HttpRequestMessage>(request =>
-                request.Method == HttpMethod.Put &&
-                request.RequestUri!.AbsolutePath == $"/subscriptions/{SubscriptionId}/resourceGroups/rg/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id"),
-            It.IsAny<IEventPublisher>()), Times.Once);
-        _mockWire.VerifyNoOtherCalls();
     }
 
     // [ValidateSet] rejects the scope while binding (Update-AzUserAssignedIdentity has the same set). The binder throws
