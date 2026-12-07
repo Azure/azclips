@@ -22,12 +22,68 @@ guide in the same PR so it stays accurate.
 | `azclips-beta-sign.yml` | Daily scheduled `main` run (`cron '0 0 * * *'`, `always: true`) + pipeline resource `betaBuild` tagged `sign-beta` | release | Scheduled/manual runs default to the latest successful `main` beta build without requiring a tag; ESRP-signs the selected build, verifies signatures/content, runs the full native lifecycle matrix, and builds/validates signed PowerShell Docker images without registry publication. |
 | `azclips-trigger-stable-release.yml` | Manual (guarded) opens the PR; path-trigger on `src/CLI/Core.Cli.csproj` | release | Manual run bumps CLI and changed extension/PowerShell module versions, then opens the release PR via `gh` (Key Vault PAT). After the PR merges, a CI run of the same pipeline (`CreateStableTag`) creates the stable tag via `git tag`/`git push`. |
 | `azclips-stable-release.yml` | Stable tag `v*.*.*.*T*Z` | release | Full build (in `release`) → ESRP sign → verify → signed lifecycle validation → publish GitHub release. In parallel after verify, signed PowerShell images are built/validated and CLI + PowerShell images are published to the ACR repositories configured by the `Docker*Registry*`/`Docker*Repository` variables in the entry pipeline, then verified from ACR and from MCR after a 10-minute delay. |
+| `azclips-docs-sync.yml` | Manual | release | Standalone, tag-selected preview docs sync and promotion. `dry-run` publishes CLI output and reports the PowerShell copy plan; `create-pr` opens docs PRs and provides promotion gates. |
+
+## Preview Docs Sync and Promotion
+
+The standalone pipeline defaults to `dry-run` and has no automatic trigger.
+Both modes validate the tag before syncing. Manual runs select a tag via
+`release_tag`; the optional `expected_commit` detects an unexpected tag target.
+
+Its CLI job in `dry-run` and `create-pr` modes requires authorization to the
+`DocsReference_WIF` Azure service connection, whose workload identity reads the CLI2Yaml feed. The CLI
+job uses `NuGetAuthenticate` to install the credential provider and restores
+the tagged configuration's approved package into a job-specific cache using a
+short-lived, process-scoped Azure DevOps token; it does not persist the token.
+A dry-run does not push, open PRs, or email. CLI publishes `CliDocsDryRun_<attempt>`
+containing generated docs and the sync manifest. PowerShell anonymously checks out
+the target repo's `main` branch, records its commit, and reports the copy plan,
+stale files, and service-map status. This is not a full content diff.
+Runs require the selected tag to contain the tag-aware sync scripts.
+
+Following validation, CLI and PowerShell sync run in separate parallel stages;
+each product's promotion depends only on its own sync. In `create-pr` mode,
+the CLI stage fetches `azclibot-pat` from
+`kv-azuresdk` using the `Azure CLI release` service connection, pushes a branch
+to `azclibot/azure-docs-cli`, and opens a PR against MicrosoftDocs `main`.
+The PowerShell stage fetches `azpsbot-github-pat` from `azurepsdev` using
+`azureps-infra-sp`, pushes a branch to
+`azure-powershell-bot/azure-docs-powershell`, and opens a PR against
+`MicrosoftDocs/azure-docs-powershell` `main`. PowerShell promotion also pushes
+to the bot fork and opens a PR against the upstream `live` branch.
+The bot token needs fork write access and upstream PR permissions; MicrosoftDocs
+SSO authorization may be required and token refresh may require reauthorization. Both service
+connections must be authorized for this pipeline. The tagged sync scripts
+create drafts; the pipeline marks each created PR ready for review and fails
+if that conversion fails.
+
+Custom notifications and safe reruns are not implemented; repeated
+runs can create multiple PRs. Review and close unwanted PRs and their branches
+manually. After each sync, including when it reports no changes, that product's
+promotion stage pauses for manual review. Its instructions link the source PR or say none
+was created. Resume confirms readiness to promote; the source PR merge status
+is not checked. Promotion snapshots current `main` and opens a PR against
+`live`. CLI copies only `docs-ref-autogen/preview-version` and
+`docs-ref-conceptual/preview-version`; PowerShell copies only `azps-preview`,
+`docs-conceptual/azps-preview`, and `mapping/az-groupMapping-preview.json`.
+It can include other preview changes and omit an unmerged source PR. `main` is
+the source of truth for these paths; reviewers must check the PR diff, including
+any changes that would overwrite live-only edits. No PR is created
+if main and live are identical or the preview content matches. If a promotion PR is
+created, a second manual gate asks for its review and merge; after resume the
+pipeline verifies that exact PR was merged to `live`. If no promotion PR is
+needed, the verification stage is skipped.
+
+This gate does not stop independent Learn Auto Publish or classic CLI promotions;
+either may publish `main` before approval. Shared configuration and dependencies
+outside the selected paths require separate review. Promotion PRs are not
+merged automatically.
 
 ## Template Layout (`templates/`)
 - `templates/variables.yml` — top-level shared variables (pools, project names, repo, service connections, pipeline names).
 - `templates/dist/variables/` — `common.yml`, `packaging.yml` (script/out roots, RIDs), `release.yml` (ESRP keycodes).
-- `templates/dist/stages/` — stage-level composition (`build-unsigned-distribution.yml`, `sign-with-esrp.yml`, `validate-pull-request.yml`, `validate-signed-distribution.yml`, `component-governance.yml`, `init-resolve-version.yml`, `build-signed-docker.yml`, `publish-docker-to-acr.yml`, `publish-to-github-release.yml`, `verify-signed-distribution.yml`, `build-ps-modules.yml`). The PR validation stage checks title/history conventions, blocks manual root changelog or project-version edits, and restricts release-bot stable PRs to generated metadata paths and version-only project changes.
-- `templates/dist/jobs/` — per-platform build/validate/sign jobs (linux, windows, macos, ps-modules, nuget), signed PowerShell installer validation, plus `test-suite.yml` (parallel Linux/Windows/macOS Unit Tests and Ubuntu Scenario Tests jobs), `benchmark-suite.yml` (the `Benchmark` stage's jobs, described under Build Graph), `finalize-build-summary.yml`.
+- `templates/dist/stages/` — stage-level composition (`build-unsigned-distribution.yml`, `sign-with-esrp.yml`, `validate-pull-request.yml`, `validate-signed-distribution.yml`, `component-governance.yml`, `init-resolve-version.yml`, `build-signed-docker.yml`, `publish-docker-to-acr.yml`, `publish-to-github-release.yml`, `verify-signed-distribution.yml`, `build-ps-modules.yml`, `sync-docs.yml`). The PR validation stage checks title/history conventions, blocks manual root changelog or project-version edits, and restricts release-bot stable PRs to generated metadata paths and version-only project changes.
+- `templates/dist/jobs/` — per-platform build/validate/sign jobs (linux, windows, macos, ps-modules, nuget), signed PowerShell installer validation, plus `test-suite.yml` (parallel Linux/Windows/macOS Unit Tests and Ubuntu Scenario Tests jobs), `benchmark-suite.yml` (the `Benchmark` stage's jobs, described under Build Graph), `finalize-build-summary.yml`, `sync-docs.yml`.
 - `templates/dist/steps/` — small reusable steps (`get-github-pat-token.yml`, `validate-release-project.yml`, `generate-cg-notice.yml`, `run-benchmark-leg.yml`).
 - Security validations (modeled on azure-cli and azure-powershell): `component-governance.yml` runs Component Detection, Credential Scanner (`CredScan@3`, suppressions in `devops/scripts/compliance/CredScanSuppressions.json`) and PoliCheck over the repository sources, covering CLI and PowerShell; `PostAnalysis@2` breaks the build on CredScan/PoliCheck errors. The unsigned branch of `validate-build-windows.yml` runs BinSkim on the downloaded `.dll`/`.exe` files (excluding `msalruntime*.dll` and the third-party prebuilt Copilot runtime binaries under `Microsoft.Azure.Azclips.Extensions.Agent/deps/runtimes/**/native/**`, which fail BA2008/CFG and are not built here) for both `win-x64` and `win-arm64` lean/full matrix entries, publishes `CodeAnalysisLogs_<artifact>`, and breaks on BinSkim errors. Signed lifecycle validation is unchanged. Both ARM64 matrix scans executed in build 363065, so the duplicate x64-hosted ARM64 scan has been removed; finalization still requires `WindowsValidation` to succeed.
 - PowerShell binary security: `build-ps-modules.yml` composes the Ubuntu `BuildPSModules` stage and the dependent Windows `ValidatePSModules` stage. The latter runs `PSBinaryAnalysis` from `validate-ps-security.yml`. It checks out the repository for the health-check script and policy metadata, downloads the configured PowerShell artifact (`PSModules` in the shared distribution pipeline), and scans `.dll`/`.exe` files recursively under `artifacts/PSGallery/modules`, the shipping module folders passed to `Publish-Module` by `package_az_modules.ps1`. This includes packaged cmdlet assemblies, core/extension assemblies, and bundled dependencies without an architecture filter, rather than unrelated solution outputs such as `artifacts/Core.Agent/runtimes/`. It excludes only `msalruntime.dll`, `msalruntime_arm64.dll`, and `msalruntime_x86.dll`, matching classic PowerShell; no Copilot exclusion is applied within the shipping payload. It requires the shipping directory and cmdlet assemblies to be present, publishes `CodeAnalysisLogs_PSModules`, and breaks on BinSkim errors. Finalization waits for `ValidatePSModules` and requires both the module build and binary analysis to succeed; no duplicate external CredScan invocation is needed for the existing repository-wide source coverage.
