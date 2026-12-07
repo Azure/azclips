@@ -36,7 +36,7 @@ public static class Program
             // ConsoleLoggingService and writes VERBOSE:/DEBUG: directly to the
             // console) with a silent implementation that won't corrupt the TUI.
             services.AddSingleton<ILoggingService, TuiLoggingService>();
-            services.AddSingleton<ITelemetrySender, FileTelemetrySender>();
+            services.AddClientTelemetrySender();
             services.AddSingleton<ITelemetryProvider, TUITelemetryProvider>();
         });
         var bootSw = System.Diagnostics.Stopwatch.StartNew();

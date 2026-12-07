@@ -49,6 +49,10 @@ Run an operation, then open http://localhost:16686, select the service, and clic
 are running the Debug-built application, not an installed Release version.
 Telemetry must be enabled (`telemetry.enabled` defaults to `true`).
 
+> Local mode is unfiltered: Jaeger shows every tag, error message and real parameter value,
+> including secrets such as `--password`. Spans go straight to Jaeger, so start it first. Run the
+> CLI with `--debug` to see when nothing is listening on the OTLP port and the spans are dropped.
+
 #### Environment variable syntax
 
 | Shell | Local-only telemetry |

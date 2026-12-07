@@ -223,4 +223,39 @@ public class FileExporterBatchTests
             DirectoryUtils.TryDeleteDirectory(directory);
         }
     }
+
+    [Fact]
+    public void FileTelemetrySender_WritesNothing_WhenRulesAreBypassed()
+    {
+        var directory = Path.Combine(
+            Path.GetTempPath(), "azclips-file-exporter-" + Guid.NewGuid().ToString("N"));
+
+        try
+        {
+            using var source = new ActivitySource(SourceName);
+            var builder = Sdk.CreateTracerProviderBuilder()
+                .AddSource(SourceName)
+                .SetSampler(new AlwaysOnSampler());
+            new FileTelemetrySender(new FixedTraceDirectory(directory), bypassRules: true)
+                .ConfigureExporter(builder);
+
+            using (builder.Build())
+            using (var activity = source.StartActivity("request"))
+            {
+                Assert.NotNull(activity);
+                activity.SetTag("commandParameters", "-password secret");
+            }
+
+            Assert.False(Directory.Exists(directory));
+        }
+        finally
+        {
+            DirectoryUtils.TryDeleteDirectory(directory);
+        }
+    }
+
+    private sealed class FixedTraceDirectory(string directory) : ITraceDirectoryProvider
+    {
+        public string GetTraceDirectory() => directory;
+    }
 }

@@ -65,7 +65,7 @@ public class AgentFallbackSkipTelemetryTests
             using var command = harness.Telemetry.StartRootActivity();
             Assert.NotNull(command);
             var reservation = new TelemetryUploadReservation(new FilePersistenceStore(home));
-            var invocationId = Program.BeginCommandUploadReservation(command, true, reservation);
+            var invocationId = Program.BeginCommandUploadReservation(command, true, reservation, uploadNeeded: true);
             Assert.NotNull(invocationId);
             using (harness.Telemetry.StartActivity("AzureCLI.ParseGlobalArgs")) { }
 

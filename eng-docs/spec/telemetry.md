@@ -104,6 +104,11 @@ a confirmed ARM boundary. Internal routing and process-handoff contexts retain t
 `UploadRegion` (`ROW` or `EU`); producers convert it before tagging or recording.
 Neither `uploadRegion` nor `dataBoundaryOutcome` is allowed in new trace tags.
 
+Debug builds whose only target is the local collector (`AZCLIPS_TELEMETRY_TARGET=local`) skip
+the allowlist and the other privacy rules in the CLI, TUI and PowerShell pipelines. Agent-layer
+telemetry keeps its own allowlists. See
+[send traces locally](../../tools/observability/README.md#send-traces-locally).
+
 | Tag                       | Source | Description |
 |---------------------------|--------|-------------|
 | `installationId`          | All | Stable per-machine identifier (hashed) |
@@ -480,6 +485,9 @@ Traces are saved to:
 ~/.azclips/traces/traces-{traceId}.log
 ~/.azclips/traces/traces-agent-{guid}.partial
 ```
+
+In local mode (`AZCLIPS_TELEMETRY_TARGET=local`), Debug builds save no traces: they export
+straight to the local collector.
 
 On Windows, `~` is `%USERPROFILE%`. Confirmed tenant boundaries are cached in
 `~/.azclips/data-boundary-cache.json`, alongside profiles and authentication state.
