@@ -27,6 +27,40 @@ public sealed class FederatedCredentialCommandTests : IDisposable
 
     public void Dispose() => _engine.Dispose();
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task RunAsync_ListBlankResourceGroup_ThrowsInvalidInput(string resourceGroup)
+    {
+        CommandInvocation invocation = CreateInvocation(
+            ExtensionName,
+            ["identity", "federated-credential", "list", "--resource-group", resourceGroup, "--identity-name", "id"]);
+        OutputStreams streams = CreateOutput(_output);
+        using ISession session = _engine.OpenExecutionSession(invocation, streams);
+
+        Exception? exception = await Record.ExceptionAsync(session.RunAsync);
+
+        Assert.Equal("Resource group is required.", Assert.IsType<InvalidInputException>(exception).Message);
+        _mockWire.Verify(w => w.SendAsync(It.IsAny<HttpRequestMessage>(), It.IsAny<IEventPublisher>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task RunAsync_ListBlankIdentityName_ThrowsInvalidInput(string identityName)
+    {
+        CommandInvocation invocation = CreateInvocation(
+            ExtensionName,
+            ["identity", "federated-credential", "list", "--resource-group", "rg", "--identity-name", identityName]);
+        OutputStreams streams = CreateOutput(_output);
+        using ISession session = _engine.OpenExecutionSession(invocation, streams);
+
+        Exception? exception = await Record.ExceptionAsync(session.RunAsync);
+
+        Assert.Equal("Identity name is required.", Assert.IsType<InvalidInputException>(exception).Message);
+        _mockWire.Verify(w => w.SendAsync(It.IsAny<HttpRequestMessage>(), It.IsAny<IEventPublisher>()), Times.Never);
+    }
+
     // ── identity federated-credential create / update ──────────────────────────────────────────
     // Current behaviour: the message names the PowerShell-style property names instead of the CLI flags
     // --claims-matching-expression-version and --claims-matching-expression-value.

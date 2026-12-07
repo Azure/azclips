@@ -28,6 +28,40 @@ public sealed class IdentityCommandTests : IDisposable
 
     public void Dispose() => _engine.Dispose();
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task RunAsync_CreateBlankResourceGroup_ThrowsInvalidInput(string resourceGroup)
+    {
+        CommandInvocation invocation = CreateInvocation(
+            ExtensionName,
+            ["identity", "create", "--resource-group", resourceGroup, "--name", "id", "--location", "westus"]);
+        OutputStreams streams = CreateOutput(_output);
+        using ISession session = _engine.OpenExecutionSession(invocation, streams);
+
+        Exception? exception = await Record.ExceptionAsync(session.RunAsync);
+
+        Assert.Equal("Resource group is required.", Assert.IsType<InvalidInputException>(exception).Message);
+        _mockWire.Verify(w => w.SendAsync(It.IsAny<HttpRequestMessage>(), It.IsAny<IEventPublisher>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task RunAsync_CreateBlankName_ThrowsInvalidInput(string name)
+    {
+        CommandInvocation invocation = CreateInvocation(
+            ExtensionName,
+            ["identity", "create", "--resource-group", "rg", "--name", name, "--location", "westus"]);
+        OutputStreams streams = CreateOutput(_output);
+        using ISession session = _engine.OpenExecutionSession(invocation, streams);
+
+        Exception? exception = await Record.ExceptionAsync(session.RunAsync);
+
+        Assert.Equal("Identity name is required.", Assert.IsType<InvalidInputException>(exception).Message);
+        _mockWire.Verify(w => w.SendAsync(It.IsAny<HttpRequestMessage>(), It.IsAny<IEventPublisher>()), Times.Never);
+    }
+
     // ── identity show / update / delete ────────────────────────────────────────────────────────
 
     [Theory]

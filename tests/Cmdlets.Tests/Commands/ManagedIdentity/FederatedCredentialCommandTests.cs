@@ -37,6 +37,36 @@ public sealed class FederatedCredentialCommandTests : IDisposable
         _engine.Dispose();
     }
 
+    [Fact]
+    public void Invoke_ListFederatedIdentityCredentialBlankResourceGroup_ThrowsInvalidInput()
+    {
+        using PowerShell shell = CreateShell<GetAzFederatedIdentityCredentialCmdlet>();
+        shell.AddParameter("ResourceGroupName", "   ")
+            .AddParameter("IdentityName", "id");
+
+        Exception? exception = Record.Exception(() => shell.Invoke());
+
+        Assert.Equal(
+            "Resource group is required.",
+            Assert.IsType<InvalidInputException>(Assert.IsType<CmdletInvocationException>(exception).InnerException).Message);
+        _mockWire.Verify(w => w.SendAsync(It.IsAny<HttpRequestMessage>(), It.IsAny<IEventPublisher>()), Times.Never);
+    }
+
+    [Fact]
+    public void Invoke_ListFederatedIdentityCredentialBlankIdentityName_ThrowsInvalidInput()
+    {
+        using PowerShell shell = CreateShell<GetAzFederatedIdentityCredentialCmdlet>();
+        shell.AddParameter("ResourceGroupName", "rg")
+            .AddParameter("IdentityName", "   ");
+
+        Exception? exception = Record.Exception(() => shell.Invoke());
+
+        Assert.Equal(
+            "Identity name is required.",
+            Assert.IsType<InvalidInputException>(Assert.IsType<CmdletInvocationException>(exception).InnerException).Message);
+        _mockWire.Verify(w => w.SendAsync(It.IsAny<HttpRequestMessage>(), It.IsAny<IEventPublisher>()), Times.Never);
+    }
+
     // ── claims matching expression (New- and Update-AzFederatedIdentityCredential) ─────────────
 
     [Fact]
