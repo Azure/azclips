@@ -190,6 +190,12 @@ if [[ -z "$METADATA_ROOT" ]]; then
   echo "ERROR: METADATA_ROOT is required for publication metadata."
   exit 1
 fi
+
+if ! command -v oras >/dev/null 2>&1; then
+  echo "ERROR: oras is required to mark previous images EOL but was not found."
+  exit 1
+fi
+
 mkdir -p "$METADATA_ROOT"
 digest_file="$METADATA_ROOT/image-digests.txt"
 : > "$digest_file"
@@ -301,10 +307,6 @@ publish_manifest "$POWERSHELL_REPOSITORY" azurelinux-3.0 \
 mark_older_versions_eol() {
   local repository="$1"
   local eol_time tag digest existing existing_json tags
-  if ! command -v oras >/dev/null 2>&1; then
-    echo "ERROR: oras is required to mark previous images EOL but was not found."
-    exit 1
-  fi
   eol_time="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
 
   az acr login --name "$REGISTRY_NAME" --output none
