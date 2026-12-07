@@ -82,9 +82,10 @@ class RenderTests(unittest.TestCase):
         self.assertTrue(text.startswith("## 🔴 Benchmark results\n\nCommit `b3b4428` · "
                                         f"[ADO build 378289]({BUILD_URL}) · compared with"))
         self.assertIn("> ⚠️ **1 benchmark is more than 15% slower than `main`.**", text)
-        self.assertIn("### CLI\n\n| Benchmark | This PR | main | Change |\n| --- | --- | --- | --- |\n"
+        self.assertIn("### CLI\n\n<details>\n<summary>Compute ⚠️</summary>\n\n"
+                      "| Benchmark | This PR | main | Change |\n| --- | --- | --- | --- |\n"
                       "| `VirtualMachine.Create` | 120.0 ns ± 1.2 ns | 100.0 ns | +20.0% ⚠️ |\n", text)
-        self.assertIn("### PowerShell\n", text)
+        self.assertIn("### PowerShell\n\n<details>\n<summary>Compute</summary>\n", text)
         self.assertIn("Failed benchmark jobs: `CLI Benchmarks compute`, `PS  x i(u)`", text)
         self.assertIn(f"[build summary]({BUILD_URL}&view=ms.vss-build-web.run-extensions-tab)", text)
         self.assertTrue(text.endswith(compare.COMMENT_MARKER + "\n"))
@@ -94,7 +95,65 @@ class RenderTests(unittest.TestCase):
 
         self.assertTrue(text.startswith("## Benchmark results\n"))
         self.assertIn("| Benchmark | This run | main | Change |", text)
+        self.assertNotIn("<details>", text)
         self.assertNotIn(compare.COMMENT_MARKER, text)
+
+    def test_comment_groups_by_extension_within_each_product(self):
+        results = [
+            result(f"Benchmark.{product}.{benchmark}Benchmarks.Get", 100.0, product, extension)
+            for product in ("CLI", "PS")
+            for extension, benchmark in (("COMPUTE", "VirtualMachine"), ("KEYVAULT", "KeyVault"),
+                                         ("MANAGEDSERVICEIDENTITY", "FederatedIdentityCredential"),
+                                         ("MANAGEDSERVICEIDENTITY", "UserAssignedIdentity"),
+                                         ("NETWORK", "VirtualNetwork"))
+        ]
+        rows = compare.build_rows(results, {}, 15.0)
+
+        text = compare.render(rows, INFO, fmt="comment", threshold=15.0)
+
+        cli, ps = text.split("### CLI\n")[1].split("### PowerShell\n")
+        for section in (cli, ps):
+            with self.subTest(section=section):
+                self.assertEqual(section.count("<details>"), 4)
+                self.assertEqual(section.count("</details>"), 4)
+                for group, labels in (
+                    ("Compute", ("VirtualMachine.Get",)),
+                    ("Key Vault", ("KeyVault.Get",)),
+                    ("Managed Service Identity", ("FederatedIdentityCredential.Get", "UserAssignedIdentity.Get")),
+                    ("Network", ("VirtualNetwork.Get",)),
+                ):
+                    group_text = section.split(f"<summary>{group}</summary>\n\n")[1].split("</details>")[0]
+                    self.assertEqual(group_text.count("| `"), len(labels))
+                    for label in labels:
+                        self.assertIn(f"| `{label}` |", group_text)
+
+    def test_comment_groups_startup_by_cold_and_warm(self):
+        results = [result(f"Benchmark.Startup.{product}{mode}StartupBenchmarks.Config", 200.0, "STARTUP", "ALL")
+                   for product in ("Cli", "Ps") for mode in ("Cold", "Warm")]
+        rows = compare.build_rows(results, {item.full_name: 100.0 for item in results}, 15.0)
+
+        text = compare.render(rows, INFO, fmt="comment", threshold=15.0)
+
+        self.assertIn("### Startup\n\n<details>\n<summary>Cold start</summary>\n", text)
+        self.assertIn("> ⚠️ **2 benchmarks are more than 15% slower than `main`.**", text)
+        cold, warm = text.split("<summary>Cold start</summary>")[1].split("<summary>Warm start ⚠️</summary>")
+        for product in ("Cli", "Ps"):
+            self.assertIn(f"| `{product}ColdStartup.Config` | 200.0 ns ± 2.0 ns | 100.0 ns | "
+                          "+100.0% (informational) |", cold)
+            self.assertIn(f"| `{product}WarmStartup.Config` | 200.0 ns ± 2.0 ns | 100.0 ns | +100.0% ⚠️ |", warm)
+        self.assertEqual(text.count("<details>"), 2)
+        self.assertEqual(text.count("</details>"), 2)
+
+    def test_comment_flags_only_groups_with_regressions_above_threshold(self):
+        results = [result(CLI + "Exact", 115.0), result(CLI + "Rounded", 115.04),
+                   result("Benchmark.CLI.KeyVaultBenchmarks.Get", 115.06, extension="KEYVAULT")]
+        rows = compare.build_rows(results, {item.full_name: 100.0 for item in results}, 15.0)
+
+        text = compare.render(rows, INFO, fmt="comment", threshold=15.0)
+
+        self.assertIn("<summary>Compute</summary>", text)
+        self.assertIn("<summary>Key Vault ⚠️</summary>", text)
+        self.assertIn("| `KeyVault.Get` | 115.1 ns ± 1.2 ns | 100.0 ns | +15.1% ⚠️ |", text)
 
     def test_a_passing_run_without_results(self):
         text = compare.render([], {"stageResult": "succeeded"}, fmt="comment", threshold=15.0)
@@ -111,12 +170,17 @@ class RenderTests(unittest.TestCase):
         self.assertNotIn("_build/results", text)
 
     def test_long_comments_are_truncated(self):
-        rows = compare.build_rows([result(f"{CLI}Method{index:03d}", 100.0) for index in range(300)], {}, 15.0)
+        rows = compare.build_rows([result(f"{CLI}Method{index:03d}", 100.0, extension=extension)
+                                   for extension in ("COMPUTE", "KEYVAULT", "RESOURCES")
+                                   for index in range(30)], {}, 15.0)
 
         text = compare.render(rows, INFO, fmt="comment", threshold=15.0, max_chars=4_000)
 
         self.assertLessEqual(len(text), 4_000)
         self.assertIn("more benchmarks are not shown here; see the build summary.", text)
+        self.assertGreater(text.count("<details>"), 1)
+        self.assertEqual(text.count("<details>"), text.count("</details>"))
+        self.assertEqual(text.count("### CLI\n"), 1)
         self.assertTrue(text.endswith(compare.COMMENT_MARKER + "\n"))
 
     def test_main_writes_the_rendered_file(self):
