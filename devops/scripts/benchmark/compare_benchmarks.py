@@ -137,6 +137,18 @@ def _passed(info: dict) -> bool:
     return result in PASSING_RESULTS
 
 
+def _group_label(row: Row) -> str:
+    if row.product == "STARTUP":
+        benchmark = row.label.split(".")[0]
+        if benchmark in ("CliColdStartup", "PsColdStartup"):
+            return "Cold start"
+        if benchmark in ("CliWarmStartup", "PsWarmStartup"):
+            return "Warm start"
+        return benchmark
+    return {"KEYVAULT": "Key Vault", "MANAGEDSERVICEIDENTITY": "Managed Service Identity"}.get(
+        row.extension, row.extension.capitalize())
+
+
 def render(rows: list[Row], info: dict, *, fmt: str, threshold: float, max_chars: int = MAX_COMMENT_CHARS) -> str:
     comment = fmt == "comment"
     title = "Benchmark results"
@@ -169,19 +181,28 @@ def render(rows: list[Row], info: dict, *, fmt: str, threshold: float, max_chars
         section = [row for row in rows if row.product == product]
         if not section:
             continue
-        header = [f"### {heading}", "", f"| Benchmark | {column} | main | Change |", "| --- | --- | --- | --- |"]
-        cost = sum(len(line) + 1 for line in header) + 1
-        lines = []
+        section_header = [f"### {heading}", ""]
+        groups: dict[str, list[Row]] = {}
         for row in section:
-            line = f"| `{row.label}` | {row.current} | {row.baseline} | {row.change} |"
-            if used + cost + len(line) + 1 > budget:
-                omitted += 1
-                continue
-            lines.append(line)
-            cost += len(line) + 1
-        if lines:
-            body += header + lines + [""]
-            used += cost
+            groups.setdefault(_group_label(row) if comment else heading, []).append(row)
+        for group, group_rows in groups.items():
+            warning = " ⚠️" if any(row.regressed for row in group_rows) else ""
+            header = ["<details>", f"<summary>{group}{warning}</summary>", ""] if comment else []
+            header += [f"| Benchmark | {column} | main | Change |", "| --- | --- | --- | --- |"]
+            footer = ["", "</details>", ""] if comment else [""]
+            cost = sum(len(line) + 1 for line in section_header + header + footer)
+            lines = []
+            for row in group_rows:
+                line = f"| `{row.label}` | {row.current} | {row.baseline} | {row.change} |"
+                if used + cost + len(line) + 1 > budget:
+                    omitted += 1
+                    continue
+                lines.append(line)
+                cost += len(line) + 1
+            if lines:
+                body += section_header + header + lines + footer
+                used += cost
+                section_header = []
     if omitted:
         body += [f"_{omitted} more benchmarks are not shown here; see the build summary._", ""]
     return "\n".join(head + body + tail) + "\n"

@@ -36,6 +36,12 @@ Both run from the default branch when a commit's Azure Pipelines check suite com
 
 For a PR commit, it renders the comparison from the downloaded results and `main`'s gh-pages data, then creates or updates the PR's single `<!-- benchmark-results -->` comment. PR code never runs in this workflow.
 
+Under the CLI and PowerShell headings, results are collapsed by extension (for example, Compute,
+Key Vault, and Managed Service Identity). Startup results are collapsed into Cold start and Warm start.
+A group header shows ⚠️ if any benchmark in that group is more than **15%** slower than `main`;
+expand it to find the flagged rows in the Change column. Cold starts remain informational and do not
+trigger warnings. The Azure DevOps build summary keeps its expanded tables.
+
 ### `benchmark-publish.yml` — Publish Benchmark Dashboard
 
 For a `main` commit, it appends the results to gh-pages `dev/bench/{cli,ps,startup-cli,startup-ps}/data.js`, under the series github-action-benchmark used, and merges trace trees into `dev/bench/traces`. It then dispatches `deploy-dev-dashboards.yml` to redeploy GitHub Pages.
