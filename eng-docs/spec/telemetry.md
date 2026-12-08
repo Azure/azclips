@@ -370,7 +370,7 @@ before sealing or disposing the provider. Pending-record memory grows with the
 queued records; the shutdown budgets are not a memory cap. Legacy senders keep
 their existing behavior.
 
-Agent owns callback admission, cleanup and one 10-second shutdown drain budget.
+Agent owns callback admission, cleanup and one 2-second shutdown drain budget.
 This budget does not limit normal recovery execution.
 After draining, Agent asks Core.Telemetry to complete accepted writes and publish the file within a separate 2-second budget.
 If producers remain active at the deadline, Agent disallows publication.
