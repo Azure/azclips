@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796688139398,
+  "lastUpdate": 1796693611629,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips CLI Startup (warm)": [
@@ -7562,6 +7562,48 @@ window.BENCHMARK_DATA = {
             "range": "± 3470332.6069083386"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "yangan@microsoft.com",
+            "name": "YangAn-microsoft",
+            "username": "YangAn-microsoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "bdb940f4d5e2b971f29d01d970fa3ea712c7ae4f",
+          "message": "{Codegen} Add PowerShell metadata to command dialects (#802)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\nInternal code-generation IR contract; this PR does not add an individual\ncmdlet.\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\n## Summary\n\nDefines the PowerShell metadata contract on the existing canonical\ncommand graph, adds target-level PowerShell metadata, and projects the\ncontract into JSON Schema and generated C# IR POCOs. This is\nschema/contract work, not a PowerShell transformer or cmdlet generator.\n\nThe current IR schema version is **0.18.0**. PowerShell business\nvalidation is intentionally deferred while the transformers are\ndeveloped; this PR keeps only declarative Zod checks for the PS\ndialects.\n\n## Architecture and placement\n\n- Shared owner-scoped bases are `CommandDialect`, `ParameterDialect`,\nand `TargetDialect` in `toolkit/packages/ir/src/dialect.ts`.\n- All PS dialect definitions and supporting lifecycle/parameter-set\nschemas live in `toolkit/packages/ir/src/ps-dialect.ts`, importing those\nshared bases.\n- Canonical commands remain flat in `TransformedIR.commands`. There is\nno root-level `IR.ps`, separate `PS.commands`, or second\ncommand/parameter graph.\n- Existing CLI command/parameter shapes are preserved; no new CLI target\nor feature support is added.\n\n| Location | PowerShell contract |\n| --- | --- |\n| `IRCommand.dialect.ps` | `PsCommandDialect` |\n| `IRCommandParameter.dialect.ps` | `PsParameterDialect` |\n| `IRTarget.dialect.ps` | `PsTargetDialect` |\n\n## PowerShell metadata\n\n- **Target:** required `name`, optional `description`, `prefix`, and\n`subjectPrefix`.\n- **Command:** required `verb` and `subject`; optional presentation\nfields (`name`, `aliases`, `hidden`, `description`),\n`defaultParameterSet`, `supportsShouldProcess`, `confirmImpact`,\nexamples/help URI, additional output types, lifecycle messages, and\nHTTP-path/API-version metadata.\n- **Parameter:** optional presentation fields, parameter-set\nmemberships, a non-empty list of literal completion values, one literal\ndefault value, a non-empty `validateSet` string list, and lifecycle\nmessages.\n- **Parameter-set membership:** optional `set`, required `mandatory`,\noptional non-negative integer `position`, `valueFromPipeline`, and\n`valueFromPipelineByPropertyName`. An omitted set represents the all-set\nfallback.\n- **Lifecycle:** shared structured `deprecated: { message }` and\n`preview: { message, estimatedGaDate? }` metadata.\n\nThese fields describe declarations for future generation; this PR does\nnot emit PowerShell cmdlet classes or attributes. Canonical bindings,\nprimary output, pagination, operation identity, and sibling variants\nstay on the existing command graph rather than being duplicated in the\nPS dialects.\n\n## Validation boundary\n\n**Included:** declarative Zod constraints: strict object shapes,\ndeclared field types, required/non-empty values, non-empty arrays where\nspecified, enum choices, integer/non-negative positions, and valid\n`helpUri` format.\n\n**Intentionally deferred to transformer development:**\n\n- duplicate completer/ValidateSet values;\n- repeated named memberships and multiple/ambiguous all-set fallbacks;\n- sibling default-parameter-set agreement;\n- default-set coverage by visible parameters, including\ninternal-parameter handling.\n\nThere is no custom PowerShell `.superRefine` or explicit PS family\nvalidator in this PR. Pre-existing client-neutral IR validation remains\nunchanged; the generic IR root contains no PowerShell-specific business\nchecks.\n\n## Compatibility and migration\n\n- **Serialized contract:** schema **0.18.0** requires PowerShell command\n`subject` instead of `noun`. Regenerate captures containing the old PS\ndialect, or migrate that field and update the schema stamp.\n- **TypeScript API:** the public `IRClientDialect` export is removed.\nUpdate imports/extensions to use `CommandDialect` for commands,\n`ParameterDialect` for parameters, and `TargetDialect` for targets. This\nAPI change is explicitly documented; exports are not claimed to be\nunchanged.\n- The PS target type is named `PsTargetDialect`, aligned with `IRTarget`\nrather than a separate module node.\n- Version history keeps **0.13.0** limited to the `IRPropertyRef`\nchange; this PR's PS metadata extensions are documented under\n**0.18.0**.\n- The checked-in ElasticSan capture now carries **0.18.0** and validates\nagainst the current transformed schema. Generator docs identify the\ncurrent contract separately from historical feature-version labels.\n\n## Follow-up scope\n\nNot included: TypeSpec-to-PS metadata transformation, final\ncmdlet/attribute or module-manifest generation, new CLI features,\nexplicit PS business validation, synthetic/identity parameter bindings,\nor identity fan-out.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n## Validation performed\n\nFocused checks, run from `toolkit` unless noted:\n\n- `npm run test -w @azure-client-engine/ir -- test/ps.test.ts\ntest/target.test.ts` — **22 passed**, including cases confirming that\ncustom business checks are deferred.\n- `npm run build` — TypeScript toolkit/dependent packages build\nsuccessfully.\n- `npm run schema:check -w @azure-client-engine/ir` — current JSON\nschema matches the Zod source.\n- C# IR POCOs regenerated with `AceIrModelGen` and verified identical to\nthe checked-in output after the validation-scope change.\n- ElasticSan capture parsed with the current `parseTransformedIR` —\n**0.18.0, 30 commands, 59 models**.\n- From `toolkit/packages/generator`: `dotnet test\ntest\\Ace.Generator.Tests\\Ace.Generator.Tests.csproj --filter\n'FullyQualifiedName~ElasticSanModelTests|FullyQualifiedName~ElasticSanProcessorTests'`\n— **9 passed**.\n\nReviewer follow-up (`783de3a96`):\n\n- From `toolkit`: `npm run build -w @azure-client-engine/transformers` -\npassed.\n- From `toolkit`: `npm run test -w @azure-client-engine/transformers --\ntest/create-command-step.test.ts` - 35 passed.\n- From `toolkit/packages/generator`: `dotnet test\ntest\\Ace.Generator.Tests\\Ace.Generator.Tests.csproj --filter\n'FullyQualifiedName~ElasticSanProcessorTests' --verbosity minimal` - 6\npassed.\n- Both reverted files were verified to match the PR merge base exactly,\nremoving them from this PR's diff.\n\nFull toolkit/.NET test suites and the full solution build were not rerun\nfor these scoped updates.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-08T00:25:38Z",
+          "tree_id": "d3c429de473ee54288a8a5ec044ee5ca2804a99d",
+          "url": "https://github.com/Azure/azclips/commit/bdb940f4d5e2b971f29d01d970fa3ea712c7ae4f"
+        },
+        "date": 1796693611629,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.CliWarmStartupBenchmarks.Config",
+            "value": 246200078.46,
+            "unit": "ns",
+            "range": "± 2885916.1012664936"
+          },
+          {
+            "name": "Benchmark.Startup.CliWarmStartupBenchmarks.Login",
+            "value": 261488059.12,
+            "unit": "ns",
+            "range": "± 2113933.0883093574"
+          },
+          {
+            "name": "Benchmark.Startup.CliWarmStartupBenchmarks.Extension",
+            "value": 247532238.91,
+            "unit": "ns",
+            "range": "± 6697708.441893127"
+          }
+        ]
       }
     ],
     "Azclips CLI Startup (cold)": [
@@ -15122,6 +15164,48 @@ window.BENCHMARK_DATA = {
             "value": 344040656.08,
             "unit": "ns",
             "range": "± 4403487.181916179"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "yangan@microsoft.com",
+            "name": "YangAn-microsoft",
+            "username": "YangAn-microsoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "bdb940f4d5e2b971f29d01d970fa3ea712c7ae4f",
+          "message": "{Codegen} Add PowerShell metadata to command dialects (#802)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\nInternal code-generation IR contract; this PR does not add an individual\ncmdlet.\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\n## Summary\n\nDefines the PowerShell metadata contract on the existing canonical\ncommand graph, adds target-level PowerShell metadata, and projects the\ncontract into JSON Schema and generated C# IR POCOs. This is\nschema/contract work, not a PowerShell transformer or cmdlet generator.\n\nThe current IR schema version is **0.18.0**. PowerShell business\nvalidation is intentionally deferred while the transformers are\ndeveloped; this PR keeps only declarative Zod checks for the PS\ndialects.\n\n## Architecture and placement\n\n- Shared owner-scoped bases are `CommandDialect`, `ParameterDialect`,\nand `TargetDialect` in `toolkit/packages/ir/src/dialect.ts`.\n- All PS dialect definitions and supporting lifecycle/parameter-set\nschemas live in `toolkit/packages/ir/src/ps-dialect.ts`, importing those\nshared bases.\n- Canonical commands remain flat in `TransformedIR.commands`. There is\nno root-level `IR.ps`, separate `PS.commands`, or second\ncommand/parameter graph.\n- Existing CLI command/parameter shapes are preserved; no new CLI target\nor feature support is added.\n\n| Location | PowerShell contract |\n| --- | --- |\n| `IRCommand.dialect.ps` | `PsCommandDialect` |\n| `IRCommandParameter.dialect.ps` | `PsParameterDialect` |\n| `IRTarget.dialect.ps` | `PsTargetDialect` |\n\n## PowerShell metadata\n\n- **Target:** required `name`, optional `description`, `prefix`, and\n`subjectPrefix`.\n- **Command:** required `verb` and `subject`; optional presentation\nfields (`name`, `aliases`, `hidden`, `description`),\n`defaultParameterSet`, `supportsShouldProcess`, `confirmImpact`,\nexamples/help URI, additional output types, lifecycle messages, and\nHTTP-path/API-version metadata.\n- **Parameter:** optional presentation fields, parameter-set\nmemberships, a non-empty list of literal completion values, one literal\ndefault value, a non-empty `validateSet` string list, and lifecycle\nmessages.\n- **Parameter-set membership:** optional `set`, required `mandatory`,\noptional non-negative integer `position`, `valueFromPipeline`, and\n`valueFromPipelineByPropertyName`. An omitted set represents the all-set\nfallback.\n- **Lifecycle:** shared structured `deprecated: { message }` and\n`preview: { message, estimatedGaDate? }` metadata.\n\nThese fields describe declarations for future generation; this PR does\nnot emit PowerShell cmdlet classes or attributes. Canonical bindings,\nprimary output, pagination, operation identity, and sibling variants\nstay on the existing command graph rather than being duplicated in the\nPS dialects.\n\n## Validation boundary\n\n**Included:** declarative Zod constraints: strict object shapes,\ndeclared field types, required/non-empty values, non-empty arrays where\nspecified, enum choices, integer/non-negative positions, and valid\n`helpUri` format.\n\n**Intentionally deferred to transformer development:**\n\n- duplicate completer/ValidateSet values;\n- repeated named memberships and multiple/ambiguous all-set fallbacks;\n- sibling default-parameter-set agreement;\n- default-set coverage by visible parameters, including\ninternal-parameter handling.\n\nThere is no custom PowerShell `.superRefine` or explicit PS family\nvalidator in this PR. Pre-existing client-neutral IR validation remains\nunchanged; the generic IR root contains no PowerShell-specific business\nchecks.\n\n## Compatibility and migration\n\n- **Serialized contract:** schema **0.18.0** requires PowerShell command\n`subject` instead of `noun`. Regenerate captures containing the old PS\ndialect, or migrate that field and update the schema stamp.\n- **TypeScript API:** the public `IRClientDialect` export is removed.\nUpdate imports/extensions to use `CommandDialect` for commands,\n`ParameterDialect` for parameters, and `TargetDialect` for targets. This\nAPI change is explicitly documented; exports are not claimed to be\nunchanged.\n- The PS target type is named `PsTargetDialect`, aligned with `IRTarget`\nrather than a separate module node.\n- Version history keeps **0.13.0** limited to the `IRPropertyRef`\nchange; this PR's PS metadata extensions are documented under\n**0.18.0**.\n- The checked-in ElasticSan capture now carries **0.18.0** and validates\nagainst the current transformed schema. Generator docs identify the\ncurrent contract separately from historical feature-version labels.\n\n## Follow-up scope\n\nNot included: TypeSpec-to-PS metadata transformation, final\ncmdlet/attribute or module-manifest generation, new CLI features,\nexplicit PS business validation, synthetic/identity parameter bindings,\nor identity fan-out.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n## Validation performed\n\nFocused checks, run from `toolkit` unless noted:\n\n- `npm run test -w @azure-client-engine/ir -- test/ps.test.ts\ntest/target.test.ts` — **22 passed**, including cases confirming that\ncustom business checks are deferred.\n- `npm run build` — TypeScript toolkit/dependent packages build\nsuccessfully.\n- `npm run schema:check -w @azure-client-engine/ir` — current JSON\nschema matches the Zod source.\n- C# IR POCOs regenerated with `AceIrModelGen` and verified identical to\nthe checked-in output after the validation-scope change.\n- ElasticSan capture parsed with the current `parseTransformedIR` —\n**0.18.0, 30 commands, 59 models**.\n- From `toolkit/packages/generator`: `dotnet test\ntest\\Ace.Generator.Tests\\Ace.Generator.Tests.csproj --filter\n'FullyQualifiedName~ElasticSanModelTests|FullyQualifiedName~ElasticSanProcessorTests'`\n— **9 passed**.\n\nReviewer follow-up (`783de3a96`):\n\n- From `toolkit`: `npm run build -w @azure-client-engine/transformers` -\npassed.\n- From `toolkit`: `npm run test -w @azure-client-engine/transformers --\ntest/create-command-step.test.ts` - 35 passed.\n- From `toolkit/packages/generator`: `dotnet test\ntest\\Ace.Generator.Tests\\Ace.Generator.Tests.csproj --filter\n'FullyQualifiedName~ElasticSanProcessorTests' --verbosity minimal` - 6\npassed.\n- Both reverted files were verified to match the PR merge base exactly,\nremoving them from this PR's diff.\n\nFull toolkit/.NET test suites and the full solution build were not rerun\nfor these scoped updates.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-08T00:25:38Z",
+          "tree_id": "d3c429de473ee54288a8a5ec044ee5ca2804a99d",
+          "url": "https://github.com/Azure/azclips/commit/bdb940f4d5e2b971f29d01d970fa3ea712c7ae4f"
+        },
+        "date": 1796693611629,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.CliColdStartupBenchmarks.Config",
+            "value": 331319461.47,
+            "unit": "ns",
+            "range": "± 19470320.84075172"
+          },
+          {
+            "name": "Benchmark.Startup.CliColdStartupBenchmarks.Login",
+            "value": 345831338.82,
+            "unit": "ns",
+            "range": "± 15451372.494508736"
+          },
+          {
+            "name": "Benchmark.Startup.CliColdStartupBenchmarks.Extension",
+            "value": 376743928.34,
+            "unit": "ns",
+            "range": "± 146515784.0648888"
           }
         ]
       }
