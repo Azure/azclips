@@ -17,25 +17,42 @@ parameters:
   default: false
 - name: release_tag
   type: string
+  default: none
 - name: sync_mode
   type: string
+- name: source_kind
+  type: string
+  default: release
+  values:
+  - release
+  - daily
 - name: cli2yaml_feed_service_connection
   type: string
 - name: github_service_connection
   type: string
+  default: ''
 - name: github_key_vault
   type: string
+  default: ''
 - name: github_secret_name
   type: string
+  default: ''
 
 jobs:
 - job: ${{ parameters.job_name }}
   displayName: ${{ parameters.display_name }}
   variables:
-    DocsCommit: $[ stageDependencies.ValidateDocsSetup.CheckDocsSetup.outputs['ValidateTag.DocsCommit'] ]
+    ${{ if eq(parameters.source_kind, 'release') }}:
+      DocsCommit: $[ stageDependencies.ValidateDocsSetup.CheckDocsSetup.outputs['ValidateTag.DocsCommit'] ]
+    ${{ if eq(parameters.source_kind, 'daily') }}:
+      DocsCommit: $(Build.SourceVersion)
   pool:
     name: ${{ parameters.ubuntu_pool }}
   steps:
+  - ${{ if eq(parameters.source_kind, 'daily') }}:
+    - template: ../steps/validate-release-project.yml
+      parameters:
+        error_message: Daily docs validation must run in the release project.
   - checkout: self
     clean: true
     fetchDepth: 0
@@ -47,7 +64,7 @@ jobs:
       packageType: sdk
       useGlobalJson: true
 
-  - ${{ if eq(parameters.sync_mode, 'create-pr') }}:
+  - ${{ if and(eq(parameters.source_kind, 'release'), eq(parameters.sync_mode, 'create-pr')) }}:
     - template: ../steps/get-github-pat-token.yml
       parameters:
         azureSubscription: ${{ parameters.github_service_connection }}
@@ -68,10 +85,10 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $feed = 'https://apidrop.pkgs.visualstudio.com/_packaging/ReferenceAutomation/nuget/v3/index.json'
           $configJson = & git show "${env:DOCS_COMMIT}:build/cli-docs-sync.config.json"
-          if ($LASTEXITCODE -ne 0) { throw 'Could not read the CLI docs configuration from the validated tag.' }
+          if ($LASTEXITCODE -ne 0) { throw 'Could not read the CLI docs configuration from the source commit.' }
           $config = $configJson | ConvertFrom-Json
           if ($config.cli2yamlFeed -ne $feed -or $config.cli2yamlPackage -ne 'CLI2Yaml') {
-            throw 'The tagged CLI docs configuration does not use the approved CLI2Yaml feed and package.'
+            throw 'The CLI docs configuration does not use the approved CLI2Yaml feed and package.'
           }
           $token = az account get-access-token --resource 499b84ac-1321-427f-aa17-267ca6975798 --query accessToken --output tsv
           if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($token)) {
@@ -102,7 +119,7 @@ jobs:
     - pwsh: |
         $ErrorActionPreference = 'Stop'
         $configJson = & git show "${env:DOCS_COMMIT}:build/ps-docs-sync.config.json"
-        if ($LASTEXITCODE -ne 0) { throw 'Could not read the PowerShell docs configuration from the validated tag.' }
+        if ($LASTEXITCODE -ne 0) { throw 'Could not read the PowerShell docs configuration from the source commit.' }
         $moniker = ($configJson | ConvertFrom-Json).moniker
         if ($moniker -notmatch '^[a-zA-Z0-9][a-zA-Z0-9._-]*$') { throw 'Invalid PowerShell docs moniker.' }
         $target = Join-Path $env:AGENT_TEMPDIRECTORY 'azclips-docs-dry-run-target'
@@ -124,18 +141,28 @@ jobs:
 
   - task: PowerShell@2
     name: RunDocsSync
-    displayName: Run Tagged Docs Sync
+    displayName: Run Docs Sync
     inputs:
       targetType: inline
       pwsh: true
       script: |
         $ErrorActionPreference = 'Stop'
-        $commit = & git rev-parse --verify --quiet "refs/tags/$($env:RELEASE_TAG)^{commit}"
-        if ($LASTEXITCODE -ne 0 -or -not $commit -or $commit.Trim() -ne $env:DOCS_COMMIT) {
-          throw 'The docs source tag no longer matches the validated commit.'
-        }
-        $syncArgs = @{
-          ReleaseTag = $env:RELEASE_TAG
+        $syncArgs = @{}
+        if ($env:SOURCE_KIND -eq 'release') {
+          $commit = & git rev-parse --verify --quiet "refs/tags/$($env:RELEASE_TAG)^{commit}"
+          if ($LASTEXITCODE -ne 0 -or -not $commit -or $commit.Trim() -ne $env:DOCS_COMMIT) {
+            throw 'The docs source tag no longer matches the validated commit.'
+          }
+          $syncArgs.ReleaseTag = $env:RELEASE_TAG
+        } elseif ($env:SOURCE_KIND -eq 'daily') {
+          if ($env:SYNC_MODE -ne 'dry-run') { throw 'Daily validation only supports dry-run mode.' }
+          $commit = & git rev-parse --verify HEAD
+          if ($LASTEXITCODE -ne 0 -or -not $commit -or $commit.Trim() -ne $env:DOCS_COMMIT) {
+            throw 'The daily docs checkout does not match the pipeline source commit.'
+          }
+          Write-Host "Daily docs source commit: $($commit.Trim())"
+        } else {
+          throw 'Unknown docs source kind.'
         }
         if ($env:SYNC_MODE -eq 'create-pr') {
           if ([string]::IsNullOrWhiteSpace($env:GH_TOKEN)) {
@@ -152,9 +179,15 @@ jobs:
           $syncArgs.CommitEmail = 'azclips-release-automation@microsoft.com'
         } else {
           $syncArgs.TargetRepoPath = Join-Path $env:AGENT_TEMPDIRECTORY 'azclips-docs-dry-run-target'
+          if ($env:SOURCE_KIND -eq 'daily' -and $env:FETCH_CLI2YAML -ne 'True') {
+            $syncArgs.Force = $true
+            $syncArgs.CommitAuthor = 'Azclips Docs Validation'
+            $syncArgs.CommitEmail = 'azclips-release-automation@microsoft.com'
+          }
         }
         if ($env:FETCH_CLI2YAML -eq 'True') {
           $syncArgs.FetchIfMissing = $true
+          if ($env:SOURCE_KIND -eq 'daily') { $syncArgs.Configuration = 'Release' }
           if ($env:SYNC_MODE -eq 'dry-run') {
             $syncArgs.OutputManifest = Join-Path $env:AGENT_TEMPDIRECTORY 'azclips-cli-docs-manifest.json'
           }
@@ -200,8 +233,26 @@ jobs:
           Copy-Item -LiteralPath $manifest.outputLocation -Destination (Join-Path $artifact 'docs') -Recurse
           Copy-Item -LiteralPath $syncArgs.OutputManifest -Destination (Join-Path $artifact 'manifest.json')
         }
+        if ($env:SOURCE_KIND -eq 'daily' -and $env:FETCH_CLI2YAML -ne 'True') {
+          $configJson = & git show "${env:DOCS_COMMIT}:build/ps-docs-sync.config.json"
+          if ($LASTEXITCODE -ne 0) { throw 'Could not read the PowerShell docs configuration from the source commit.' }
+          $moniker = ($configJson | ConvertFrom-Json).moniker
+          if ($moniker -notmatch '^[a-zA-Z0-9][a-zA-Z0-9._-]*$') { throw 'Invalid PowerShell docs moniker.' }
+          $target = $syncArgs.TargetRepoPath
+          $docs = Join-Path $target $moniker
+          if (-not (Test-Path -LiteralPath $docs -PathType Container)) { throw 'PowerShell docs output is missing.' }
+          $artifact = Join-Path $env:BUILD_ARTIFACTSTAGINGDIRECTORY 'powershell-docs-validation'
+          New-Item -ItemType Directory -Path $artifact -Force | Out-Null
+          Copy-Item -LiteralPath $docs -Destination (Join-Path $artifact $moniker) -Recurse
+          $mapping = Join-Path $target 'mapping'
+          if (Test-Path -LiteralPath $mapping -PathType Container) {
+            Copy-Item -LiteralPath $mapping -Destination (Join-Path $artifact 'mapping') -Recurse
+          }
+          @{ sourceCommit = $env:DOCS_COMMIT; moniker = $moniker } | ConvertTo-Json |
+            Set-Content -LiteralPath (Join-Path $artifact 'manifest.json') -Encoding utf8
+        }
     env:
-      ${{ if eq(parameters.sync_mode, 'create-pr') }}:
+      ${{ if and(eq(parameters.source_kind, 'release'), eq(parameters.sync_mode, 'create-pr')) }}:
         GH_TOKEN: $(GH_TOKEN)
         GIT_CONFIG_COUNT: '1'
         GIT_CONFIG_KEY_0: credential.https://github.com.helper
@@ -209,6 +260,7 @@ jobs:
       ${{ if eq(parameters.fetch_cli2yaml, true) }}:
         NUGET_PACKAGES: $(Agent.TempDirectory)/azclips-docs-nuget-$(System.JobId)
       RELEASE_TAG: ${{ parameters.release_tag }}
+      SOURCE_KIND: ${{ parameters.source_kind }}
       DOCS_COMMIT: $(DocsCommit)
       SYNC_MODE: ${{ parameters.sync_mode }}
       DOCS_REPOSITORY: ${{ parameters.target_repository }}
@@ -223,3 +275,10 @@ jobs:
       inputs:
         targetPath: $(Build.ArtifactStagingDirectory)/cli-docs-dry-run
         artifact: CliDocsDryRun_$(System.JobAttempt)
+
+  - ${{ if and(eq(parameters.source_kind, 'daily'), eq(parameters.fetch_cli2yaml, false)) }}:
+    - task: PublishPipelineArtifact@1
+      displayName: Publish PowerShell Docs Validation
+      inputs:
+        targetPath: $(Build.ArtifactStagingDirectory)/powershell-docs-validation
+        artifact: PowerShellDocsValidation_$(System.JobAttempt)

@@ -23,6 +23,19 @@ guide in the same PR so it stays accurate.
 | `azclips-trigger-stable-release.yml` | Manual (guarded) opens the PR; path-trigger on `src/CLI/Core.Cli.csproj` | release | Manual run bumps CLI and changed extension/PowerShell module versions, then opens the release PR via `gh` (Key Vault PAT). After the PR merges, a CI run of the same pipeline (`CreateStableTag`) creates the stable tag via `git tag`/`git push`. |
 | `azclips-stable-release.yml` | Stable tag `v*.*.*.*T*Z` | release | Full build (in `release`) → ESRP sign → verify → signed lifecycle validation → publish GitHub release. In parallel after verify, signed PowerShell images are built/validated and CLI + PowerShell images are published to the ACR repositories configured by the `Docker*Registry*`/`Docker*Repository` variables in the entry pipeline, then verified from ACR and from MCR after a 10-minute delay. |
 | `azclips-docs-sync.yml` | Manual | release | Standalone, tag-selected preview docs sync and promotion. `dry-run` publishes CLI output and reports the PowerShell copy plan; `create-pr` opens docs PRs and provides promotion gates. |
+| `azclips-daily-docs-validation.yml` | Daily scheduled `main` run (`cron '0 0 * * *'`, `always: true`) and manual | release | Generates and validates CLI and PowerShell docs from the run's source commit without pushing or creating PRs; publishes both outputs. |
+
+## Daily Docs Validation
+
+The daily pipeline checks out the run's source commit and runs CLI and PowerShell
+validation in parallel. The schedule targets `main`; manual branch runs are useful
+for testing. The CLI job requires the `DocsReference_WIF` service connection,
+builds the source in Release configuration, and publishes `CliDocsDryRun_<attempt>`.
+PowerShell anonymously clones the docs target, applies the sync in that local clone,
+and publishes `PowerShellDocsValidation_<attempt>` including the moniker output,
+mapping when present, and source-commit manifest. The artifact is published even if
+the target already matches. Neither job retrieves bot PATs, pushes, or opens PRs.
+Failures are surfaced through the pipeline status; no custom notifications are sent.
 
 ## Preview Docs Sync and Promotion
 
