@@ -375,8 +375,11 @@ public class AgentModeEntryInputTests
         {
             // The typed keys are already queued; the thinking view is their only reader
             // until a request opens the approval, so an empty queue means it took them.
-            while (keys.QueuedCount > 0)
-                await Task.Yield();
+            await Task.Run(async () =>
+            {
+                while (keys.QueuedCount > 0)
+                    await Task.Yield();
+            }).WithAgentHangGuard();
             tool = approval.RequestRewriteAsync("powershell", "az group delete", CancellationToken.None);
             await tool;
         });
@@ -389,8 +392,11 @@ public class AgentModeEntryInputTests
             // All typed keys are queued before the turn starts, so the thinking view takes
             // them before it opens the approval.
             source.Type("zzzzzzzz");
-            while (keys.QueuedCount < 8)
-                await Task.Yield();
+            await Task.Run(async () =>
+            {
+                while (keys.QueuedCount < 8)
+                    await Task.Yield();
+            }).WithAgentHangGuard();
             var loop = AgentModeEntry.RunChatLoopAsync(turns, approval, keys, null, "first", true, CancellationToken.None);
             await writer.ApprovalShown.Task.WaitAsync(AgentTestTimeouts.HangGuard);
             // Text typed before the approval opened is discarded; "n" answers it.
