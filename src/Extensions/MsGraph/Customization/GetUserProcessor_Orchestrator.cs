@@ -37,6 +37,16 @@ namespace Microsoft.Azure.Azclips.Extensions.MsGraph.Processors
             SerializedName = @"AppendSelected")]
         public bool AppendSelected { get; set; }
 
+        protected override Task BeforeProcessAsync()
+        {
+            if (string.IsNullOrWhiteSpace(Id))
+            {
+                throw AzclipsErrorException.InvalidInput("User id is required.");
+            }
+
+            return base.BeforeProcessAsync();
+        }
+
         internal override async Task<HttpResponseMessage> SendAsync()
         {
             string[]? mergedSelect = SelectClauseHelpers.MergeUserSelect(Select, AppendSelected);

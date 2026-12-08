@@ -24,6 +24,8 @@ public sealed class MsGraphCommandTests : IDisposable
 {
     private const string GroupId = "bbbbbbbb-0000-0000-0000-000000000002";
     private const string GroupIdentifierRequiredMessage = "A group identifier is required. Provide Group or GroupDisplayName.";
+    private const string ApplicationIdRequiredMessage = "Application id is required.";
+    private const string UserIdRequiredMessage = "User id is required.";
 
     private readonly Mock<ISendAsync> _mockWire = new(MockBehavior.Strict);
     private readonly Engine _engine;
@@ -38,6 +40,48 @@ public sealed class MsGraphCommandTests : IDisposable
     {
         AzclipsServiceProvider.Dispose();
         _engine.Dispose();
+    }
+
+    // ── Remove-AzMsGraphApplication / Get-AzMsGraphApplication / Get-AzMsGraphUser ─────────────
+
+    [Fact]
+    public void Invoke_RemoveApplicationWhitespaceId_ThrowsInvalidInput()
+    {
+        using PowerShell shell = CreateShell<RemoveAzMsGraphApplicationCmdlet>();
+        shell.AddParameter("Id", "   ")
+            .AddParameter("Confirm", false);
+
+        Exception? exception = Record.Exception(() => shell.Invoke());
+
+        Assert.Equal(
+            ApplicationIdRequiredMessage,
+            Assert.IsType<InvalidInputException>(Assert.IsType<CmdletInvocationException>(exception).InnerException).Message);
+    }
+
+    [Fact]
+    public void Invoke_GetApplicationWhitespaceId_ThrowsInvalidInput()
+    {
+        using PowerShell shell = CreateShell<GetAzMsGraphApplicationCmdlet>();
+        shell.AddParameter("Id", "   ");
+
+        Exception? exception = Record.Exception(() => shell.Invoke());
+
+        Assert.Equal(
+            ApplicationIdRequiredMessage,
+            Assert.IsType<InvalidInputException>(Assert.IsType<CmdletInvocationException>(exception).InnerException).Message);
+    }
+
+    [Fact]
+    public void Invoke_GetUserWhitespaceId_ThrowsInvalidInput()
+    {
+        using PowerShell shell = CreateShell<GetAzMsGraphUserCmdlet>();
+        shell.AddParameter("Id", "   ");
+
+        Exception? exception = Record.Exception(() => shell.Invoke());
+
+        Assert.Equal(
+            UserIdRequiredMessage,
+            Assert.IsType<InvalidInputException>(Assert.IsType<CmdletInvocationException>(exception).InnerException).Message);
     }
 
     // ── Get-AzMsGraphGroup ─────────────────────────────────────────────────────────────────────

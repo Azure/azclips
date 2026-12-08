@@ -21,6 +21,8 @@ public sealed class MsGraphCommandTests : IDisposable
     private const string MemberId = "dddddddd-0000-0000-0000-000000000004";
     private const string GroupIdentifierRequiredMessage = "A group identifier is required. Provide Group or GroupDisplayName.";
     private const string GroupRequiredMessage = "Group is required.";
+    private const string ApplicationIdRequiredMessage = "Application id is required.";
+    private const string UserIdRequiredMessage = "User id is required.";
 
     private readonly Mock<ISendAsync> _mockWire = new(MockBehavior.Strict);
     private readonly List<object> _output = [];
@@ -29,6 +31,50 @@ public sealed class MsGraphCommandTests : IDisposable
     public MsGraphCommandTests() => _engine = CreateEngine(typeof(MsGraphIndex).Assembly, _mockWire);
 
     public void Dispose() => _engine.Dispose();
+
+    // ── app delete / app show / user show ──────────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task RunAsync_AppDeleteBlankId_ThrowsInvalidInput(string id)
+    {
+        CommandInvocation invocation = CreateInvocation(ExtensionName, ["msgraph", "app", "delete", "--id", id]);
+        OutputStreams streams = CreateOutput(_output);
+        using ISession session = _engine.OpenExecutionSession(invocation, streams);
+
+        Exception? exception = await Record.ExceptionAsync(session.RunAsync);
+
+        Assert.Equal(ApplicationIdRequiredMessage, Assert.IsType<InvalidInputException>(exception).Message);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task RunAsync_AppShowBlankId_ThrowsInvalidInput(string id)
+    {
+        CommandInvocation invocation = CreateInvocation(ExtensionName, ["msgraph", "app", "show", "--id", id]);
+        OutputStreams streams = CreateOutput(_output);
+        using ISession session = _engine.OpenExecutionSession(invocation, streams);
+
+        Exception? exception = await Record.ExceptionAsync(session.RunAsync);
+
+        Assert.Equal(ApplicationIdRequiredMessage, Assert.IsType<InvalidInputException>(exception).Message);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task RunAsync_UserShowBlankId_ThrowsInvalidInput(string id)
+    {
+        CommandInvocation invocation = CreateInvocation(ExtensionName, ["msgraph", "user", "show", "--id", id]);
+        OutputStreams streams = CreateOutput(_output);
+        using ISession session = _engine.OpenExecutionSession(invocation, streams);
+
+        Exception? exception = await Record.ExceptionAsync(session.RunAsync);
+
+        Assert.Equal(UserIdRequiredMessage, Assert.IsType<InvalidInputException>(exception).Message);
+    }
 
     // ── group show ─────────────────────────────────────────────────────────────────────────────
 

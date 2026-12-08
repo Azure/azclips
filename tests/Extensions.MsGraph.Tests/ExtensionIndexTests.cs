@@ -343,8 +343,8 @@ public class ExtensionIndexTests
 
     [Theory]
     [InlineData("msgraph app create", typeof(NewApplicationProcessor))]
-    [InlineData("msgraph app show", typeof(GetApplicationProcessor))]
-    [InlineData("msgraph app delete", typeof(DeleteApplicationProcessor))]
+    [InlineData("msgraph app show", typeof(GetApplicationProcessor_Orchestrator))]
+    [InlineData("msgraph app delete", typeof(DeleteApplicationProcessor_Orchestrator))]
     [InlineData("msgraph app list", typeof(ListApplicationProcessor_Orchestrator))]
     public void CliTable_ShouldExposeMsGraphApplicationCommands(string key, Type expectedProcessor)
     {
@@ -356,10 +356,10 @@ public class ExtensionIndexTests
 
     [Theory]
     [InlineData("New-AzMsGraphApplication", typeof(NewApplicationProcessor))]
-    [InlineData("Get-AzMsGraphApplication_Get", typeof(GetApplicationProcessor))]
+    [InlineData("Get-AzMsGraphApplication_Get", typeof(GetApplicationProcessor_Orchestrator))]
     [InlineData("Get-AzMsGraphApplication_List", typeof(ListApplicationProcessor_Orchestrator))]
     [InlineData("Get-AzMsGraphApplication_DisplayName", typeof(ListApplicationProcessor_Orchestrator))]
-    [InlineData("Remove-AzMsGraphApplication", typeof(DeleteApplicationProcessor))]
+    [InlineData("Remove-AzMsGraphApplication", typeof(DeleteApplicationProcessor_Orchestrator))]
     public void PsTable_ShouldRouteApplicationCommands(string key, Type expectedProcessor)
     {
         var table = s_index.GetCommandTable(ClientType.PowerShell);

@@ -15,6 +15,7 @@ namespace Extensions.MsGraph.Tests;
 public class GetUserProcessor_OrchestratorTests
 {
     private const string TestUserId = "48d31887-5fad-4d73-a9f5-3c356e68a038";
+    private const string UserIdRequiredMessage = "User id is required.";
 
     private static IEventPublisher NoOpPublisher() => Mock.Of<IEventPublisher>();
 
@@ -99,5 +100,29 @@ public class GetUserProcessor_OrchestratorTests
         using var _ = await orch.InvokeSendAsync();
 
         Assert.EndsWith("?$expand=memberOf", pipeline.Sent.Single().RequestUri!.ToString());
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task ProcessAsync_BlankId_ThrowsInvalidInput(string id)
+    {
+        var (orch, _) = Create(id);
+
+        Exception? exception = await Record.ExceptionAsync(orch.ProcessAsync);
+
+        Assert.Equal(UserIdRequiredMessage, Assert.IsType<Core.Abstractions.InvalidInputException>(exception).Message);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task ProcessAsync_BlankId_DoesNotSendRequest(string id)
+    {
+        var (orch, pipeline) = Create(id);
+
+        await Record.ExceptionAsync(orch.ProcessAsync);
+
+        Assert.Empty(pipeline.Sent);
     }
 }
