@@ -15,7 +15,7 @@ public class PlanCommandNormalizerTests
     private static readonly string[] CommandNames =
     [
         "config set", "deployment group create", "deployment group show", "extension add", "login",
-        "network vnet create", "network vnet subnet create", "rest", "vm create", "vm show",
+        "network vnet create", "network vnet subnet create", "rest", "vm create", "vm list", "vm show",
     ];
 
     private static IReadOnlyList<ConsoleApprovalPrompt.PlanStep> Steps(params string[] commands) =>
@@ -154,6 +154,12 @@ public class PlanCommandNormalizerTests
     [InlineData("az config set k --value v", "config set|-value")]
     [InlineData("az vm create --Name \"a b\" -G g", "vm create|-name -g")]
     [InlineData("az network vnet create --name v --address-prefixes 10.0.0.0/16", "network vnet create|-name -address-prefixes")]
+    // Any number of positional words after the command name is left out.
+    [InlineData("az config set core.output.color always", "config set|")]
+    // Global flags and the values they take are left out, before or after the command name.
+    [InlineData("az vm list --query=\"[?a=='b']\" --output json", "vm list|")]
+    [InlineData("az --no-cache vm list", "vm list|")]
+    [InlineData("az vm show --name x --QUERY id -o tsv --debug", "vm show|-name")]
     public void FormatForTelemetry_records_command_name_and_parameter_names(string command, string expected)
     {
         Assert.Equal(expected, PlanCommandNormalizer.FormatForTelemetry(Steps(command), CommandNames));

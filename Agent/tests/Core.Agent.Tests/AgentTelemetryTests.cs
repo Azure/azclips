@@ -360,8 +360,7 @@ public sealed class ProposePlanAgentTelemetryTests
         }
 
         using var trace = new AgentTraceCapture();
-        var tool = new Hosting.ProposePlanTool(activityCreator: trace.StartToolActivity,
-            planStepsTelemetry: () => state.LastPlanStepsTelemetry);
+        var tool = ChatAgent.CreatePlanTool(oneShot: true, trace.StartToolActivity, () => state);
         await tool.ProposePlan.InvokeAsync(new Microsoft.Extensions.AI.AIFunctionArguments
         {
             ["issues"] = new[] { "The VM image is missing." },

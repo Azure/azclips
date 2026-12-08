@@ -1,4 +1,6 @@
 using System.Text.Json;
+using Core.Abstractions;
+using Core.Cli.Parser;
 using Core.Agent.Hosting;
 
 namespace Core.Agent.Plan;
@@ -45,8 +47,11 @@ internal static class PlanCommandNormalizer
 
     // The az steps as "<command name>|-param -param", joined by ';' ("vm create|-name -image").
     // A step is recorded only when it starts with `az` and its words after `az` start with
-    // a catalog command name. Parameters are the words that start with '-', written in
-    // lower case with one leading '-'. Values and positional words are not recorded.
+    // a catalog command name. Global flags are removed first, with the values they take,
+    // the way the CLI removes them before dispatch. The command name is the longest catalog
+    // name, and the words after it are left out, as the CLI does. Parameters are the
+    // remaining words that start with '-', written in lower case with one leading '-'.
+    // Values and positional words are not recorded.
     internal static string FormatForTelemetry(
         IReadOnlyList<ConsoleApprovalPrompt.PlanStep>? steps, IReadOnlyCollection<string> commandNames)
     {
@@ -56,17 +61,54 @@ internal static class PlanCommandNormalizer
         foreach (var step in steps)
         {
             if (!StartsWithAz(step.Cmd)) continue;
-            var words = step.Cmd.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-            var command = string.Join(' ', words.Skip(1));
-            var name = MatchCommandName(command, commandNames);
+            var words = WithoutGlobalFlags(
+                step.Cmd.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Skip(1).ToArray());
+            var name = MatchCommandName(string.Join(' ', words), commandNames, int.MaxValue);
             if (name is null) continue;
 
-            var parameters = words.Skip(1)
+            var parameters = words
                 .Where(word => word.StartsWith('-'))
                 .Select(word => "-" + word.TrimStart('-').ToLowerInvariant());
             recorded.Add(name + "|" + string.Join(' ', parameters));
         }
         return string.Join(';', recorded);
+    }
+
+    // The words left after removing the global flags (KnownGlobalFlags) and the values they
+    // consume, matched by name or alias before any '=' as GlobalArgParser does.
+    private static string[] WithoutGlobalFlags(string[] words)
+    {
+        var kept = new List<string>(words.Length);
+        for (var i = 0; i < words.Length; i++)
+        {
+            var flag = MatchGlobalFlag(words[i]);
+            if (flag?.Action is null)
+            {
+                kept.Add(words[i]);
+                continue;
+            }
+
+            int consumed;
+            try
+            {
+                consumed = flag.Action.Apply(new GlobalArgsBuilder(), words, i);
+            }
+            catch (AzclipsErrorException)
+            {
+                consumed = 1;
+            }
+            i += Math.Max(consumed, 1) - 1;
+        }
+        return kept.ToArray();
+    }
+
+    private static KnownGlobalFlag? MatchGlobalFlag(string word)
+    {
+        var eq = word.IndexOf('=');
+        var lookup = eq >= 0 ? word[..eq] : word;
+        return KnownGlobalFlags.All.FirstOrDefault(flag =>
+            flag.Name.Equals(lookup, StringComparison.OrdinalIgnoreCase) ||
+            flag.Aliases.Any(alias => alias.Equals(lookup, StringComparison.OrdinalIgnoreCase)));
     }
 
     // The longest catalog command name that the command's words before its first
@@ -80,7 +122,10 @@ internal static class PlanCommandNormalizer
     // such word after the name: it covers the one-value commands and still rejects
     // prose that starts with a command ("login with an account that ..."). A step
     // with more words before its first option keeps its text.
-    internal static string? MatchCommandName(string? command, IReadOnlyCollection<string> commandNames)
+    internal static string? MatchCommandName(string? command, IReadOnlyCollection<string> commandNames) =>
+        MatchCommandName(command, commandNames, MaxWordsAfterCommandName);
+
+    private static string? MatchCommandName(string? command, IReadOnlyCollection<string> commandNames, int maxWordsAfterName)
     {
         var words = LeadingWords(command);
         string? match = null;
@@ -89,7 +134,7 @@ internal static class PlanCommandNormalizer
         {
             var nameWords = name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
             if (nameWords.Length <= matchLength || nameWords.Length > words.Length ||
-                words.Length - nameWords.Length > MaxWordsAfterCommandName)
+                words.Length - nameWords.Length > maxWordsAfterName)
                 continue;
             if (!nameWords.AsSpan().SequenceEqual(words.AsSpan(0, nameWords.Length)))
                 continue;
