@@ -1,13 +1,13 @@
 # The TransformedIR schema
 
-> **Status:** Current, shares `IR_SCHEMA_VERSION = "0.17.0"`. _(2026-10-07; revised 2026-10-16)_
+> **Status:** Current, shares `IR_SCHEMA_VERSION = "0.18.0"`. _(2026-10-07; revised 2026-11-18)_
 >
 > Reference for `@azure-client-engine/ir`'s **`TransformedIR`** root — the
 > transformer↔generator contract. Its sibling, [`IR-schema.md`](./IR-schema.md),
 > covers the emitter↔transformer contract.
 >
-> The Zod source in `packages/ir/src/command.ts`, `dialect.ts`, `target.ts`, and
-> `ir.ts` is authoritative.
+> The Zod source in `packages/ir/src/command.ts`, `dialect.ts`, `ps-dialect.ts`,
+> `target.ts`, and `ir.ts` is authoritative.
 
 ## What it is
 
@@ -326,15 +326,29 @@ IRCommandDialect          = { ps?: PsCommandDialect,   cli?: CliCommandDialect }
 IRCommandParameterDialect = { ps?: PsParameterDialect, cli?: CliParameterDialect }
 ```
 
-**Dialects live on commands and their parameters, and nowhere else.** Models are
-client-neutral: they are output shapes that serialize themselves. Hints on models and
-properties shape the emitted **C# type**; dialects shape the **client surface**. That
-bounds growth at `clients × {command, parameter}` rather than `clients × node kinds`.
+The shared bases are scoped to their owner:
 
-Each client's type spreads `clientDialectFields` — the **intersection**
-(`name`, `aliases`, `hidden`, `description`), never the union. A field enters the
-base only when no client can do without it; otherwise it goes in that client's own
-type.
+- `CommandDialect` -> `PsCommandDialect` / `CliCommandDialect`.
+- `ParameterDialect` -> `PsParameterDialect` / `CliParameterDialect`.
+- `TargetDialect` -> `PsTargetDialect`.
+
+All PowerShell dialect types, schemas, lifecycle metadata, and parameter-set
+membership shapes live in `packages/ir/src/ps-dialect.ts`, which imports the shared
+bases from `dialect.ts`. Package exports replace `IRClientDialect` with the
+owner-scoped bases; see the TypeScript migration below.
+
+This change adds only PowerShell target metadata. CLI target dialects are deferred
+to a separate PR; the existing CLI command and parameter dialects are unchanged.
+
+**Surface dialects live on commands, their parameters, and the target.** Models are
+client-neutral: they are output shapes that serialize themselves. Hints on models and
+properties shape the emitted **C# type**; dialects shape the **client surface** and
+module output. That bounds growth to client-owned presentation metadata.
+
+Command and parameter bases carry optional `name`, `aliases`, `hidden`, and
+`description`. The target base carries required `name` and optional `description`.
+Each client's schema extends the corresponding base; client-specific fields stay
+in that client's subtype.
 
 The member set is **closed**: adding a client edits this file plus its schema and
 transform, which that client needs regardless — and a closed shape generates far
@@ -343,11 +357,21 @@ better C# POCOs than an open map.
 `dialect` is **absent** until a client transform runs. `create-command` writes none:
 it knows nothing about clients.
 
-> These are skeletons. `PsCommandDialect` carries `verb`, `noun`,
-> `defaultParameterSet`, `supportsShouldProcess`; `PsParameterDialect` carries
-> `parameterSets[]` of `PsParameterSetMembership` (per-set `mandatory`, `position`,
-> pipeline flags), mirroring one `[Parameter(...)]` attribute each. `CliCommandDialect`
-> carries `path[]`; `CliParameterDialect` carries `flag`, `shorthand`, `group`.
+`PsCommandDialect` carries naming, help, structured deprecation/preview lifecycle,
+additional output, HTTP-path, and parameter-family metadata. `PsParameterDialect`
+carries `parameterSets[]`, literal completion values, one literal default value,
+closed-enum `validateSet[]`, and structured deprecation/preview lifecycle.
+`CliCommandDialect` carries `path[]`;
+`CliParameterDialect` carries `flag`, `shorthand`, `group`.
+
+**Migration from 0.17.0:**
+
+- **Serialized contract:** PowerShell command dialects now require `subject`
+  instead of `noun`. Regenerate captures containing PowerShell dialects, or rename
+  that field and stamp the updated document with schema version `0.18.0`.
+- **TypeScript API:** The public `IRClientDialect` export is removed. Update
+  imports and extensions to use `CommandDialect` for commands, `ParameterDialect`
+  for parameters, and `TargetDialect` for targets.
 
 ## Target
 
@@ -357,6 +381,7 @@ IRTarget = {
   projectName:   string
   serviceName?:  string    // identity facts: temporary home, see below
   description?:  string
+  dialect?:      { ps?: PsTargetDialect }
 }
 ```
 
@@ -368,7 +393,8 @@ IR where a captured document can show them. Where files land inside the project
 
 Document-level rather than per-command because models, the processor base, and the
 project file all need placement. Anything that genuinely varies per command stays on
-the command.
+the command. PowerShell module naming (`name`, `description`, `prefix`, and
+`subjectPrefix`) therefore lives in `IRTarget.dialect.ps`.
 
 **Optional on `IR`, required here.** A field is required on `IR` only if the emitter
 produces it, and the emitter cannot produce a target. A transform writes it:
@@ -384,13 +410,18 @@ not among them: it is decided at release, not at generation, so 0.15.0 removed
 
 ## Validation
 
+This PR adds only declarative Zod validation for PowerShell dialects: strict object
+shapes, field types, required/non-empty values, enum choices, and URI format.
+PowerShell-specific uniqueness, membership/fallback consistency, sibling default
+agreement, and default-set coverage checks are deferred until the transformers are
+developed. The existing client-neutral IR validation below is unchanged.
+
 Per command (`IRCommandSchema.superRefine`):
 
 - step count matches the template's arity;
 - parameter names are unique within the command;
 - every path/query/header hole resolves to a declared parameter — otherwise the
   generator would emit uncompilable code;
-- `dialect.ps.defaultParameterSet` names a set some parameter declares;
 - `surface.paginated` implies some step carries `pagination`.
 
 Per document (`TransformedIRSchema.superRefine`), in addition to `IR`'s server rules:
@@ -410,6 +441,10 @@ if (!document.success) { /* report; do not spawn the generator */ }
 That is what `createCsharpGenerator` does before spawning the out-of-process host,
 turning "the command stage never ran" or "the projection is malformed" into a
 diagnostic at the boundary.
+
+The generic IR parser does not enforce client-specific family rules. Those checks
+will be designed alongside the PowerShell transformers, rather than being imposed
+by the dialect schema now.
 
 A step can state its phase in its own type:
 
@@ -438,8 +473,9 @@ packages/ir/src/*.ts  ──emit-json-schema.mjs──▶  ir.schema.json  ─�
 Two things to remember:
 
 - **`.superRefine` rules do not cross into JSON Schema**, and therefore not into C#.
-  Everything under [Validation](#validation) is Zod-side only; the C# generator must
-  not assume it has been checked unless the pipeline called `parseTransformedIR`.
+  The existing client-neutral cross-field checks are Zod-side only.
+  PowerShell-specific business rules are deferred to transformer development;
+  the dialects currently use only declarative Zod schema constraints.
 - **`zodToJsonSchema` collapses structurally identical types.** If `PsCommandDialect`
   and `CliCommandDialect` ever carry the same fields, they will generate as one C#
   type — the same way `IRModel.rendering` once generated as `OperationHints?`.

@@ -245,18 +245,34 @@ export {
 } from "./command.js";
 
 export {
-  PsCommandDialectSchema,
-  PsParameterDialectSchema,
-  PsParameterSetMembershipSchema,
+  CommandDialectSchema,
+  ParameterDialectSchema,
+  TargetDialectSchema,
   CliCommandDialectSchema,
   CliParameterDialectSchema,
-  type IRClientDialect,
-  type PsCommandDialect,
-  type PsParameterDialect,
-  type PsParameterSetMembership,
+  type CommandDialect,
+  type ParameterDialect,
+  type TargetDialect,
   type CliCommandDialect,
   type CliParameterDialect,
 } from "./dialect.js";
+
+export {
+  PsTargetDialectSchema,
+  PsCommandDialectSchema,
+  PsParameterDialectSchema,
+  PsParameterSetMembershipSchema,
+  ConfirmImpacts,
+  PSDeprecatedSchema,
+  PSPreviewSchema,
+  type PsTargetDialect,
+  type PsCommandDialect,
+  type PsParameterDialect,
+  type PsParameterSetMembership,
+  type ConfirmImpact,
+  type PSDeprecated,
+  type PSPreview,
+} from "./ps-dialect.js";
 
 export {
   IRTargetSchema,

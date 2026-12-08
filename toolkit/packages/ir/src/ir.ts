@@ -2,7 +2,7 @@
  * Root IR document.
  *
  * Validation strategy:
- *   - `IRSchema.parse(json)` performs a full Zod validation. Use it at
+ *   - `IRSchema.parse(json)` performs client-neutral Zod validation. Use it at
  *     pipeline boundaries (emit→pipeline, pipeline→generator) and in tests.
  *   - For per-stage validation inside `runPipeline`, the same parse is
  *     fast enough at our expected sizes (low-MB IR); don't pre-optimize.
@@ -170,10 +170,7 @@ type Flatten<T> = { [K in keyof T]: T[K] };
 
 export type TransformedIR = Flatten<
   IR & {
-    /**
-     * Every command, flat. **Array order is not meaningful** — group with
-     * `id.subject` / `id.action`, not with position.
-     */
+    /** Every command, flat. Array order is not meaningful. */
     commands: IRCommand[];
     /** Resolved generation target; optional on `IR`, required here. */
     target: IRTarget;
@@ -235,7 +232,8 @@ export const TransformedIRSchema: z.ZodType<TransformedIR> = TransformedIRSchema
 
       // Identity must distinguish commands even when display names diverge.
       const key = commandKey(command.id);
-      if (identities.has(key)) {        ctx.addIssue({
+      if (identities.has(key)) {
+        ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: `Two commands share the identity ${key}; (module, group, action, variant) must be unique.`,
           path: ["commands", index, "id"],
