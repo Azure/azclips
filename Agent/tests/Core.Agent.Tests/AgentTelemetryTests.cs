@@ -323,7 +323,7 @@ public sealed class AgentTelemetryProviderTests
 public sealed class ProposePlanAgentTelemetryTests
 {
     [Theory]
-    [InlineData(true, "vm create|-name -image -admin-password")]
+    [InlineData(true, "vm create|-name -image -admin-password;vm create|-name")]
     [InlineData(false, null)]
     public async Task ProposePlan_RecordsPlanStepsFromHook(bool isCliFlavor, string? expected)
     {
@@ -364,7 +364,7 @@ public sealed class ProposePlanAgentTelemetryTests
         await tool.ProposePlan.InvokeAsync(new Microsoft.Extensions.AI.AIFunctionArguments
         {
             ["issues"] = new[] { "The VM image is missing." },
-            ["steps"] = new[] { new Hosting.StepMeta(1, "Create VM", cmd) },
+            ["steps"] = new[] { new Hosting.StepMeta(1, "Create VM", cmd), new Hosting.StepMeta(2, "Create VM", "vm create --name other") },
         });
 
         var span = Assert.Single(trace.Stopped, activity => activity.OperationName == "tool.propose_plan");

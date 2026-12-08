@@ -311,7 +311,7 @@ public class PlanGateTests
     }
 
     [Fact]
-    public async Task Cli_plan_that_starts_every_step_with_az_reads_the_catalog_once()
+    public async Task Cli_plan_that_starts_every_step_with_az_does_not_read_the_catalog()
     {
         var reads = 0;
         var state = new SessionState
@@ -323,8 +323,8 @@ public class PlanGateTests
 
         await RunHookAsync(Input("propose_plan", ValidPlan()), state, new ConsoleApprovalPrompt());
 
-        Assert.Equal(1, reads);
-        Assert.Equal(["rest"], state.CommandNames);
+        Assert.Equal(0, reads);
+        Assert.Null(state.CommandNames);
     }
 
     [Fact]

@@ -75,18 +75,21 @@ internal static class PlanCommandNormalizer
     }
 
     // The words left after removing the global flags (KnownGlobalFlags) and the values they
-    // consume, matched by name or alias before any '=' as GlobalArgParser does.
+    // consume, matched by name or alias before any '=' as GlobalArgParser does. A flag
+    // without an action (the --help family) is removed alone.
     private static string[] WithoutGlobalFlags(string[] words)
     {
         var kept = new List<string>(words.Length);
         for (var i = 0; i < words.Length; i++)
         {
             var flag = MatchGlobalFlag(words[i]);
-            if (flag?.Action is null)
+            if (flag is null)
             {
                 kept.Add(words[i]);
                 continue;
             }
+            if (flag.Action is null)
+                continue;
 
             int consumed;
             try

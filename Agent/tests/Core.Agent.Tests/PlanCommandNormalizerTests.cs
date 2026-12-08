@@ -160,6 +160,9 @@ public class PlanCommandNormalizerTests
     [InlineData("az vm list --query=\"[?a=='b']\" --output json", "vm list|")]
     [InlineData("az --no-cache vm list", "vm list|")]
     [InlineData("az vm show --name x --QUERY id -o tsv --debug", "vm show|-name")]
+    // The help flags are global flags without a value.
+    [InlineData("az vm create --help", "vm create|")]
+    [InlineData("az vm create -h --name x", "vm create|-name")]
     public void FormatForTelemetry_records_command_name_and_parameter_names(string command, string expected)
     {
         Assert.Equal(expected, PlanCommandNormalizer.FormatForTelemetry(Steps(command), CommandNames));
@@ -179,6 +182,15 @@ public class PlanCommandNormalizerTests
         var steps = Steps("az vm create --name x --image y", "az network vnet create --name v");
 
         Assert.Equal("vm create|-name -image;network vnet create|-name", PlanCommandNormalizer.FormatForTelemetry(steps, CommandNames));
+    }
+
+    [Fact]
+    public void FormatForTelemetry_records_the_longest_catalog_name()
+    {
+        string[] names = ["network vnet", "network vnet subnet", "network vnet subnet create"];
+
+        Assert.Equal("network vnet subnet create|-name",
+            PlanCommandNormalizer.FormatForTelemetry(Steps("az network vnet subnet create --name s"), names));
     }
 
     [Fact]

@@ -304,10 +304,19 @@ public sealed class ChatAgent : IAsyncDisposable
         return agent;
     }
 
-    // The propose_plan tool, recording on its span the plan steps the plan hook stored in the session state.
+    // The propose_plan tool. For the Azure CLI flavor it records the call's steps on its
+    // span, with the az prefix restored as the plan hook restores it.
     internal static ProposePlanTool CreatePlanTool(
         bool oneShot, Func<string, IDisposable?> activityCreator, Func<SessionState?> state) =>
-        new(endsTurn: oneShot, activityCreator, () => state()?.LastPlanStepsTelemetry);
+        new(endsTurn: oneShot, activityCreator, async (steps, ct) =>
+        {
+            var session = state();
+            if (session is null || !session.IsCliFlavor) return null;
+            var commandNames = await PreToolUseHook.ReadCommandNamesAsync(session, ct).ConfigureAwait(false);
+            var planSteps = steps.Select(step => new ConsoleApprovalPrompt.PlanStep(step.Id, step.Label, step.Cmd)).ToList();
+            return PlanCommandNormalizer.FormatForTelemetry(
+                PlanCommandNormalizer.EnsureAzPrefix(planSteps, commandNames), commandNames);
+        });
 
     internal static async Task<ChatAgent> ConnectAsync(
         CopilotClient client, SessionConfig sessionConfig, string model, SessionState? state,

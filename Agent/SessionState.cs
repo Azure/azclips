@@ -43,10 +43,6 @@ internal sealed class SessionState
     public IReadOnlyList<ConsoleApprovalPrompt.UserInputNeed>? LastNeedsUserInput { get; set; }
     public IReadOnlyList<ConsoleApprovalPrompt.ChosenDefault>? LastDefaults { get; set; }
 
-    // The az steps of the most recent plan as PlanCommandNormalizer.FormatForTelemetry
-    // writes them; the propose_plan tool records it on its span. Null for PowerShell.
-    public string? LastPlanStepsTelemetry { get; set; }
-
     // Invoked right after the final outcome is rendered. Lets the renderer
     // (TraceAgentRenderer) flip into "suppress trailing prose" mode so the model
     // can't slip a stray paragraph past the terminator. Null = no suppression wired
