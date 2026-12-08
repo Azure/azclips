@@ -370,7 +370,7 @@ public class AgentModeEntryInputTests
         using var _ = keys;
         keys.Start();
         var turns = new ScriptedTurns();
-        Task<bool>? tool = null;
+        var requested = new TaskCompletionSource<Task<bool>>(TaskCreationOptions.RunContinuationsAsynchronously);
         turns.Then(async _ =>
         {
             // The typed keys are already queued; the thinking view is their only reader
@@ -380,8 +380,9 @@ public class AgentModeEntryInputTests
                 while (keys.QueuedCount > 0)
                     await Task.Yield();
             }).WithAgentHangGuard();
-            tool = approval.RequestRewriteAsync("powershell", "az group delete", CancellationToken.None);
-            await tool;
+            var request = approval.RequestRewriteAsync("powershell", "az group delete", CancellationToken.None);
+            requested.SetResult(request);
+            await request;
         });
 
         var prevOut = Console.Out;
@@ -402,7 +403,9 @@ public class AgentModeEntryInputTests
             // Text typed before the approval opened is discarded; "n" answers it.
             source.Type("n");
             source.Type(Keys.Enter);
-            Assert.False(await tool!.WaitAsync(AgentTestTimeouts.HangGuard));
+            // The approval can be drawn before the turn has stored the request task.
+            var tool = await requested.Task.WaitAsync(AgentTestTimeouts.HangGuard);
+            Assert.False(await tool.WaitAsync(AgentTestTimeouts.HangGuard));
             Assert.Equal(0, turns.Aborts);
             source.Type("exit");
             source.Type(Keys.Enter);
@@ -526,10 +529,10 @@ public class AgentModeEntryInputTests
         keys.Start();
         var turns = new ScriptedTurns();
         var writer = new PromptSignalWriter();
-        Task<bool>? tool = null;
+        var requested = new TaskCompletionSource<Task<bool>>(TaskCreationOptions.RunContinuationsAsynchronously);
         turns.Then(async _ =>
         {
-            tool = approval.RequestRewriteAsync("powershell", "az group delete", CancellationToken.None);
+            requested.SetResult(approval.RequestRewriteAsync("powershell", "az group delete", CancellationToken.None));
             await writer.ApprovalShown.Task;
         });
 
@@ -539,7 +542,8 @@ public class AgentModeEntryInputTests
         {
             var loop = AgentModeEntry.RunChatLoopAsync(turns, approval, keys, null, "first", true, CancellationToken.None);
             await writer.ApprovalShown.Task.WaitAsync(AgentTestTimeouts.HangGuard);
-            Assert.False(await tool!.WaitAsync(AgentTestTimeouts.HangGuard));
+            var tool = await requested.Task.WaitAsync(AgentTestTimeouts.HangGuard);
+            Assert.False(await tool.WaitAsync(AgentTestTimeouts.HangGuard));
             source.Type("exit");
             source.Type(Keys.Enter);
             await loop.WaitAsync(AgentTestTimeouts.HangGuard);
