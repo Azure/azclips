@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796358321881,
+  "lastUpdate": 1796688139398,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips Compute PS Benchmarks": [
@@ -7224,6 +7224,48 @@ window.BENCHMARK_DATA = {
             "value": 4262139.417020417,
             "unit": "ns",
             "range": "± 81658.50129097568"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "aryasadeghi@microsoft.com",
+            "name": "aryasadeghi1",
+            "username": "aryasadeghi1"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "0199ad883727f0a1e8641dfc8d51c8be7443a43e",
+          "message": "{Tests} Add report-only live test foundation (#1534)\n\nFirst of two PRs toward Azure/CLIPS\n[#838](https://github.com/Azure/CLIPS/issues/838).\n\n- Add Live mode without recording reads, capture, or writes.\n- Add reviewed live-test selection and module-level failure reporting.\n- Distinguish failures, skips, and execution errors.\n- Keep raw diagnostics separate from publishable reports.\n- Add recording-integrity checks, regression tests, and contract\ndocumentation.\n\nPipeline integration and credential validation are deferred to PR 2.\nDashboard changes remain separate. Does not close\n[#838](https://github.com/Azure/CLIPS/issues/838) or\n[#1357](https://github.com/Azure/azclips/issues/1357).\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [ ] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [ ] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-07T22:54:17Z",
+          "tree_id": "0237b8405b1de74c3674b3535131b6ed09284ca1",
+          "url": "https://github.com/Azure/azclips/commit/0199ad883727f0a1e8641dfc8d51c8be7443a43e"
+        },
+        "date": 1796688139398,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.ListVirtualMachines",
+            "value": 4637366.746650427,
+            "unit": "ns",
+            "range": "± 198715.29210151455"
+          },
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.CreateVirtualMachine",
+            "value": 9405635.20632008,
+            "unit": "ns",
+            "range": "± 338488.29520559526"
+          },
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.GetVirtualMachine",
+            "value": 4558716.134623302,
+            "unit": "ns",
+            "range": "± 150097.65013093868"
           }
         ]
       }
@@ -18778,6 +18820,48 @@ window.BENCHMARK_DATA = {
             "range": "± 137106.51839383307"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "aryasadeghi@microsoft.com",
+            "name": "aryasadeghi1",
+            "username": "aryasadeghi1"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "0199ad883727f0a1e8641dfc8d51c8be7443a43e",
+          "message": "{Tests} Add report-only live test foundation (#1534)\n\nFirst of two PRs toward Azure/CLIPS\n[#838](https://github.com/Azure/CLIPS/issues/838).\n\n- Add Live mode without recording reads, capture, or writes.\n- Add reviewed live-test selection and module-level failure reporting.\n- Distinguish failures, skips, and execution errors.\n- Keep raw diagnostics separate from publishable reports.\n- Add recording-integrity checks, regression tests, and contract\ndocumentation.\n\nPipeline integration and credential validation are deferred to PR 2.\nDashboard changes remain separate. Does not close\n[#838](https://github.com/Azure/CLIPS/issues/838) or\n[#1357](https://github.com/Azure/azclips/issues/1357).\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [ ] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [ ] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-07T22:54:17Z",
+          "tree_id": "0237b8405b1de74c3674b3535131b6ed09284ca1",
+          "url": "https://github.com/Azure/azclips/commit/0199ad883727f0a1e8641dfc8d51c8be7443a43e"
+        },
+        "date": 1796688139398,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.ListResourceGroups",
+            "value": 2439097.445395273,
+            "unit": "ns",
+            "range": "± 68494.0317359354"
+          },
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.CreateResourceGroup",
+            "value": 2471500.4171817056,
+            "unit": "ns",
+            "range": "± 64943.15319646227"
+          },
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.GetResourceGroup",
+            "value": 2385571.5912586,
+            "unit": "ns",
+            "range": "± 62317.90042987833"
+          }
+        ]
       }
     ],
     "Azclips Managedserviceidentity PS Benchmarks": [
@@ -24270,6 +24354,90 @@ window.BENCHMARK_DATA = {
             "range": "± 93617.46822277323"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "aryasadeghi@microsoft.com",
+            "name": "aryasadeghi1",
+            "username": "aryasadeghi1"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "0199ad883727f0a1e8641dfc8d51c8be7443a43e",
+          "message": "{Tests} Add report-only live test foundation (#1534)\n\nFirst of two PRs toward Azure/CLIPS\n[#838](https://github.com/Azure/CLIPS/issues/838).\n\n- Add Live mode without recording reads, capture, or writes.\n- Add reviewed live-test selection and module-level failure reporting.\n- Distinguish failures, skips, and execution errors.\n- Keep raw diagnostics separate from publishable reports.\n- Add recording-integrity checks, regression tests, and contract\ndocumentation.\n\nPipeline integration and credential validation are deferred to PR 2.\nDashboard changes remain separate. Does not close\n[#838](https://github.com/Azure/CLIPS/issues/838) or\n[#1357](https://github.com/Azure/azclips/issues/1357).\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [ ] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [ ] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-07T22:54:17Z",
+          "tree_id": "0237b8405b1de74c3674b3535131b6ed09284ca1",
+          "url": "https://github.com/Azure/azclips/commit/0199ad883727f0a1e8641dfc8d51c8be7443a43e"
+        },
+        "date": 1796688139398,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.ListFederatedIdentityCredentials",
+            "value": 2918011.921638018,
+            "unit": "ns",
+            "range": "± 148759.53566663968"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.CreateFederatedIdentityCredential",
+            "value": 3676200.122406639,
+            "unit": "ns",
+            "range": "± 154620.05171151506"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.GetFederatedIdentityCredential",
+            "value": 3569626.649694501,
+            "unit": "ns",
+            "range": "± 148483.32869445137"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.UpdateFederatedIdentityCredential",
+            "value": 3364860.0100806453,
+            "unit": "ns",
+            "range": "± 140794.09315684598"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.DeleteFederatedIdentityCredential",
+            "value": 2569264.327272727,
+            "unit": "ns",
+            "range": "± 133479.257176485"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.ListUserAssignedIdentities",
+            "value": 3067775.4967657165,
+            "unit": "ns",
+            "range": "± 135082.19965994943"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.CreateUserAssignedIdentity",
+            "value": 3045840.1232263697,
+            "unit": "ns",
+            "range": "± 238353.09034695008"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.GetUserAssignedIdentity",
+            "value": 2932662.7162078246,
+            "unit": "ns",
+            "range": "± 361222.48552630376"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.UpdateUserAssignedIdentity",
+            "value": 2750976.529746193,
+            "unit": "ns",
+            "range": "± 154505.22856133466"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.DeleteUserAssignedIdentity",
+            "value": 2001073.8681836817,
+            "unit": "ns",
+            "range": "± 75619.89697588571"
+          }
+        ]
       }
     ],
     "Azclips Keyvault PS Benchmarks": [
@@ -26790,6 +26958,66 @@ window.BENCHMARK_DATA = {
             "value": 3869102.577773312,
             "unit": "ns",
             "range": "± 101903.75340105736"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "aryasadeghi@microsoft.com",
+            "name": "aryasadeghi1",
+            "username": "aryasadeghi1"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "0199ad883727f0a1e8641dfc8d51c8be7443a43e",
+          "message": "{Tests} Add report-only live test foundation (#1534)\n\nFirst of two PRs toward Azure/CLIPS\n[#838](https://github.com/Azure/CLIPS/issues/838).\n\n- Add Live mode without recording reads, capture, or writes.\n- Add reviewed live-test selection and module-level failure reporting.\n- Distinguish failures, skips, and execution errors.\n- Keep raw diagnostics separate from publishable reports.\n- Add recording-integrity checks, regression tests, and contract\ndocumentation.\n\nPipeline integration and credential validation are deferred to PR 2.\nDashboard changes remain separate. Does not close\n[#838](https://github.com/Azure/CLIPS/issues/838) or\n[#1357](https://github.com/Azure/azclips/issues/1357).\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [ ] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [ ] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-07T22:54:17Z",
+          "tree_id": "0237b8405b1de74c3674b3535131b6ed09284ca1",
+          "url": "https://github.com/Azure/azclips/commit/0199ad883727f0a1e8641dfc8d51c8be7443a43e"
+        },
+        "date": 1796688139398,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.SetSecret",
+            "value": 3724264.1014684886,
+            "unit": "ns",
+            "range": "± 143096.4325223991"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.GetSecret",
+            "value": 3608275.2507093637,
+            "unit": "ns",
+            "range": "± 130984.56098332282"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.ListSecrets",
+            "value": 4061051.8744138633,
+            "unit": "ns",
+            "range": "± 146885.28871018236"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.CreateCertificate",
+            "value": 5911981.095722805,
+            "unit": "ns",
+            "range": "± 134032.53554888285"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.GetCertificate",
+            "value": 4203230.621627146,
+            "unit": "ns",
+            "range": "± 139790.25758259872"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.ListCertificates",
+            "value": 4070004.459420881,
+            "unit": "ns",
+            "range": "± 137147.41379010808"
           }
         ]
       }
