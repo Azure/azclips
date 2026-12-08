@@ -80,7 +80,7 @@ namespace Core.Extensions
                     Assembly assembly;
                     try
                     {
-                        assembly = alc.LoadFromAssemblyPath(dllPath);
+                        assembly = alc.LoadManagedAssembly(dllPath);
                     }
                     catch (BadImageFormatException)
                     {
@@ -233,6 +233,12 @@ namespace Core.Extensions
                 _additionalProbeDirectories = additionalProbeDirectories ?? Array.Empty<string>();
             }
 
+            internal Assembly LoadManagedAssembly(string path)
+            {
+                using var stream = File.OpenRead(path);
+                return LoadFromStream(stream);
+            }
+
             protected override Assembly? Load(AssemblyName assemblyName)
             {
                 // Prefer host's copy for shared abstractions so type identity matches across the boundary.
@@ -246,7 +252,7 @@ namespace Core.Extensions
                 var candidate = Path.Combine(_extensionDirectory, $"{assemblyName.Name}.dll");
                 if (File.Exists(candidate))
                 {
-                    return LoadFromAssemblyPath(candidate);
+                    return LoadManagedAssembly(candidate);
                 }
 
                 // Not every host pre-loads the extension's shared dependencies (e.g. a build-time
@@ -257,7 +263,7 @@ namespace Core.Extensions
                     var extraCandidate = Path.Combine(dir, $"{assemblyName.Name}.dll");
                     if (File.Exists(extraCandidate))
                     {
-                        return LoadFromAssemblyPath(extraCandidate);
+                        return LoadManagedAssembly(extraCandidate);
                     }
                 }
 

@@ -75,7 +75,7 @@ public class RemoveExtensionProcessor : IProcessor
             entry.Namespaces.Count > 0 ? entry.Namespaces.Count : (entry.Verb is null ? 0 : 1));
         activity?.SetTag("extension.contribution_count", entry.Contributions.Count);
 
-        // Always wipe the whole package directory (strict single-version means at most one).
+        // Remove currently targets the whole package, including all installed versions.
         var packageDir = Path.Combine(installer.InstallPath, packageId);
 
         EnsurePackageDirectoryDeleted(packageDir, packageId);
