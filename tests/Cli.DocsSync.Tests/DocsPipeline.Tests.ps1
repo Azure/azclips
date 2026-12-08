@@ -29,7 +29,7 @@ BeforeAll {
     $targetMatch = [regex]::Match($jobYaml, '(?m)^    - pwsh: \|\r?\n(?<body>(?: {8}[^\r\n]*\r?\n)+?)      displayName: Check Out PowerShell Docs For Comparison')
     if (-not $targetMatch.Success) { throw 'Cannot find PowerShell docs target checkout script' }
     $script:CheckoutTarget = [scriptblock]::Create([regex]::Replace($targetMatch.Groups['body'].Value, '(?m)^ {8}', ''))
-    $script:EnvironmentNames = @('RELEASE_TAG', 'EXPECTED_COMMIT', 'DOCS_COMMIT', 'DOCS_REPOSITORY', 'DOCS_HEAD_REPOSITORY', 'GH_TOKEN', 'SYNC_MODE', 'FETCH_CLI2YAML', 'SYNC_SCRIPT', 'AGENT_TEMPDIRECTORY', 'BUILD_ARTIFACTSTAGINGDIRECTORY', 'FAKE_BUILD_DIR', 'BUILD_SOURCESDIRECTORY', 'PROMOTION_PULL_REQUEST', 'ARTIFACTS_CREDENTIALPROVIDER_EXTERNAL_FEED_ENDPOINTS', 'VSS_NUGET_EXTERNAL_FEED_ENDPOINTS', 'ARTIFACTS_CREDENTIALPROVIDER_SESSIONTOKENCACHE_ENABLED', 'NUGET_CREDENTIALPROVIDER_SESSIONTOKENCACHE_ENABLED', 'AZCLIPS_CLI_SYNC_LOAD_ONLY')
+    $script:EnvironmentNames = @('RELEASE_TAG', 'EXPECTED_COMMIT', 'DOCS_COMMIT', 'DOCS_REPOSITORY', 'DOCS_HEAD_REPOSITORY', 'GH_TOKEN', 'SYNC_MODE', 'SOURCE_KIND', 'FETCH_CLI2YAML', 'SYNC_SCRIPT', 'AGENT_TEMPDIRECTORY', 'BUILD_ARTIFACTSTAGINGDIRECTORY', 'FAKE_BUILD_DIR', 'BUILD_SOURCESDIRECTORY', 'PROMOTION_PULL_REQUEST', 'ARTIFACTS_CREDENTIALPROVIDER_EXTERNAL_FEED_ENDPOINTS', 'VSS_NUGET_EXTERNAL_FEED_ENDPOINTS', 'ARTIFACTS_CREDENTIALPROVIDER_SESSIONTOKENCACHE_ENABLED', 'NUGET_CREDENTIALPROVIDER_SESSIONTOKENCACHE_ENABLED', 'AZCLIPS_CLI_SYNC_LOAD_ONLY')
 }
 
 Describe 'Standalone docs pipeline orchestration' {
@@ -46,12 +46,14 @@ Describe 'Standalone docs pipeline orchestration' {
         foreach ($file in @('Sync-AzClipsCliDocs.ps1', 'Sync-AzclipsPowerShellDocs.ps1', 'Invoke-DocsReleaseCheckout.ps1')) {
             Set-Content -LiteralPath (Join-Path $script:Repo "build/$file") -Value '# fixture'
         }
+        Set-Content -LiteralPath (Join-Path $script:Repo 'build/ps-docs-sync.config.json') -Value '{"moniker":"azps-preview"}'
         git -C $script:Repo add --all
         git -C $script:Repo commit -m 'release' --quiet
         git -C $script:Repo tag 'v1.2.3.20260624T091500Z'
         $script:Commit = (git -C $script:Repo rev-parse HEAD).Trim()
         $env:RELEASE_TAG = 'v1.2.3.20260624T091500Z'
         $env:EXPECTED_COMMIT = 'none'
+        $env:SOURCE_KIND = 'release'
         Mock gh { $global:LASTEXITCODE = 0 }
     }
 
@@ -201,6 +203,140 @@ param([string]$ReleaseTag, [string]$TargetRepoPath, [string]$OutputManifest, [sw
         Push-Location $script:Repo
         try { { & $script:RunSync } | Should -Throw '*did not produce the expected output*' }
         finally { Pop-Location }
+    }
+
+    It 'generates CLI docs from the checked-out daily commit without a tag or push' {
+        Set-Content -LiteralPath (Join-Path $script:Repo 'build/fake.ps1') -Value @'
+param([string]$Configuration, [string]$TargetRepoPath, [string]$OutputManifest, [switch]$FetchIfMissing, [switch]$Push, [string]$ReleaseTag)
+$global:CapturedSyncArgs = $PSBoundParameters
+$output = Join-Path $env:AGENT_TEMPDIRECTORY 'generated'
+New-Item -ItemType Directory -Path (Join-Path $output 'latest') -Force | Out-Null
+Set-Content -LiteralPath (Join-Path $output 'latest/TOC.yml') -Value 'toc'
+@{ mode = 'dry-run'; outputLocation = $output } | ConvertTo-Json | Set-Content -LiteralPath $OutputManifest
+'@
+        $env:DOCS_COMMIT = $script:Commit
+        $env:SOURCE_KIND = 'daily'
+        $env:SYNC_MODE = 'dry-run'
+        $env:FETCH_CLI2YAML = 'True'
+        $env:SYNC_SCRIPT = 'fake.ps1'
+        $env:FAKE_BUILD_DIR = Join-Path $script:Repo 'build'
+        $env:AGENT_TEMPDIRECTORY = $TestDrive
+        $env:BUILD_ARTIFACTSTAGINGDIRECTORY = Join-Path $TestDrive 'daily-cli'
+        Push-Location $script:Repo
+        try {
+            & $script:RunSync
+            $global:CapturedSyncArgs.Configuration | Should -Be 'Release'
+            $global:CapturedSyncArgs.FetchIfMissing | Should -BeTrue
+            $global:CapturedSyncArgs.ContainsKey('ReleaseTag') | Should -BeFalse
+            $global:CapturedSyncArgs.ContainsKey('Push') | Should -BeFalse
+            Test-Path (Join-Path $env:BUILD_ARTIFACTSTAGINGDIRECTORY 'cli-docs-dry-run/docs/latest/TOC.yml') | Should -BeTrue
+            $env:DOCS_COMMIT = '0000000000000000000000000000000000000000'
+            { & $script:RunSync } | Should -Throw '*does not match the pipeline source commit*'
+            $env:DOCS_COMMIT = $script:Commit
+            $env:SYNC_MODE = 'create-pr'
+            { & $script:RunSync } | Should -Throw '*only supports dry-run*'
+            Should -Invoke gh -Times 0 -Exactly
+        } finally {
+            Pop-Location
+            Remove-Variable -Name CapturedSyncArgs -Scope Global -ErrorAction SilentlyContinue
+        }
+    }
+
+    It 'publishes PowerShell daily output when local sync reports <Outcome>' -ForEach @(
+        @{ Outcome = 'changes' }, @{ Outcome = 'no changes' }
+    ) {
+        Set-Content -LiteralPath (Join-Path $script:Repo 'build/fake.ps1') -Value @'
+param([string]$TargetRepoPath, [switch]$Force, [switch]$Push, [string]$ReleaseTag, [string]$CommitAuthor, [string]$CommitEmail)
+$global:CapturedSyncArgs = $PSBoundParameters
+if ($global:DailyOutcome -eq 'changes') {
+    Set-Content -LiteralPath (Join-Path $TargetRepoPath 'azps-preview/help.md') -Value 'transformed'
+}
+'@
+        $global:DailyOutcome = $Outcome
+        $env:DOCS_COMMIT = $script:Commit
+        $env:SOURCE_KIND = 'daily'
+        $env:SYNC_MODE = 'dry-run'
+        $env:FETCH_CLI2YAML = 'False'
+        $env:SYNC_SCRIPT = 'fake.ps1'
+        $env:FAKE_BUILD_DIR = Join-Path $script:Repo 'build'
+        $env:AGENT_TEMPDIRECTORY = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+        $env:BUILD_ARTIFACTSTAGINGDIRECTORY = Join-Path $env:AGENT_TEMPDIRECTORY 'staging'
+        $target = Join-Path $env:AGENT_TEMPDIRECTORY 'azclips-docs-dry-run-target'
+        New-Item -ItemType Directory -Path (Join-Path $target 'azps-preview'), (Join-Path $target 'mapping') -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $target 'azps-preview/help.md') -Value 'existing'
+        Set-Content -LiteralPath (Join-Path $target 'mapping/map.json') -Value '{}'
+        Push-Location $script:Repo
+        try {
+            & $script:RunSync
+            $global:CapturedSyncArgs.Force | Should -BeTrue
+            $global:CapturedSyncArgs.ContainsKey('Push') | Should -BeFalse
+            $global:CapturedSyncArgs.ContainsKey('ReleaseTag') | Should -BeFalse
+            $artifact = Join-Path $env:BUILD_ARTIFACTSTAGINGDIRECTORY 'powershell-docs-validation'
+            $expected = if ($Outcome -eq 'changes') { 'transformed' } else { 'existing' }
+            (Get-Content -Raw (Join-Path $artifact 'azps-preview/help.md')).Trim() | Should -Be $expected
+            Test-Path (Join-Path $artifact 'mapping/map.json') | Should -BeTrue
+            (Get-Content -Raw (Join-Path $artifact 'manifest.json') | ConvertFrom-Json).sourceCommit | Should -Be $script:Commit
+            Should -Invoke gh -Times 0 -Exactly
+        } finally {
+            Pop-Location
+            Remove-Variable -Name CapturedSyncArgs, DailyOutcome -Scope Global -ErrorAction SilentlyContinue
+        }
+    }
+
+    It 'runs the real PowerShell sync and publishes changed and unchanged results' {
+        $build = Join-Path $script:Repo 'build'
+        foreach ($file in @('Sync-AzclipsPowerShellDocs.ps1', 'Test-DocsReleaseTag.ps1', 'Set-DocsTargetBranch.ps1', 'Invoke-DocsPullRequest.ps1', 'Invoke-DocsReleaseCheckout.ps1', 'Get-AzPackageName.ps1', 'ps-docs-sync.config.json')) {
+            Copy-Item -LiteralPath (Join-Path "$PSScriptRoot/../../build" $file) -Destination $build -Force
+        }
+        $module = Join-Path $script:Repo 'src/PS/Example'
+        New-Item -ItemType Directory -Path (Join-Path $module 'help') -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $module 'Example.psd1') -Value "@{ ModuleVersion = '1.0'; Description = 'fixture' }"
+        Set-Content -LiteralPath (Join-Path $module 'help/Get-Example.md') -Value "---`nModule Name: Example`n---`n`n## SYNOPSIS`nDaily source."
+        git -C $script:Repo add --all
+        git -C $script:Repo commit -m 'daily source' --quiet
+        if ($LASTEXITCODE -ne 0) { throw 'Could not commit daily source fixture.' }
+        $env:DOCS_COMMIT = (git -C $script:Repo rev-parse HEAD).Trim()
+        $env:SOURCE_KIND = 'daily'
+        $env:SYNC_MODE = 'dry-run'
+        $env:FETCH_CLI2YAML = 'False'
+        $env:SYNC_SCRIPT = 'Sync-AzclipsPowerShellDocs.ps1'
+        $env:FAKE_BUILD_DIR = $build
+        $env:AGENT_TEMPDIRECTORY = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+        $env:BUILD_ARTIFACTSTAGINGDIRECTORY = Join-Path $env:AGENT_TEMPDIRECTORY 'staging'
+        $target = Join-Path $env:AGENT_TEMPDIRECTORY 'azclips-docs-dry-run-target'
+        New-Item -ItemType Directory -Path (Join-Path $target 'azps-preview') -Force | Out-Null
+        git -C $target init --initial-branch=main --quiet
+        Set-Content -LiteralPath (Join-Path $target 'azps-preview/keep.txt') -Value 'base'
+        git -C $target add --all
+        git -C $target -c 'user.name=Test' -c 'user.email=test@example.com' commit -m base --quiet
+        if ($LASTEXITCODE -ne 0) { throw 'Could not initialize daily target fixture.' }
+        Push-Location $script:Repo
+        try {
+            & $script:RunSync
+            $artifact = Join-Path $env:BUILD_ARTIFACTSTAGINGDIRECTORY 'powershell-docs-validation'
+            $help = Join-Path $artifact 'azps-preview/Az.Example/Get-Example.md'
+            Test-Path -LiteralPath $help | Should -BeTrue
+            Get-Content -Raw -LiteralPath $help | Should -Match 'Daily source.'
+            Get-Content -Raw -LiteralPath $help | Should -Match 'Module Name: Az.Example'
+
+            $generatedCommit = (git -C $target rev-parse HEAD).Trim()
+            $generatedBranch = (git -C $target branch --show-current).Trim()
+            git -C $target checkout main --quiet
+            if ($LASTEXITCODE -ne 0) { throw 'Could not return to the target main branch.' }
+            git -C $target merge --ff-only $generatedBranch --quiet
+            if ($LASTEXITCODE -ne 0) { throw 'Could not prepare the unchanged target fixture.' }
+            git -C $target branch -d $generatedBranch --quiet
+            if ($LASTEXITCODE -ne 0) { throw 'Could not remove the generated fixture branch.' }
+            $env:BUILD_ARTIFACTSTAGINGDIRECTORY = Join-Path $env:AGENT_TEMPDIRECTORY 'unchanged-staging'
+            & $script:RunSync
+            (git -C $target rev-parse HEAD).Trim() | Should -Be $generatedCommit
+            (git -C $target branch --show-current).Trim() | Should -Be 'main'
+            $unchangedHelp = Join-Path $env:BUILD_ARTIFACTSTAGINGDIRECTORY 'powershell-docs-validation/azps-preview/Az.Example/Get-Example.md'
+            Test-Path -LiteralPath $unchangedHelp | Should -BeTrue
+            Get-Content -Raw -LiteralPath $unchangedHelp | Should -Match 'Daily source.'
+            (git -C $target remote).Count | Should -Be 0
+            Should -Invoke gh -Times 0 -Exactly
+        } finally { Pop-Location }
     }
 
     It 'passes CLI PR arguments and rejects missing credentials or head repository' {
