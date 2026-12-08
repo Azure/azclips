@@ -312,7 +312,7 @@ public sealed class ChatAgent : IAsyncDisposable
         {
             var session = state();
             if (session is null || !session.IsCliFlavor) return null;
-            var commandNames = await PreToolUseHook.ReadCommandNamesAsync(session, ct).ConfigureAwait(false);
+            var commandNames = session.CommandNames ??= await PreToolUseHook.ReadCommandNamesAsync(session, ct).ConfigureAwait(false);
             var planSteps = steps.Select(step => new ConsoleApprovalPrompt.PlanStep(step.Id, step.Label, step.Cmd)).ToList();
             return PlanCommandNormalizer.FormatForTelemetry(
                 PlanCommandNormalizer.EnsureAzPrefix(planSteps, commandNames), commandNames);

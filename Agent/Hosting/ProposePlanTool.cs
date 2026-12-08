@@ -73,13 +73,13 @@ public sealed class ProposePlanTool
         scope.SetResult($"plan proposed ({issues?.Count ?? 0} issues, {steps?.Count ?? 0} steps)");
         // Counts only; issue text and commands can carry user values.
         scope.RecordRequest($"issues={issues?.Count ?? 0} steps={steps?.Count ?? 0} placeholders={placeholders?.Count ?? 0} defaults={defaults?.Count ?? 0}");
-        scope.RecordResponse("ok");
         if (scope.Activity is not null && steps is not null && _planStepsTelemetry is not null)
         {
             var planSteps = await _planStepsTelemetry(steps, ct).ConfigureAwait(false);
             if (!string.IsNullOrEmpty(planSteps))
                 scope.Activity.SetTag(TelemetryTags.AgentPlanSteps, planSteps);
         }
+        scope.RecordResponse("ok");
         return "plan submitted for user review";
     }
 }
