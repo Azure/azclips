@@ -275,11 +275,17 @@ public class ExtensionIndex : IExtensionIndex { ... }
 3. Extract DLLs to a unique staging directory under `~/.azclips/extensions/.staging/`. Its non-version directory names exclude it from runtime discovery.
 4. Read `[ExtensionVerb]` declarations and CLI command keys from the staged candidate. Leaf reading uses a throwaway ALC and can execute extension index initialization; stream-based assembly loading avoids locking staged DLLs.
 5. Validate: compat metadata against current `core` (§6); per-leaf `(verb, path)` collisions against the discovery-backed registry (Bundled + Installed). The candidate is not yet discoverable.
-6. Publish the new version directory without overwriting an existing version. Preserve an existing pinned preference unless `--pin` was supplied; otherwise save the new preference transactionally (write-with-timestamp-guard, §4.7).
+6. Publish the new version directory without overwriting an existing version. Only `--pin` saves the new pin preference transactionally (write-with-timestamp-guard, §4.7). Without `--pin`, do not create or modify any registry entry, whether pinned, unpinned, or absent.
 7. On failure, delete only this attempt's staging directory or newly published payload; existing versions and persisted preferences remain unchanged. Cleanup failures are reported.
 
 This retention policy applies to `add`. `update` still purges sibling versions; changing that
 behavior and adding version selectors to `pin` / `remove` are separate work items.
+
+Discovery-first update lookup without an add-created registry entry is tracked in
+[Azure/CLIPS#1266](https://github.com/Azure/CLIPS/issues/1266). Plain pin must capture the
+discovery-selected version rather than reuse stale registry bookkeeping, tracked in
+[Azure/CLIPS#1244](https://github.com/Azure/CLIPS/issues/1244). The temporary preview gap in
+update support for registry-free installs is accepted while that follow-up is pending.
 
 `extension remove`: validate name → delete dir(s) → remove registry entry → done.
 

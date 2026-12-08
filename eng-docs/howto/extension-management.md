@@ -62,6 +62,14 @@ Adding a new version retains all previously installed versions. A normal add pre
 existing pin; without a pin, dispatch selects the highest discovered NuGet version, not
 necessarily the version just added. Use `--pin` to select and pin a newly added version.
 
+Without `--pin`, add does not create or modify `registry.json`, even when no entry exists.
+Discovery makes the new version available without an install record. Only adding a new
+version with `--pin` persists preferences.
+
+**Preview limitation:** update currently still requires a registry entry. Discovery-first
+update lookup and metadata handling are tracked in [Azure/CLIPS#1266](https://github.com/Azure/CLIPS/issues/1266).
+Plain pin's handling of stale registry versions is tracked in [Azure/CLIPS#1244](https://github.com/Azure/CLIPS/issues/1244).
+
 Adding an already-installed version is a no-op, including with `--pin`: files and preferences
 are unchanged. `extension add` no longer accepts `--force`; `extension update --force` is unchanged.
 

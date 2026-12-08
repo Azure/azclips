@@ -175,7 +175,7 @@ public class AddExtensionProcessor : IProcessor
         var contributions = new List<Contribution>(
             ExtensionAddPlanner.PlanContributions(packageId, verbs, leafKeys, planningRegistry));
 
-        if (Pin || !registry.Extensions.TryGetValue(packageId, out var existingPreference) || !existingPreference.Pinned)
+        if (Pin)
         {
             registry.Extensions[packageId] = new ExtensionRegistryEntry
             {

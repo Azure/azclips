@@ -71,9 +71,11 @@ public sealed class ExtensionAddPinTests : IDisposable
 
     [Theory]
     [InlineData(false, false, false)]
+    [InlineData(false, false, true)]
     [InlineData(false, true, false)]
     [InlineData(false, true, true)]
     [InlineData(true, false, false)]
+    [InlineData(true, false, true)]
     [InlineData(true, true, false)]
     [InlineData(true, true, true)]
     public void Add_RetainsExistingVersion_AndOnlyMovesPinWhenRequested(bool fromFeed, bool wasPinned, bool pin)
@@ -92,9 +94,9 @@ public sealed class ExtensionAddPinTests : IDisposable
         Assert.Equal("2.0.0", result.GetProperty("Version").GetString());
         Assert.Equal(pin, result.GetProperty("Pinned").GetBoolean());
         var preference = _store.Load().Extensions[PackageId];
-        Assert.Equal(wasPinned && !pin ? "1.0.0" : "2.0.0", preference.Version);
+        Assert.Equal(pin ? "2.0.0" : "1.0.0", preference.Version);
         Assert.Equal(wasPinned || pin, preference.Pinned);
-        if (wasPinned && !pin)
+        if (!pin)
         {
             Assert.Equal(oldPreferences, File.ReadAllText(_store.Path));
         }
@@ -105,6 +107,26 @@ public sealed class ExtensionAddPinTests : IDisposable
             new DiscoveredExtensionInfo(PackageId, copy.Version, ["sharedverb"],
                 new Dictionary<string, CommandMetadata>(), copy.Location)).ToArray(), preference);
         Assert.Equal(wasPinned && !pin ? "1.0.0" : "2.0.0", selection.Selected.ResolvedVersion);
+        AssertStagingEmpty();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Add_WithoutPinDoesNotCreateRegistry(bool fromFeed)
+    {
+        var package = CreatePackage("1.0.0");
+        var processor = fromFeed
+            ? new AddExtensionProcessor { Name = PackageId, Version = "1.0.0", FeedUrl = System.IO.Path.GetDirectoryName(package) }
+            : new AddExtensionProcessor { Path = package };
+
+        var result = JsonSerializer.SerializeToElement(processor.Process());
+
+        Assert.True(File.Exists(System.IO.Path.Combine(VersionDirectory("1.0.0"), $"{PackageId}.dll")));
+        Assert.False(File.Exists(_store.Path));
+        Assert.False(result.GetProperty("Pinned").GetBoolean());
+        var copy = Assert.Single(new InstalledExtensionLoader(_logger.Object, _configuration.Object).GetInstalledExtensions());
+        Assert.Equal("1.0.0", copy.Version);
         AssertStagingEmpty();
     }
 
