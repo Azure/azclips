@@ -177,6 +177,15 @@ public class PlanCommandNormalizerTests
     }
 
     [Fact]
+    public void FormatForTelemetry_records_a_mixed_plan()
+    {
+        var steps = Steps("az vm create --name myvm --image Ubuntu2204 --output json",
+            "az config set core.output.color always", "kubectl get pods");
+
+        Assert.Equal("vm create|-name -image;config set|", PlanCommandNormalizer.FormatForTelemetry(steps, CommandNames));
+    }
+
+    [Fact]
     public void FormatForTelemetry_joins_steps_with_semicolons()
     {
         var steps = Steps("az vm create --name x --image y", "az network vnet create --name v");
