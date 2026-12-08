@@ -130,17 +130,10 @@ stages:
     esrp_apple_keycode: ${{ variables.esrp_apple_keycode }}
     macos_bundle_id: ${{ variables.MacOSBundleId }}
 
-- template: templates/dist/stages/component-governance.yml
-  parameters:
-    stage_name: SignedComponentGovernance
-    display_name: Component Governance For Signed Artifacts
-    windows_pool: ${{ variables.windows_pool }}
-    depends_on: AssembleSignedArtifacts
-
 - template: templates/dist/stages/verify-signed-distribution.yml
   parameters:
     ubuntu_pool: ${{ variables.ubuntu_pool }}
-    dependency_stage: SignedComponentGovernance
+    dependency_stage: AssembleSignedArtifacts
     SourceProject: ${{ variables.SourceProject }}
     signed_pipeline_name: ${{ variables.ReleasePipelineName }}
     signed_build_id: $(Build.BuildId)

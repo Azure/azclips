@@ -11,6 +11,7 @@ POWERSHELL_REGISTRY_SERVER="${POWERSHELL_REGISTRY_SERVER:?ERROR: POWERSHELL_REGI
 POWERSHELL_REPOSITORY="${POWERSHELL_REPOSITORY:-public/azclips/powershell}"
 ARTIFACT_ROOT="${ARTIFACT_ROOT:-}"
 METADATA_ROOT="${METADATA_ROOT:-}"
+EOL_TAG_WINDOW="${EOL_TAG_WINDOW:-50}"
 
 if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$ ]]; then
   echo "ERROR: VERSION must be SemVer-like. Got: '$VERSION'."
@@ -189,6 +190,12 @@ if [[ -z "$METADATA_ROOT" ]]; then
   echo "ERROR: METADATA_ROOT is required for publication metadata."
   exit 1
 fi
+
+if ! command -v oras >/dev/null 2>&1; then
+  echo "ERROR: oras is required to mark previous images EOL but was not found."
+  exit 1
+fi
+
 mkdir -p "$METADATA_ROOT"
 digest_file="$METADATA_ROOT/image-digests.txt"
 : > "$digest_file"
@@ -296,5 +303,46 @@ publish_image Release_Docker_PowerShell_AzureLinux3_Arm64 azclips-powershell "$P
 publish_manifest "$POWERSHELL_REPOSITORY" azurelinux-3.0 \
   "$VERSION-azurelinux-3.0-amd64" \
   "$VERSION-azurelinux-3.0-arm64"
+
+mark_older_versions_eol() {
+  local repository="$1"
+  local eol_time tag digest existing existing_json tags
+  eol_time="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+
+  az acr login --name "$REGISTRY_NAME" --output none
+  tags="$(az acr repository show-tags \
+    --name "$REGISTRY_NAME" \
+    --repository "$repository" \
+    --detail \
+    --orderby time_desc \
+    --top "$EOL_TAG_WINDOW" \
+    --query "[].[name, digest]" \
+    --output tsv)"
+
+  while IFS=$'\t' read -r tag digest; do
+    [[ -n "$tag" ]] || continue
+    if grep -qF "@$digest" "$digest_file"; then
+      continue
+    fi
+    existing_json="$(oras discover \
+      --artifact-type "application/vnd.microsoft.artifact.lifecycle" \
+      --format json \
+      "$REGISTRY_SERVER/$repository@$digest")"
+    existing="$(grep -cE 'end-of-life\.date"\s*:\s*"[^"]+"' <<< "$existing_json" || true)"
+    if [[ "$existing" != "0" ]]; then
+      continue
+    fi
+    echo "Marking '$REGISTRY_SERVER/$repository:$tag' EOL."
+    oras attach \
+      --artifact-type "application/vnd.microsoft.artifact.lifecycle" \
+      --annotation "vnd.microsoft.artifact.lifecycle.end-of-life.date=$eol_time" \
+      "$REGISTRY_SERVER/$repository@$digest"
+  done <<< "$tags"
+}
+
+use_registry "$CLI_REGISTRY_NAME" "$CLI_REGISTRY_SERVER"
+mark_older_versions_eol "$CLI_REPOSITORY"
+use_registry "$POWERSHELL_REGISTRY_NAME" "$POWERSHELL_REGISTRY_SERVER"
+mark_older_versions_eol "$POWERSHELL_REPOSITORY"
 
 sha256sum "$digest_file" > "$METADATA_ROOT/image-digests.txt.sha256"
