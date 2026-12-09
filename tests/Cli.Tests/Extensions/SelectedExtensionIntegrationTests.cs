@@ -17,12 +17,52 @@ using Core.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Tests.Common.Stubs;
+using Microsoft.Azure.Azclips.Extensions.Extension.Processors;
 
 namespace Cli.Tests;
 
 [Collection("Azclips Service Provider Tests")]
 public sealed class SelectedExtensionIntegrationTests
 {
+    [Fact]
+    public async Task PinPreferenceChangesUpdateExecutionHelpAndCompletionsTogether()
+    {
+        using var fixture = new Fixture();
+        fixture.Stage("SharedAlpha", "2.0.0", bundled: true);
+        fixture.Stage("SharedBeta", "1.0.0", bundled: false);
+        fixture.Initialize();
+
+        foreach (var target in new string?[] { "1.0.0", "2.0.0", "1.0.0", null })
+        {
+            if (target is null)
+            {
+                fixture.Unpin();
+            }
+            else
+            {
+                fixture.Pin(target);
+            }
+            fixture.Initialize();
+            fixture.HelpOutput.GetStringBuilder().Clear();
+            fixture.Outputs.Clear();
+            var expectedVersion = target ?? "2.0.0";
+            var command = expectedVersion == "1.0.0" ? "beta" : "alpha";
+            var dispatcher = AzclipsServiceProvider.GetRequiredService<ExtensionDispatcher>();
+            var invocation = dispatcher.Parse(["sharedverb", command]);
+            Assert.Equal(expectedVersion, invocation.ModuleVersion);
+            Assert.Equal(0, fixture.Help.RenderExtensionHelp(["sharedverb"]));
+            Assert.Contains($"{command}:", fixture.HelpOutput.ToString());
+            var completions = await CaptureConsoleAsync(() =>
+                CompletionGenerator.TryHandleCandidatesAsync(["--completion-candidates", "sharedverb"], ClientType.CLI));
+            Assert.Equal(command, completions.Trim());
+            using (var session = fixture.Engine.OpenExecutionSession(invocation, fixture.Streams))
+            {
+                session.Run();
+            }
+            Assert.Equal([$"{command}-payload"], fixture.Outputs);
+        }
+    }
+
     [Theory]
     [InlineData("1.0.0", "1.0.0", false, "alpha", false)]
     [InlineData("1.0.0", "1.0.0", false, "alpha", true)]
@@ -263,8 +303,16 @@ public sealed class SelectedExtensionIntegrationTests
 
         public void Pin(string version)
         {
-            var registry = new ExtensionRegistry();
-            registry.Extensions[PackageId] = new ExtensionRegistryEntry { Version = version, Pinned = true };
+            var registry = _registry.Load();
+            PinHelper.ApplyPinChange(registry, PackageId, pinned: true,
+                selectedEntry: new ExtensionRegistryEntry { Version = version });
+            _registry.Save(registry);
+        }
+
+        public void Unpin()
+        {
+            var registry = _registry.Load();
+            PinHelper.ApplyPinChange(registry, PackageId, pinned: false);
             _registry.Save(registry);
         }
 

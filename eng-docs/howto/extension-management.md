@@ -68,7 +68,6 @@ version with `--pin` persists preferences.
 
 **Preview limitation:** update currently still requires a registry entry. Discovery-first
 update lookup and metadata handling are tracked in [Azure/CLIPS#1266](https://github.com/Azure/CLIPS/issues/1266).
-Plain pin's handling of stale registry versions is tracked in [Azure/CLIPS#1244](https://github.com/Azure/CLIPS/issues/1244).
 
 Adding an already-installed version is a no-op, including with `--pin`: files and preferences
 are unchanged. `extension add` no longer accepts `--force`; `extension update --force` is unchanged.
@@ -192,14 +191,27 @@ Replaces the installed version in place. Pinned extensions require `--force`.
 ## Pinning — `extension pin` / `extension unpin`
 
 ```bash
-az extension pin <name>            # pin the currently installed version
-az extension pin <name>@1.2.0      # pin a specific version (installs it if needed)
-az extension unpin <name>
+az extension pin --name <name>                    # pin the discovery-selected version
+az extension pin --name <name> --version 1.2.0    # pin an already available version
+az extension unpin --name <name>                  # remove the package preference
 ```
 
 Pinning stores a **user preference** in the registry that freezes a known-good version against future `update` commands (unless you pass `--force`). Useful for freezing a known-good version while you upgrade other parts of the toolchain.
 
-The pinned state is persisted in `registry.json` and consulted at runtime; unpinned extensions fall back to the highest discovered NuGet version.
+The pinned state is persisted in `registry.json` and consulted at runtime. Both Bundled and
+Installed discovered versions can be pinned; no package is downloaded or reinstalled.
+Use `--version` to switch an existing pin directly to another available version, including
+an older version for rollback. NuGet release equality applies (build metadata is ignored).
+An unavailable version returns `ExtensionNotFound` with available versions and leaves
+preferences unchanged. Invalid version syntax returns `UsageError`.
+
+Without `--version`, pin captures the version dispatch currently selects, regardless of
+stale unpinned registry bookkeeping or a missing registry entry. Already-installed
+`add --pin` remains a no-op; use `extension pin --version` to select an existing version.
+
+Unpin removes only the package's registry entry, including a legacy `pinned: false` entry.
+Installed payloads and unrelated preferences remain unchanged. Selection falls back to
+the highest discovered NuGet version; the unpin result reports that resulting selection.
 
 ## Removing — `extension remove`
 

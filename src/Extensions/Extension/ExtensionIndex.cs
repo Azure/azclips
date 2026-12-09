@@ -97,6 +97,7 @@ public class ExtensionIndex : IExtensionIndex
         Parameters: new Dictionary<string, ParameterMetadata>
         {
             ["name"] = new("Name", "name", typeof(string), "Package id (full or short suffix) of the extension to pin. Verb and namespace tokens are not accepted.", IsRequired: true, Aliases: [], AllowedValues: []),
+            ["version"] = new("Version", "version", typeof(string), "Already available version to pin. Defaults to the discovery-selected version; never installs a version.", IsRequired: false, Aliases: [], AllowedValues: []),
         },
         ParameterAliases: new Dictionary<string, string> { [""] = "name" }
     );

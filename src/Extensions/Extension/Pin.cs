@@ -5,6 +5,7 @@ using Core.Abstractions;
 using Core.Abstractions.Runtime;
 using Core.DependencyInjection;
 using Core.Extensions;
+using NuGet.Versioning;
 
 namespace Microsoft.Azure.Azclips.Extensions.Extension.Processors;
 
@@ -18,6 +19,12 @@ public class PinExtensionProcessor : IProcessor
     SerializedName = @"Name")]
     public string Name { get; set; } = string.Empty;
 
+    [ArgumentInfo(
+    Required = false,
+    Description = @"Already available version to pin. Defaults to the discovery-selected version; never installs a version.",
+    SerializedName = @"Version")]
+    public string? Version { get; set; }
+
     public IProcessor Init(ProcessorContext context)
     {
         _writeOutput = context.OutputHandler.WriteOutput;
@@ -30,7 +37,7 @@ public class PinExtensionProcessor : IProcessor
         await _writeOutput(result);
     }
 
-    public object Process() => PinHelper.SetPinned(Name, pinned: true);
+    public object Process() => PinHelper.SetPinned(Name, pinned: true, version: Version);
 
     public string Process(bool Serialize)
     {
@@ -86,16 +93,24 @@ public class UnpinExtensionProcessor : IProcessor
 
 public static class PinHelper
 {
-    public static object SetPinned(string name, bool pinned)
+    public static object SetPinned(string name, bool pinned, string? version = null)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
             throw AzclipsErrorException.UsageError("Name is required.");
         }
 
+        NuGetVersion? requestedVersion = null;
+        if (version is not null && (!pinned || !NuGetVersion.TryParse(version, out requestedVersion)))
+        {
+            throw AzclipsErrorException.UsageError(
+                "Version must be a valid NuGet version and is only supported when pinning.",
+                new Dictionary<string, object?> { ["version"] = version });
+        }
+
         var store = AzclipsServiceProvider.GetRequiredService<IExtensionRegistryStore>();
         var registry = store.Load();
-        var discoveredRegistry = DiscoveryBackedExtensionRegistry.BuildDiscoveredWithPreferences(registry);
+        var (discoveredRegistry, selections) = DiscoveryBackedExtensionRegistry.BuildDiscoveredWithCandidates(registry);
 
         // Resolve against discovered state first. This allows pin/unpin to work even when the
         // package exists on disk but has no preference entry in registry.json.
@@ -113,18 +128,38 @@ public static class PinHelper
                 new Dictionary<string, object?> { ["name"] = name });
         }
 
-        if (!registry.Extensions.ContainsKey(discoveredMatch.Key))
+        var selection = selections[discoveredMatch.Key];
+        var candidates = new[] { selection.Selected }.Concat(selection.Ignored).ToArray();
+        var target = pinned ? selection.Selected : ExtensionCandidateSelector.Select(candidates).Selected;
+        if (requestedVersion is not null)
         {
-            registry.Extensions[discoveredMatch.Key] = new ExtensionRegistryEntry
+            var matches = candidates.Where(candidate =>
+                NuGetVersion.TryParse(candidate.ResolvedVersion, out var candidateVersion) &&
+                VersionComparer.VersionRelease.Equals(candidateVersion, requestedVersion)).ToArray();
+            if (matches.Length == 0)
             {
-                Version = discoveredMatch.Value.Version,
-                Pinned = false,
-                Source = discoveredMatch.Value.Source,
-                InstalledAt = discoveredMatch.Value.InstalledAt,
-            };
+                var availableVersions = candidates.Select(candidate => candidate.ResolvedVersion)
+                    .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                throw AzclipsErrorException.ExtensionNotFound(
+                    $"Version '{version}' of '{discoveredMatch.Key}' is not available. " +
+                    $"Available versions: {string.Join(", ", availableVersions)}. No preferences were changed.",
+                    new Dictionary<string, object?>
+                    {
+                        ["packageId"] = discoveredMatch.Key,
+                        ["version"] = version,
+                        ["availableVersions"] = availableVersions,
+                    });
+            }
+            target = ExtensionCandidateSelector.Select(matches).Selected;
         }
 
-        var (packageId, entry, mutated) = ApplyPinChange(registry, discoveredMatch.Key, pinned);
+        var selectedEntry = DiscoveryBackedExtensionRegistry.BuildRegistryEntry(target);
+        if (pinned)
+        {
+            selectedEntry.Source = discoveredMatch.Value.Source;
+            selectedEntry.InstalledAt = discoveredMatch.Value.InstalledAt;
+        }
+        var (packageId, entry, mutated) = ApplyPinChange(registry, discoveredMatch.Key, pinned, selectedEntry);
         if (mutated)
         {
             store.Save(registry);
@@ -133,24 +168,23 @@ public static class PinHelper
     }
 
     /// <summary>
-    /// Pure helper: locates the entry matching <paramref name="name"/>, applies the pin change
-    /// in place on <paramref name="registry"/>, and returns whether the registry was mutated.
-    /// Extracted for unit testing — IO lives in <see cref="SetPinned"/>.
+    /// Applies a discovered pin target, or removes the package preference when unpinning.
+    /// The returned entry describes the resulting selection without persisting discovered leaves.
     /// </summary>
     /// <remarks>
-    /// The rewritten entry copies <see cref="ExtensionRegistryEntry.Contributions"/> and
-    /// <see cref="ExtensionRegistryEntry.Namespaces"/> from the existing entry. Otherwise
-    /// <c>NormalizeEntry</c> would synthesize a single <c>(verb, "")</c> contribution from
-    /// the legacy <c>Verb</c> field, erasing every non-root leaf.
+    /// Discovery supplies the target entry when available; callers without discovery
+    /// retain the existing target. Returned entries copy the command contract lists.
     /// </remarks>
     public static (string PackageId, ExtensionRegistryEntry Entry, bool Mutated) ApplyPinChange(
         ExtensionRegistry registry,
         string name,
-        bool pinned)
+        bool pinned,
+        ExtensionRegistryEntry? selectedEntry = null)
     {
         ArgumentNullException.ThrowIfNull(registry);
 
-        if (!RegistryLookup.TryFind(registry, name, out var match))
+        var found = RegistryLookup.TryFind(registry, name, out var match);
+        if (!found && selectedEntry is null)
         {
             var message = $"No installed extension matches '{name}' (by package id or short name).";
             if (RegistryLookup.SuggestPackageForToken(registry, name, out var suggested))
@@ -164,24 +198,29 @@ public static class PinHelper
                 new Dictionary<string, object?> { ["name"] = name });
         }
 
-        var existing = match.Value;
-        if (existing.Pinned == pinned)
+        var packageId = found ? match.Key : name;
+        var existing = found ? match.Value : null;
+        var selected = selectedEntry ?? match.Value;
+        var entry = new ExtensionRegistryEntry
         {
-            // No-op: still return the entry so callers see the current state.
-            return (match.Key, existing, false);
-        }
-
-        registry.Extensions[match.Key] = new ExtensionRegistryEntry
-        {
-            Verb = existing.Verb,
-            Version = existing.Version,
+            Verb = selected.Verb,
+            Version = selected.Version,
             Pinned = pinned,
-            Source = existing.Source,
-            InstalledAt = existing.InstalledAt,
-            Contributions = new List<Contribution>(existing.Contributions),
-            Namespaces = new List<string>(existing.Namespaces),
+            Source = selected.Source,
+            InstalledAt = selected.InstalledAt,
+            Contributions = new List<Contribution>(selected.Contributions),
+            Namespaces = new List<string>(selected.Namespaces),
         };
-        return (match.Key, registry.Extensions[match.Key], true);
+        if (!pinned)
+        {
+            return (packageId, entry, registry.Extensions.Remove(packageId));
+        }
+        if (existing is { Pinned: true } && existing.Version == entry.Version)
+        {
+            return (packageId, entry, false);
+        }
+        registry.Extensions[packageId] = entry;
+        return (packageId, entry, true);
     }
 
     private static object Project(string packageId, ExtensionRegistryEntry entry, string? discoveredVerb = null) => new
