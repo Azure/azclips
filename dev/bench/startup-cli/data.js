@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796794776759,
+  "lastUpdate": 1796800267851,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips CLI Startup (warm)": [
@@ -7688,6 +7688,48 @@ window.BENCHMARK_DATA = {
             "range": "± 8427641.37616613"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ethanlawrie@microsoft.com",
+            "name": "Ethan-Lawrie-Dev",
+            "username": "Ethan-Lawrie-Dev"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "4b9f14757e0799a18a9d82ebef267d12f284d1d3",
+          "message": "{Auth} Remove unused System.IdentityModel.Tokens.Jwt package reference (#1581)\n\n**Description**\nRemove the unused `System.IdentityModel.Tokens.Jwt` (8.2.1)\n`<PackageReference>` from `Core.Authentication.csproj`.\n \nIts only usage (`ExtractTenantIdFromToken` in\n`ManagedIdentityAuthenticator`) was removed in #381, leaving the package\nand its transitive `Microsoft.IdentityModel.*` dependencies referenced\nacross the solution with no code or NuGet consumers.\n \n **Testing Guide**\n - `dotnet build azclips.slnx`\n- `dotnet list azclips.slnx package --include-transitive | Select-String\n\"IdentityModel\"` (cehck that only `Microsoft.IdentityModel.Abstractions`\nremains)\n- `dotnet test\ntests/Core.Authentication.Tests/Core.Authentication.Tests.csproj`\n- `dotnet test tests/Cli.Tests/Cli.Tests.csproj --filter\n\"FullyQualifiedName~ManagedIdentity\"`\n \n ---\n \n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n - [ ] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-09T06:06:18Z",
+          "tree_id": "4304f46366ace7604c8e63b943a793b33d413fff",
+          "url": "https://github.com/Azure/azclips/commit/4b9f14757e0799a18a9d82ebef267d12f284d1d3"
+        },
+        "date": 1796800267851,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.CliWarmStartupBenchmarks.Config",
+            "value": 240241968.62,
+            "unit": "ns",
+            "range": "± 2898784.739304372"
+          },
+          {
+            "name": "Benchmark.Startup.CliWarmStartupBenchmarks.Login",
+            "value": 255715976.57,
+            "unit": "ns",
+            "range": "± 8641973.307114849"
+          },
+          {
+            "name": "Benchmark.Startup.CliWarmStartupBenchmarks.Extension",
+            "value": 239992476.66,
+            "unit": "ns",
+            "range": "± 2328540.3294110284"
+          }
+        ]
       }
     ],
     "Azclips CLI Startup (cold)": [
@@ -15374,6 +15416,48 @@ window.BENCHMARK_DATA = {
             "value": 347235211.33,
             "unit": "ns",
             "range": "± 5683932.399987411"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ethanlawrie@microsoft.com",
+            "name": "Ethan-Lawrie-Dev",
+            "username": "Ethan-Lawrie-Dev"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "4b9f14757e0799a18a9d82ebef267d12f284d1d3",
+          "message": "{Auth} Remove unused System.IdentityModel.Tokens.Jwt package reference (#1581)\n\n**Description**\nRemove the unused `System.IdentityModel.Tokens.Jwt` (8.2.1)\n`<PackageReference>` from `Core.Authentication.csproj`.\n \nIts only usage (`ExtractTenantIdFromToken` in\n`ManagedIdentityAuthenticator`) was removed in #381, leaving the package\nand its transitive `Microsoft.IdentityModel.*` dependencies referenced\nacross the solution with no code or NuGet consumers.\n \n **Testing Guide**\n - `dotnet build azclips.slnx`\n- `dotnet list azclips.slnx package --include-transitive | Select-String\n\"IdentityModel\"` (cehck that only `Microsoft.IdentityModel.Abstractions`\nremains)\n- `dotnet test\ntests/Core.Authentication.Tests/Core.Authentication.Tests.csproj`\n- `dotnet test tests/Cli.Tests/Cli.Tests.csproj --filter\n\"FullyQualifiedName~ManagedIdentity\"`\n \n ---\n \n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n - [ ] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-09T06:06:18Z",
+          "tree_id": "4304f46366ace7604c8e63b943a793b33d413fff",
+          "url": "https://github.com/Azure/azclips/commit/4b9f14757e0799a18a9d82ebef267d12f284d1d3"
+        },
+        "date": 1796800267851,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.CliColdStartupBenchmarks.Config",
+            "value": 317235031.15,
+            "unit": "ns",
+            "range": "± 2977487.137256137"
+          },
+          {
+            "name": "Benchmark.Startup.CliColdStartupBenchmarks.Login",
+            "value": 331716805.0,
+            "unit": "ns",
+            "range": "± 5413127.988397447"
+          },
+          {
+            "name": "Benchmark.Startup.CliColdStartupBenchmarks.Extension",
+            "value": 316186070.1,
+            "unit": "ns",
+            "range": "± 3327578.6348077124"
           }
         ]
       }

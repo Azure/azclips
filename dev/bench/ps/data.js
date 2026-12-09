@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796794776759,
+  "lastUpdate": 1796800267851,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips Compute PS Benchmarks": [
@@ -7392,6 +7392,48 @@ window.BENCHMARK_DATA = {
             "value": 4437348.885980929,
             "unit": "ns",
             "range": "± 84243.73492251389"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ethanlawrie@microsoft.com",
+            "name": "Ethan-Lawrie-Dev",
+            "username": "Ethan-Lawrie-Dev"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "4b9f14757e0799a18a9d82ebef267d12f284d1d3",
+          "message": "{Auth} Remove unused System.IdentityModel.Tokens.Jwt package reference (#1581)\n\n**Description**\nRemove the unused `System.IdentityModel.Tokens.Jwt` (8.2.1)\n`<PackageReference>` from `Core.Authentication.csproj`.\n \nIts only usage (`ExtractTenantIdFromToken` in\n`ManagedIdentityAuthenticator`) was removed in #381, leaving the package\nand its transitive `Microsoft.IdentityModel.*` dependencies referenced\nacross the solution with no code or NuGet consumers.\n \n **Testing Guide**\n - `dotnet build azclips.slnx`\n- `dotnet list azclips.slnx package --include-transitive | Select-String\n\"IdentityModel\"` (cehck that only `Microsoft.IdentityModel.Abstractions`\nremains)\n- `dotnet test\ntests/Core.Authentication.Tests/Core.Authentication.Tests.csproj`\n- `dotnet test tests/Cli.Tests/Cli.Tests.csproj --filter\n\"FullyQualifiedName~ManagedIdentity\"`\n \n ---\n \n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n - [ ] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-09T06:06:18Z",
+          "tree_id": "4304f46366ace7604c8e63b943a793b33d413fff",
+          "url": "https://github.com/Azure/azclips/commit/4b9f14757e0799a18a9d82ebef267d12f284d1d3"
+        },
+        "date": 1796800267851,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.ListVirtualMachines",
+            "value": 4706769.488498536,
+            "unit": "ns",
+            "range": "± 90162.70503974841"
+          },
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.CreateVirtualMachine",
+            "value": 8959620.546920821,
+            "unit": "ns",
+            "range": "± 135624.3132270531"
+          },
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.GetVirtualMachine",
+            "value": 4389693.31136738,
+            "unit": "ns",
+            "range": "± 95550.1365175056"
           }
         ]
       }
@@ -19114,6 +19156,48 @@ window.BENCHMARK_DATA = {
             "range": "± 77253.32050150553"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ethanlawrie@microsoft.com",
+            "name": "Ethan-Lawrie-Dev",
+            "username": "Ethan-Lawrie-Dev"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "4b9f14757e0799a18a9d82ebef267d12f284d1d3",
+          "message": "{Auth} Remove unused System.IdentityModel.Tokens.Jwt package reference (#1581)\n\n**Description**\nRemove the unused `System.IdentityModel.Tokens.Jwt` (8.2.1)\n`<PackageReference>` from `Core.Authentication.csproj`.\n \nIts only usage (`ExtractTenantIdFromToken` in\n`ManagedIdentityAuthenticator`) was removed in #381, leaving the package\nand its transitive `Microsoft.IdentityModel.*` dependencies referenced\nacross the solution with no code or NuGet consumers.\n \n **Testing Guide**\n - `dotnet build azclips.slnx`\n- `dotnet list azclips.slnx package --include-transitive | Select-String\n\"IdentityModel\"` (cehck that only `Microsoft.IdentityModel.Abstractions`\nremains)\n- `dotnet test\ntests/Core.Authentication.Tests/Core.Authentication.Tests.csproj`\n- `dotnet test tests/Cli.Tests/Cli.Tests.csproj --filter\n\"FullyQualifiedName~ManagedIdentity\"`\n \n ---\n \n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n - [ ] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-09T06:06:18Z",
+          "tree_id": "4304f46366ace7604c8e63b943a793b33d413fff",
+          "url": "https://github.com/Azure/azclips/commit/4b9f14757e0799a18a9d82ebef267d12f284d1d3"
+        },
+        "date": 1796800267851,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.ListResourceGroups",
+            "value": 3040472.546440884,
+            "unit": "ns",
+            "range": "± 121369.7272088062"
+          },
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.CreateResourceGroup",
+            "value": 2650796.629644588,
+            "unit": "ns",
+            "range": "± 114736.02299604537"
+          },
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.GetResourceGroup",
+            "value": 2588171.4277059776,
+            "unit": "ns",
+            "range": "± 118498.80751771541"
+          }
+        ]
       }
     ],
     "Azclips Managedserviceidentity PS Benchmarks": [
@@ -24942,6 +25026,90 @@ window.BENCHMARK_DATA = {
             "range": "± 77359.005323664"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ethanlawrie@microsoft.com",
+            "name": "Ethan-Lawrie-Dev",
+            "username": "Ethan-Lawrie-Dev"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "4b9f14757e0799a18a9d82ebef267d12f284d1d3",
+          "message": "{Auth} Remove unused System.IdentityModel.Tokens.Jwt package reference (#1581)\n\n**Description**\nRemove the unused `System.IdentityModel.Tokens.Jwt` (8.2.1)\n`<PackageReference>` from `Core.Authentication.csproj`.\n \nIts only usage (`ExtractTenantIdFromToken` in\n`ManagedIdentityAuthenticator`) was removed in #381, leaving the package\nand its transitive `Microsoft.IdentityModel.*` dependencies referenced\nacross the solution with no code or NuGet consumers.\n \n **Testing Guide**\n - `dotnet build azclips.slnx`\n- `dotnet list azclips.slnx package --include-transitive | Select-String\n\"IdentityModel\"` (cehck that only `Microsoft.IdentityModel.Abstractions`\nremains)\n- `dotnet test\ntests/Core.Authentication.Tests/Core.Authentication.Tests.csproj`\n- `dotnet test tests/Cli.Tests/Cli.Tests.csproj --filter\n\"FullyQualifiedName~ManagedIdentity\"`\n \n ---\n \n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n - [ ] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-09T06:06:18Z",
+          "tree_id": "4304f46366ace7604c8e63b943a793b33d413fff",
+          "url": "https://github.com/Azure/azclips/commit/4b9f14757e0799a18a9d82ebef267d12f284d1d3"
+        },
+        "date": 1796800267851,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.ListFederatedIdentityCredentials",
+            "value": 2892681.2207527976,
+            "unit": "ns",
+            "range": "± 64424.79439685063"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.CreateFederatedIdentityCredential",
+            "value": 2539263.037037037,
+            "unit": "ns",
+            "range": "± 63754.587400381286"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.GetFederatedIdentityCredential",
+            "value": 2496709.1577868853,
+            "unit": "ns",
+            "range": "± 72147.04374085841"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.UpdateFederatedIdentityCredential",
+            "value": 2740506.4750254843,
+            "unit": "ns",
+            "range": "± 79564.04056891322"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.DeleteFederatedIdentityCredential",
+            "value": 1998918.590955807,
+            "unit": "ns",
+            "range": "± 63766.11962401768"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.ListUserAssignedIdentities",
+            "value": 2925656.441289023,
+            "unit": "ns",
+            "range": "± 69758.91355194146"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.CreateUserAssignedIdentity",
+            "value": 2599467.4559148424,
+            "unit": "ns",
+            "range": "± 68839.99144830623"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.GetUserAssignedIdentity",
+            "value": 2573696.9659436448,
+            "unit": "ns",
+            "range": "± 82885.32561946215"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.UpdateUserAssignedIdentity",
+            "value": 2474863.2486793986,
+            "unit": "ns",
+            "range": "± 70993.17925694815"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.DeleteUserAssignedIdentity",
+            "value": 2073687.7815083687,
+            "unit": "ns",
+            "range": "± 81174.64273216628"
+          }
+        ]
       }
     ],
     "Azclips Keyvault PS Benchmarks": [
@@ -27702,6 +27870,66 @@ window.BENCHMARK_DATA = {
             "value": 4070067.182626263,
             "unit": "ns",
             "range": "± 156537.90155953437"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ethanlawrie@microsoft.com",
+            "name": "Ethan-Lawrie-Dev",
+            "username": "Ethan-Lawrie-Dev"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "4b9f14757e0799a18a9d82ebef267d12f284d1d3",
+          "message": "{Auth} Remove unused System.IdentityModel.Tokens.Jwt package reference (#1581)\n\n**Description**\nRemove the unused `System.IdentityModel.Tokens.Jwt` (8.2.1)\n`<PackageReference>` from `Core.Authentication.csproj`.\n \nIts only usage (`ExtractTenantIdFromToken` in\n`ManagedIdentityAuthenticator`) was removed in #381, leaving the package\nand its transitive `Microsoft.IdentityModel.*` dependencies referenced\nacross the solution with no code or NuGet consumers.\n \n **Testing Guide**\n - `dotnet build azclips.slnx`\n- `dotnet list azclips.slnx package --include-transitive | Select-String\n\"IdentityModel\"` (cehck that only `Microsoft.IdentityModel.Abstractions`\nremains)\n- `dotnet test\ntests/Core.Authentication.Tests/Core.Authentication.Tests.csproj`\n- `dotnet test tests/Cli.Tests/Cli.Tests.csproj --filter\n\"FullyQualifiedName~ManagedIdentity\"`\n \n ---\n \n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n - [ ] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-09T06:06:18Z",
+          "tree_id": "4304f46366ace7604c8e63b943a793b33d413fff",
+          "url": "https://github.com/Azure/azclips/commit/4b9f14757e0799a18a9d82ebef267d12f284d1d3"
+        },
+        "date": 1796800267851,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.SetSecret",
+            "value": 3672301.300120895,
+            "unit": "ns",
+            "range": "± 117027.96336516396"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.GetSecret",
+            "value": 3586485.803359485,
+            "unit": "ns",
+            "range": "± 117132.16356631531"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.ListSecrets",
+            "value": 3951518.896499698,
+            "unit": "ns",
+            "range": "± 115943.2656616833"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.CreateCertificate",
+            "value": 5903896.092407897,
+            "unit": "ns",
+            "range": "± 120156.62138470754"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.GetCertificate",
+            "value": 4174518.6376694315,
+            "unit": "ns",
+            "range": "± 114299.17445444493"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.ListCertificates",
+            "value": 4033311.5951327435,
+            "unit": "ns",
+            "range": "± 114508.9468574414"
           }
         ]
       }
