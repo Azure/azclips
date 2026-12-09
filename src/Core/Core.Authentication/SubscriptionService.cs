@@ -4,11 +4,14 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Core.Abstractions;
+using Core.Abstractions.Runtime;
+using Core.Abstractions.Runtime.Handler;
+using GetEventData = System.Func<object>;
 
 namespace Core.Authentication;
 
 /// <summary>Lists subscriptions with the supplied ARM token, outside the normal auth pipeline.</summary>
-public class SubscriptionService(HttpClient httpClient, ILoggingService logger) : ISubscriptionService
+public class SubscriptionService(HttpClient httpClient, ILoggingService logger, IUserAgentHandler userAgentHandler) : ISubscriptionService
 {
     private const string ArmBaseUrl = "https://management.azure.com";
     private const string ApiVersion = "2022-12-01";
@@ -28,7 +31,7 @@ public class SubscriptionService(HttpClient httpClient, ILoggingService logger) 
         {
             using var request = ConstructRequest(HttpMethod.Get, accessToken, uri);
 
-            using var response = await httpClient.SendAsync(request, cancellationToken);
+            using var response = await SendWithUserAgentAsync(request, cancellationToken);
             response.EnsureSuccessStatusCode();
 
             var body = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -67,7 +70,7 @@ public class SubscriptionService(HttpClient httpClient, ILoggingService logger) 
         var uri = $"{ArmBaseUrl}/subscriptions/{subscriptionId}?api-version={ApiVersion}";
         using var request = ConstructRequest(HttpMethod.Get, accessToken, uri);
 
-        using var response = await httpClient.SendAsync(request, cancellationToken);
+        using var response = await SendWithUserAgentAsync(request, cancellationToken);
 
         // A subscription homed in a different tenant than the token yields a 401/403 challenge whose
         // WWW-Authenticate header advertises the subscription's real tenant via authorization_uri.
@@ -143,7 +146,7 @@ public class SubscriptionService(HttpClient httpClient, ILoggingService logger) 
         var uri = $"https://management.azure.com/subscriptions/{subscriptionId}?api-version={ApiVersion}";
         using var request = ConstructRequest(HttpMethod.Get, accessToken, uri);
 
-        using var response = await httpClient.SendAsync(request, cancellationToken);
+        using var response = await SendWithUserAgentAsync(request, cancellationToken);
         response.EnsureSuccessStatusCode();
 
         var body = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -165,6 +168,57 @@ public class SubscriptionService(HttpClient httpClient, ILoggingService logger) 
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         RequestCorrelation.EnsureClientRequestId(request);
         return request;
+    }
+
+    /// <summary>
+    /// Sends through the registered <see cref="IUserAgentHandler"/> step so subscription discovery
+    /// carries the same CLI/PowerShell user-agent marker as the normal command pipeline. There is
+    /// no session event bus in this path, and the user-agent step does not publish events, so the
+    /// callback is a no-op publisher.
+    /// </summary>
+    private Task<HttpResponseMessage> SendWithUserAgentAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+        userAgentHandler.SendAsync(request, NullEventPublisher.Instance, new HttpClientSend(httpClient, cancellationToken));
+
+    /// <summary>Terminal step that forwards the request to the injected <see cref="HttpClient"/>.</summary>
+    private sealed class HttpClientSend(HttpClient httpClient, CancellationToken cancellationToken) : ISendAsync
+    {
+        public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, IEventPublisher callback) =>
+            httpClient.SendAsync(request, cancellationToken);
+    }
+
+    /// <summary>No-op <see cref="IEventPublisher"/> for sends that happen outside a session.</summary>
+    private sealed class NullEventPublisher : IEventPublisher
+    {
+        public static readonly NullEventPublisher Instance = new();
+
+        public CancellationToken Token => CancellationToken.None;
+        public Action Cancel => () => { };
+
+        public Task Publish(string id, CancellationToken token, GetEventData createMessage) => Task.CompletedTask;
+        public Task Publish(string id, CancellationToken token) => Task.CompletedTask;
+        public Task Publish(string id, CancellationToken token, string messageText) => Task.CompletedTask;
+        public Task Publish(string id, CancellationToken token, string messageText, HttpRequestMessage request) => Task.CompletedTask;
+        public Task Publish(string id, CancellationToken token, string messageText, HttpResponseMessage response) => Task.CompletedTask;
+        public Task Publish(string id, CancellationToken token, string messageText, double magnitude) => Task.CompletedTask;
+        public Task Publish(string id, CancellationToken token, string messageText, double magnitude, HttpRequestMessage request) => Task.CompletedTask;
+        public Task Publish(string id, CancellationToken token, string messageText, double magnitude, HttpResponseMessage response) => Task.CompletedTask;
+        public Task Publish(string id, CancellationToken token, HttpRequestMessage request) => Task.CompletedTask;
+        public Task Publish(string id, CancellationToken token, HttpRequestMessage request, HttpResponseMessage response) => Task.CompletedTask;
+        public Task Publish(string id, CancellationToken token, HttpResponseMessage response) => Task.CompletedTask;
+        public Task Publish(string id, CancellationToken token, EventData message) => Task.CompletedTask;
+        public Task Publish(string id, GetEventData createMessage) => Task.CompletedTask;
+        public Task Publish(string id) => Task.CompletedTask;
+        public Task Publish(string id, string messageText) => Task.CompletedTask;
+        public Task Publish(string id, string messageText, HttpRequestMessage request) => Task.CompletedTask;
+        public Task Publish(string id, string messageText, HttpResponseMessage response) => Task.CompletedTask;
+        public Task Publish(string id, string messageText, double magnitude) => Task.CompletedTask;
+        public Task Publish(string id, string messageText, double magnitude, HttpRequestMessage request) => Task.CompletedTask;
+        public Task Publish(string id, string messageText, double magnitude, HttpResponseMessage response) => Task.CompletedTask;
+        public Task Publish(string id, HttpRequestMessage request) => Task.CompletedTask;
+        public Task Publish(string id, HttpRequestMessage request, HttpResponseMessage response) => Task.CompletedTask;
+        public Task Publish(string id, HttpResponseMessage response) => Task.CompletedTask;
+        public Task Publish(string id, EventData message) => Task.CompletedTask;
+        public Task Publish(string id, Uri uri) => Task.CompletedTask;
     }
 
     private sealed class SubscriptionListResult
