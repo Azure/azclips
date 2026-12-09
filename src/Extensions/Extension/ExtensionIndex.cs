@@ -22,8 +22,7 @@ public class ExtensionIndex : IExtensionIndex
             ["version"]  = new("Version", "version", typeof(string), "Optional version to install when using --name. Omit to use the latest available package version.", IsRequired: false, Aliases: [], AllowedValues: []),
             ["feed-url"] = new("FeedUrl", "feed-url", typeof(string), "NuGet feed URL to install from when using --name.", IsRequired: false, Aliases: [], AllowedValues: []),
             ["path"]     = new("Path", "path", typeof(string), "Path to a local extension .nupkg file to install.", IsRequired: false, Aliases: [], AllowedValues: []),
-            ["pin"]      = new("Pin", "pin", typeof(bool), "Pin the installed version so future 'update' commands skip it without --force.", IsRequired: false, Aliases: [], AllowedValues: []),
-            ["force"]    = new("Force", "force", typeof(bool), "Allow add to overwrite an existing pinned installation of the same package.", IsRequired: false, Aliases: [], AllowedValues: []),
+            ["pin"]      = new("Pin", "pin", typeof(bool), "Pin the new version, replacing any existing pin. Already-installed versions are unchanged.", IsRequired: false, Aliases: [], AllowedValues: []),
         },
         ParameterAliases: new Dictionary<string, string>()
     );

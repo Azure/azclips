@@ -46,8 +46,8 @@ az extension list
 ## Installing — `extension add`
 
 ```bash
-az extension add --name <token> [--version <v>] [--feed-url <url>] [--pin] [--force]
-az extension add --path <path-to.nupkg> [--pin] [--force]
+az extension add --name <token> [--version <v>] [--feed-url <url>] [--pin]
+az extension add --path <path-to.nupkg> [--pin]
 ```
 
 | Flag         | Purpose                                                                                                                                                                                                                                                                                                                                                    |
@@ -56,8 +56,32 @@ az extension add --path <path-to.nupkg> [--pin] [--force]
 | `--version`  | Specific version. Defaults to feed's latest.                                                                                                                                                                                                                                                                                                               |
 | `--feed-url` | Override the configured NuGet feed.                                                                                                                                                                                                                                                                                                                        |
 | `--path`     | Install from a local `.nupkg` (skips feed lookup entirely).                                                                                                                                                                                                                                                                                                |
-| `--pin`      | Lock this version against future `extension update`.                                                                                                                                                                                                                                                                                                       |
-| `--force`    | Overwrite an existing pinned installation. The pin carries forward to the new version.                                                                                                                                                                                                                                                                     |
+| `--pin`      | Pin the newly installed version, replacing any existing pin. Already-installed versions are unchanged. |
+
+Adding a new version retains all previously installed versions. A normal add preserves an
+existing pin; without a pin, dispatch selects the highest discovered NuGet version, not
+necessarily the version just added. Use `--pin` to select and pin a newly added version.
+
+Without `--pin`, add does not create or modify `registry.json`, even when no entry exists.
+Discovery makes the new version available without an install record. Only adding a new
+version with `--pin` persists preferences.
+
+**Preview limitation:** update currently still requires a registry entry. Discovery-first
+update lookup and metadata handling are tracked in [Azure/CLIPS#1266](https://github.com/Azure/CLIPS/issues/1266).
+Plain pin's handling of stale registry versions is tracked in [Azure/CLIPS#1244](https://github.com/Azure/CLIPS/issues/1244).
+
+Adding an already-installed version is a no-op, including with `--pin`: files and preferences
+are unchanged. `extension add` no longer accepts `--force`; `extension update --force` is unchanged.
+
+Package IDs are matched case-insensitively, including on Linux. Add reuses the existing
+package directory's casing both for same-version detection and when adding another version.
+
+An existing version directory with no DLL declaring `[ExtensionVerb]` is not a successful
+no-op. Add reports an incomplete or invalid installation and leaves files and preferences
+untouched. Move only that version directory aside and retry add.
+
+New payloads are extracted and validated in a discovery-excluded staging directory before
+publication. Failed adds clean up only the new payload and preserve existing versions and preferences.
 
 ### Resolving `--name`
 
@@ -175,7 +199,7 @@ az extension unpin <name>
 
 Pinning stores a **user preference** in the registry that freezes a known-good version against future `update` commands (unless you pass `--force`). Useful for freezing a known-good version while you upgrade other parts of the toolchain.
 
-The pinned state is persisted in `registry.json` and consulted at runtime; unpinned extensions always fall back to the most recently installed version (determined by discovery).
+The pinned state is persisted in `registry.json` and consulted at runtime; unpinned extensions fall back to the highest discovered NuGet version.
 
 ## Removing — `extension remove`
 
@@ -223,7 +247,9 @@ There's no `--force` for collisions. Either `remove` the conflicting extension f
 
 ### `PinViolation` (exit 6)
 
-`update` (or `add` over an existing pinned install) without `--force`. Either `extension unpin <name>` first, or rerun with `--force` (which carries the pin forward).
+`update` on a pinned installation without `--force`. Either `extension unpin <name>` first,
+or rerun update with `--force`. Adding another version does not violate an existing pin;
+it leaves that pin unchanged unless `--pin` explicitly selects the newly installed version.
 
 ### `CompatibilityViolation` (exit 7)
 

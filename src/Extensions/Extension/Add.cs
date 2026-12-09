@@ -5,6 +5,7 @@ using Core.Abstractions;
 using Core.Abstractions.Runtime;
 using Core.DependencyInjection;
 using Core.Extensions;
+using NuGet.Versioning;
 
 namespace Microsoft.Azure.Azclips.Extensions.Extension.Processors;
 
@@ -38,15 +39,9 @@ public class AddExtensionProcessor : IProcessor
 
     [ArgumentInfo(
     Required = false,
-    Description = @"Pin the installed version so future 'update' commands skip it without --force.",
+    Description = @"Pin the new version, replacing any existing pin. Already-installed versions are unchanged.",
     SerializedName = @"Pin")]
     public bool Pin { get; set; }
-
-    [ArgumentInfo(
-    Required = false,
-    Description = @"Allow add to overwrite an existing pinned installation of the same package.",
-    SerializedName = @"Force")]
-    public bool Force { get; set; }
 
     public IProcessor Init(ProcessorContext context)
     {
@@ -77,7 +72,7 @@ public class AddExtensionProcessor : IProcessor
         activity?.SetTag("extension.source", FeedUrl ?? "path");
 
         var installer = new ExtensionInstaller(loggingService, feedUrl: FeedUrl);
-        string installPath;
+        ExtensionInstaller.PreparedExtension prepared;
         if (!string.IsNullOrWhiteSpace(Name))
         {
             // Resolve --name through the hint table so a verb (e.g. "vm") works symmetrically
@@ -85,11 +80,9 @@ public class AddExtensionProcessor : IProcessor
             var resolvedPackageId = ResolvePackageId(Name!, ExtensionHintTable.Default);
             try
             {
-                installPath = installer.InstallExtensionAsync(
+                prepared = installer.PrepareExtensionAsync(
                     resolvedPackageId,
                     Version,
-                    includePrerelease: true,
-                    includeUnlisted: false,
                     CancellationToken.None
                 ).GetAwaiter().GetResult();
             }
@@ -114,99 +107,118 @@ public class AddExtensionProcessor : IProcessor
         }
         else
         {
-            installPath = installer.InstallFromPackageAsync(Path!, CancellationToken.None).GetAwaiter().GetResult();
+            prepared = installer.PrepareFromPackageAsync(Path!, CancellationToken.None).GetAwaiter().GetResult();
         }
 
-        // Recover packageId and version from the install path.
-        // Layout (set by ExtensionInstaller.InitializeExtensionFolder): {InstallPath}/{packageId}/{version}/
-        var (packageId, version) = ParseInstallPath(installer.InstallPath, installPath);
+        using var installation = prepared;
+        var packageId = installation.PackageId;
+        var version = installation.Version;
+        var installPath = installation.ContentPath;
         activity?.SetTag("extension.package_id", packageId);
         activity?.SetTag("extension.version", version);
 
-        try
+        var store = AzclipsServiceProvider.GetRequiredService<IExtensionRegistryStore>();
+        var registry = store.Load();
+        if (installation.AlreadyInstalled)
         {
-            // Compatibility check before any expensive validation. Reads
-            // [AzclipsCompatibility] via MetadataLoadContext (no exec); failure rolls back below.
-            // TODO: replace literal "1.0.0" with a single host-version source-of-truth.
-            var compatResult = CompatibilityGuard.CheckAssembly(installPath, currentCoreVersion: "1.0.0");
-            if (!compatResult.IsCompatible)
+            var existingVerbs = ExtensionVerbReader.ReadVerbs(installPath);
+            if (existingVerbs.Count == 0)
             {
-                throw AzclipsErrorException.CompatibilityViolation(
-                    $"Extension '{packageId}' is not compatible with this host: {compatResult.Reason}.",
+                throw AzclipsErrorException.ExtensionNotFound(
+                    $"Extension '{packageId}@{version}' has an incomplete or invalid installation at '{installPath}': " +
+                    "no extension DLL declaring [ExtensionVerb] was found. " +
+                    "Move this version directory aside and retry add. No files or preferences were changed.",
                     new Dictionary<string, object?>
                     {
                         ["packageId"] = packageId,
                         ["version"] = version,
-                        ["reason"] = compatResult.Reason,
+                        ["installPath"] = installPath,
                     });
             }
-
-            // Read declared verb(s) from installed DLLs without executing extension code.
-            // [ExtensionVerb] is repeatable; an extension may claim multiple namespaces.
-            var verbs = ExtensionVerbReader.ReadVerbs(installPath);
-            if (verbs.Count == 0)
+            var existingContributions = LeafReader.ReadCliLeafKeys(installPath).Select(key =>
             {
-                throw AzclipsErrorException.VerbConflict(
-                    $"Extension '{packageId}' does not declare an [ExtensionVerb] attribute. " +
-                    $"AzClips extensions must declare at least one top-level verb.",
-                    new Dictionary<string, object?> { ["packageId"] = packageId });
-            }
-            activity?.SetTag("extension.namespace_count", verbs.Count);
+                var (verb, path) = LeafReader.SplitLeafKey(key);
+                return new Contribution { Verb = verb, Path = path };
+            }).ToArray();
+            var pinned = registry.Extensions.TryGetValue(packageId, out var preference) &&
+                preference.Pinned && NuGetVersion.TryParse(preference.Version, out var pinnedVersion) &&
+                VersionComparer.VersionRelease.Equals(pinnedVersion, NuGetVersion.Parse(version));
+            loggingService.Info($"Extension '{packageId}@{version}' is already installed. No changes made.");
+            return BuildResult(packageId, version, installation.InstallPath, existingVerbs, existingContributions, pinned);
+        }
 
-            // First declared verb is the v1 `verb` field; legacy readers see something sensible.
-            var primaryVerb = verbs[0];
+        // Compatibility check before any expensive validation. Reads
+        // [AzclipsCompatibility] via MetadataLoadContext (no exec); failure rolls back below.
+        // TODO: replace literal "1.0.0" with a single host-version source-of-truth.
+        var compatResult = CompatibilityGuard.CheckAssembly(installPath, currentCoreVersion: "1.0.0");
+        if (!compatResult.IsCompatible)
+        {
+            throw AzclipsErrorException.CompatibilityViolation(
+                $"Extension '{packageId}' is not compatible with this host: {compatResult.Reason}.",
+                new Dictionary<string, object?>
+                {
+                    ["packageId"] = packageId,
+                    ["version"] = version,
+                    ["reason"] = compatResult.Reason,
+                });
+        }
 
-            var store = AzclipsServiceProvider.GetRequiredService<IExtensionRegistryStore>();
-            var registry = store.Load();
+        // Read declared verb(s) from installed DLLs without executing extension code.
+        // [ExtensionVerb] is repeatable; an extension may claim multiple namespaces.
+        var verbs = ExtensionVerbReader.ReadVerbs(installPath);
+        if (verbs.Count == 0)
+        {
+            throw AzclipsErrorException.VerbConflict(
+                $"Extension '{packageId}' does not declare an [ExtensionVerb] attribute. " +
+                $"AzClips extensions must declare at least one top-level verb.",
+                new Dictionary<string, object?> { ["packageId"] = packageId });
+        }
+        activity?.SetTag("extension.namespace_count", verbs.Count);
 
-            // Verbs are shared across extensions; collisions resolve per-leaf at the (verb, path)
-            // tuple level below via ExtensionAddPlanner's LeafConflict guard.
+        // Verbs are shared across extensions; collisions resolve per-leaf at the (verb, path)
+        // tuple level below via ExtensionAddPlanner's LeafConflict guard.
 
-            // Read leaves (s_cliTable keys) from the installed DLLs and conflict-check every
-            // (verb, path) tuple against the registry.
-            var leafKeys = LeafReader.ReadCliLeafKeys(installPath);
-            activity?.SetTag("extension.contribution_count", leafKeys.Count);
-            // File registry only carries preferences (contributions are stripped on Save); overlay
-            // live discovery so PlanContributions can see already-installed leaves and detect collisions.
-            var planningRegistry = DiscoveryBackedExtensionRegistry.BuildDiscoveredWithPreferences(registry);
-            var contributions = new List<Contribution>(
-                ExtensionAddPlanner.PlanContributions(packageId, verbs, leafKeys, planningRegistry));
+        // Read leaves (s_cliTable keys) from the installed DLLs and conflict-check every
+        // (verb, path) tuple against the registry.
+        var leafKeys = LeafReader.ReadCliLeafKeys(installPath);
+        activity?.SetTag("extension.contribution_count", leafKeys.Count);
+        // File registry only carries preferences (contributions are stripped on Save); overlay
+        // live discovery so PlanContributions can see already-installed leaves and detect collisions.
+        var planningRegistry = DiscoveryBackedExtensionRegistry.BuildDiscoveredWithPreferences(registry);
+        var contributions = new List<Contribution>(
+            ExtensionAddPlanner.PlanContributions(packageId, verbs, leafKeys, planningRegistry));
 
-            // Per Q6 (strict single-version): purge any sibling version directories under the
-            // package's parent dir so only the just-installed version remains on disk.
-            PurgeSiblingVersions(installer.InstallPath, packageId, keepVersion: version);
-
-            // Honor pins forward across in-place upgrades (PinViolation unless --force);
-            // carry the pin onto the new entry when --force is used.
-            bool carryPinForward = CheckPinPrecondition(registry, packageId, version, Force, Pin);
-
+        if (Pin)
+        {
             registry.Extensions[packageId] = new ExtensionRegistryEntry
             {
                 Version = version,
-                Pinned = Pin || carryPinForward,
+                Pinned = Pin,
                 Source = FeedUrl,
                 InstalledAt = DateTimeOffset.UtcNow,
             };
-            store.Save(registry);
-
-            return new
-            {
-                PackageId = packageId,
-                Version = version,
-                Verb = primaryVerb,
-                Verbs = verbs,
-                Pinned = Pin || carryPinForward,
-                InstalledExtensionPath = installPath,
-                Contributions = contributions.Select(c => new { c.Verb, c.Path }).ToArray(),
-            };
+            installation.Commit(() => store.Save(registry));
         }
-        catch
+        else
         {
-            // Roll back the install dir; registry is unchanged (Save throws before partial writes).
-            TryDeleteDirectory(installPath);
-            throw;
+            installation.Commit(() => { });
         }
+
+        loggingService.Info($"Installed {packageId}@{version} to {installation.InstallPath}");
+        return BuildResult(packageId, version, installation.InstallPath, verbs, contributions, Pin);
     }
+
+    private static object BuildResult(string packageId, string version, string installPath,
+        IReadOnlyList<string> verbs, IReadOnlyList<Contribution> contributions, bool pinned) => new
+        {
+            PackageId = packageId,
+            Version = version,
+            Verb = verbs.FirstOrDefault(),
+            Verbs = verbs,
+            Pinned = pinned,
+            InstalledExtensionPath = installPath,
+            Contributions = contributions.Select(c => new { c.Verb, c.Path }).ToArray(),
+        };
 
     public string Process(bool Serialize)
     {
@@ -219,46 +231,6 @@ public class AddExtensionProcessor : IProcessor
         {
             return result.ToString() ?? "";
         }
-    }
-
-    /// <summary>
-    /// Validate that an `extension add` for <paramref name="packageId"/> is allowed to overwrite
-    /// the existing registry entry. Throws <see cref="AzclipsErrorException"/> with
-    /// <c>PinViolation</c> (exit 6) when the existing entry is pinned and neither
-    /// <paramref name="force"/> nor <paramref name="pin"/> was supplied. Returns <c>true</c> when
-    /// the caller should carry the pinned flag forward onto the new entry, <c>false</c> otherwise.
-    /// </summary>
-    public static bool CheckPinPrecondition(ExtensionRegistry registry, string packageId, string version, bool force, bool pin)
-    {
-        if (registry.Extensions.TryGetValue(packageId, out var existingEntry) && existingEntry.Pinned)
-        {
-            if (!force && !pin)
-            {
-                throw AzclipsErrorException.PinViolation(
-                    $"Extension '{packageId}' is pinned at version '{existingEntry.Version}'. " +
-                    $"Pass --force to overwrite, or 'extension unpin {packageId}' first.",
-                    new Dictionary<string, object?>
-                    {
-                        ["packageId"] = packageId,
-                        ["pinnedVersion"] = existingEntry.Version,
-                        ["requestedVersion"] = version,
-                    });
-            }
-            return true;
-        }
-        return false;
-    }
-
-    private static (string PackageId, string Version) ParseInstallPath(string installRoot, string installPath)
-    {
-        var relative = System.IO.Path.GetRelativePath(installRoot, installPath);
-        var parts = relative.Split(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar);
-        if (parts.Length < 2)
-        {
-            throw new InvalidOperationException(
-                $"Installed path '{installPath}' does not match the expected '{{installRoot}}/{{packageId}}/{{version}}' layout.");
-        }
-        return (parts[0], parts[1]);
     }
 
     /// <summary>
@@ -308,41 +280,4 @@ public class AddExtensionProcessor : IProcessor
         return $"Microsoft.Azure.Azclips.Extensions.{name}";
     }
 
-    private static void PurgeSiblingVersions(string installRoot, string packageId, string keepVersion)
-    {
-        var packageDir = System.IO.Path.Combine(installRoot, packageId);
-        if (!Directory.Exists(packageDir))
-        {
-            return;
-        }
-
-        foreach (var versionDir in Directory.GetDirectories(packageDir))
-        {
-            var versionName = System.IO.Path.GetFileName(versionDir);
-            if (string.Equals(versionName, keepVersion, StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-            TryDeleteDirectory(versionDir);
-        }
-    }
-
-    private static void TryDeleteDirectory(string path)
-    {
-        try
-        {
-            if (Directory.Exists(path))
-            {
-                Directory.Delete(path, recursive: true);
-            }
-        }
-        catch (IOException)
-        {
-            // Best-effort cleanup; surfacing here would mask the original error from the caller.
-        }
-        catch (UnauthorizedAccessException)
-        {
-            // Same — best-effort.
-        }
-    }
 }

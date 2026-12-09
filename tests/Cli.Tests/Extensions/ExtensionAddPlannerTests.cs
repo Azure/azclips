@@ -302,7 +302,7 @@ public sealed class ExtensionAddPlannerTests : IDisposable
     {
         // Self-upsert is the in-place upgrade path: planning the same package id whose
         // contributions are already in the registry must not throw. Without this branch the
-        // `add --force` upgrade flow would always trip its own LeafConflict.
+        // Adding another version would always trip its own LeafConflict.
         var dir = StageFixtureDll("SharedAlpha");
         var leaves = LeafReader.ReadCliLeafKeys(dir);
 

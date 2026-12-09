@@ -104,6 +104,130 @@ public class ExtensionInstaller
         return outputDir;
     }
 
+    public async Task<PreparedExtension> PrepareExtensionAsync(
+        string packageId,
+        string? version,
+        CancellationToken cancellationToken = default)
+    {
+        var repositories = GetSourceRepositories();
+        if (string.IsNullOrWhiteSpace(version))
+        {
+            version = await GetLatestVersionAsync(packageId, repositories, true, false, cancellationToken)
+                ?? throw AzclipsErrorException.ExtensionNotFound($"Could not find package {packageId} in any configured NuGet feed.");
+        }
+
+        var identity = new PackageIdentity(packageId, NuGetVersion.Parse(version));
+        return await PrepareAsync(identity,
+            path => ExtractPackageAssembliesAsync(identity, repositories, path, cancellationToken));
+    }
+
+    public async Task<PreparedExtension> PrepareFromPackageAsync(
+        string packagePath,
+        CancellationToken cancellationToken = default)
+    {
+        using var stream = File.OpenRead(packagePath);
+        using var reader = new PackageArchiveReader(stream);
+        var identity = new PackageIdentity(reader.NuspecReader.GetId(), reader.NuspecReader.GetVersion());
+        return await PrepareAsync(identity, path => ExtractLibItemsAsync(reader, path, cancellationToken));
+    }
+
+    private async Task<PreparedExtension> PrepareAsync(PackageIdentity identity, Func<string, Task> extract)
+    {
+        var packageDirectory = Directory.EnumerateDirectories(InstallPath).FirstOrDefault(path =>
+            string.Equals(Path.GetFileName(path), identity.Id, StringComparison.OrdinalIgnoreCase))
+            ?? Path.Combine(InstallPath, identity.Id);
+        var installedDirectory = Directory.Exists(packageDirectory)
+            ? Directory.EnumerateDirectories(packageDirectory).FirstOrDefault(path =>
+                NuGetVersion.TryParse(Path.GetFileName(path), out var version) &&
+                VersionComparer.VersionRelease.Equals(version, identity.Version))
+            : null;
+        if (installedDirectory is not null)
+        {
+            return new PreparedExtension(identity.Id, Path.GetFileName(installedDirectory),
+                installedDirectory, stagingPath: null, _logger);
+        }
+
+        var versionText = identity.Version.ToNormalizedString();
+        // GUID children are not semantic versions, so discovery ignores in-progress installs.
+        var stagingPath = Path.Combine(InstallPath, ".staging", Guid.NewGuid().ToString("N"));
+        var prepared = new PreparedExtension(identity.Id, versionText,
+            Path.Combine(packageDirectory, versionText), stagingPath, _logger);
+        try
+        {
+            Directory.CreateDirectory(stagingPath);
+            await extract(stagingPath);
+            return prepared;
+        }
+        catch
+        {
+            prepared.Dispose();
+            throw;
+        }
+    }
+
+    public sealed class PreparedExtension : IDisposable
+    {
+        private readonly string? _stagingPath;
+        private readonly ILoggingService _logger;
+        private bool _published;
+        private bool _committed;
+
+        internal PreparedExtension(string packageId, string version, string installPath,
+            string? stagingPath, ILoggingService logger)
+        {
+            PackageId = packageId;
+            Version = version;
+            InstallPath = installPath;
+            _stagingPath = stagingPath;
+            _logger = logger;
+        }
+
+        public string PackageId { get; }
+        public string Version { get; }
+        public string InstallPath { get; }
+        public string ContentPath => _stagingPath ?? InstallPath;
+        public bool AlreadyInstalled => _stagingPath is null;
+
+        public void Commit(Action savePreferences)
+        {
+            if (AlreadyInstalled || _committed)
+            {
+                return;
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(InstallPath)!);
+            Directory.Move(ContentPath, InstallPath);
+            _published = true;
+            savePreferences();
+            _committed = true;
+        }
+
+        public void Dispose()
+        {
+            var cleanupPath = _published ? (_committed ? null : InstallPath) : _stagingPath;
+            if (cleanupPath is null)
+            {
+                return;
+            }
+
+            try
+            {
+                if (Directory.Exists(cleanupPath))
+                {
+                    Directory.Delete(cleanupPath, recursive: true);
+                }
+            }
+            catch (IOException ex)
+            {
+                _logger.Error($"Failed to clean up extension installation '{cleanupPath}': {ex.Message}");
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                _logger.Error($"Failed to clean up extension installation '{cleanupPath}': {ex.Message}");
+            }
+        }
+    }
+
     private string InitializeExtensionFolder(string packageId, string version)
     {
         var extensionDir = Path.Combine(InstallPath, packageId, version);
