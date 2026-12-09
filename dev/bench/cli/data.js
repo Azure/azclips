@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796791688916,
+  "lastUpdate": 1796794776759,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips Resources CLI Benchmarks": [
@@ -11930,6 +11930,48 @@ window.BENCHMARK_DATA = {
             "range": "± 106772.28527131866"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "42f35885d22491b55c4856b6ec54e40edb3ba272",
+          "message": "{Docs} Include top-level CLI group descriptions in reference docs (#1576)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\nCLI top-level groups, such as `az config`.\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\nCloses Azure/CLIPS#1099.\n\nAddresses Azure/CLIPS#1099. Export authored top-level group descriptions\nto CLI2Yaml while retaining existing summaries and subgroup behavior.\nThis allows group reference pages to include descriptions such as the\n`az config info` guidance.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n- `dotnet build azclips.slnx --configuration Debug --nologo\n-clp:ErrorsOnly` — passed, with 133 warnings.\n- `dotnet test\ntools\\Help\\Azclips.Help.Tool.Tests\\Azclips.Help.Tool.Tests.csproj\n--no-build --configuration Debug --filter\n'FullyQualifiedName~HelpFileMapperTests|FullyQualifiedName~CliExportTests'\n--nologo` — passed, 31 tests.\n- `& .\\build\\Sync-AzClipsCliDocs.ps1 -NoBuild -Configuration Debug` —\npassed using locally cached CLI2Yaml `20260924.1.0`. Verified\n`latest/config.yml` includes the exported multi-paragraph description\nand `az config info` guidance.\n- `git diff --cached --check` — passed.\n\nA Microsoft Learn preview build and its warnings remain to be verified\nusing a docs test PR.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-09T04:41:28Z",
+          "tree_id": "445a6b90425ba59ac8633090b8ba727a2bd5ad0d",
+          "url": "https://github.com/Azure/azclips/commit/42f35885d22491b55c4856b6ec54e40edb3ba272"
+        },
+        "date": 1796794776759,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.CLI.ResourceGroupBenchmarks.ListResourceGroups",
+            "value": 4558225.189417022,
+            "unit": "ns",
+            "range": "± 115886.45412436301"
+          },
+          {
+            "name": "Benchmark.CLI.ResourceGroupBenchmarks.CreateResourceGroup",
+            "value": 4251133.540376442,
+            "unit": "ns",
+            "range": "± 100723.28522059742"
+          },
+          {
+            "name": "Benchmark.CLI.ResourceGroupBenchmarks.GetResourceGroup",
+            "value": 4160915.122704339,
+            "unit": "ns",
+            "range": "± 96730.84516710644"
+          }
+        ]
       }
     ],
     "Azclips Compute CLI Benchmarks": [
@@ -19282,6 +19324,48 @@ window.BENCHMARK_DATA = {
             "range": "± 215909.4679185857"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "42f35885d22491b55c4856b6ec54e40edb3ba272",
+          "message": "{Docs} Include top-level CLI group descriptions in reference docs (#1576)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\nCLI top-level groups, such as `az config`.\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\nCloses Azure/CLIPS#1099.\n\nAddresses Azure/CLIPS#1099. Export authored top-level group descriptions\nto CLI2Yaml while retaining existing summaries and subgroup behavior.\nThis allows group reference pages to include descriptions such as the\n`az config info` guidance.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n- `dotnet build azclips.slnx --configuration Debug --nologo\n-clp:ErrorsOnly` — passed, with 133 warnings.\n- `dotnet test\ntools\\Help\\Azclips.Help.Tool.Tests\\Azclips.Help.Tool.Tests.csproj\n--no-build --configuration Debug --filter\n'FullyQualifiedName~HelpFileMapperTests|FullyQualifiedName~CliExportTests'\n--nologo` — passed, 31 tests.\n- `& .\\build\\Sync-AzClipsCliDocs.ps1 -NoBuild -Configuration Debug` —\npassed using locally cached CLI2Yaml `20260924.1.0`. Verified\n`latest/config.yml` includes the exported multi-paragraph description\nand `az config info` guidance.\n- `git diff --cached --check` — passed.\n\nA Microsoft Learn preview build and its warnings remain to be verified\nusing a docs test PR.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-09T04:41:28Z",
+          "tree_id": "445a6b90425ba59ac8633090b8ba727a2bd5ad0d",
+          "url": "https://github.com/Azure/azclips/commit/42f35885d22491b55c4856b6ec54e40edb3ba272"
+        },
+        "date": 1796794776759,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.CLI.VirtualMachineBenchmarks.ListVirtualMachines",
+            "value": 8225167.967513835,
+            "unit": "ns",
+            "range": "± 189171.11406521697"
+          },
+          {
+            "name": "Benchmark.CLI.VirtualMachineBenchmarks.CreateVirtualMachine",
+            "value": 12449105.796776168,
+            "unit": "ns",
+            "range": "± 322752.58509811776"
+          },
+          {
+            "name": "Benchmark.CLI.VirtualMachineBenchmarks.GetVirtualMachine",
+            "value": 7867661.246558455,
+            "unit": "ns",
+            "range": "± 197136.6990144201"
+          }
+        ]
       }
     ],
     "Azclips Managedserviceidentity CLI Benchmarks": [
@@ -25026,6 +25110,90 @@ window.BENCHMARK_DATA = {
             "range": "± 116449.93437646847"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "42f35885d22491b55c4856b6ec54e40edb3ba272",
+          "message": "{Docs} Include top-level CLI group descriptions in reference docs (#1576)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\nCLI top-level groups, such as `az config`.\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\nCloses Azure/CLIPS#1099.\n\nAddresses Azure/CLIPS#1099. Export authored top-level group descriptions\nto CLI2Yaml while retaining existing summaries and subgroup behavior.\nThis allows group reference pages to include descriptions such as the\n`az config info` guidance.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n- `dotnet build azclips.slnx --configuration Debug --nologo\n-clp:ErrorsOnly` — passed, with 133 warnings.\n- `dotnet test\ntools\\Help\\Azclips.Help.Tool.Tests\\Azclips.Help.Tool.Tests.csproj\n--no-build --configuration Debug --filter\n'FullyQualifiedName~HelpFileMapperTests|FullyQualifiedName~CliExportTests'\n--nologo` — passed, 31 tests.\n- `& .\\build\\Sync-AzClipsCliDocs.ps1 -NoBuild -Configuration Debug` —\npassed using locally cached CLI2Yaml `20260924.1.0`. Verified\n`latest/config.yml` includes the exported multi-paragraph description\nand `az config info` guidance.\n- `git diff --cached --check` — passed.\n\nA Microsoft Learn preview build and its warnings remain to be verified\nusing a docs test PR.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-09T04:41:28Z",
+          "tree_id": "445a6b90425ba59ac8633090b8ba727a2bd5ad0d",
+          "url": "https://github.com/Azure/azclips/commit/42f35885d22491b55c4856b6ec54e40edb3ba272"
+        },
+        "date": 1796794776759,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.ListFederatedIdentityCredentials",
+            "value": 4268689.848235294,
+            "unit": "ns",
+            "range": "± 154579.0467457984"
+          },
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.CreateFederatedIdentityCredential",
+            "value": 3912600.375,
+            "unit": "ns",
+            "range": "± 71568.33447179475"
+          },
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.GetFederatedIdentityCredential",
+            "value": 3856514.7701934017,
+            "unit": "ns",
+            "range": "± 120967.49725266518"
+          },
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.UpdateFederatedIdentityCredential",
+            "value": 4111285.6704918034,
+            "unit": "ns",
+            "range": "± 211489.74150782177"
+          },
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.DeleteFederatedIdentityCredential",
+            "value": 3337879.399548533,
+            "unit": "ns",
+            "range": "± 88046.04380766266"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.ListUserAssignedIdentities",
+            "value": 4666421.11981982,
+            "unit": "ns",
+            "range": "± 110781.62337076252"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.CreateUserAssignedIdentity",
+            "value": 4358759.170153715,
+            "unit": "ns",
+            "range": "± 128821.65781437814"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.GetUserAssignedIdentity",
+            "value": 4271367.422715628,
+            "unit": "ns",
+            "range": "± 129726.91557825635"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.UpdateUserAssignedIdentity",
+            "value": 4169389.3073346014,
+            "unit": "ns",
+            "range": "± 117563.40046199757"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.DeleteUserAssignedIdentity",
+            "value": 3713193.9322839635,
+            "unit": "ns",
+            "range": "± 128992.85794607483"
+          }
+        ]
       }
     ],
     "Azclips Keyvault CLI Benchmarks": [
@@ -27726,6 +27894,66 @@ window.BENCHMARK_DATA = {
             "value": 7021529.354306659,
             "unit": "ns",
             "range": "± 135015.46760861075"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "42f35885d22491b55c4856b6ec54e40edb3ba272",
+          "message": "{Docs} Include top-level CLI group descriptions in reference docs (#1576)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\nCLI top-level groups, such as `az config`.\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\nCloses Azure/CLIPS#1099.\n\nAddresses Azure/CLIPS#1099. Export authored top-level group descriptions\nto CLI2Yaml while retaining existing summaries and subgroup behavior.\nThis allows group reference pages to include descriptions such as the\n`az config info` guidance.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n- `dotnet build azclips.slnx --configuration Debug --nologo\n-clp:ErrorsOnly` — passed, with 133 warnings.\n- `dotnet test\ntools\\Help\\Azclips.Help.Tool.Tests\\Azclips.Help.Tool.Tests.csproj\n--no-build --configuration Debug --filter\n'FullyQualifiedName~HelpFileMapperTests|FullyQualifiedName~CliExportTests'\n--nologo` — passed, 31 tests.\n- `& .\\build\\Sync-AzClipsCliDocs.ps1 -NoBuild -Configuration Debug` —\npassed using locally cached CLI2Yaml `20260924.1.0`. Verified\n`latest/config.yml` includes the exported multi-paragraph description\nand `az config info` guidance.\n- `git diff --cached --check` — passed.\n\nA Microsoft Learn preview build and its warnings remain to be verified\nusing a docs test PR.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-09T04:41:28Z",
+          "tree_id": "445a6b90425ba59ac8633090b8ba727a2bd5ad0d",
+          "url": "https://github.com/Azure/azclips/commit/42f35885d22491b55c4856b6ec54e40edb3ba272"
+        },
+        "date": 1796794776759,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.SetSecret",
+            "value": 6576886.862333887,
+            "unit": "ns",
+            "range": "± 142355.81494701753"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.GetSecret",
+            "value": 6528720.083401471,
+            "unit": "ns",
+            "range": "± 142357.15214418535"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.ListSecrets",
+            "value": 6851076.879650565,
+            "unit": "ns",
+            "range": "± 146173.05920113277"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.CreateCertificate",
+            "value": 8773846.028477095,
+            "unit": "ns",
+            "range": "± 172174.64669450256"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.GetCertificate",
+            "value": 7308779.6307802,
+            "unit": "ns",
+            "range": "± 166236.4073119941"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.ListCertificates",
+            "value": 6962157.400903677,
+            "unit": "ns",
+            "range": "± 152786.3344116849"
           }
         ]
       }

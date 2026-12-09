@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796791688916,
+  "lastUpdate": 1796794776759,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips PS Startup (warm)": [
@@ -6554,6 +6554,42 @@ window.BENCHMARK_DATA = {
             "range": "± 5770815.625703488"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "42f35885d22491b55c4856b6ec54e40edb3ba272",
+          "message": "{Docs} Include top-level CLI group descriptions in reference docs (#1576)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\nCLI top-level groups, such as `az config`.\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\nCloses Azure/CLIPS#1099.\n\nAddresses Azure/CLIPS#1099. Export authored top-level group descriptions\nto CLI2Yaml while retaining existing summaries and subgroup behavior.\nThis allows group reference pages to include descriptions such as the\n`az config info` guidance.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n- `dotnet build azclips.slnx --configuration Debug --nologo\n-clp:ErrorsOnly` — passed, with 133 warnings.\n- `dotnet test\ntools\\Help\\Azclips.Help.Tool.Tests\\Azclips.Help.Tool.Tests.csproj\n--no-build --configuration Debug --filter\n'FullyQualifiedName~HelpFileMapperTests|FullyQualifiedName~CliExportTests'\n--nologo` — passed, 31 tests.\n- `& .\\build\\Sync-AzClipsCliDocs.ps1 -NoBuild -Configuration Debug` —\npassed using locally cached CLI2Yaml `20260924.1.0`. Verified\n`latest/config.yml` includes the exported multi-paragraph description\nand `az config info` guidance.\n- `git diff --cached --check` — passed.\n\nA Microsoft Learn preview build and its warnings remain to be verified\nusing a docs test PR.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-09T04:41:28Z",
+          "tree_id": "445a6b90425ba59ac8633090b8ba727a2bd5ad0d",
+          "url": "https://github.com/Azure/azclips/commit/42f35885d22491b55c4856b6ec54e40edb3ba272"
+        },
+        "date": 1796794776759,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.PsWarmStartupBenchmarks.Config",
+            "value": 250233462.05,
+            "unit": "ns",
+            "range": "± 6359752.723061215"
+          },
+          {
+            "name": "Benchmark.Startup.PsWarmStartupBenchmarks.Login",
+            "value": 251641192.23,
+            "unit": "ns",
+            "range": "± 6521392.956340152"
+          }
+        ]
       }
     ],
     "Azclips PS Startup (cold)": [
@@ -13106,6 +13142,42 @@ window.BENCHMARK_DATA = {
             "value": 413768989.14,
             "unit": "ns",
             "range": "± 5706239.98755988"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "42f35885d22491b55c4856b6ec54e40edb3ba272",
+          "message": "{Docs} Include top-level CLI group descriptions in reference docs (#1576)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\nCLI top-level groups, such as `az config`.\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\nCloses Azure/CLIPS#1099.\n\nAddresses Azure/CLIPS#1099. Export authored top-level group descriptions\nto CLI2Yaml while retaining existing summaries and subgroup behavior.\nThis allows group reference pages to include descriptions such as the\n`az config info` guidance.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n- `dotnet build azclips.slnx --configuration Debug --nologo\n-clp:ErrorsOnly` — passed, with 133 warnings.\n- `dotnet test\ntools\\Help\\Azclips.Help.Tool.Tests\\Azclips.Help.Tool.Tests.csproj\n--no-build --configuration Debug --filter\n'FullyQualifiedName~HelpFileMapperTests|FullyQualifiedName~CliExportTests'\n--nologo` — passed, 31 tests.\n- `& .\\build\\Sync-AzClipsCliDocs.ps1 -NoBuild -Configuration Debug` —\npassed using locally cached CLI2Yaml `20260924.1.0`. Verified\n`latest/config.yml` includes the exported multi-paragraph description\nand `az config info` guidance.\n- `git diff --cached --check` — passed.\n\nA Microsoft Learn preview build and its warnings remain to be verified\nusing a docs test PR.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-09T04:41:28Z",
+          "tree_id": "445a6b90425ba59ac8633090b8ba727a2bd5ad0d",
+          "url": "https://github.com/Azure/azclips/commit/42f35885d22491b55c4856b6ec54e40edb3ba272"
+        },
+        "date": 1796794776759,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.PsColdStartupBenchmarks.Config",
+            "value": 415867457.92,
+            "unit": "ns",
+            "range": "± 7887795.462040262"
+          },
+          {
+            "name": "Benchmark.Startup.PsColdStartupBenchmarks.Login",
+            "value": 415789667.65,
+            "unit": "ns",
+            "range": "± 5570100.495462313"
           }
         ]
       }
