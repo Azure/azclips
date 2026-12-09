@@ -5,6 +5,16 @@ This is an incremental production-design record, separate from the
 their reasoning, and remaining qualification work; it does not claim that the
 production integration is implemented.
 
+## Scope
+
+This design defines the framework and execution model for Bicep-backed create
+commands. Replacing existing API-backed create commands is not a goal. Command
+migration choices, replacement acceptance criteria, and rollout policies belong
+to separate work, not an additional decision required by this design.
+
+Generated resource coverage, parameter binding, validation, and deployment
+correctness remain in scope independently of any command-replacement effort.
+
 ## Decision 4: Build-time generation and runtime Bicep composition
 
 **Decision:** process TypeSpec and generate reusable resource metadata and bindings
@@ -63,7 +73,7 @@ ARM, not the compiler, executes the resulting resource dependency graph.
   does not validate every runtime value or prove API/template compatibility.
 - Command execution owns deployment submission, waiting, cancellation, errors,
   readback, and output. This decision does not require a common API/template
-  planner or change the separately discussed command-replacement approach.
+  planner or replacement of existing API-backed commands.
 
 ### Qualification and operational constraints
 
@@ -162,10 +172,51 @@ Sources: [Bicep name generation pattern](https://learn.microsoft.com/en-us/azure
 [`newGuid()` redeployment behavior](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/bicep-functions-string#newguid),
 and [incremental deployment behavior](https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/deployment-modes#incremental-mode).
 
-## Next open decisions
+## Decision 7: Incremental deployment without generic rollback
 
-7. **Resource ownership, partial failure, and cancellation.** Define create,
-   update, and reuse semantics and any recovery policy; demo resource-group
-   cleanup is not product rollback behavior.
-8. **API/template compatibility and rollout.** Define command-level acceptance
-   evidence, permissions, defaults, output, waiting, and replacement criteria.
+**Decision:** use incremental deployment from the first attempt and on any
+redeployment. On failure, surface deployment and resource-level errors and leave
+partial successes in place rather than introducing generic automatic rollback or
+cleanup.
+
+- Customization explicitly selects resources to create or update and existing
+  resources to reference. A reference or template declaration alone does not
+  establish ownership or permission to delete a resource.
+- Do not automatically delete successful resources or referenced/pre-existing
+  dependencies as a generic failure response. Preserve established
+  command-specific cleanup where applicable; demo resource-group cleanup is not
+  product rollback behavior.
+- Distinguish stopping the local wait from cancelling the ARM deployment.
+  Stopping the wait does not imply that provisioning has stopped in Azure.
+  Explicit ARM cancellation is a separate action and is not rollback: partially
+  provisioned resources may remain.
+- Do not silently fall back to API provisioning after deployment writes begin.
+- Any later retry must satisfy Decision 6's resource-identity contract. This
+  decision does not introduce automatic retries.
+
+Incremental deployment creates or updates declared resources without deleting
+other resources merely because they are absent from the template. It is not a
+transaction or a property-level patch; reapplying a declared resource can reset
+omitted properties according to the resource provider's behavior.
+
+The inspected legacy template-backed create paths use incremental deployment and
+surface failures without general resource rollback. Some commands have targeted
+cleanup, so this design preserves those explicit behaviors rather than imposing
+a universal cleanup policy.
+
+Sources: [deployment modes](https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/deployment-modes),
+[ARM deployment cancellation](https://learn.microsoft.com/en-us/rest/api/resources/deployments/cancel?view=rest-resources-2025-04-01),
+[legacy CLI VM deployment](https://github.com/Azure/azure-cli/blob/cca7474e4aeaeb9ea9b666cf7a6f95dbcaf69a74/src/azure-cli/azure/cli/command_modules/vm/custom.py),
+and [legacy PowerShell Service Fabric deployment](https://github.com/Azure/azure-powershell/blob/17f8c7ffad7dda8bb7a6de27d056cb134cefbee7/src/ServiceFabric/ServiceFabric/Commands/NewAzureRmServiceFabricCluster.cs).
+
+## Remaining qualification work
+
+- Qualify the pinned in-process compiler in the CLI and PowerShell hosts,
+  including offline assets, dependency loading, diagnostics, performance, and
+  concurrency.
+- Verify generated resource coverage and actual parameter values through
+  validation, composition, compilation, deployment, and readback. Compilation
+  alone is insufficient evidence.
+- Exercise new/existing dependency choices, partial failures, retry-stable
+  identities, and the distinction between local wait cancellation and ARM
+  deployment cancellation.
