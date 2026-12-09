@@ -126,7 +126,8 @@ scaffolding or refreshing help:
     date, formatting, or PlatyPS-generated changes before committing.
     Scaffold and refresh use invariant date formatting for PlatyPS regardless of the
     contributor's culture. `ms.date`, when present, must be a valid `M/D/YYYY`
-    date; it represents the last substantial edit or freshness review.
+    date; it represents the last substantial edit or freshness review. Both operations
+    write exactly one final newline, removing trailing blank lines.
 
     Scaffold and refresh also populate the canonical `HelpUri` from the packaged
     module name, cmdlet name, and preview view in `build/ps-docs-sync.config.json`.

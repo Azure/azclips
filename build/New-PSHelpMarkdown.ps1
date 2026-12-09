@@ -148,7 +148,7 @@ $exampleLine
             return $header + "`n" + $body
         })
 
-    return $merged
+    return [regex]::Replace($merged, '(?:\r\n|\r|\n)(?:[ \t]*(?:\r\n|\r|\n))*[ \t]*\z', '') + "`n"
 }
 
 $repoRoot = Resolve-Path "$PSScriptRoot/.."
