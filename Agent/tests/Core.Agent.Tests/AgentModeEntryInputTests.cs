@@ -407,6 +407,8 @@ public class AgentModeEntryInputTests
             var tool = await requested.Task.WaitAsync(AgentTestTimeouts.HangGuard);
             Assert.False(await tool.WaitAsync(AgentTestTimeouts.HangGuard));
             Assert.Equal(0, turns.Aborts);
+            // Keys typed while the turn is still ending are discarded, so type only at the prompt.
+            await writer.PromptShown.Task.WaitAsync(AgentTestTimeouts.HangGuard);
             source.Type("exit");
             source.Type(Keys.Enter);
             await loop.WaitAsync(AgentTestTimeouts.HangGuard);
