@@ -108,6 +108,19 @@ public class CliExportTests : IClassFixture<CliExportFixture>
         Assert.False(root.TryGetProperty("parameters", out _));
     }
 
+    [Fact]
+    public void ConfigGroupExportIncludesAuthoredDescription()
+    {
+        using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(_fixture.OutputLatest, "config.json")));
+        var group = Assert.Single(document.RootElement.EnumerateArray(), entry =>
+            entry.GetProperty("type").GetString() == "group" && entry.GetProperty("command").GetString() == "config");
+        var markdown = MarkdownCommandHelpProvider.Get("config", "");
+
+        Assert.Contains("az config info", markdown.Description);
+        Assert.Equal(markdown.Summary, group.GetProperty("short_summary").GetString());
+        Assert.Equal(markdown.Description, group.GetProperty("long_summary").GetString());
+    }
+
     [Theory]
     [InlineData("Accounts", "login")]
     [InlineData("Compute", "vm")]

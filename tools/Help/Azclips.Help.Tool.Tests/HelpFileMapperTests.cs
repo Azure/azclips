@@ -134,6 +134,20 @@ public sealed class HelpFileMapperTests
                 new HelpFileExample("Create and inspect", "az storage account create --name other\naz storage account show --name other"), example));
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("First paragraph.\n\nSecond paragraph.")]
+    public void TopLevelGroupPreservesAuthoredDescription(string description)
+    {
+        var entries = HelpFileMapper.Map(Manifest(), rootDescription: description).ToArray();
+
+        Assert.Equal("Storage", entries[0].ShortSummary);
+        Assert.Equal(description, entries[0].LongSummary);
+        Assert.Equal("", entries[1].LongSummary);
+        Assert.Equal("", entries[2].LongSummary);
+        Assert.Equal("", entries[0].PreviewInfo);
+    }
+
     [Fact]
     public void SyntheticManifest_EmitsUniqueSubgroupsInDepthThenNameOrder()
     {

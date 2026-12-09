@@ -9,6 +9,9 @@ Runs a two-stage transform of AzClips CLI content into the shape `MicrosoftDocs/
 1. **Exporter** ([`tools/Help/Azclips.Cli.Export`](../../tools/Help/Azclips.Cli.Export/)) — reads AzClips CLI runtime metadata + authored help markdown under `src/CLI/Help/Docs/**` and emits `snake_case` JSON at `artifacts/cli-export/latest/<verb>.json` + `_root_.json`.
 2. **CLI2Yaml** (docs.ms's NuGet-packaged transformer) — reads the JSON + side-car configs (`.docsreference.azclips.json`, `index.json`, and a generated service mapping) and emits `YamlMime:AzureCLIGroup` SDP YAML into `docs-ref-autogen/<VersionFolder>/latest/*.yml` in the target docs repo.
 
+Top-level command-group pages use the `summary` and `Description:` fields from the group's
+`index.md`. The description may contain multiple paragraphs before the next heading or code fence.
+
 The sync generates `artifacts/cli-yaml/input/service_name.json` from the exported top-level command files because CLI2Yaml requires a service mapping. All entries use the placeholder `azure-cli` service; AzClips does not publish service-grouped navigation. The same generated list selects commands for the edit-link commit map. `-Push` uses its isolated build-artifacts directory instead.
 
 Every emitted `editLink:` points at `https://github.com/Azure/azclips/blob/main/…` — via the `--sourceRepo` / `--editBranch` options landed in [ceapex/CLI2Yaml PR 1213094](https://ceapex.visualstudio.com/Engineering/_git/CLI2Yaml/pullrequest/1213094), packaged as `CLI2Yaml 20260827.1.0` and later.

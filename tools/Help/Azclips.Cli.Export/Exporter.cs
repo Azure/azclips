@@ -100,7 +100,8 @@ internal static class Exporter
                     return MarkdownCommandHelpProvider.Get(verb, commandKey).Summary;
                 }
 
-                var helpFiles = HelpFileMapper.Map(manifest, SubgroupSummary).ToList();
+                var rootDescription = MarkdownCommandHelpProvider.Get(verb, string.Empty).Description;
+                var helpFiles = HelpFileMapper.Map(manifest, SubgroupSummary, rootDescription: rootDescription).ToList();
                 helpFilesByVerb[verb] = helpFiles;
             }
         }
