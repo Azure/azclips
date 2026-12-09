@@ -25,7 +25,7 @@ dotnet run -c Release --project tests\Benchmark\Benchmark.csproj -- --product ST
 ```
 
 
-By default, each extension runs for 10,000 iterations to minimise noise between successive runs. As a result, the full benchmark suite takes hours to complete. You can cut this time significantly by using the options below to run fewer benchmarks, profiles or scenarios.
+By default, each extension runs for 10,000 iterations to minimise noise between successive runs. As a result, the full benchmark suite takes hours to complete locally. You can cut this time significantly by using the options below to run fewer benchmarks, profiles or scenarios.
 
 #### Benchmark options
 | Option | Purpose |
