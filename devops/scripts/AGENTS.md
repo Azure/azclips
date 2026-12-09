@@ -62,6 +62,11 @@ output/staging path, update this guide in the same PR so it stays accurate.
   `live/live_test_process.py` owns process-tree lifetime. PR1's Live-mode foundation
   is merged as #1534; the timeout/process-lifetime helper and classifier fixes are
   supplied by this PR2, not PR1.
+- Install catchable cancellation handlers before launching tests; defer requests
+  during launch and teardown, and unwind from the active wait into containment
+  cleanup. Repeated termination signals must not release the checkout lock early.
+  Restore caller handlers after descendants stop; reject worker-thread execution
+  before launch. Forced termination/agent loss still requires external containment.
 - Production scheduling is weekly on `main`, Monday 06:00 UTC, with authorized manual
   filtering in the `release` project using the approved `azclips-live-test` group.
   Stage only fresh schema-2 JSON/summary for `LiveTestResults`, with retry suffixes;

@@ -3,10 +3,11 @@
 
 import os
 from pathlib import Path
+import signal
 import subprocess
 import sys
 import tempfile
-from threading import Event
+from threading import Event, Thread
 import time
 from types import SimpleNamespace
 import unittest
@@ -175,7 +176,7 @@ class ProcessTreeTests(unittest.TestCase):
         posix = SimpleNamespace(name="posix", killpg=mock.Mock())
         with (mock.patch.object(processes.subprocess, "Popen", return_value=process) as popen,
               mock.patch.object(processes, "os", posix),
-              mock.patch.object(processes, "signal", SimpleNamespace(SIGKILL=9)),
+              mock.patch.object(processes.signal, "SIGKILL", 9, create=True),
               mock.patch.object(processes, "_posix_group_alive", side_effect=[True, False]) as alive):
             self.run_tree("pass")
         self.assertTrue(popen.call_args.kwargs["start_new_session"])
@@ -197,7 +198,7 @@ class ProcessTreeTests(unittest.TestCase):
 
         with (mock.patch.object(processes.subprocess, "Popen", return_value=process),
               mock.patch.object(processes, "os", posix),
-              mock.patch.object(processes, "signal", SimpleNamespace(SIGKILL=9)),
+              mock.patch.object(processes.signal, "SIGKILL", 9, create=True),
               mock.patch.object(processes, "_posix_group_alive", side_effect=alive)):
             with self.assertRaises(subprocess.TimeoutExpired) as caught:
                 self.run_tree("pass")
@@ -210,7 +211,7 @@ class ProcessTreeTests(unittest.TestCase):
         posix = SimpleNamespace(name="posix", killpg=mock.Mock(side_effect=ProcessLookupError))
         with (mock.patch.object(processes.subprocess, "Popen", return_value=process),
               mock.patch.object(processes, "os", posix),
-              mock.patch.object(processes, "signal", SimpleNamespace(SIGKILL=9)),
+              mock.patch.object(processes.signal, "SIGKILL", 9, create=True),
               mock.patch.object(processes, "_posix_group_alive", return_value=False)):
             self.assertEqual(self.run_tree("pass").returncode, 0)
         self.assertEqual(process.wait.call_count, 2)
@@ -220,11 +221,204 @@ class ProcessTreeTests(unittest.TestCase):
         posix = SimpleNamespace(name="posix", killpg=mock.Mock(side_effect=[PermissionError, None]))
         with (mock.patch.object(processes.subprocess, "Popen", return_value=process),
               mock.patch.object(processes, "os", posix),
-              mock.patch.object(processes, "signal", SimpleNamespace(SIGKILL=9)),
+              mock.patch.object(processes.signal, "SIGKILL", 9, create=True),
               mock.patch.object(processes, "_posix_group_alive", return_value=False) as alive):
             self.assertEqual(self.run_tree("pass").returncode, 0)
         self.assertEqual(posix.killpg.call_count, 2)
         alive.assert_called_once_with(314)
+
+    def test_termination_during_launch_wait_or_teardown_stops_group_before_exit(self):
+        # Exercise the POSIX control flow on either OS. Custom prior handlers keep
+        # the unfixed implementation's signals safe while still exposing its bug.
+        for phase in ("launch", "wait", "teardown"):
+            with self.subTest(phase=phase):
+                events = []
+                previous = {sig: signal.signal(sig, lambda sig, frame: events.append("old-handler"))
+                            for sig in (signal.SIGTERM, signal.SIGINT)}
+                installed = {sig: signal.getsignal(sig) for sig in previous}
+                process = mock.Mock(pid=314)
+
+                def launch(*args, **kwargs):
+                    events.append("launch")
+                    if phase == "launch":
+                        signal.raise_signal(signal.SIGTERM)
+                    return process
+
+                def wait(**kwargs):
+                    events.append("wait")
+                    if phase == "wait" and events.count("wait") == 1:
+                        signal.raise_signal(signal.SIGTERM)
+                    return 0
+
+                def kill(group, sig):
+                    events.append("terminate-group")
+                    # Further cancellation during teardown must not interrupt
+                    # the process wait or the group-quiescence barrier.
+                    signal.raise_signal(signal.SIGTERM)
+                    signal.raise_signal(signal.SIGINT)
+
+                process.wait.side_effect = wait
+                posix = SimpleNamespace(name="posix", killpg=kill)
+                try:
+                    with (mock.patch.object(processes.subprocess, "Popen", side_effect=launch),
+                          mock.patch.object(processes, "os", posix),
+                          mock.patch.object(processes.signal, "SIGKILL", 9, create=True),
+                          mock.patch.object(processes, "_posix_group_alive",
+                                            side_effect=lambda group: events.append("quiescent") or False)):
+                        with self.assertRaises(SystemExit) as caught:
+                            self.run_tree("pass")
+                    self.assertEqual(caught.exception.code, 128 + signal.SIGTERM)
+                    self.assertNotIn("old-handler", events)
+                    self.assertEqual(events[-3:], ["terminate-group", "wait", "quiescent"])
+                    for sig, handler in installed.items():
+                        self.assertIs(signal.getsignal(sig), handler)
+                finally:
+                    for sig, handler in previous.items():
+                        signal.signal(sig, handler)
+
+    def test_signal_handlers_are_restored_after_completion_and_launch_failure(self):
+        previous = signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        try:
+            self.assertEqual(self.run_tree("pass").returncode, 0)
+            self.assertEqual(signal.getsignal(signal.SIGTERM), signal.SIG_IGN)
+            with mock.patch.object(processes.subprocess, "Popen", side_effect=OSError("synthetic launch failure")):
+                with self.assertRaises(OSError):
+                    self.run_tree("pass")
+            self.assertEqual(signal.getsignal(signal.SIGTERM), signal.SIG_IGN)
+        finally:
+            signal.signal(signal.SIGTERM, previous)
+
+    def test_partial_signal_install_failure_restores_handlers_without_launch(self):
+        previous = {sig: signal.getsignal(sig) for sig in (signal.SIGTERM, signal.SIGINT)}
+        install = signal.signal
+
+        def partial(sig, handler):
+            if sig == signal.SIGINT and getattr(handler, "__self__", None) is not None:
+                raise OSError("synthetic signal setup failure")
+            return install(sig, handler)
+
+        with (mock.patch.object(processes.signal, "signal", side_effect=partial),
+              mock.patch.object(processes.subprocess, "Popen") as popen):
+            with self.assertRaises(OSError):
+                self.run_tree("pass")
+            popen.assert_not_called()
+        for sig, handler in previous.items():
+            self.assertIs(signal.getsignal(sig), handler)
+
+    @unittest.skipUnless(os.name == "nt", "Windows containment and catchable signal contract")
+    def test_windows_assignment_cancellation_is_deferred_through_job_teardown(self):
+        events = []
+        assign = processes._WindowsJob.assign
+        teardown = processes._WindowsJob.terminate_and_wait
+
+        def cancel_after_assignment(job, process):
+            assign(job, process)
+            signal.raise_signal(signal.SIGTERM)
+            events.append("assigned")
+
+        def finish(job):
+            signal.raise_signal(signal.SIGTERM)
+            signal.raise_signal(signal.SIGINT)
+            teardown(job)
+            events.append("stopped")
+
+        with (mock.patch.object(processes._WindowsJob, "assign", cancel_after_assignment),
+              mock.patch.object(processes._WindowsJob, "terminate_and_wait", finish)):
+            with self.assertRaises(SystemExit) as caught:
+                self.run_tree("from threading import Event; Event().wait(120)")
+        self.assertEqual(caught.exception.code, 128 + signal.SIGTERM)
+        self.assertEqual(events, ["assigned", "stopped"])
+
+    def test_non_main_thread_is_rejected_before_launch(self):
+        failures = []
+
+        def run():
+            try:
+                self.run_tree("pass")
+            except BaseException as error:
+                failures.append(error)
+
+        with mock.patch.object(processes.subprocess, "Popen") as popen:
+            thread = Thread(target=run)
+            thread.start()
+            thread.join(timeout=10)
+            self.assertFalse(thread.is_alive())
+            popen.assert_not_called()
+        self.assertEqual(len(failures), 1)
+        self.assertIsInstance(failures[0], OSError)
+
+    @unittest.skipUnless(os.name == "posix", "Native POSIX signals and checkout locking")
+    def test_sigterm_keeps_checkout_locked_until_descendants_stop_despite_repeated_signals(self):
+        import report_live_tests as reports
+
+        grandchild = (
+            "import os; from pathlib import Path; from threading import Event; "
+            "Path('grandchild.pid').write_text(str(os.getpid())); "
+            "stream=open('signal-heartbeat','ab',buffering=0); delay=Event(); "
+            "exec('while True:\\n stream.write(b\"x\"); delay.wait(0.01)')"
+        )
+        child = (
+            "import os,subprocess,sys; from pathlib import Path; from threading import Event; "
+            "Path('group.pid').write_text(str(os.getpid())); "
+            f"subprocess.Popen([sys.executable,'-c',{grandchild!r}]); Event().wait(120)"
+        )
+        fixture = (
+            "import os,sys; from pathlib import Path; from threading import Event\n"
+            f"sys.path.insert(0,{str(Path(processes.__file__).parent)!r})\n"
+            "import live_test_process as processes\nimport report_live_tests as reports\n"
+            "original=processes._posix_group_alive\n"
+            "def barrier(group):\n"
+            " if original(group): return True\n"
+            " Path('teardown-ready').touch()\n"
+            " while not Path('release-teardown').exists(): Event().wait(0.01)\n"
+            " return False\n"
+            "processes._posix_group_alive=barrier\n"
+            "with reports.execution_lock(Path.cwd()), open('child-output.log','wb') as output:\n"
+            f" processes.run_process_tree([sys.executable,'-c',{child!r}], cwd=Path.cwd(), "
+            "env=os.environ.copy(), stdout=output, timeout=60)\n"
+        )
+
+        def ready(name):
+            path = self.root / name
+            deadline = time.monotonic() + 10
+            while not path.exists() and runner.poll() is None and time.monotonic() < deadline:
+                Event().wait(0.01)
+            self.assertTrue(path.exists(), f"Synthetic signal fixture did not reach {name}.")
+            return path
+
+        with (self.root / "signal-runner.log").open("wb") as output:
+            runner = subprocess.Popen([sys.executable, "-I", "-S", "-c", fixture], cwd=self.root,
+                                      stdout=output, stderr=subprocess.STDOUT)
+            try:
+                heartbeat = ready("signal-heartbeat")
+                os.kill(runner.pid, signal.SIGTERM)
+                ready("teardown-ready")
+                for name in ("group.pid", "grandchild.pid"):
+                    self.assert_exited(int((self.root / name).read_text()))
+                before = heartbeat.read_bytes()
+                for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP, signal.SIGQUIT):
+                    os.kill(runner.pid, sig)
+                Event().wait(0.1)
+                self.assertIsNone(runner.poll(), "Catchable signal bypassed the teardown barrier.")
+                with self.assertRaises(OSError):
+                    with reports.execution_lock(self.root):
+                        self.fail("Checkout lock released before teardown completed.")
+                self.assertEqual(heartbeat.read_bytes(), before)
+                (self.root / "release-teardown").touch()
+                self.assertEqual(runner.wait(timeout=10), 128 + signal.SIGTERM)
+                with reports.execution_lock(self.root):
+                    self.assertEqual(heartbeat.read_bytes(), before)
+            finally:
+                (self.root / "release-teardown").touch()
+                group = self.root / "group.pid"
+                if group.exists():
+                    try:
+                        os.killpg(int(group.read_text()), signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                if runner.poll() is None:
+                    runner.kill()
+                runner.wait(timeout=10)
 
     def test_linux_quiescence_distinguishes_active_zombie_and_other_groups(self):
         # /proc stat fields after the final ')' are state, parent PID, group PID.

@@ -28,6 +28,14 @@ separate, current build containing the reviewed live-method traits.
   If the OS cannot confirm teardown, the runner retains its lock rather than allow
   another invocation to delete outputs still being written. The execution deadline
   does not impose a separate deadline on that safety wait.
+- The helper must run on the main thread. Before launching, it installs temporary
+  handlers for `SIGTERM`, `SIGINT`, and available `SIGHUP`/`SIGQUIT`/`SIGBREAK` signals.
+  Cancellation during the test wait unwinds into teardown; requests during launch
+  or teardown are deferred until descendants are stopped. Repeated catchable signals
+  cannot bypass that barrier. Original handlers are then restored, and the first
+  request exits nonzero (`128 + signal`). Cancellation does not promise a fresh
+  report. `SIGKILL`, forced process termination, or agent loss cannot be handled;
+  externally enforced agent/process containment is still required for those cases.
 - Windows teardown prevents new job members, retains verified process handles,
   then terminates and waits for each process object to become signalled. Zero job
   accounting alone is not the completion barrier: process termination and pending
@@ -201,4 +209,8 @@ theory cases sharing one test definition.
 [test_live_test_process.py](test_live_test_process.py) exercises real local Python
 children and grandchildren, including timeout and early parent exit. It checks that
 no descendant can keep writing after return. It never invokes .NET or Azure; run it
-alongside the reporting tests when changing process lifetime handling.
+alongside the reporting tests when changing process lifetime handling. Signal-phase
+tests cover launch, wait, teardown, repeated requests and caller-handler restoration.
+The native POSIX regression sends real termination signals while a child/grandchild
+writes a heartbeat and verifies that the checkout stays locked until teardown finishes;
+it is skipped on Windows and runs in the credential-free Linux unit-test job.

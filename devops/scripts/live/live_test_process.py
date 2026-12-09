@@ -11,8 +11,54 @@ from pathlib import Path
 import signal
 import subprocess
 import sys
-from threading import Event
+from threading import Event, current_thread, main_thread
 from typing import BinaryIO
+
+
+class _TerminationSignals:
+    """Defer cancellation while launching or tearing down; unwind only at wait."""
+
+    def __init__(self):
+        self.requested: int | None = None
+        self.waiting = False
+        self.previous = {}
+
+    def _handle(self, signum, frame):
+        if self.requested is None:
+            self.requested = signum
+        if self.waiting:
+            # Further catchable cancellation must not interrupt the finally blocks
+            # that contain and reap descendants after this first request.
+            self.waiting = False
+            raise SystemExit(128 + self.requested)
+
+    def __enter__(self):
+        if current_thread() is not main_thread():
+            raise OSError("Process-tree execution requires the main thread.")
+        try:
+            for name in ("SIGTERM", "SIGINT", "SIGHUP", "SIGQUIT", "SIGBREAK"):
+                signum = getattr(signal, name, None)
+                if signum is not None and signum not in self.previous:
+                    self.previous[signum] = signal.signal(signum, self._handle)
+        except BaseException:
+            self.__exit__(*sys.exc_info())
+            raise
+        return self
+
+    def wait(self, process, timeout):
+        try:
+            self.waiting = True
+            if self.requested is not None:
+                self._handle(self.requested, None)
+            return process.wait(timeout=timeout)
+        finally:
+            self.waiting = False
+
+    def __exit__(self, kind, value, traceback):
+        for signum, handler in self.previous.items():
+            signal.signal(signum, handler)
+        if self.requested is not None:
+            raise SystemExit(128 + self.requested)
 
 
 def _posix_group_alive(group: int) -> bool:
@@ -200,6 +246,15 @@ def run_process_tree(command: list[str], *, cwd: Path, env: dict[str, str],
     checkout-lock release must not race still-running descendants. Cleanup also
     runs if the launcher exits early, rather than relying on a live parent PID.
     """
+    # Install before allocating containment or spawning anything. Recording a
+    # signal (rather than raising) during launch closes the Popen/assignment race
+    # without inheriting blocked signals or SIG_IGN into test descendants.
+    with _TerminationSignals() as termination:
+        return _run_process_tree(command, cwd=cwd, env=env, stdout=stdout,
+                                 timeout=timeout, termination=termination)
+
+
+def _run_process_tree(command, *, cwd, env, stdout, timeout, termination):
     if os.name == "nt":
         job = _WindowsJob()
         process = None
@@ -216,7 +271,7 @@ def run_process_tree(command: list[str], *, cwd: Path, env: dict[str, str],
                 job.assign(process)
                 process.stdin.write(b"1")
                 process.stdin.close()
-                return subprocess.CompletedProcess(command, process.wait(timeout=timeout))
+                return subprocess.CompletedProcess(command, termination.wait(process, timeout))
             finally:
                 # The job waits for all members, not just the launcher. Keep the
                 # log open and checkout lock held until ActiveProcesses reaches 0.
@@ -235,7 +290,7 @@ def run_process_tree(command: list[str], *, cwd: Path, env: dict[str, str],
                                stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                shell=False, start_new_session=True)
     try:
-        return subprocess.CompletedProcess(command, process.wait(timeout=timeout))
+        return subprocess.CompletedProcess(command, termination.wait(process, timeout))
     finally:
         # The group survives its original leader, so this still reaches descendants
         # when dotnet exits before its test hosts or ignores their lifetime.
