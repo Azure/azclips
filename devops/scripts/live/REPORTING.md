@@ -21,6 +21,17 @@ separate, current build containing the reviewed live-method traits.
   `Category=Live&FullyQualifiedName~X`. Whitespace and filter expressions are rejected,
   not normalized. `--timeout-seconds` must be finite, from 1 through 86400 seconds;
   its default is 1800.
+- The timeout stops execution of the contained process tree, not just the `dotnet`
+  launcher. Windows uses a Job Object assigned before the launcher can start tests;
+  POSIX uses a private session/process group. Teardown runs on timeout, interruption,
+  and early launcher exit, and finishes before integrity checks and lock release.
+  If the OS cannot confirm teardown, the runner retains its lock rather than allow
+  another invocation to delete outputs still being written. The execution deadline
+  does not impose a separate deadline on that safety wait.
+- Windows teardown prevents new job members, retains verified process handles,
+  then terminates and waits for each process object to become signalled. Zero job
+  accounting alone is not the completion barrier: process termination and pending
+  I/O cleanup can still be in progress. Integrity checks run only after both waits.
 - The runner does not build, sign in, validate credentials, or create a credential
   profile. Credentialed execution remains pending separate explicit authorization
   and approved, provisioned credentials. Adding the runner or these docs authorizes
@@ -29,7 +40,8 @@ separate, current build containing the reviewed live-method traits.
 Live scenarios can create, change, and delete real resources and incur costs.
 Authorization must cover those operations, not just health reads. Existing quota,
 permissions, resource-isolation, and cleanup limitations still apply; a process timeout
-does not guarantee cloud-resource cleanup.
+does not guarantee cloud-resource cleanup. On POSIX, descendants must remain in the
+private process group; intentionally detached processes require agent-level containment.
 
 ## Live selection and maintenance
 
@@ -88,6 +100,12 @@ The parser checks definitions, counters, unique executions, summary outcome and
 partial, aborted, inconsistent, or multiple TRX files cannot yield a passing run.
 A nonzero process exit without per-test failures is an execution error; startup
 failure and timeout also produce fresh error reports when output is available.
+VSTest may place xUnit's fixed `Class.Method [FAIL]` notification in a `RunInfo`
+error entry even when the run completed normally. The parser accepts that exact
+adapter envelope only when it matches an independently failed test result. Other
+run-level diagnostics remain execution errors, and diagnostic text is never published.
+The console result includes the same safe execution-reason code as the JSON report,
+so an execution error can be distinguished without exposing raw diagnostics.
 
 Every `NotExecuted` result counts as skipped. Other non-success outcomes are failures
 or execution errors. A class with passes and skips is failed; an all-skipped class is
@@ -179,3 +197,8 @@ not deleted; the legacy script and pipeline remain separate from this runner.
 temporary files, and synthetic TRX only: no .NET, Azure, credentials, Git commands,
 or network access. The parser also accepts real offline VSTest output, including
 theory cases sharing one test definition.
+
+[test_live_test_process.py](test_live_test_process.py) exercises real local Python
+children and grandchildren, including timeout and early parent exit. It checks that
+no descendant can keep writing after return. It never invokes .NET or Azure; run it
+alongside the reporting tests when changing process lifetime handling.

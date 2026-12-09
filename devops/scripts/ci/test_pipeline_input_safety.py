@@ -91,7 +91,9 @@ def expand_publish_template(template, parameters):
     return steps
 
 
-class PipelineInputSafetyTests(unittest.TestCase):
+class PipelineStepTestCase(unittest.TestCase):
+    """Shared Bash-step harness; all commands run against local stubs."""
+
     payloads = (
         "bad'; printf INJECTION_EXECUTED >&2; #",
         'bad"; printf INJECTION_EXECUTED >&2; #',
@@ -118,19 +120,25 @@ class PipelineInputSafetyTests(unittest.TestCase):
         cls.pipeline_root = Path(__file__).resolve().parents[3] / ".azure-pipelines"
 
     def load_step(self, filename, display_name, replacements):
-        pipeline = (self.pipeline_root / filename).read_text(encoding="utf-8")
-        end = pipeline.index(f"displayName: {display_name}\n")
+        # YAML permits an unterminated final line; the extraction regex expects
+        # line delimiters, including for the last task's environment mapping.
+        pipeline = (self.pipeline_root / filename).read_text(encoding="utf-8").rstrip("\n") + "\n"
+        # Steps sit at least four columns in, so a job with the same display name is not matched.
+        end = re.search(rf"(?m)^ {{4,}}displayName: {re.escape(display_name)}\n", pipeline).start()
+        end = pipeline.index(f"displayName: {display_name}\n", end)
         marker = "- bash: |\n"
         start = pipeline.rindex(marker, 0, end) + len(marker)
         script_end = pipeline.rfind("\n", start, end)
         script = textwrap.dedent(pipeline[start:script_end])
         env_match = re.match(
-            r"(?: *condition: [^\n]+\n)? *env:\n(?P<entries>(?: +[A-Z][A-Z0-9_]*: [^\n]+\n)+)",
+            r"(?: *(?:condition|retryCountOnTaskFailure): [^\n]+\n)* *env:\n(?P<entries>(?: +(?:#[^\n]*|[A-Z][A-Z0-9_]*: [^\n]+)\n)+)",
             pipeline[end + len(f"displayName: {display_name}\n"):],
         )
         self.assertIsNotNone(env_match, f"Missing task environment for {display_name}")
         environment = {}
         for entry in textwrap.dedent(env_match.group("entries")).splitlines():
+            if entry.startswith("#"):
+                continue
             name, value = entry.split(": ", 1)
             self.assertIn(value, replacements, f"Unexpected environment mapping: {entry}")
             environment[name] = replacements[value]
@@ -141,6 +149,11 @@ class PipelineInputSafetyTests(unittest.TestCase):
         return script, environment
 
     def run_step(self, script, environment, directory):
+        # Git Bash's Windows launcher prepends its real tools to PATH. Restore
+        # fixture precedence inside Bash so git/curl resolve to stubs, not the host.
+        if os.name == "nt" and "PATH" in environment:
+            environment = {**environment, "PIPELINE_TEST_PATH": environment["PATH"]}
+            script = 'export PATH="$(cygpath -up "$PIPELINE_TEST_PATH"):$PATH"\n' + script
         result = subprocess.run(
             [self.bash, "--noprofile", "--norc", "-s"],
             input=script,
@@ -153,6 +166,14 @@ class PipelineInputSafetyTests(unittest.TestCase):
         self.assertNotIn("INJECTION_EXECUTED", result.stderr)
         return result
 
+    def write_stub(self, path, script):
+        """Bash shebangs need LF endings, including when tests run on Windows."""
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(script, encoding="utf-8", newline="\n")
+        path.chmod(0o755)
+
+
+class PipelineInputSafetyTests(PipelineStepTestCase):
     def prepare_release(self, bump="patch", custom="x.y.z", branch="main"):
         script, environment = self.load_step(
             "azclips-trigger-stable-release.yml",
@@ -178,15 +199,13 @@ class PipelineInputSafetyTests(unittest.TestCase):
             bin_directory = root / "bin"
             bin_directory.mkdir()
             git = bin_directory / "git"
-            git.write_text(
+            self.write_stub(
+                git,
                 '#!/bin/bash\nprintf "%s\\n" "$@" >> git-calls\n'
                 'if [[ "$1" == "ls-remote" ]]; then exit 2; fi\n',
-                encoding="utf-8",
             )
-            git.chmod(0o755)
             gh = bin_directory / "gh"
-            gh.write_text("#!/bin/bash\nexit 0\n", encoding="utf-8")
-            gh.chmod(0o755)
+            self.write_stub(gh, "#!/bin/bash\nexit 0\n")
             environment["PATH"] = f"{bin_directory}{os.pathsep}{os.defpath}"
             result = self.run_step(script, environment, root)
             calls = root / "git-calls"
@@ -397,8 +416,7 @@ class PipelineInputSafetyTests(unittest.TestCase):
             bin_directory = root / "bin"
             bin_directory.mkdir()
             docker = bin_directory / "docker"
-            docker.write_text('#!/bin/bash\nprintf "%s\\n" "$@" > docker-args\n', encoding="utf-8")
-            docker.chmod(0o755)
+            self.write_stub(docker, '#!/bin/bash\nprintf "%s\\n" "$@" > docker-args\n')
             environment["PATH"] = f"{bin_directory}{os.pathsep}{os.defpath}"
             result = self.run_step(script, environment, root)
             arguments = (root / "docker-args").read_text(encoding="utf-8").splitlines()
@@ -438,11 +456,10 @@ class PipelineInputSafetyTests(unittest.TestCase):
             bin_directory = root / "bin"
             bin_directory.mkdir()
             curl = bin_directory / "curl"
-            curl.write_text(
+            self.write_stub(
+                curl,
                 '#!/bin/bash\nprintf "%s\\n" "$@" > curl-args\nprintf "%s" "$STUB_STATUS"\nexit "$STUB_EXIT"\n',
-                encoding="utf-8",
             )
-            curl.chmod(0o755)
             environment["PATH"] = f"{bin_directory}{os.pathsep}{os.defpath}"
             result = self.run_step(script, environment, root)
             arguments_file = root / "curl-args"
@@ -554,6 +571,474 @@ class PipelineInputSafetyTests(unittest.TestCase):
         ):
             with self.subTest(always=statuses):
                 self.assertEqual(self.run_publish_template(always_calls, 2, statuses=statuses), expected)
+
+
+class RecordingRefreshPipelineTests(PipelineStepTestCase):
+    """Exercise live-health wiring offline; never run the real reporter or sign-in."""
+
+    pipeline_name = "azclips-refresh-recordings.yml"
+    safe_outputs = {
+        "live-results.json": '{"schemaVersion":2,"reportType":"live-test-health","mode":"live"}\n',
+        "summary.md": "# Synthetic live-test health\n",
+    }
+
+    def read_pipeline(self):
+        return (self.pipeline_root / self.pipeline_name).read_text(encoding="utf-8")
+
+    def expanded_pipeline(self, project="release"):
+        """Expand this pipeline's conditional blocks without contacting Azure DevOps."""
+        conditional = re.compile(
+            r"(?m)^(?P<indent> *)- \$\{\{ if (?P<condition>.+) \}\}:\n"
+            r"(?P<body>(?:(?P=indent)  [^\n]*\n|\n)*)"
+        )
+
+        def include(match):
+            enabled = evaluate_condition(
+                match["condition"],
+                {"System.TeamProject": project},
+            )
+            if not enabled:
+                return ""
+            return textwrap.indent(textwrap.dedent(match["body"]), match["indent"])
+
+        return conditional.sub(include, self.read_pipeline())
+
+    def validate_refresh_inputs(self, scenario_filter=" ", branch="refs/heads/main"):
+        script, environment = self.load_step(
+            self.pipeline_name,
+            "Validate Refresh Inputs",
+            {
+                "${{ parameters.scenario_filter }}": scenario_filter,
+                "$(Build.SourceBranch)": branch,
+            },
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            return self.run_step(script, environment, Path(directory))
+
+    def test_refresh_filter_is_trimmed_and_passed_on(self):
+        for scenario_filter, expected in (
+            (" ", ""),
+            ("", ""),
+            ("GroupCreate", "GroupCreate"),
+            ("  Resources.GroupDelete_1 ", "Resources.GroupDelete_1"),
+        ):
+            with self.subTest(scenario_filter=scenario_filter):
+                result = self.validate_refresh_inputs(scenario_filter)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assert_logging_commands(
+                    result.stdout, [f"##vso[task.setvariable variable=ScenarioFilter]{expected}"])
+
+    def test_refresh_filter_is_rejected_as_data(self):
+        for payload in (*self.payloads, *self.logging_payloads, "a b", "Group*", "a|b", "$(ScenarioFilter)"):
+            with self.subTest(payload=payload):
+                result = self.validate_refresh_inputs(payload)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("ERROR: scenario_filter may contain only", result.stdout)
+                self.assert_logging_commands(result.stdout)
+
+    def test_refresh_runs_only_from_main(self):
+        for branch in ("refs/heads/other", "refs/pull/1/merge", "refs/heads/main2", *self.logging_payloads):
+            with self.subTest(branch=branch):
+                result = self.validate_refresh_inputs(branch=branch)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("ERROR: Live tests run only from refs/heads/main", result.stdout)
+                self.assert_logging_commands(result.stdout)
+
+    def test_refresh_pipeline_runs_in_release_on_a_weekly_schedule(self):
+        pipeline = self.read_pipeline()
+        self.assertIn("trigger: none\npr: none\n", pipeline)
+        self.assertRegex(
+            pipeline,
+            r"- cron: '0 6 \* \* 1'\n(?:  [^\n]*\n)*?  branches:\n"
+            r"    include:\n    - main\n(?:  #[^\n]*\n)*  always: true\n",
+        )
+        guard = "  - template: templates/dist/steps/validate-release-project.yml\n"
+        self.assertIn(guard, pipeline)
+        self.assertLess(pipeline.index(guard), pipeline.index("displayName: Validate Refresh Inputs"))
+        parameters = pipeline.split("\nparameters:\n", 1)[1].split("\nvariables:\n", 1)[0]
+        self.assertEqual(re.findall(r"(?m)^- name: (.+)$", parameters), ["scenario_filter"])
+
+    def test_legacy_github_recording_refresh_workflow_is_retired(self):
+        root = self.pipeline_root.parent
+        self.assertFalse((root / ".github/workflows/refresh-recordings.yml").exists())
+        # Retiring scheduled automation does not remove owner maintenance tooling.
+        self.assertTrue((root / "devops/scripts/live/refresh_recordings.py").is_file())
+
+    def test_scheduled_reporting_uses_live_auth_without_github_or_repair(self):
+        report = self.expanded_pipeline()
+        for text in (
+            "group: 'azclips-live-test'",
+            "  - task: AzurePowerShell@5\n",
+            "    displayName: Get Live Test Secret From Key Vault\n",
+            "    displayName: Sign In To The Live Test Subscription\n",
+            "azureSubscription: $(LiveTestServiceConnectionName)",
+            "LIVE_TEST_KEY_VAULT: $(LiveTestServicePrincipalKeyVaultName)",
+            "LIVE_TEST_SECRET_KEY: $(LiveTestServicePrincipalSecretName)",
+        ):
+            with self.subTest(step=text):
+                self.assertIn(text, report)
+        self.assertNotIn("group: 'azclips-live-test'", self.expanded_pipeline(project="public"))
+        # Ignore comments describing the retired flow; executable YAML must not
+        # carry repair switches, GitHub credentials, or Git/PR mutation commands.
+        executable = "\n".join(line for line in report.splitlines() if not line.lstrip().startswith("#"))
+        for text in (
+            "open_pr", "get-github-pat-token", "GH_TOKEN", "GITHUB_TOKEN",
+            "refresh_recordings.py", "--playback-only", "--record", "Build.Reason",
+        ):
+            with self.subTest(forbidden=text):
+                self.assertNotIn(text, executable)
+        self.assertNotRegex(executable, r"\b(?:git|gh)\s+(?:push|commit|checkout|switch|branch|pr)\b")
+        self.assertEqual(re.findall(r"(?m)^    condition: (.+)$", report), ["always()"])
+
+    def test_python_and_foundation_preflight_precede_build_and_credentials(self):
+        pipeline = self.read_pipeline()
+        self.assertRegex(
+            pipeline,
+            r"  - task: UsePythonVersion@0\n    displayName: Python 3\.12\n"
+            r"    inputs:\n      versionSpec: '3\.12'\n      architecture: x64\n",
+        )
+        preflight = re.search(
+            r"  - bash: \|\n(?P<script>(?:      [^\n]*\n|\n)*)"
+            r"    displayName: Validate Live Reporting Foundation\n",
+            pipeline,
+        )
+        self.assertIsNotNone(preflight)
+        script = textwrap.dedent(preflight["script"])
+        self.assertIn("set -euo pipefail", script)
+        self.assertIn("sys.version_info >= (3, 12)", script)
+        self.assertIn("devops/scripts/live/report_live_tests.py devops/scripts/live/live_test_process.py", script)
+        self.assertIn('if [[ ! -f "$file" ]]', script)
+        self.assertIn("exit 1", script)
+        self.assertEqual(
+            [line for line in script.splitlines() if line.startswith("python3 devops/")],
+            ["python3 devops/scripts/live/report_live_tests.py"],
+        )
+        ordered = (
+            "displayName: Validate Refresh Inputs", "task: UsePythonVersion@0",
+            "displayName: Validate Live Reporting Foundation", "task: UseDotNet@2",
+            "displayName: Build\n", "displayName: Get Live Test Secret From Key Vault",
+            "displayName: Sign In To The Live Test Subscription", "displayName: Run Live Test Health Report",
+        )
+        positions = [pipeline.index(text) for text in ordered]
+        self.assertEqual(positions, sorted(positions))
+
+    def live_publish_parameters(self):
+        match = re.search(
+            r"(?m)^  - template: templates/dist/steps/publish-artifact.yml\n"
+            r"    parameters:\n(?P<entries>(?:      [^\n]+\n)+)",
+            self.read_pipeline(),
+        )
+        self.assertIsNotNone(match)
+        return dict(line.strip().split(": ", 1) for line in match["entries"].splitlines())
+
+    def live_artifacts(self, variables, job_status, attempt=1):
+        template = (self.pipeline_root / "templates/dist/steps/publish-artifact.yml").read_text(encoding="utf-8")
+        default = re.search(r"- name: retry_mode\n  type: string\n  default: (\w+)\n", template)
+        self.assertIsNotNone(default)
+        steps = expand_publish_template(template, {"retry_mode": default[1], **self.live_publish_parameters()})
+        return [
+            step["artifact"].replace("$(System.JobAttempt)", str(attempt))
+            for step in steps
+            if evaluate_condition(step["condition"], {**variables, "System.JobAttempt": str(attempt)}, job_status)
+        ]
+
+    def test_live_artifact_stages_only_safe_results_and_handles_failure_cancellation_and_retries(self):
+        parameters = self.live_publish_parameters()
+        self.assertEqual(parameters["display_name"], "Publish Live Test Results")
+        self.assertEqual(parameters["artifact_name"], "LiveTestResults")
+        self.assertEqual(parameters["target_path"], "$(Agent.TempDirectory)/azclips-live-report-publish")
+        self.assertEqual(parameters["condition"], "and(not(canceled()), eq(variables['LiveResultsWritten'], 'true'))")
+        self.assertIn("- name: LiveResultsWritten\n  value: 'false'\n", self.read_pipeline())
+        for status in ("Succeeded", "SucceededWithIssues", "Failed", "Canceled"):
+            for written in ("true", "false", ""):
+                for attempt in (1, 2, 3):
+                    with self.subTest(status=status, written=written, attempt=attempt):
+                        name = "LiveTestResults" if attempt == 1 else f"LiveTestResults_attempt{attempt}"
+                        expected = [name] if written == "true" and status != "Canceled" else []
+                        self.assertEqual(self.live_artifacts({"LiveResultsWritten": written}, status, attempt), expected)
+
+    def run_live_report(self, exit_code, new_outputs=("live-results.json", "summary.md"),
+                        old_outputs=("live-results.json", "summary.md"), marker_time_outputs=(),
+                        storage_key="synthetic-storage-key-for-offline-tests", scenario_filter=""):
+        """Run only the YAML Bash, with python3 replaced by a no-network Bash fixture."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            report_dir = root / "artifacts/live-report"
+            publish_dir = root / "agent-temp/azclips-live-report-publish"
+            temporary = root / "tmp"
+            for path in (report_dir, publish_dir, temporary):
+                path.mkdir(parents=True)
+            for name in old_outputs:
+                path = report_dir / name
+                path.write_text(f"old {name}\n", encoding="utf-8")
+                os.utime(path, (946684800, 946684800))  # 2000-01-01, never fresh.
+            protected = {
+                "artifacts/live-report.lock": "runner-owned lock\n",
+                "artifacts/live-report/private.log": "unpublishable report-adjacent log\n",
+                "artifacts/live-report/nested/output.trx": "unpublishable nested TRX\n",
+                "artifacts/live-test-results/test-output.log": "unpublishable raw log\n",
+            }
+            for name, content in protected.items():
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content, encoding="utf-8")
+            (publish_dir / "previous.json").write_text("stale staged result\n", encoding="utf-8")
+            (publish_dir / "raw.log").write_text("stale staged log\n", encoding="utf-8")
+            bin_directory = root / "bin"
+            bin_directory.mkdir()
+            self.write_stub(
+                bin_directory / "python3",
+                '#!/usr/bin/env bash\n'
+                'set -euo pipefail\n'
+                'printf "call\\n" >> runner-calls\n'
+                'printf "%s\\n" "$@" >> runner-arguments\n'
+                'if [[ -v AZCLIPS_TEST_STORAGE_ACCOUNT_KEY ]]; then\n'
+                '  printf "set\\n" > storage-key-state\n'
+                '  if [[ "$AZCLIPS_TEST_STORAGE_ACCOUNT_KEY" == "$STUB_EXPECTED_STORAGE_KEY" ]]; then\n'
+                '    printf "matched\\n" >> storage-key-state\n'
+                '  fi\n'
+                'else\n'
+                '  printf "unset\\n" > storage-key-state\n'
+                'fi\n'
+                '[[ -z "${DBUS_SESSION_BUS_ADDRESS+x}${XDG_RUNTIME_DIR+x}" ]] || exit 91\n'
+                '[[ "$AZCLIPS_HOME" == "$STUB_EXPECTED_HOME" && "$AZCLIPS_TEST_RUN_ID" == 42 ]] || exit 92\n'
+                'for name in $STUB_NEW_OUTPUTS; do\n'
+                '  case "$name" in\n'
+                '    live-results.json) printf "%s\\n" \'{"schemaVersion":2,"reportType":"live-test-health","mode":"live"}\' > "artifacts/live-report/$name" ;;\n'
+                '    summary.md) printf "# Synthetic live-test health\\n" > "artifacts/live-report/$name" ;;\n'
+                '  esac\n'
+                # Guarantee strict freshness on coarse-resolution filesystems; no sleeps.
+                '  touch -t 203701010000 "artifacts/live-report/$name"\n'
+                'done\n'
+                'for name in $STUB_MARKER_TIME_OUTPUTS; do\n'
+                '  touch -r "$TMPDIR"/tmp.* "artifacts/live-report/$name"\n'
+                'done\n'
+                'exit "$STUB_EXIT"\n',
+            )
+            script, environment = self.load_step(
+                self.pipeline_name,
+                "Run Live Test Health Report",
+                {
+                    "$(Agent.TempDirectory)/azclips-home": (root / "agent-temp/azclips-home").as_posix(),
+                    "$(ScenarioFilter)": scenario_filter,
+                    "$(Agent.TempDirectory)/azclips-live-report-publish": publish_dir.as_posix(),
+                    "$(Build.BuildId)": "42",
+                    "$(LiveTestStorageAccountKey)": storage_key,
+                },
+            )
+            environment.update(
+                PATH=os.pathsep.join((str(bin_directory), os.defpath)),
+                TMPDIR=temporary.as_posix(),
+                STUB_EXIT=str(exit_code),
+                STUB_NEW_OUTPUTS=" ".join(new_outputs),
+                STUB_MARKER_TIME_OUTPUTS=" ".join(marker_time_outputs),
+                STUB_EXPECTED_STORAGE_KEY=storage_key,
+                STUB_EXPECTED_HOME=(root / "agent-temp/azclips-home").as_posix(),
+                DBUS_SESSION_BUS_ADDRESS="synthetic-session-bus",
+                XDG_RUNTIME_DIR="synthetic-runtime-directory",
+            )
+            result = self.run_step(script, environment, root)
+            self.assertFalse(bool(storage_key) and storage_key in result.stdout + result.stderr,
+                             "Storage key leaked to the console")
+
+            def captured(name):
+                path = root / name
+                return path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+
+            return {
+                "result": result,
+                "arguments": captured("runner-arguments"),
+                "calls": captured("runner-calls"),
+                "storage_key": captured("storage-key-state"),
+                "publish_dir": publish_dir.as_posix(),
+                "published": {path.relative_to(publish_dir).as_posix(): path.read_text(encoding="utf-8")
+                              for path in publish_dir.rglob("*") if path.is_file()},
+                "source": {name: (report_dir / name).read_text(encoding="utf-8")
+                           for name in self.safe_outputs if (report_dir / name).exists()},
+                "protected": {name: (root / name).is_file() and (root / name).read_text(encoding="utf-8") == content
+                              for name, content in protected.items()},
+                "markers": list(temporary.iterdir()),
+                "variables": {"LiveResultsWritten": "false", **dict(re.findall(
+                    r"##vso\[task\.setvariable variable=(\w+)\](\S*)", result.stdout))},
+            }
+
+    def test_reporting_executes_once_stages_only_safe_outputs_and_preserves_failures(self):
+        for scenario_filter in ("", "Resources.GroupCreate_1"):
+            for exit_code in (0, 2, 3):
+                with self.subTest(exit_code=exit_code, scenario_filter=scenario_filter):
+                    fixture = self.run_live_report(exit_code, scenario_filter=scenario_filter)
+                    result = fixture["result"]
+                    self.assertEqual(result.returncode, exit_code, result.stdout + result.stderr)
+                    self.assertEqual(fixture["calls"], ["call"])
+                    self.assertEqual(fixture["arguments"], [
+                        "devops/scripts/live/report_live_tests.py", "--execute", "--filter", scenario_filter,
+                        "--timeout-seconds", "18000",
+                    ])
+                    self.assertEqual(fixture["published"], self.safe_outputs)
+                    self.assertEqual(fixture["source"], self.safe_outputs)
+                    self.assertTrue(all(fixture["protected"].values()), fixture["protected"])
+                    self.assertEqual(fixture["markers"], [])
+                    self.assert_logging_commands(result.stdout, [
+                        "##vso[task.setvariable variable=LiveResultsWritten]true",
+                        f"##vso[task.uploadsummary]{fixture['publish_dir']}/summary.md",
+                        f"##vso[task.setvariable variable=LiveTestExitCode]{exit_code}",
+                    ])
+                    self.assertEqual(fixture["variables"]["LiveTestExitCode"], str(exit_code))
+                    self.assertEqual(self.live_artifacts(fixture["variables"], "Failed"), ["LiveTestResults"])
+
+    def assert_no_live_report_published(self, fixture, exit_code):
+        result = fixture["result"]
+        self.assertEqual(result.returncode, exit_code, result.stdout + result.stderr)
+        self.assertEqual(fixture["calls"], ["call"])
+        self.assertEqual(fixture["published"], {})
+        self.assertTrue(all(fixture["protected"].values()), fixture["protected"])
+        self.assertEqual(fixture["markers"], [])
+        self.assert_logging_commands(result.stdout, [
+            "##vso[task.logissue type=error]No fresh live-test report was produced; previous results will not be published.",
+            f"##vso[task.setvariable variable=LiveTestExitCode]{exit_code}",
+        ])
+        self.assertEqual(fixture["variables"]["LiveTestExitCode"], str(exit_code))
+        self.assertEqual(self.live_artifacts(fixture["variables"], "Failed"), [])
+
+    def test_reporting_never_publishes_stale_or_partially_refreshed_outputs(self):
+        for new_outputs in ((), ("live-results.json",), ("summary.md",)):
+            for exit_code in (0, 1, 2, 3):
+                with self.subTest(new_outputs=new_outputs, exit_code=exit_code):
+                    fixture = self.run_live_report(exit_code, new_outputs=new_outputs)
+                    self.assert_no_live_report_published(fixture, exit_code or 2)
+                    for name in self.safe_outputs:
+                        expected = self.safe_outputs[name] if name in new_outputs else f"old {name}\n"
+                        self.assertEqual(fixture["source"][name], expected)
+
+    def test_reporting_requires_both_outputs_even_after_a_zero_exit(self):
+        for new_outputs in ((), ("live-results.json",), ("summary.md",)):
+            for exit_code in (0, 2, 3):
+                with self.subTest(new_outputs=new_outputs, exit_code=exit_code):
+                    fixture = self.run_live_report(exit_code, new_outputs=new_outputs, old_outputs=())
+                    self.assert_no_live_report_published(fixture, exit_code or 2)
+                    self.assertEqual(set(fixture["source"]), set(new_outputs))
+
+    def test_reporting_requires_each_output_strictly_newer_than_the_marker(self):
+        for names in (("live-results.json",), ("summary.md",), tuple(self.safe_outputs)):
+            with self.subTest(marker_time_outputs=names):
+                fixture = self.run_live_report(0, marker_time_outputs=names)
+                self.assert_no_live_report_published(fixture, 2)
+
+    def test_reporting_rejects_an_unresolved_filter_before_invoking_the_runner(self):
+        fixture = self.run_live_report(0, scenario_filter="$(ScenarioFilter)")
+        result = fixture["result"]
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("The validated scenario filter was not set", result.stdout)
+        self.assertEqual(fixture["calls"], [])
+        self.assert_logging_commands(result.stdout)
+        self.assertEqual(self.live_artifacts(fixture["variables"], "Failed"), [])
+
+    def test_optional_storage_key_is_unset_with_a_warning_when_absent_or_unresolved(self):
+        for storage_key in ("", "$(LiveTestStorageAccountKey)"):
+            with self.subTest(kind="empty" if not storage_key else "unresolved"):
+                fixture = self.run_live_report(3, storage_key=storage_key)
+                result = fixture["result"]
+                self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
+                self.assertEqual(fixture["storage_key"], ["unset"])
+                self.assertEqual(fixture["published"], self.safe_outputs)
+                self.assert_logging_commands(result.stdout, [
+                    "##vso[task.logissue type=warning]Storage data-plane tests require an approved account-key secret; missing setup will remain visible as test failures.",
+                    "##vso[task.setvariable variable=LiveResultsWritten]true",
+                    f"##vso[task.uploadsummary]{fixture['publish_dir']}/summary.md",
+                    "##vso[task.setvariable variable=LiveTestExitCode]3",
+                ])
+
+    def test_supplied_synthetic_storage_key_reaches_only_the_child_environment(self):
+        fixture = self.run_live_report(0)
+        result = fixture["result"]
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(fixture["storage_key"], ["set", "matched"])
+        self.assertNotIn("type=warning", result.stdout + result.stderr)
+
+    def sign_in_live(self, **overrides):
+        values = {
+            "$(LiveTestServicePrincipalId)": "11111111-1111-1111-1111-111111111111",
+            "$(LiveTestServicePrincipalSecret)": "not-a-real-secret",
+            "$(LiveTestTenantId)": "22222222-2222-2222-2222-222222222222",
+            "$(LiveTestSubscriptionId)": "33333333-3333-3333-3333-333333333333",
+            **overrides,
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            values["$(Agent.TempDirectory)/azclips-home"] = str(root / "azclips-home")
+            script, environment = self.load_step(
+                self.pipeline_name, "Sign In To The Live Test Subscription", values)
+            cli = root / "artifacts/Debug/Core.Cli/az"
+            self.write_stub(cli, '#!/usr/bin/env bash\nprintf "%s\\n" "$@" > "$AZCLIPS_HOME.args"\n')
+            result = self.run_step(script, environment, root)
+            arguments_file = root / "azclips-home.args"
+            arguments = arguments_file.read_text(encoding="utf-8").splitlines() if arguments_file.exists() else None
+            return script, result, arguments
+
+    def test_live_sign_in_passes_values_as_data(self):
+        for payload in self.payloads:
+            if "\n" in payload:
+                continue
+            with self.subTest(payload=payload):
+                script, result, arguments = self.sign_in_live(**{"$(LiveTestServicePrincipalSecret)": payload})
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertEqual(arguments, [
+                    "login", "--service-principal",
+                    "--client-id", "11111111-1111-1111-1111-111111111111",
+                    "--client-secret", payload,
+                    "--tenant-id", "22222222-2222-2222-2222-222222222222",
+                    "--subscription-id", "33333333-3333-3333-3333-333333333333",
+                ])
+                self.assertNotIn(payload, script)
+                self.assertNotIn(payload, result.stdout + result.stderr)
+
+    def test_live_sign_in_rejects_a_secret_azclips_would_misparse(self):
+        _, result, arguments = self.sign_in_live(**{"$(LiveTestServicePrincipalSecret)": "-starts-with-dash"})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("starts with '-'", result.stdout)
+        self.assertNotIn("-starts-with-dash", result.stdout + result.stderr)
+        self.assertIsNone(arguments)
+
+    def test_live_sign_in_requires_the_variable_group(self):
+        for macro in ("$(LiveTestServicePrincipalId)", "$(LiveTestServicePrincipalSecret)",
+                      "$(LiveTestTenantId)", "$(LiveTestSubscriptionId)"):
+            for value in (macro, ""):
+                with self.subTest(macro=macro, value=value):
+                    _, result, arguments = self.sign_in_live(**{macro: value})
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("Link the live test variable group", result.stdout)
+                    self.assertIsNone(arguments)
+
+    def test_live_sign_in_is_removed_after_every_run(self):
+        pipeline = self.read_pipeline()
+        # Every step that touches the azclips profile uses the job's temp directory.
+        self.assertEqual(pipeline.count("AZCLIPS_HOME: $(Agent.TempDirectory)/azclips-home"), 3)
+        cleanup = pipeline[pipeline.index("displayName: Remove The Live Test Sign-In"):]
+        self.assertIn("condition: always()", cleanup)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            home = root / "agent-temp/azclips-home"
+            script, environment = self.load_step(
+                self.pipeline_name, "Remove The Live Test Sign-In",
+                {"$(Agent.TempDirectory)/azclips-home": home.as_posix()},
+            )
+            files = (
+                home / "profile", root / "artifacts/live-test-results/test-output.log",
+                root / "artifacts/live-report/live-results.json", root / "artifacts/live-report.lock",
+                root / "agent-temp/azclips-live-report-publish/summary.md",
+            )
+            for path in files:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("synthetic fixture\n", encoding="utf-8")
+            result = self.run_step(script, environment, root)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertFalse(home.exists())
+            self.assertFalse((root / "artifacts/live-test-results").exists())
+            for path in files[2:]:
+                self.assertTrue(path.is_file())
+        # The secret reaches a script only through an environment mapping.
+        self.assertEqual(pipeline.count("$(LiveTestServicePrincipalSecret)"), 1)
+        self.assertIn("issecret=true;isreadonly=true", pipeline)
 
 
 class PipelineArtifactRetryTests(unittest.TestCase):

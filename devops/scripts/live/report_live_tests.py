@@ -17,6 +17,8 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 import xml.etree.ElementTree as ET
 
+from live_test_process import run_process_tree
+
 
 REPORT_DIR = Path("artifacts/live-report")
 RAW_DIR = Path("artifacts/live-test-results")
@@ -146,6 +148,7 @@ def parse_trx(path: Path, modules: dict[str, str]) -> ParsedResults:
         outcomes = dict.fromkeys(OUTCOMES, 0)
         execution_ids: set[str] = set()
         referenced_ids: set[str] = set()
+        failed_methods: set[str] = set()
         containers = findall(document, "Results")
         results = findall(document, "Results/UnitTestResult")
         if len(containers) != 1 or len(containers[0]) != len(results):
@@ -170,6 +173,8 @@ def parse_trx(path: Path, modules: dict[str, str]) -> ParsedResults:
                 item.skippedTests += 1
             elif method_name not in item.failedTests:
                 item.failedTests.append(method_name)
+            if outcome == "Failed":
+                failed_methods.add(f"{class_name}.{method_name}")
             # Keep valid evidence even if a later row or the summary is invalid.
             parsed.classes = list(by_class.values())
 
@@ -194,13 +199,29 @@ def parse_trx(path: Path, modules: dict[str, str]) -> ParsedResults:
         summary = summaries[0]
         failures = parsed.totals()["failed"]
         allowed = {"Completed", "Passed"} | ({"Failed"} if failures else set())
+
+        def explained_test_failure(info: ET.Element) -> bool:
+            # VSTest records xUnit's ordinary failed-method notification as a
+            # RunInfo Error too. Accept only the fixed adapter envelope referring
+            # to an already-failed result; never copy this diagnostic into reports.
+            if info.get("outcome") != "Error" or len(info) != 1 or info[0].tag != namespace + "Text":
+                return False
+            if len(info[0]) or (info.text or "").strip() or (info[0].tail or "").strip():
+                return False
+            notification = re.fullmatch(
+                rf"\[xUnit\.net [0-9]+:[0-9]{{2}}:[0-9]{{2}}\.[0-9]+\][ \t]+"
+                rf"(?P<method>{FULL_NAME})[ \t]+\[FAIL\]",
+                (info[0].text or "").strip(),
+            )
+            return notification is not None and notification["method"] in failed_methods
+
         if (summary.get("outcome") not in allowed
                 or (summary.get("outcome") == "Passed" and (failures or outcomes[SKIPPED]))
                 or any(element.get("executionResult", "Completed") not in allowed
                       for element in (document, summary, *results))
                 or outcomes["Pending"] or outcomes["InProgress"]
                 or findall(summary, "Output/ErrorInfo")
-                or any(info.get("outcome") not in {"Passed", "Completed"}
+                or any(info.get("outcome") not in {"Passed", "Completed"} and not explained_test_failure(info)
                        for info in findall(summary, "RunInfos/RunInfo"))):
             parsed.reason = "incomplete-trx"
         if not results and parsed.reason is None:
@@ -339,7 +360,8 @@ def write_report(root: Path, parsed: ParsedResults, started: str, scenario_filte
         print("Live test health: error; report write failed; exit=2.")
         return 2
     print(f"Live test health: {status}; tests={tests['total']}, passed={tests['passed']}, "
-          f"failed={tests['failed']}, skipped={tests['skipped']}; exit={code}.")
+            f"failed={tests['failed']}, skipped={tests['skipped']}; "
+            f"reason={parsed.reason or 'none'}; exit={code}.")
     return code
 
 
@@ -400,9 +422,8 @@ def execute(root: Path, scenario_filter: str, timeout: float, reason: str | None
                    "--filter", test_filter, "--logger", "trx;LogFileName=live.trx",
                    "--results-directory", str(root / RAW_DIR)]
         with (root / RAW_DIR / "test-output.log").open("wb") as log:
-            process = subprocess.run(command, cwd=root, env=child_env, stdout=log,
-                                     stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                                     timeout=timeout, shell=False, check=False)
+            process = run_process_tree(command, cwd=root, env=child_env,
+                                       stdout=log, timeout=timeout)
         trx_files = list((root / RAW_DIR).rglob("*.trx"))
         if len(trx_files) != 1:
             parsed.reason = "missing-trx" if not trx_files else "unexpected-trx"

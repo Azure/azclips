@@ -1,42 +1,140 @@
-# Live recording refresh
+# Live scenario health reporting
 
-For live-test health reporting without recording generation or repair, see
-[REPORTING.md](REPORTING.md). The standalone reporter does not change this workflow.
+PR2 integrates reviewed live scenarios into the existing `azclips-refresh-recordings`
+internal pipeline without capturing or rewriting recordings. The integration keeps its
+identity, Monday 06:00 UTC schedule on `main` in the `release` project, the approved
+`azclips-live-test` variable group and authorized manual class filter. It does not repair
+failures, fetch a GitHub publishing token, push branches or open pull requests. Module
+owners investigate failures and update recordings manually when a reviewed fix requires it.
 
-The `Refresh recordings` workflow replays every scenario on a schedule, re-records only the
-ones that fail, and opens a pull request with the rewritten files. Playback that still passes
-proves nothing about today's Azure; this catches recordings that have gone stale.
+## Scope and follow-up
 
-`refresh_recordings.py` holds all of the logic and runs the same from a developer machine:
+The scheduled report is **LIVE ONLY**. It does not read recordings for playback and
+cannot detect corrupt or stale playback fixtures. The before/after recording integrity
+check guards against unintended changes; it does not validate playback behavior.
+Existing offline CI performs Playback against the committed fixtures. A separate
+scheduled playback report remains a follow-up and is **not implemented** by this PR2.
+Neither live success nor playback success proves the other mode is healthy.
 
-```
-python3 devops/scripts/live/refresh_recordings.py --playback-only
-```
+This PR2 does not close the entire clarified reporting requirement or issue #1357.
+Dashboard integration is maintained separately and is not delivered or validated here.
+External controls, resource cleanup and production readiness require owner verification.
 
-reports which scenario classes are stale without touching Azure. Without the flag the script
-re-records the failing classes, which needs a signed-in profile with a subscription, then
-replays them and runs the secret scan over the rewritten files. The run fails if anything
-still fails after a re-record, if a failing test class has no recording to refresh, or if the
-scan finds anything; the pull request is never opened over scan findings.
+See [REPORTING.md](REPORTING.md) for the foundation runner and schema-2 contract.
+PR1's Live-mode foundation is merged as #1534. PR2 adds the descendant-process
+timeout/process-lifetime helper and failed-method classifier fixes on top of that
+foundation; those fixes were not part of PR1. Descendants must terminate before
+integrity checks and checkout-lock release. The preflight rejects a checkout without
+the reporter/helper before building or reading credentials; it never fetches or
+overlays PR code at runtime.
 
-## Runner
+## Execution flow
 
-The workflow needs a self-hosted runner labeled `live-recorder` on a VM with a system-assigned
-managed identity that has Contributor on the test subscription; managed identity is the only
-non-interactive login azclips supports. The repository variable `LIVE_TEST_SUBSCRIPTION_ID`
-holds the subscription id, since managed identity login requires it explicitly.
+1. Check the internal project and `refs/heads/main`. Reject malformed manual filters;
+   surrounding whitespace is trimmed, then only letters, digits, `_` and `.` are accepted.
+2. Select Python 3.12, validate the foundation imports with a plan-only invocation,
+   install the pinned .NET SDK and build the solution in Debug.
+3. Use the existing approved connection to read the live-test principal secret at
+   runtime. Names and secret values are passed through task environment variables;
+   no credentials or resource identifiers are committed to the repository.
+4. Explicitly sign the built Azclips CLI in. An ADO task's own Azure login does not
+   populate the Azclips profile store. `AZCLIPS_HOME` isolates that profile under the
+   agent's temporary directory; session bus/keyring access is disabled consistently.
+5. Invoke `report_live_tests.py --execute` once with the validated filter and a
+   five-hour execution limit. The foundation selects `Category=Live`, sets child
+   `AZURE_TEST_MODE=Live`, and checks that recording contents/inventory stay unchanged.
+6. Copy only newly produced `live-results.json` and `summary.md` into a separate
+   temporary publish directory, then publish them even when tests or execution fail.
+7. An `always()` step removes the Azclips profile and sensitive raw diagnostics.
 
-On the GitHub side the workflow runs on the automatic token, with two settings required:
-workflow permissions allowed to write, and Allow GitHub Actions to create and approve pull
-requests enabled for the repository. A pull request opened with the automatic token does not
-trigger its own checks, so store a fine-grained PAT with contents and pull requests write as
-the `LIVE_REFRESH_TOKEN` secret; the workflow prefers it when present and the refresh PR then
-runs CI like any other.
+The job allows six hours; the reporter step allows five and a half hours to leave
+time for process teardown, results publication and cleanup. Hard agent termination
+or cancellation can still prevent a report and leave cloud resources behind. Removing
+the profile is not cloud-resource cleanup.
 
-Provisioning that worked for the spike, task 833: Ubuntu 22.04, Standard_D2s_v3, system-assigned
-identity, Contributor role assignment at subscription scope. On the VM install git, python3,
-pwsh, and the .NET SDK version `global.json` pins, then register the runner with the
-`live-recorder` label. The build and login happen per run in the workflow.
+## Results and dashboard consumer contract
 
-Record mode creates real resources; scenarios delete what they create, and resource naming and
-cleanup for interrupted runs is tracked separately in the live tests epic.
+| Exit | Meaning | Run result |
+| --- | --- | --- |
+| 0 | All selected live tests passed | Success |
+| 3 | Completed test failures or mixed passes/skips | Failed, safe report published |
+| 2 | Execution error or all tests skipped | Failed, safe report published when available |
+| other | Unexpected launch/tool failure | Failed; publish only fresh safe outputs |
+
+`LiveTestResults` contains **only** schema-2 `live-results.json` and `summary.md`.
+The existing retry-safe template uses `LiveTestResults_attempt<N>` for job retries;
+dashboard readers must choose the highest attempt, not reuse the first failed report.
+No raw TRX, combined logs, recordings, lock markers or neighboring files are artifacts.
+The summary appears on the run page. Publication never converts a failed run to success.
+
+A marker created immediately before execution requires both outputs to be strictly
+newer before staging. Missing or partial output after exit 0 becomes exit 2. A lock,
+startup, build or sign-in failure must not publish the prior run's results as new.
+Consumers must display the latest pipeline outcome separately from the last available
+test report. A local dashboard override also takes precedence until explicitly cleared.
+
+This replaces schema-1 `RecordingRefreshResults` for this pipeline. Dashboard work is
+maintained in a separate repository; consumers must explicitly support schema 2 and
+the `live-test-health` report type rather than interpret it as recording freshness.
+These are consumer requirements, not a claim that dashboard integration is complete.
+
+## Internal resource setup
+
+The owning team must configure and verify these controls outside PR-editable YAML:
+
+- Authorize only this pipeline to use the live-test variable group and approved
+  connection. The group supplies the existing `LiveTestServiceConnectionName`,
+  `LiveTestServicePrincipalKeyVaultName`, `LiveTestServicePrincipalSecretName`,
+  `LiveTestServicePrincipalId`, `LiveTestTenantId` and `LiveTestSubscriptionId` references.
+  Values stay in internal configuration; the principal secret remains in the vault.
+- Permit queue/edit operations only for authorized internal users. Add Branch control
+  allowing trusted `main` revisions and an Exclusive lock on the credentialed resource.
+  YAML `pr: none` and source/project guards alone are not a security boundary.
+- Keep the approved pool and least-privilege test identity. Do not grant the shared
+  agent pool a managed identity with test-resource access. Validate token renewal and
+  permissions for the duration and full set of scenarios, not only the sign-in step.
+- Storage data-plane scenarios additionally need the approved `LiveTestStorageAccountKey`
+  secret for their preconfigured account. It is mapped only to the reporter task as
+  `AZCLIPS_TEST_STORAGE_ACCOUNT_KEY`. Empty/unresolved values are unset with a warning;
+  storage setup failures remain visible, not hidden by skipping the module.
+- Check the scenario prerequisites, including test-region quota, provider registration,
+  Bicep availability, fixed-name storage resources and isolation from other cleanup jobs.
+- Remove access to the former credentialed GitHub Actions runner and its managed identity
+  through runner/resource configuration; deleting its old workflow alone is insufficient.
+  Retire obsolete secrets only after confirming no remaining consumers.
+
+This integration retires the old GitHub auto-record/PR workflow; legacy maintenance
+scripts remain intact. Runner deregistration and access retirement are separate
+internal controls, not effects of deleting a repository file.
+ADO validation run **382744** completed a credentialed schema-2 run: **23 selected
+tests, 8 passed and 15 failed, exit 3**, with a safe report artifact. That demonstrates
+the report path and preserves failing health; it does not prove all scenarios pass or
+that production resource controls are verified. Production scheduling, permissions/Branch
+control/Exclusive lock, runner deregistration, resource access retirement and cloud-resource
+cleanup remain pending owner verification. Neither YAML, offline fixtures nor that run
+closes the migration, the entire clarified requirement or issue #1357.
+
+## Validation and ownership
+
+`devops/scripts/ci/test_pipeline_input_safety.py` executes the actual YAML Bash against
+local stubs. It checks source/filter guards, credential handling, one-shot live execution,
+freshness, safe staging, failure publication, retry names and always-running cleanup.
+Neither these fixtures nor the foundation's unit tests contact Azure.
+
+Preserve the classifier and Windows process-lifetime contracts: xUnit's fixed failed-method
+`RunInfo` notification is accepted only for an independently failed result, while
+host/completion/counter errors remain execution errors. Windows teardown blocks new
+members, validates membership and waits on retained process handles before releasing
+the checkout lock; zero job accounting alone is insufficient.
+
+Validate the combined target revision before rollout: build the solution with the pinned
+.NET SDK, run the offline scenario suite explicitly in Playback, and run the Live-mode/catalog,
+reporter, process-lifetime and pipeline-input safety fixtures. Check the plan-only preflight,
+YAML wiring and Bash syntax. Record fresh results for that revision rather than treating
+earlier source validation as target validation. Credentialed live execution requires
+separate authorization; offline checks do not verify external controls or cloud cleanup.
+
+Module attribution is not automatic squad assignment. The pipeline/resource owner and
+failure triage process still need explicit team agreement. Scenario owners maintain their
+recordings. `refresh_recordings.py` remains for separately authorized local maintenance,
+but it is not invoked by this reporting pipeline.
