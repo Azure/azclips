@@ -156,7 +156,7 @@ root namespace and the other document facts come only from the config file
 
 ## IR POCOs (single source of truth)
 
-The current IR contract is **0.18.0**, including the checked-in ElasticSan capture.
+The current IR contract is **0.19.0**, including the checked-in ElasticSan capture.
 Version labels in the feature sections below describe when each feature was
 introduced, not the current contract version.
 

@@ -41,7 +41,7 @@ import {
   CliParameterDialectSchema,
   type CliCommandDialect,
   type CliParameterDialect,
-} from "./dialect.js";
+} from "./cli-dialect.js";
 import {
   PsCommandDialectSchema,
   PsParameterDialectSchema,
@@ -538,7 +538,7 @@ export const IRCommandSurfaceSchema: z.ZodType<IRCommandSurface> = z
 
 /**
  * Per-client presentation — the "dialect" a command is spoken in. The shapes live
- * in `dialect.ts` (shared bases and CLI) and `ps-dialect.ts` (PowerShell), projected
+ * in `dialect.ts` (shared bases), `cli-dialect.ts` (CLI) and `ps-dialect.ts` (PowerShell), projected
  * into the generator's POCOs and the generated extension's runtime metadata.
  *
  * Command and parameter dialects live here; module-wide dialect metadata lives on
