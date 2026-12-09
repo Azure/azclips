@@ -24,8 +24,7 @@ public sealed class MsGraphCommandTests : IDisposable
 {
     private const string GroupId = "bbbbbbbb-0000-0000-0000-000000000002";
     private const string GroupIdentifierRequiredMessage = "A group identifier is required. Provide Group or GroupDisplayName.";
-    private const string ApplicationIdRequiredMessage = "Application id is required.";
-    private const string UserIdRequiredMessage = "User id is required.";
+    private const string IdRequiredMessage = "Id is required.";
 
     private readonly Mock<ISendAsync> _mockWire = new(MockBehavior.Strict);
     private readonly Engine _engine;
@@ -54,7 +53,7 @@ public sealed class MsGraphCommandTests : IDisposable
         Exception? exception = Record.Exception(() => shell.Invoke());
 
         Assert.Equal(
-            ApplicationIdRequiredMessage,
+            IdRequiredMessage,
             Assert.IsType<InvalidInputException>(Assert.IsType<CmdletInvocationException>(exception).InnerException).Message);
     }
 
@@ -67,7 +66,7 @@ public sealed class MsGraphCommandTests : IDisposable
         Exception? exception = Record.Exception(() => shell.Invoke());
 
         Assert.Equal(
-            ApplicationIdRequiredMessage,
+            IdRequiredMessage,
             Assert.IsType<InvalidInputException>(Assert.IsType<CmdletInvocationException>(exception).InnerException).Message);
     }
 
@@ -80,7 +79,7 @@ public sealed class MsGraphCommandTests : IDisposable
         Exception? exception = Record.Exception(() => shell.Invoke());
 
         Assert.Equal(
-            UserIdRequiredMessage,
+            IdRequiredMessage,
             Assert.IsType<InvalidInputException>(Assert.IsType<CmdletInvocationException>(exception).InnerException).Message);
     }
 

@@ -10,7 +10,7 @@ namespace Extensions.MsGraph.Tests;
 
 public class ApplicationProcessor_OrchestratorTests
 {
-    private const string ApplicationIdRequiredMessage = "Application id is required.";
+    private const string IdRequiredMessage = "Id is required.";
 
     private static IEventPublisher NoOpPublisher() => Mock.Of<IEventPublisher>();
 
@@ -25,7 +25,7 @@ public class ApplicationProcessor_OrchestratorTests
 
         Exception? exception = await Record.ExceptionAsync(orch.ProcessAsync);
 
-        Assert.Equal(ApplicationIdRequiredMessage, Assert.IsType<InvalidInputException>(exception).Message);
+        Assert.Equal(IdRequiredMessage, Assert.IsType<InvalidInputException>(exception).Message);
     }
 
     [Theory]
@@ -53,7 +53,7 @@ public class ApplicationProcessor_OrchestratorTests
 
         Exception? exception = await Record.ExceptionAsync(orch.ProcessAsync);
 
-        Assert.Equal(ApplicationIdRequiredMessage, Assert.IsType<InvalidInputException>(exception).Message);
+        Assert.Equal(IdRequiredMessage, Assert.IsType<InvalidInputException>(exception).Message);
     }
 
     [Theory]

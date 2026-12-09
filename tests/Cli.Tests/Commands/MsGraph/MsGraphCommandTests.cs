@@ -21,8 +21,7 @@ public sealed class MsGraphCommandTests : IDisposable
     private const string MemberId = "dddddddd-0000-0000-0000-000000000004";
     private const string GroupIdentifierRequiredMessage = "A group identifier is required. Provide Group or GroupDisplayName.";
     private const string GroupRequiredMessage = "Group is required.";
-    private const string ApplicationIdRequiredMessage = "Application id is required.";
-    private const string UserIdRequiredMessage = "User id is required.";
+    private const string IdRequiredMessage = "Id is required.";
 
     private readonly Mock<ISendAsync> _mockWire = new(MockBehavior.Strict);
     private readonly List<object> _output = [];
@@ -45,7 +44,7 @@ public sealed class MsGraphCommandTests : IDisposable
 
         Exception? exception = await Record.ExceptionAsync(session.RunAsync);
 
-        Assert.Equal(ApplicationIdRequiredMessage, Assert.IsType<InvalidInputException>(exception).Message);
+        Assert.Equal(IdRequiredMessage, Assert.IsType<InvalidInputException>(exception).Message);
     }
 
     [Theory]
@@ -59,7 +58,7 @@ public sealed class MsGraphCommandTests : IDisposable
 
         Exception? exception = await Record.ExceptionAsync(session.RunAsync);
 
-        Assert.Equal(ApplicationIdRequiredMessage, Assert.IsType<InvalidInputException>(exception).Message);
+        Assert.Equal(IdRequiredMessage, Assert.IsType<InvalidInputException>(exception).Message);
     }
 
     [Theory]
@@ -73,7 +72,7 @@ public sealed class MsGraphCommandTests : IDisposable
 
         Exception? exception = await Record.ExceptionAsync(session.RunAsync);
 
-        Assert.Equal(UserIdRequiredMessage, Assert.IsType<InvalidInputException>(exception).Message);
+        Assert.Equal(IdRequiredMessage, Assert.IsType<InvalidInputException>(exception).Message);
     }
 
     // ── group show ─────────────────────────────────────────────────────────────────────────────

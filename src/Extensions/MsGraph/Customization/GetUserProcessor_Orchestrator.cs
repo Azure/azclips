@@ -41,7 +41,7 @@ namespace Microsoft.Azure.Azclips.Extensions.MsGraph.Processors
         {
             if (string.IsNullOrWhiteSpace(Id))
             {
-                throw AzclipsErrorException.InvalidInput("User id is required.");
+                throw AzclipsErrorException.InvalidInput("Id is required.");
             }
 
             return base.BeforeProcessAsync();

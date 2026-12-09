@@ -15,7 +15,7 @@ namespace Extensions.MsGraph.Tests;
 public class GetUserProcessor_OrchestratorTests
 {
     private const string TestUserId = "48d31887-5fad-4d73-a9f5-3c356e68a038";
-    private const string UserIdRequiredMessage = "User id is required.";
+    private const string IdRequiredMessage = "Id is required.";
 
     private static IEventPublisher NoOpPublisher() => Mock.Of<IEventPublisher>();
 
@@ -111,7 +111,7 @@ public class GetUserProcessor_OrchestratorTests
 
         Exception? exception = await Record.ExceptionAsync(orch.ProcessAsync);
 
-        Assert.Equal(UserIdRequiredMessage, Assert.IsType<Core.Abstractions.InvalidInputException>(exception).Message);
+        Assert.Equal(IdRequiredMessage, Assert.IsType<Core.Abstractions.InvalidInputException>(exception).Message);
     }
 
     [Theory]
