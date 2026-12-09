@@ -167,6 +167,47 @@ public sealed class ExtensionAddPinTests : IDisposable
         AssertStagingEmpty();
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void Add_IncompleteInstalledVersionFailsWithoutChangingFilesOrPreferences(bool fromFeed, bool hasUnrelatedDll)
+    {
+        InstallExisting(pinned: true);
+        var preferences = File.ReadAllText(_store.Path);
+        var incompleteDirectory = VersionDirectory("2.0.0");
+        Directory.CreateDirectory(incompleteDirectory);
+        if (hasUnrelatedDll)
+        {
+            File.Copy(typeof(ILoggingService).Assembly.Location,
+                System.IO.Path.Combine(incompleteDirectory, "Core.Abstractions.dll"));
+        }
+        var files = Directory.GetFiles(incompleteDirectory);
+        var payloads = files.Select(File.ReadAllBytes).ToArray();
+        var processor = fromFeed
+            ? new AddExtensionProcessor { Name = PackageId, Version = "2.0.0", FeedUrl = _root, Pin = true }
+            : new AddExtensionProcessor { Path = CreatePackage("2.0.0"), Pin = true };
+
+        var error = Assert.Throws<AzclipsErrorException>(() => processor.Process());
+
+        Assert.Equal("ExtensionNotFound", error.Code);
+        Assert.Contains("incomplete or invalid installation", error.Message);
+        Assert.Contains(incompleteDirectory, error.Message);
+        Assert.Contains("Move this version directory aside", error.Message);
+        Assert.True(Directory.Exists(incompleteDirectory));
+        Assert.Equal(files, Directory.GetFiles(incompleteDirectory));
+        for (var i = 0; i < files.Length; i++)
+        {
+            Assert.Equal(payloads[i], File.ReadAllBytes(files[i]));
+        }
+        Assert.True(File.Exists(System.IO.Path.Combine(VersionDirectory("1.0.0"), $"{PackageId}.dll")));
+        Assert.Equal(preferences, File.ReadAllText(_store.Path));
+        _engine.Verify(e => e.OpenDiscoverySession(It.IsAny<IList<string>>(), It.IsAny<string?>(),
+            It.IsAny<OutputStreams>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
+        AssertStagingEmpty();
+    }
+
     [Fact]
     public void Add_LeafConflictPreservesExistingVersionsAndPreferences()
     {

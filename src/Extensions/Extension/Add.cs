@@ -121,8 +121,20 @@ public class AddExtensionProcessor : IProcessor
         var registry = store.Load();
         if (installation.AlreadyInstalled)
         {
-            loggingService.Info($"Extension '{packageId}@{version}' is already installed. No changes made.");
             var existingVerbs = ExtensionVerbReader.ReadVerbs(installPath);
+            if (existingVerbs.Count == 0)
+            {
+                throw AzclipsErrorException.ExtensionNotFound(
+                    $"Extension '{packageId}@{version}' has an incomplete or invalid installation at '{installPath}': " +
+                    "no extension DLL declaring [ExtensionVerb] was found. " +
+                    "Move this version directory aside and retry add. No files or preferences were changed.",
+                    new Dictionary<string, object?>
+                    {
+                        ["packageId"] = packageId,
+                        ["version"] = version,
+                        ["installPath"] = installPath,
+                    });
+            }
             var existingContributions = LeafReader.ReadCliLeafKeys(installPath).Select(key =>
             {
                 var (verb, path) = LeafReader.SplitLeafKey(key);
@@ -131,6 +143,7 @@ public class AddExtensionProcessor : IProcessor
             var pinned = registry.Extensions.TryGetValue(packageId, out var preference) &&
                 preference.Pinned && NuGetVersion.TryParse(preference.Version, out var pinnedVersion) &&
                 VersionComparer.VersionRelease.Equals(pinnedVersion, NuGetVersion.Parse(version));
+            loggingService.Info($"Extension '{packageId}@{version}' is already installed. No changes made.");
             return BuildResult(packageId, version, installation.InstallPath, existingVerbs, existingContributions, pinned);
         }
 
