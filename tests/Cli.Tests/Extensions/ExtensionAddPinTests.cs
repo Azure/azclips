@@ -168,6 +168,56 @@ public sealed class ExtensionAddPinTests : IDisposable
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Add_DifferentPackageIdCasingIsNoOp_EvenWithPin(bool fromFeed)
+    {
+        InstallExisting(pinned: false);
+        var preferences = File.ReadAllText(_store.Path);
+        var original = File.ReadAllBytes(System.IO.Path.Combine(VersionDirectory("1.0.0"), $"{PackageId}.dll"));
+        var packageId = PackageId.ToLowerInvariant();
+        var processor = fromFeed
+            ? new AddExtensionProcessor { Name = packageId, Version = "1.0.0.0", FeedUrl = _root, Pin = true }
+            : new AddExtensionProcessor { Path = CreatePackage("1.0.0", valid: false, packageId: packageId), Pin = true };
+
+        var result = JsonSerializer.SerializeToElement(processor.Process());
+
+        Assert.Equal(VersionDirectory("1.0.0"), result.GetProperty("InstalledExtensionPath").GetString());
+        Assert.False(result.GetProperty("Pinned").GetBoolean());
+        Assert.Equal(original, File.ReadAllBytes(System.IO.Path.Combine(VersionDirectory("1.0.0"), $"{PackageId}.dll")));
+        Assert.Equal(preferences, File.ReadAllText(_store.Path));
+        Assert.Equal(PackageId, System.IO.Path.GetFileName(Assert.Single(
+            Directory.EnumerateDirectories(InstalledRoot).Where(path => System.IO.Path.GetFileName(path) != ".staging"))));
+        _engine.Verify(e => e.OpenDiscoverySession(It.IsAny<IList<string>>(), It.IsAny<string?>(),
+            It.IsAny<OutputStreams>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
+        AssertStagingEmpty();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Add_DifferentPackageIdCasingReusesExistingDirectoryForNewVersion(bool fromFeed)
+    {
+        InstallExisting(pinned: true);
+        var preferences = File.ReadAllText(_store.Path);
+        var packageId = PackageId.ToLowerInvariant();
+        var package = CreatePackage("2.0.0", packageId: packageId);
+        var processor = fromFeed
+            ? new AddExtensionProcessor { Name = packageId, Version = "2.0.0", FeedUrl = System.IO.Path.GetDirectoryName(package) }
+            : new AddExtensionProcessor { Path = package };
+
+        var result = JsonSerializer.SerializeToElement(processor.Process());
+
+        Assert.Equal(VersionDirectory("2.0.0"), result.GetProperty("InstalledExtensionPath").GetString());
+        Assert.True(File.Exists(System.IO.Path.Combine(VersionDirectory("1.0.0"), $"{PackageId}.dll")));
+        Assert.True(File.Exists(System.IO.Path.Combine(VersionDirectory("2.0.0"), $"{PackageId}.dll")));
+        Assert.Equal(preferences, File.ReadAllText(_store.Path));
+        Assert.Equal(PackageId, System.IO.Path.GetFileName(Assert.Single(
+            Directory.EnumerateDirectories(InstalledRoot).Where(path => System.IO.Path.GetFileName(path) != ".staging"))));
+        AssertStagingEmpty();
+    }
+
+    [Theory]
     [InlineData(false, false)]
     [InlineData(false, true)]
     [InlineData(true, false)]
@@ -299,9 +349,10 @@ public sealed class ExtensionAddPinTests : IDisposable
         _store.Save(registry);
     }
 
-    private string CreatePackage(string version, bool valid = true)
+    private string CreatePackage(string version, bool valid = true, string? packageId = null)
     {
-        var builder = new PackageBuilder { Id = PackageId, Version = NuGetVersion.Parse(version), Description = "Add test fixture" };
+        packageId ??= PackageId;
+        var builder = new PackageBuilder { Id = packageId, Version = NuGetVersion.Parse(version), Description = "Add test fixture" };
         builder.Authors.Add("Tests");
         builder.Files.Add(new PhysicalPackageFile
         {
@@ -310,7 +361,7 @@ public sealed class ExtensionAddPinTests : IDisposable
         });
         var feed = System.IO.Path.Combine(_root, "feed");
         Directory.CreateDirectory(feed);
-        var path = System.IO.Path.Combine(feed, $"{PackageId}.{version}.nupkg");
+        var path = System.IO.Path.Combine(feed, $"{packageId}.{version}.nupkg");
         using var stream = File.Create(path);
         builder.Save(stream);
         return path;

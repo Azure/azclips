@@ -73,6 +73,9 @@ Plain pin's handling of stale registry versions is tracked in [Azure/CLIPS#1244]
 Adding an already-installed version is a no-op, including with `--pin`: files and preferences
 are unchanged. `extension add` no longer accepts `--force`; `extension update --force` is unchanged.
 
+Package IDs are matched case-insensitively, including on Linux. Add reuses the existing
+package directory's casing both for same-version detection and when adding another version.
+
 An existing version directory with no DLL declaring `[ExtensionVerb]` is not a successful
 no-op. Add reports an incomplete or invalid installation and leaves files and preferences
 untouched. Move only that version directory aside and retry add.

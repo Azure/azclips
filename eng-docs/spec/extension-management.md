@@ -271,7 +271,7 @@ public class ExtensionIndex : IExtensionIndex { ... }
 `extension add` is multi-step and transactional:
 
 1. Resolve package from feed (or accept `--path` for a local nupkg).
-2. Resolve identity before extraction. If that NuGet release version is already installed, read its extension contract before reporting an unchanged result. A directory with no DLL declaring `[ExtensionVerb]` fails with `ExtensionNotFound` and instructions to move that version directory aside and retry; it is not repaired or overwritten.
+2. Resolve identity before extraction. Match existing package directories case-insensitively and reuse their actual paths, including for new versions. If that NuGet release version is already installed, read its extension contract before reporting an unchanged result. A directory with no DLL declaring `[ExtensionVerb]` fails with `ExtensionNotFound` and instructions to move that version directory aside and retry; it is not repaired or overwritten.
 3. Extract DLLs to a unique staging directory under `~/.azclips/extensions/.staging/`. Its non-version directory names exclude it from runtime discovery.
 4. Read `[ExtensionVerb]` declarations and CLI command keys from the staged candidate. Leaf reading uses a throwaway ALC and can execute extension index initialization; stream-based assembly loading avoids locking staged DLLs.
 5. Validate: compat metadata against current `core` (§6); per-leaf `(verb, path)` collisions against the discovery-backed registry (Bundled + Installed). The candidate is not yet discoverable.

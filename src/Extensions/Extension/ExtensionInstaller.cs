@@ -133,7 +133,9 @@ public class ExtensionInstaller
 
     private async Task<PreparedExtension> PrepareAsync(PackageIdentity identity, Func<string, Task> extract)
     {
-        var packageDirectory = Path.Combine(InstallPath, identity.Id);
+        var packageDirectory = Directory.EnumerateDirectories(InstallPath).FirstOrDefault(path =>
+            string.Equals(Path.GetFileName(path), identity.Id, StringComparison.OrdinalIgnoreCase))
+            ?? Path.Combine(InstallPath, identity.Id);
         var installedDirectory = Directory.Exists(packageDirectory)
             ? Directory.EnumerateDirectories(packageDirectory).FirstOrDefault(path =>
                 NuGetVersion.TryParse(Path.GetFileName(path), out var version) &&
