@@ -1,0 +1,48 @@
+# Jobs of the BuildSize stage in stages/build-unsigned-distribution.yml.
+#
+# Downloads only the CLI archives (not the unpacked publish trees that share their
+# artifacts) and records each archive's download size (package_size) and on-disk size
+# (disk_size) with devops/scripts/build_size/measure_build_size.py. The comparison
+# table is attached to the build summary and BuildSize_Results is published. The
+# stage is deliberately not required by Finalize: a measurement problem only warns.
+parameters:
+- name: ubuntu_pool
+  type: string
+
+jobs:
+- job: CollectBuildSize
+  displayName: Collect Build Size
+  timeoutInMinutes: 30
+  pool:
+    name: ${{ parameters.ubuntu_pool }}
+  steps:
+  - checkout: self
+    clean: true
+    fetchDepth: 1
+
+  # Proof of concept: linux-x64 Core (Lean) and Full only.
+  - task: DownloadPipelineArtifact@2
+    displayName: Download CLI Archives
+    continueOnError: true
+    inputs:
+      buildType: current
+      itemPattern: |
+        Distribution_Linux_Lean/**/*.tar.gz
+        Distribution_Linux_Full/**/*.tar.gz
+      targetPath: $(Agent.TempDirectory)/build-size-archives
+
+  - bash: |
+      set -euo pipefail
+      out="$AGENT_TEMPDIRECTORY/BuildSize_Results"
+      python3 devops/scripts/build_size/measure_build_size.py \
+        --archives "$AGENT_TEMPDIRECTORY/build-size-archives" --out "$out"
+      echo "##vso[task.uploadsummary]$out/summary.md"
+    displayName: Measure Archives
+    continueOnError: true
+
+  - template: ../steps/publish-artifact.yml
+    parameters:
+      display_name: Publish Build Size Results
+      artifact_name: BuildSize_Results
+      target_path: $(Agent.TempDirectory)/BuildSize_Results
+      condition: succeededOrFailed()

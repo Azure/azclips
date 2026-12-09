@@ -27,6 +27,11 @@ jobs:
       python3 -m unittest discover -s devops/scripts/benchmark -p 'test_*.py' -v
     displayName: Run Benchmark Script Tests
 
+  - bash: |
+      set -euo pipefail
+      python3 -m unittest discover -s devops/scripts/build_size -p 'test_*.py' -v
+    displayName: Run Build Size Script Tests
+
   - task: UseDotNet@2
     displayName: .NET SDK
     inputs:

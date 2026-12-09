@@ -201,6 +201,17 @@ stages:
       benchmark_pool: ${{ parameters.benchmark_pool }}
       run_benchmarks: ${{ parameters.run_benchmarks }}
 
+- stage: BuildSize
+  displayName: Build Size
+  dependsOn:
+  - Init
+  - BuildLinux
+  condition: succeeded()
+  jobs:
+  - template: ../jobs/build-size.yml
+    parameters:
+      ubuntu_pool: ${{ parameters.ubuntu_pool }}
+
 - stage: ValidateLinux
   displayName: Validate (CLI) Linux
   dependsOn:
