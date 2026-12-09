@@ -109,7 +109,7 @@ internal sealed class HelpCatalogFixture : IDisposable
 
     public void Dispose()
     {
-        if (Directory.Exists(Root)) Directory.Delete(Root, recursive: true);
+        DirectoryUtils.TryDeleteDirectory(Root);
     }
 
     private sealed class FixtureConfigurationProvider(string path) : Core.Configuration.Abstractions.IConfigurationProvider
