@@ -39,7 +39,8 @@ internal static class HelpFileMapper
     public static IEnumerable<HelpFile> Map(
         HelpManifest manifest,
         Func<string, string>? subgroupSummary = null,
-        HelpTag productMaturity = ProductReleaseInfo.Maturity)
+        HelpTag productMaturity = ProductReleaseInfo.Maturity,
+        string rootDescription = "")
     {
         var lookup = subgroupSummary ?? (static _ => string.Empty);
         var groupMaturity = MapMaturity([], productMaturity);
@@ -48,7 +49,7 @@ internal static class HelpFileMapper
             Command: manifest.Verb,
             Type: "group",
             ShortSummary: manifest.RootSummary,
-            LongSummary: "",
+            LongSummary: rootDescription,
             CommandSource: null,
             PreviewInfo: groupMaturity.PreviewInfo,
             ExperimentalInfo: groupMaturity.ExperimentalInfo,
