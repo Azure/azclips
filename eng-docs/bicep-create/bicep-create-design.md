@@ -119,10 +119,53 @@ Preparatory reads do not guarantee that existing resource state will remain
 unchanged until deployment. Runtime validation, permissions, and service checks
 still apply.
 
+## Decision 6: Keep resource identities stable across retries
+
+**Decision:** a retry of the same intended deployment must preserve each
+resource's identity: scope, resource type, and name. This includes dependency
+resources whose names the user did not supply.
+
+- Prefer deterministic default names derived from stable command inputs, such as
+  the target resource identity and the dependency's role.
+- If a name requires randomness, resolve it once and pass the resolved name as an
+  explicit deployment parameter. Reuse that value on later attempts.
+- Do not derive resource identities from a changing deployment name, timestamp,
+  or freshly evaluated random default. A deployment history name may change
+  without changing resource identities.
+- A retry after restarting the command or process must recover the earlier
+  resolved identities or receive them explicitly; it must not silently generate
+  replacements and treat them as the same deployment.
+
+### Why the same template is not sufficient
+
+An explicitly declared ARM resource needs a name or name expression, but
+customization or template defaults can generate it. For example, an omitted
+parameter with a `newGuid()` default is reevaluated on a new deployment attempt.
+Even `uniqueString()` produces a different name when its seed changes.
+
+If a NIC succeeds and the VM fails, a later attempt with a different NIC name
+creates another NIC. Incremental mode does not delete the first one merely
+because it is absent from the later template. Stable identities avoid this
+particular source of duplicate or orphaned resources.
+
+This decision does not introduce automatic retries, a general recovery-state
+store, or a rollback policy. Any retry facility must meet this identity contract.
+Stable identities are necessary, not sufficient, for safe retries: resource
+providers may reapply configuration, and provider-generated artifacts still need
+command-specific qualification.
+
+Qualification should cover a partial failure followed by a retry, including
+omitted dependency-name inputs, and verify that the resolved resource identities
+remain unchanged.
+
+Sources: [Bicep name generation pattern](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/patterns-name-generation),
+[`newGuid()` redeployment behavior](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/bicep-functions-string#newguid),
+and [incremental deployment behavior](https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/deployment-modes#incremental-mode).
+
 ## Next open decisions
 
-6. **Resource ownership, partial failure, and cancellation.** Define create,
+7. **Resource ownership, partial failure, and cancellation.** Define create,
    update, and reuse semantics and any recovery policy; demo resource-group
    cleanup is not product rollback behavior.
-7. **API/template compatibility and rollout.** Define command-level acceptance
+8. **API/template compatibility and rollout.** Define command-level acceptance
    evidence, permissions, defaults, output, waiting, and replacement criteria.
