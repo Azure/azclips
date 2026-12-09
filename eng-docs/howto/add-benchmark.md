@@ -6,7 +6,7 @@ For guidance on extension development. Please refer to [extension development gu
 
 ## 1. Prepare the directories
 
-Prepare the `Benchmark` directory as set out in the provided structure below. The nessecary files and directories that need to be created have been marked with `(New)`
+Prepare the `Benchmark` directory as set out in the provided structure below. The necessary files and directories that need to be created have been marked with `(New)`
 
 ```text
 .
