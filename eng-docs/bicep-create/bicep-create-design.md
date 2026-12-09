@@ -88,13 +88,39 @@ Sources: [Bicep dependency handling](https://learn.microsoft.com/en-us/azure/azu
 [NuGet support warning](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/install#install-the-nuget-package),
 and [evaluated compiler package](https://www.nuget.org/packages/Azure.Bicep.Core/0.49.2).
 
+## Decision 5: Prepare the deployment without provisioning
+
+**Decision:** template-native customization directly constructs the intended
+deployment before provisioning begins. Preparation may perform read-only lookups,
+but must not issue resource writes. The POC's HTTP-write interception and synthetic
+responses are not the production planning contract.
+
+Handle required values according to when they are available:
+
+| Value category | Example | Handling |
+| --- | --- | --- |
+| Known before deployment | Inputs, selected names, resource IDs | Compute in customization and bind to the template. |
+| Discoverable through reads | Image metadata, existing-resource properties | Allow preparatory reads without provisioning. |
+| Available only during deployment | A new resource's system-assigned identity `principalId` | Use Bicep resource references or deployment expressions where supported. |
+
+This keeps command policy explicit while allowing ARM to resolve supported
+deployment-time values and provision dependent resources in order. Customization
+must express the relationship; the compiler cannot infer the policy from an
+arbitrary value or reconstruct an API workflow.
+
+If a value available only after provisioning is needed to choose the deployment's
+resource set or run imperative customization, that workflow requires explicit
+qualification. If it cannot be expressed safely in the selected single-deployment
+design, identify it as unsupported rather than inventing a value or silently
+switching to staged/API writes. Supporting staged execution would require a
+separate design decision.
+
+Preparatory reads do not guarantee that existing resource state will remain
+unchanged until deployment. Runtime validation, permissions, and service checks
+still apply.
+
 ## Next open decisions
 
-5. **Planning without provisioning and handling service-generated values.** Define
-   what template-native customization can determine before deployment, how it
-   expresses values available only during deployment, and where preparatory reads
-   or an explicit unsupported boundary are needed. Do not assume intercepted HTTP
-   calls and synthetic responses are the production planning contract.
 6. **Resource ownership, partial failure, and cancellation.** Define create,
    update, and reuse semantics and any recovery policy; demo resource-group
    cleanup is not product rollback behavior.
