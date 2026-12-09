@@ -6,6 +6,7 @@
 
 using System.Reflection;
 using Benchmark.Auth;
+using Benchmark.Stubs;
 using Benchmark.Telemetry;
 using Core.Abstractions;
 using Core.Abstractions.Runtime.Handler;
@@ -26,6 +27,7 @@ namespace Benchmark;
 public abstract class BenchmarkBase
 {
     private ClientMetadata _clientMetadata = null!;
+    private StubHttpTerminateHandler _httpTerminateHandler = null!;
 
     protected string RepoRoot { get; set; } = null!;
     protected string SubscriptionId { get; set; } = "00000000-0000-0000-0000-000000000000";
@@ -85,6 +87,8 @@ public abstract class BenchmarkBase
     {
         _clientMetadata = clientMetadata;
         RepoRoot = RepoLocator.GetRepoRoot();
+        _httpTerminateHandler = new StubHttpTerminateHandler(
+            BenchmarkFixture.ForBenchmark(ExtensionName, BenchmarkName.FromCommandLine()));
 
         MsalCacheDirectory = Path.Combine(RepoRoot, "artifacts", "Benchmark", "home", "msal");
         MsalCacheFixture.Seed(MsalCacheDirectory, clientMetadata.FirstPartyApplicationId, AuthenticationScopes);
@@ -140,7 +144,7 @@ public abstract class BenchmarkBase
     {
         AzclipsServiceProvider.OverrideRegistration(services =>
         {
-            services.AddSingleton<IHttpTerminateHandler, StubHttpTerminateHandler>();
+            services.AddSingleton<IHttpTerminateHandler>(_httpTerminateHandler);
             services.AddSingleton<ITelemetryService, StubTelemetryService>();
             services.AddSingleton<IProfileService>(sp =>
                 new ProfileService(sp.GetRequiredService<ILoggingService>(), new FilePersistenceStore(ProfileStoreRoot)));

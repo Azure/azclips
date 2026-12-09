@@ -11,18 +11,13 @@ namespace Benchmark.CLI;
 [BenchmarkExtension("Resources")]
 public class ResourceGroupBenchmarks : CLIBenchmarkBase
 {
-    private int _rgCounter = 0;
-
     [Benchmark(Description = "CLI: List RG")]
     public int ListResourceGroups() =>
         RunCli("group", "list", "--subscription-id", SubscriptionId);
 
     [Benchmark(Description = "CLI: Create RG")]
-    public int CreateResourceGroup()
-    {
-        var rgName = $"bench-rg-{Interlocked.Increment(ref _rgCounter)}";
-        return RunCli("group", "create", "--name", rgName, "--location", "eastus", "--subscription-id", SubscriptionId);
-    }
+    public int CreateResourceGroup() =>
+        RunCli("group", "create", "--name", "bench-rg", "--location", "eastus", "--subscription-id", SubscriptionId);
 
     [Benchmark(Description = "CLI: Get RG")]
     public int GetResourceGroup() =>

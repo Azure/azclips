@@ -35,10 +35,17 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="Fixtures\*.json">
+    <Content Include="Fixtures\**\*.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <Link>Fixtures\%(Filename)%(Extension)</Link>
     </Content>
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(Configuration)' == 'Release'">
+    <InternalsVisibleTo Include="Benchmark.Tests" Key="$(MSSharedLibPublicKey)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(Configuration)' != 'Release'">
+    <InternalsVisibleTo Include="Benchmark.Tests" />
   </ItemGroup>
 
 </Project>

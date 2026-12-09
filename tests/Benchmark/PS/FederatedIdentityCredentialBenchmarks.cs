@@ -20,7 +20,6 @@ public class FederatedIdentityCredentialBenchmarks : PSBenchmarkBase
     private const string IdentityName = "bench-identity";
     private const string Issuer = "https://token.actions.githubusercontent.com";
     private const string Subject = "repo:contoso/example:ref:refs/heads/main";
-    private int _credentialCounter = 0;
 
     [Benchmark(Description = "PS: List Federated Identity Credential")]
     public object? ListFederatedIdentityCredentials()
@@ -34,12 +33,11 @@ public class FederatedIdentityCredentialBenchmarks : PSBenchmarkBase
     [Benchmark(Description = "PS: Create Federated Identity Credential")]
     public object? CreateFederatedIdentityCredential()
     {
-        var n = Interlocked.Increment(ref _credentialCounter);
         return RunPowerShellCommand("New-AzFederatedIdentityCredential",
             ("SubscriptionId", SubscriptionId),
             ("ResourceGroupName", ResourceGroup),
             ("IdentityName", IdentityName),
-            ("Name", $"bench-credential-{n}"),
+            ("Name", "bench-credential"),
             ("Issuer", Issuer),
             ("Subject", Subject));
     }

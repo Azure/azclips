@@ -1,0 +1,11 @@
+{
+  "GET /certificates/bench-certificate": {
+    "id": "https://bench-vault.vault.azure.net/certificates/bench-certificate/version1",
+    "kid": "https://bench-vault.vault.azure.net/keys/bench-certificate/version1",
+    "sid": "https://bench-vault.vault.azure.net/secrets/bench-certificate/version1",
+    "x5t": "-_8",
+    "cer": "AQID",
+    "attributes": { "enabled": true, "created": 1700000000 },
+    "policy": { "issuer": { "name": "Self" }, "key_props": { "kty": "RSA", "key_size": 2048 } }
+  }
+}

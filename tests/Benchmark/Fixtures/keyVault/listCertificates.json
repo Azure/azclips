@@ -1,0 +1,9 @@
+{
+  "GET /certificates?maxresults=1": {
+    "value": [{ "id": "https://bench-vault.vault.azure.net/certificates/bench-certificate", "x5t": "-_8", "attributes": { "enabled": true } }],
+    "nextLink": "https://bench-vault.vault.azure.net/certificates?api-version=2025-07-01&skiptoken=benchmark-next"
+  },
+  "GET /certificates?skiptoken=benchmark-next": {
+    "value": [{ "id": "https://bench-vault.vault.azure.net/certificates/bench-certificate-two", "x5t": "-_8", "attributes": { "enabled": true } }]
+  }
+}

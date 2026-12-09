@@ -1,0 +1,55 @@
+{
+  "GET /Microsoft.Network/virtualNetworks/bench-vnet": {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Network/virtualNetworks/bench-vnet",
+    "location": "eastus",
+    "properties": {
+      "subnets": [
+        {
+          "name": "default",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Network/virtualNetworks/bench-vnet/subnets/default"
+        }
+      ]
+    }
+  },
+  "PUT /Microsoft.Network/networkSecurityGroups/bench-vmNSG": {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Network/networkSecurityGroups/bench-nsg"
+  },
+  "GET /Microsoft.Network/networkSecurityGroups/bench-vmNSG": {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Network/networkSecurityGroups/bench-nsg"
+  },
+  "PUT /Microsoft.Network/publicIPAddresses/bench-vmPublicIP": {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Network/publicIPAddresses/bench-vmPublicIP",
+    "name": "bench-vmPublicIP",
+    "location": "eastus",
+    "sku": { "name": "Standard" },
+    "properties": { "publicIPAllocationMethod": "Static", "ipAddress": "203.0.113.10" }
+  },
+  "GET /Microsoft.Network/publicIPAddresses/bench-vmPublicIP": {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Network/publicIPAddresses/bench-vmPublicIP",
+    "name": "bench-vmPublicIP",
+    "location": "eastus",
+    "sku": { "name": "Standard" },
+    "properties": { "publicIPAllocationMethod": "Static", "ipAddress": "203.0.113.10" }
+  },
+  "PUT /Microsoft.Network/networkInterfaces/bench-vmVMNic": {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Network/networkInterfaces/bench-nic"
+  },
+  "GET /Microsoft.Network/networkInterfaces/bench-vmVMNic": {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Network/networkInterfaces/bench-nic"
+  },
+  "PUT /Microsoft.Compute/virtualMachines/bench-vm": {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Compute/virtualMachines/bench-vm",
+    "location": "eastus",
+    "properties": { "provisioningState": "Succeeded" }
+  },
+  "GET /Microsoft.Compute/virtualMachines/bench-vm": {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Compute/virtualMachines/bench-vm",
+    "location": "eastus",
+    "properties": { "provisioningState": "Succeeded" }
+  },
+  "GET /Microsoft.Compute/virtualMachines/bench-vm?$expand=instanceView": {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg/providers/Microsoft.Compute/virtualMachines/bench-vm",
+    "location": "eastus",
+    "properties": { "provisioningState": "Succeeded" }
+  }
+}
