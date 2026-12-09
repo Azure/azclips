@@ -5,6 +5,54 @@ BeforeAll {
     $pwshPath = (Get-Process -Id $PID).Path
 }
 
+Describe 'PowerShell help trailing newlines' {
+    It 'writes one final newline on scaffold and on repeated refreshes' {
+        $root = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+        $build = Join-Path $root 'build'
+        $module = Join-Path $root 'src/PS/EofProbe'
+        New-Item -ItemType Directory -Path $build, $module -Force | Out-Null
+        foreach ($file in @('New-PSHelpMarkdown.ps1', 'PSHelpUri.ps1', 'Get-AzPackageName.ps1', 'ps-docs-sync.config.json')) {
+            Copy-Item -LiteralPath (Join-Path (Split-Path $generator) $file) -Destination $build
+        }
+        Set-Content -LiteralPath (Join-Path $module 'EofProbe.psd1') -Value @'
+@{
+    RootModule = 'EofProbe.psm1'
+    ModuleVersion = '1.0.0'
+    GUID = 'e948ae12-d706-4f66-9961-137bc17c1c27'
+    FunctionsToExport = @('Get-EofProbe')
+    CmdletsToExport = @()
+}
+'@
+        Set-Content -LiteralPath (Join-Path $module 'EofProbe.psm1') -Value @'
+function Get-EofProbe {
+    [CmdletBinding()]
+    param()
+}
+'@
+        $script = Join-Path $build 'New-PSHelpMarkdown.ps1'
+        $helpFile = Join-Path $module 'help/Get-EofProbe.md'
+        $output = & $pwshPath -NoProfile -File $script -Module EofProbe 2>&1
+        $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+        $scaffold = [IO.File]::ReadAllText($helpFile)
+        $scaffold | Should -Match '(?<!\n)\n\z'
+
+        $authored = $scaffold.Replace('TODO - one-line summary of Get-EofProbe.', 'Authored synopsis.')
+        $authored | Should -Match 'Authored synopsis\.'
+        foreach ($ending in @('', "`n", "`n`n", "`n `t`n")) {
+            [IO.File]::WriteAllText($helpFile, $authored.TrimEnd([char[]]"`r`n") + $ending)
+            $output = & $pwshPath -NoProfile -File $script -Module EofProbe -Refresh 2>&1
+            $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+            $first = [IO.File]::ReadAllText($helpFile)
+            $first | Should -Match '(?<!\n)\n\z'
+            $first | Should -Match 'Authored synopsis\.'
+
+            $output = & $pwshPath -NoProfile -File $script -Module EofProbe -Refresh 2>&1
+            $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+            [IO.File]::ReadAllText($helpFile) | Should -BeExactly $first
+        }
+    }
+}
+
 Describe 'PowerShell help date generation' {
     It 'uses invariant dates for scaffolding and refresh with <Culture> and dash separators' -ForEach @(
         @{ Culture = 'en-US' }
