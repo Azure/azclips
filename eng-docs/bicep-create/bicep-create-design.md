@@ -15,6 +15,133 @@ to separate work, not an additional decision required by this design.
 Generated resource coverage, parameter binding, validation, and deployment
 correctness remain in scope independently of any command-replacement effort.
 
+## Decision 1: Resource contract, existing IR, and capability gate
+
+**Decision:** the selected TypeSpec API version defines the expected
+resource-create contract. Reuse the existing codegen IR and add missing reusable
+TypeSpec-derived metadata there, rather than introducing a parallel API model.
+
+`typespec-bicep` generates resource-type schemas from TypeSpec. These schemas are
+derived artifacts used by our tooling, not an independent source of truth. The
+pinned Bicep compiler uses its own resource catalogue; generating a schema does
+not automatically install it into that catalogue. Qualify the generation and
+compilation toolchains together. Azure remains the runtime authority for service
+acceptance.
+
+### Resource capability gate
+
+The gate answers:
+
+> For a resource type and selected API version, can the template toolchain
+> represent every writable create-request attribute in the API contract?
+
+```text
+API create contract in enriched IR
+             |
+             v
+typespec-bicep schema coverage
+             |
+             v
+Generation mapping and pinned compiler compatibility
+             |
+             v
+ARM representation preserves all writable create attributes
+```
+
+- Audit the complete contract, not just fields observed in command fixtures.
+- Verify correspondence using source identity, not guessed property names.
+  Explicitly map resource identity and scope inputs; they need not appear as
+  request-body fields. Exclude response-only attributes.
+- Traverse nested objects, arrays, dictionaries, unions, nullability, and relevant
+  constraints. The template path must not narrow supported API inputs.
+- Check that generation preserves attributes into the ARM representation and
+  that the pinned compiler supports that representation without diagnostics.
+- Fail qualification on missing fields, unexplained field loss, unsupported
+  constructs, or compiler diagnostics. Never silently change API versions to
+  obtain compatibility.
+
+This is a coverage/superset check, not a requirement for byte-identical schemas.
+`PASS` establishes resource-schema capability, not customization correctness or
+service acceptance. `FAIL` identifies missing, narrowed, dropped, or unsupported
+attributes. `UNKNOWN` means coverage is unproven and also blocks eligibility.
+
+Command parameter tests remain necessary behavioral evidence, but compilation
+of a few examples cannot replace this full-contract resource capability gate.
+
+## Decision 2: Template-native customization owns command intent
+
+**Decision:** derive supported facts confidently available from TypeSpec into
+IR; customization supplies the command policy and relationships that cannot be
+confidently derived.
+
+TypeSpec-derived metadata describes resource contracts and explicit
+relationships. It cannot generally determine a command's defaults, resource
+selection, create/reuse policy, or intended resource composition.
+
+API-based and template-based customization are alternative implementations of
+command behavior, not necessarily two executors beneath shared orchestration:
+
+| API-based customization | Template-based customization |
+| --- | --- |
+| Builds request models and fills fields from inputs and derived values | Selects resources and fills template values from inputs and derived values |
+| Expresses dependencies through calls, returned values, and control flow | Expresses dependencies through resource references and deployment relationships |
+| Executes resource operations through API calls | Submits one deployment for the selected resources |
+
+Do not require a universal backend-neutral planner, refactoring of existing API
+customization, permanent dual-backend support, or a backend-selection flag.
+Reusable metadata, models, and suitable helpers can still be shared. This
+architectural distinction does not require replacing any existing command.
+
+### Create versus reference
+
+Customization explicitly decides whether each dependency is created with the
+required values or referenced using an existing resource identity. Composition
+must express that choice; supplying an ID does not automatically make ARM skip a
+declared resource.
+
+Static resource descriptions belong in IR. Invocation-specific identities,
+normalized values, selected resources, and references belong to the command's
+deployment input. Composition must not independently invent defaults or
+reinterpret command policy.
+
+Decisions 4 and 5 refine this boundary: compose Bicep dynamically from that intent
+and allow preparatory reads without provisioning writes. One deployment means
+one resource-deployment submission, not literally one HTTP request; lookups,
+polling, and readback may still be necessary.
+
+## Decision 3: Preserve validation responsibilities
+
+**Decision:** follow established API-based behavior rather than introducing a
+separate template-specific validation policy. Generated templates and general
+framework logic handle the TypeSpec contract using metadata from IR;
+customization adds command-specific validation when needed. Leave rules outside
+that contract to the deployment backend and resource provider.
+
+| Owner | Responsibility |
+| --- | --- |
+| Generated template and general logic | Machine-readable types, nested structures, requiredness, nullability, ranges, lengths, patterns, collections, and literal/enum/union restrictions |
+| Customization | Additional command-specific checks and policy, consistent with intended command behavior |
+| Deployment backend and resource provider | Rules absent from TypeSpec, including availability, quota, permissions, and current service state |
+
+Customization should not duplicate declarative contract checks. Enforce those
+checks on actual values populated by customization, preserve omitted versus
+explicit `null`, and do not silently drop, coerce, or replace invalid values.
+Validate sensitive values without exposing them in errors or logs.
+
+A constraint that cannot be enforced by the generated template must be handled
+by general logic or reported as unsupported during qualification. Successful
+Bicep compilation alone does not establish that the actual deployment parameter
+values satisfy the full contract. This decision does not mandate a separate
+handwritten local-validation layer or duplicate service-side rules.
+
+### Discussed implementation refinement
+
+Always-generated contract validators from the same enriched IR were proposed as
+a way to centralize TypeSpec constraint enforcement and avoid relying on Bicep's
+constraint support. The concrete generation and execution mechanism was not
+finalized. Record that refinement as a proposal, not an implemented capability
+or a requirement to change validation behavior in existing API-backed commands.
+
 ## Decision 4: Build-time generation and runtime Bicep composition
 
 **Decision:** process TypeSpec and generate reusable resource metadata and bindings
