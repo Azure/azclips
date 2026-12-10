@@ -29,8 +29,6 @@ apk add --no-cache \
   userspace-rcu \
   curl
 
-sudo apk add --no-cache \
-
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 . "$script_dir/../shared/bootstrap_powershell.sh"
 echo "PowerShell installed at: $pwsh_path"
