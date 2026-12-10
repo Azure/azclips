@@ -66,6 +66,9 @@ public class ExtensionIndex : IExtensionIndex
         Parameters: new Dictionary<string, ParameterMetadata>
         {
             ["name"] = new("Name", "name", typeof(string), "Package id (full or short suffix) of the extension to remove. Verb and namespace tokens are not accepted.", IsRequired: true, Aliases: [], AllowedValues: []),
+            ["version"] = new("Version", "version", typeof(string), "Installed version to remove. Specify either --version or --all.", IsRequired: false, Aliases: [], AllowedValues: []),
+            ["all"] = new("All", "all", typeof(bool), "Remove all Installed versions of the package. Cannot be combined with --version.", IsRequired: false, Aliases: [], AllowedValues: []),
+            ["force"] = new("Force", "force", typeof(bool), "Allow removing a pinned version and clear its preference.", IsRequired: false, Aliases: [], AllowedValues: []),
         },
         ParameterAliases: new Dictionary<string, string> { [""] = "name" }
     );

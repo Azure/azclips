@@ -765,7 +765,7 @@ Write-Host "PASS: Resources package found: $($resNupkg.FullName)"
 
     Write-Host ''
     Write-Host '[14/17] Remove Resources extension'
-    $removeOutput = & $azExe extension remove --name Resources 2>&1
+    $removeOutput = & $azExe extension remove --name Resources --all 2>&1
     $removeExitCode = $LASTEXITCODE
     $removeOutput | Out-Host
     if ($removeExitCode -ne 0) {

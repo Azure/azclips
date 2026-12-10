@@ -216,10 +216,27 @@ the highest discovered NuGet version; the unpin result reports that resulting se
 ## Removing — `extension remove`
 
 ```bash
-az extension remove <name>
+az extension remove --name <name> --version 1.2.0
+az extension remove --name <name> --all
+az extension remove --name <name> --version 1.2.0 --force
 ```
 
-Deletes `~/.azclips/extensions/<packageId>/` and the registry entry. Only affects extensions in the Installed tier — Bundled extensions (including `extension`, `login`, `config` in every install, plus anything the packaging profile shipped) return `ExtensionNotFound` because they live outside the extension API's write boundary. To change what's in the Bundled tier, reinstall azcli with a different packaging profile.
+Exactly one of `--version` or `--all` is required. `--version` deletes only the matching
+Installed version (using NuGet release equality); `--all` deletes the Installed package
+directory and all its versions. Unavailable Installed versions return `ExtensionNotFound`
+without changing payloads or preferences.
+
+Removing a pinned target fails with `PinViolation` unless `--force` is supplied.
+After successful deletion, its package preference is removed if it referred to a removed
+version, including legacy unpinned entries. Preferences for unaffected versions and other
+packages are preserved, including a pin to a different Bundled version. Deletion failures
+are reported; preferences are not cleared on failure. Results identify removed versions,
+not the next dispatch selection.
+
+Only the user's Installed extension directory is modified. Bundled copies (including
+`extension`, `login`, `config`, and anything shipped by the packaging profile) are never
+deleted. A Bundled-only target returns `ExtensionNotFound`. To change Bundled payloads,
+reinstall azcli with a different packaging profile.
 
 ## Compatibility metadata
 
