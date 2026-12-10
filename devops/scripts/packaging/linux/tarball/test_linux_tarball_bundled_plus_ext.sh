@@ -546,7 +546,7 @@ echo "  PASS: Resources command help resolved without executing an Azure operati
 
 echo ""
 echo "[14/17] Remove Resources extension"
-if ! remove_output=$(HOME="$SIM_ROOT/home" "$AZ" extension remove --name Resources 2>&1); then
+if ! remove_output=$(HOME="$SIM_ROOT/home" "$AZ" extension remove --name Resources --all 2>&1); then
   echo "  FAIL: extension remove failed"
   printf '%s\n' "$remove_output" | sed -n '1,20p'
   exit 1
