@@ -37,6 +37,7 @@ ALLOWED_FILES = (
     re.compile(r"^metadata\.json\Z"),
     re.compile(r"^summary\.md\Z"),
     re.compile(r"^reports/[A-Z0-9]+/(?:CLI|PS|STARTUP)/results/[A-Za-z0-9._-]+-report-full-compressed\.json\Z"),
+    re.compile(r"^reports/[A-Za-z]+/[A-Za-z0-9-]+/(?:lean|full)\.json\Z"),
     re.compile(r"^sidecars/[A-Z0-9]+/(?:CLI|PS|STARTUP)/[A-Za-z0-9._-]+\.json\Z"),
 )
 
@@ -94,11 +95,11 @@ def verify_build(build, *, project: str, definition: str, expect: str, head_sha:
     return BuildFacts(build_id, commit, pull_request)
 
 
-def pick_artifact(artifacts) -> dict | None:
-    """The newest attempt of Benchmark_Results among a run's artifacts."""
+def pick_artifact(artifacts, artifact_name: str = ARTIFACT) -> dict | None:
+    """The newest attempt of artifact_name among a run's artifacts."""
     by_name = {item["name"]: item for item in artifacts
                if isinstance(item, dict) and isinstance(item.get("name"), str)}
-    name = latest_attempts(by_name).get(ARTIFACT)
+    name = latest_attempts(by_name).get(artifact_name)
     return by_name[name] if name else None
 
 
@@ -160,12 +161,12 @@ def safe_extract(archive_path: Path, destination: Path, root: str) -> list[str]:
     return extracted
 
 
-def benchmark_stage_status(timeline) -> tuple[str | None, list[str]]:
+def benchmark_stage_status(timeline, stage_name: str = STAGE) -> tuple[str | None, list[str]]:
     """The Benchmark stage result and the names of its failed jobs, from a build timeline."""
     records = [record for record in (timeline or {}).get("records") or [] if isinstance(record, dict)]
     parents = {record.get("id"): record.get("parentId") for record in records}
     stage = next((record for record in records
-                  if record.get("type") == "Stage" and record.get("identifier") == STAGE), None)
+                  if record.get("type") == "Stage" and record.get("identifier") == stage_name), None)
     if stage is None:
         return None, []
 
@@ -207,6 +208,8 @@ def main(argv=None, fetch=fetch_json, opener=urllib.request.urlopen) -> int:
     parser.add_argument("--expect", required=True, choices=("pull-request", "main"))
     parser.add_argument("--build-id", required=True, type=int)
     parser.add_argument("--head-sha", help="commit the run must have built")
+    parser.add_argument("--artifact", default=ARTIFACT, help="artifact to download")
+    parser.add_argument("--stage", default=STAGE, help="stage whose result is reported")
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args(argv)
 
@@ -224,11 +227,11 @@ def main(argv=None, fetch=fetch_json, opener=urllib.request.urlopen) -> int:
         set_outputs({"available": "false"})
         return 0
 
-    artifact = pick_artifact(fetch(f"{api}/artifacts?api-version=7.1").get("value") or [])
-    stage_result, failed_jobs = benchmark_stage_status(fetch(f"{api}/timeline?api-version=7.1"))
+    artifact = pick_artifact(fetch(f"{api}/artifacts?api-version=7.1").get("value") or [], args.artifact)
+    stage_result, failed_jobs = benchmark_stage_status(fetch(f"{api}/timeline?api-version=7.1"), args.stage)
     args.out.mkdir(parents=True, exist_ok=True)
     if artifact is None:
-        print(f"Run {facts.build_id} has no {ARTIFACT} artifact, so nothing was benchmarked.")
+        print(f"Run {facts.build_id} has no {args.artifact} artifact, so nothing was benchmarked.")
     else:
         archive = args.out / "artifact.zip"
         download(download_url(artifact), archive, opener)
