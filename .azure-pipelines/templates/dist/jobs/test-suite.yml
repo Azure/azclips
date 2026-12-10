@@ -24,6 +24,11 @@ jobs:
 
   - bash: |
       set -euo pipefail
+      python3 -m unittest discover -s devops/scripts/live -p test_live_test_process.py -v
+    displayName: Run Offline Process Lifetime Tests
+
+  - bash: |
+      set -euo pipefail
       python3 -m unittest discover -s devops/scripts/benchmark -p 'test_*.py' -v
     displayName: Run Benchmark Script Tests
 
