@@ -84,6 +84,7 @@ def expand_publish_template(template, parameters):
             steps.append(
                 {
                     "kind": step.group("kind"),
+                    "display": re.search(r"(?m)^    displayName: (.+)$", body).group(1),
                     "condition": re.search(r"(?m)^    condition: (.+)$", body).group(1),
                     "artifact": artifact.group(1) if artifact else None,
                 }
@@ -492,10 +493,24 @@ class PipelineInputSafetyTests(unittest.TestCase):
                     result.stdout, ["##vso[task.setvariable variable=PublishArtifactAlreadyExists]unknown"]
                 )
 
-    def run_publish_template(self, calls, attempt, job_status="Succeeded", statuses=None):
+    def run_recorded_name_step(self, artifact_name, retry_mode, attempt):
+        script, environment = self.load_step(
+            "templates/dist/steps/publish-artifact.yml",
+            "${{ parameters.display_name }} (Record Name)",
+            {
+                "${{ parameters.artifact_name }}": artifact_name,
+                "${{ parameters.retry_mode }}": retry_mode,
+                "$(System.JobAttempt)": str(attempt),
+            },
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            return self.run_step(script, environment, Path(directory))
+
+    def run_publish_template(self, calls, attempt, job_status="Succeeded", statuses=None, recorded=None):
         """Runs consecutive template calls the way the agent would: each expanded step's
-        condition is evaluated against shared job variables and status, and enabled
-        existence checks execute against the stubbed artifacts API."""
+        condition is evaluated against shared job variables and status, enabled
+        existence checks execute against the stubbed artifacts API, and recorded
+        artifact names are appended to `recorded`."""
         template = (self.pipeline_root / "templates/dist/steps/publish-artifact.yml").read_text(encoding="utf-8")
         variables = {"System.JobAttempt": str(attempt)}
         published = []
@@ -505,12 +520,19 @@ class PipelineInputSafetyTests(unittest.TestCase):
                 "condition": "succeeded()",
                 "retry_mode": "suffix",
                 "target_path": "/staging",
+                "name_output_step": "",
                 **parameters,
             }
             for step in expand_publish_template(template, parameters):
                 if not evaluate_condition(step["condition"], variables, job_status):
                     continue
-                if step["kind"] == "bash":
+                if step["display"].endswith("(Record Name)"):
+                    result = self.run_recorded_name_step(parameters["artifact_name"], parameters["retry_mode"], attempt)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    outputs = re.findall(r"##vso\[task\.setvariable variable=ArtifactName;isOutput=true\](\S*)", result.stdout)
+                    if recorded is not None:
+                        recorded.extend(outputs)
+                elif step["kind"] == "bash":
                     status = (statuses or {}).get(parameters["artifact_name"], "404")
                     result, _ = self.run_existing_artifact_check(parameters["artifact_name"], status, attempt=attempt)
                     for name, value in re.findall(r"##vso\[task\.setvariable variable=(\w+)\](\S*)", result.stdout):
@@ -527,6 +549,91 @@ class PipelineInputSafetyTests(unittest.TestCase):
         self.assertEqual(self.run_publish_template([call], 2, "Failed"), ["Diag_attempt2"])
         self.assertEqual(self.run_publish_template([call], 3), ["Diag_attempt3"])
         self.assertEqual(self.run_publish_template([{**call, "condition": "succeeded()"}], 2, "Failed"), [])
+
+    def test_recorded_name_matches_the_artifact_each_attempt_published(self):
+        for retry_mode, attempt, job_status, expected in (
+            ("suffix", 1, "Succeeded", ["Signed"]),
+            ("suffix", 2, "Succeeded", ["Signed_attempt2"]),
+            ("suffix", 3, "Succeeded", ["Signed_attempt3"]),
+            ("reuse", 2, "Succeeded", ["Signed"]),
+            # Downstream jobs only consume successful producers, so failed attempts record nothing.
+            ("suffix", 2, "Failed", []),
+        ):
+            with self.subTest(retry_mode=retry_mode, attempt=attempt, job_status=job_status):
+                recorded = []
+                call = {"artifact_name": "Signed", "retry_mode": retry_mode, "name_output_step": "SignedOut"}
+                published = self.run_publish_template([call], attempt, job_status, recorded=recorded)
+                self.assertEqual(recorded, expected)
+                if retry_mode == "suffix":
+                    self.assertEqual(published, expected)
+
+        recorded = []
+        self.run_publish_template([{"artifact_name": "Signed"}], 2, recorded=recorded)
+        self.assertEqual(recorded, [])
+
+        for payload in (*self.payloads, *self.logging_payloads, "name with spaces"):
+            with self.subTest(payload=payload):
+                result = self.run_recorded_name_step(payload, "suffix", 2)
+                self.assertNotEqual(result.returncode, 0)
+                self.assert_logging_commands(result.stdout)
+
+    def run_select_macos_artifact(self, architecture, arm64, x64):
+        script, environment = self.load_step(
+            "templates/dist/steps/select-macos-artifact.yml",
+            "${{ parameters.display_name }}",
+            {
+                "${{ parameters.architecture }}": architecture,
+                "${{ parameters.arm64_artifact }}": arm64,
+                "${{ parameters.x64_artifact }}": x64,
+                "${{ parameters.variable_name }}": "SelectedArtifact",
+            },
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            return self.run_step(script, environment, Path(directory))
+
+    def test_select_macos_artifact_uses_the_current_leg(self):
+        for architecture, expected in (("arm64", "Out-arm64_attempt2"), ("x64", "Out-x64")):
+            with self.subTest(architecture=architecture):
+                result = self.run_select_macos_artifact(architecture, "Out-arm64_attempt2", "Out-x64")
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assert_logging_commands(result.stdout, [f"##vso[task.setvariable variable=SelectedArtifact]{expected}"])
+
+        # A missing producer output (empty, or left as an unexpanded macro) must fail instead of
+        # downloading a stale fixed-name artifact.
+        for value in ("", "$(MissingOutput)", *self.payloads, *self.logging_payloads):
+            with self.subTest(value=value):
+                result = self.run_select_macos_artifact("x64", "Out-arm64", value)
+                self.assertNotEqual(result.returncode, 0)
+                self.assert_logging_commands(result.stdout)
+
+        result = self.run_select_macos_artifact("universal", "Out-arm64", "Out-x64")
+        self.assertNotEqual(result.returncode, 0)
+        self.assert_logging_commands(result.stdout)
+
+    def test_macos_reruns_consume_each_producers_attempt(self):
+        for attempts in ((1, 1), (2, 2), (3, 1)):
+            with self.subTest(attempts=attempts):
+                outputs = []
+                published_names = set()
+                for architecture, attempt in zip(("arm64", "x64"), attempts):
+                    call = {
+                        "artifact_name": f"Signed-{architecture}",
+                        "name_output_step": "SignedOut",
+                    }
+                    # Earlier successful jobs may already have published the plain name.
+                    earlier = self.run_publish_template([call], 1) if attempt > 1 else []
+                    recorded = []
+                    published = self.run_publish_template([call], attempt, recorded=recorded)
+                    self.assertTrue(set(earlier).isdisjoint(published))
+                    published_names.update(published)
+                    outputs.extend(recorded)
+                for architecture, expected in zip(("arm64", "x64"), outputs):
+                    selected = self.run_select_macos_artifact(architecture, *outputs)
+                    self.assertEqual(selected.returncode, 0, selected.stdout + selected.stderr)
+                    self.assert_logging_commands(
+                        selected.stdout, [f"##vso[task.setvariable variable=SelectedArtifact]{expected}"]
+                    )
+                    self.assertIn(expected, published_names)
 
     def test_reuse_mode_publishes_only_missing_artifacts_across_calls(self):
         calls = [{"artifact_name": name, "retry_mode": "reuse"} for name in ("ImageA", "ImageB", "ImageC")]
@@ -615,6 +722,60 @@ class PipelineArtifactRetryTests(unittest.TestCase):
         # The original Docker verification layout: several publishes, then more steps.
         self.assertEqual(len(self.find_unsafe_publishes(job + publish("A") + publish("B"))), 1)
         self.assertEqual(len(self.find_unsafe_publishes(job + "  - publish: out\n    artifact: A\n  - bash: test\n")), 1)
+
+
+class MacOSSigningRerunTests(unittest.TestCase):
+    # Every macOS signing handoff is a success-only artifact downloaded by name. Rerunning the
+    # whole stage reruns jobs that already published, so producers publish per-attempt names and
+    # consumers must download the exact name their producer recorded, never a fixed name.
+    pipeline_root = Path(__file__).resolve().parents[3] / ".azure-pipelines"
+    sign_template = "templates/dist/jobs/sign-macos.yml"
+    consumer_files = (sign_template, "templates/dist/jobs/validate-sign-macos.yml", "templates/dist/stages/sign-with-esrp.yml")
+    output_reference = re.compile(
+        r"\$\[ (?P<scope>dependencies|stageDependencies\.SignMacOSArtifacts)\.(?P<job>\w+)\.outputs"
+        r"\['(?P<leg>\w+)\.(?P<step>\w+)\.ArtifactName'\] \]"
+    )
+
+    def jobs(self, text):
+        return {
+            match.group(1): match.group(0)
+            for match in re.finditer(r"(?ms)^ *- job: (\w+)\n.*?(?=^ *- job: |^- stage: |\Z)", text)
+        }
+
+    def test_macos_handoffs_download_recorded_attempt_names(self):
+        producers = {
+            job: set(re.findall(r"(?m)^ +name_output_step: (\w+)$", body))
+            for job, body in self.jobs((self.pipeline_root / self.sign_template).read_text(encoding="utf-8")).items()
+        }
+        self.assertEqual(
+            {job: steps for job, steps in producers.items() if steps},
+            {
+                "AnalyzeMacOS": {"SigningInputs"},
+                "SignMacOSBinaries": {"SignedZips"},
+                "CreateMacOSNotarizationBundles": {"NotarizationBundles"},
+                "NotarizeMacOSBundles": {"NotarizedBundles"},
+                "CreateSignedMacOSTarballs": {"SignedMacOS"},
+            },
+        )
+        references = 0
+        for filename in self.consumer_files:
+            for job, body in self.jobs((self.pipeline_root / filename).read_text(encoding="utf-8")).items():
+                with self.subTest(file=filename, job=job):
+                    self.assertIsNone(
+                        re.search(r"(?m)^ +(?:artifact|artifactName): (?:macos-|signed-macos-)", body),
+                        "macOS signing artifacts must be downloaded by their recorded attempt name.",
+                    )
+                    for reference in self.output_reference.finditer(body):
+                        references += 1
+                        self.assertIn(reference.group("step"), producers.get(reference.group("job"), set()))
+                        self.assertIn(reference.group("leg"), ("arm64", "x64"))
+                        if reference.group("scope") == "dependencies":
+                            depends_on = re.search(r"(?ms)^ +dependsOn:(.*?)^ +\w+:", body).group(1)
+                            self.assertRegex(depends_on, rf"\b{reference.group('job')}\b")
+                    for variable in re.findall(r"(?m)^ +variable_name: (\w+)$", body):
+                        self.assertRegex(body, rf"(?:artifactName|artifact): \$\({variable}\)")
+        # Four in-stage handoffs (six consumer pairs) plus validation and assembly of the signed output.
+        self.assertEqual(references, 16)
 
 
 class ShellPipelineSafetyTests(unittest.TestCase):

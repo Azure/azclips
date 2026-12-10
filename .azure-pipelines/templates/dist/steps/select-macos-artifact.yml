@@ -1,0 +1,38 @@
+# Selects the artifact name recorded by the upstream matrix leg. Output references
+# cannot be built from $(MacOSArchitecture), so consumers map both legs first.
+parameters:
+- name: display_name
+  type: string
+- name: variable_name
+  type: string
+- name: architecture
+  type: string
+  default: $(MacOSArchitecture)
+- name: arm64_artifact
+  type: string
+- name: x64_artifact
+  type: string
+
+steps:
+- bash: |
+    set -euo pipefail
+    case "$MACOS_ARCHITECTURE" in
+      arm64) selected="$ARM64_ARTIFACT" ;;
+      x64) selected="$X64_ARTIFACT" ;;
+      *)
+        echo "##[error]Unsupported macOS architecture."
+        exit 1
+        ;;
+    esac
+    # Never fall back to a fixed name when a producer output is missing.
+    if [[ ! "$selected" =~ ^[A-Za-z0-9._-]+$ ]]; then
+      echo "##[error]Upstream job did not record a valid artifact name for this architecture."
+      exit 1
+    fi
+    echo "Selected artifact: $selected"
+    echo "##vso[task.setvariable variable=${{ parameters.variable_name }}]$selected"
+  displayName: ${{ parameters.display_name }}
+  env:
+    MACOS_ARCHITECTURE: ${{ parameters.architecture }}
+    ARM64_ARTIFACT: ${{ parameters.arm64_artifact }}
+    X64_ARTIFACT: ${{ parameters.x64_artifact }}
