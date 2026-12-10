@@ -20,7 +20,16 @@ apk add --no-cache \
   libstdc++ \
   openssl \
   tar \
-  zlib
+  zlib \
+  less \
+  ncurses-terminfo-base \
+  libintl \
+  libssl3 \
+  tzdata \
+  userspace-rcu \
+  curl
+
+sudo apk add --no-cache \
 
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 . "$script_dir/../shared/bootstrap_powershell.sh"
