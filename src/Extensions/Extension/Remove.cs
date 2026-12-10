@@ -19,6 +19,24 @@ public class RemoveExtensionProcessor : IProcessor
     SerializedName = @"Name")]
     public string Name { get; set; } = string.Empty;
 
+    [ArgumentInfo(
+    Required = false,
+    Description = @"Installed version to remove. Specify either --version or --all.",
+    SerializedName = @"Version")]
+    public string? Version { get; set; }
+
+    [ArgumentInfo(
+    Required = false,
+    Description = @"Remove all Installed versions of the package. Cannot be combined with --version.",
+    SerializedName = @"All")]
+    public bool All { get; set; }
+
+    [ArgumentInfo(
+    Required = false,
+    Description = @"Allow removing a pinned version and clear its preference.",
+    SerializedName = @"Force")]
+    public bool Force { get; set; }
+
     public IProcessor Init(ProcessorContext context)
     {
         _writeOutput = context.OutputHandler.WriteOutput;
@@ -36,6 +54,16 @@ public class RemoveExtensionProcessor : IProcessor
         if (string.IsNullOrWhiteSpace(Name))
         {
             throw AzclipsErrorException.UsageError("Name is required to remove an extension.");
+        }
+
+        if (All == (Version is not null))
+        {
+            throw AzclipsErrorException.UsageError("Specify exactly one of --version or --all.");
+        }
+        NuGetVersion? requestedVersion = null;
+        if (Version is not null && !NuGetVersion.TryParse(Version, out requestedVersion))
+        {
+            throw AzclipsErrorException.UsageError("Version must be a valid NuGet version.");
         }
 
         var telemetryService = AzclipsServiceProvider.GetRequiredService<ITelemetryService>();
@@ -66,30 +94,67 @@ public class RemoveExtensionProcessor : IProcessor
 
         var packageId = match.Key;
         var entry = match.Value;
+        var packageDir = Path.Combine(installer.InstallPath, packageId);
+        var versionDirs = Directory.GetDirectories(packageDir)
+            .Where(dir => NuGetVersion.TryParse(Path.GetFileName(dir), out _))
+            .ToArray();
+        var targets = All ? versionDirs : versionDirs.Where(dir =>
+            NuGetVersion.TryParse(Path.GetFileName(dir), out var installedVersion) &&
+            VersionComparer.VersionRelease.Equals(installedVersion, requestedVersion)).ToArray();
+        if (targets.Length == 0)
+        {
+            throw AzclipsErrorException.ExtensionNotFound(
+                $"Installed version '{Version}' of '{packageId}' was not found. " +
+                $"Available Installed versions: {string.Join(", ", versionDirs.Select(Path.GetFileName))}. No preferences were changed.",
+                new Dictionary<string, object?> { ["packageId"] = packageId, ["version"] = Version });
+        }
+
+        var removedVersions = targets.Select(dir => Path.GetFileName(dir)).ToArray();
+        var removesPreference = fileRegistry.Extensions.TryGetValue(packageId, out var preference) &&
+            NuGetVersion.TryParse(preference.Version, out var preferenceVersion) &&
+            removedVersions.Any(version => NuGetVersion.TryParse(version, out var removedVersion) &&
+                VersionComparer.VersionRelease.Equals(removedVersion, preferenceVersion));
+        if (removesPreference && preference is { Pinned: true } && !Force)
+        {
+            throw AzclipsErrorException.PinViolation(
+                $"Extension '{packageId}' is pinned at version '{preference.Version}'. Pass --force to remove it and clear the pin.",
+                new Dictionary<string, object?> { ["packageId"] = packageId, ["pinnedVersion"] = preference.Version });
+        }
 
         // Tag activity with extension dimensions; namespace_count prefers v2 Namespaces.
         activity?.SetTag("extension.package_id", packageId);
-        activity?.SetTag("extension.version", entry.Version);
+        activity?.SetTag("extension.version", All ? null : removedVersions[0]);
         activity?.SetTag("extension.source", entry.Source ?? "path");
         activity?.SetTag("extension.namespace_count",
             entry.Namespaces.Count > 0 ? entry.Namespaces.Count : (entry.Verb is null ? 0 : 1));
         activity?.SetTag("extension.contribution_count", entry.Contributions.Count);
 
-        // Remove currently targets the whole package, including all installed versions.
-        var packageDir = Path.Combine(installer.InstallPath, packageId);
-
-        EnsurePackageDirectoryDeleted(packageDir, packageId);
+        if (All)
+        {
+            EnsurePackageDirectoryDeleted(packageDir, packageId);
+        }
+        else
+        {
+            foreach (var target in targets)
+            {
+                EnsurePackageDirectoryDeleted(target, packageId);
+            }
+        }
 
         // Remove preference entry only after payload delete succeeds so the command does not
         // report success while the extension remains discoverable on disk.
-        fileRegistry.Extensions.Remove(packageId);
-        store.Save(fileRegistry);
+        if (removesPreference)
+        {
+            fileRegistry.Extensions.Remove(packageId);
+            store.Save(fileRegistry);
+        }
 
         return new
         {
             PackageId = packageId,
             Verb = entry.Verb,
-            Version = entry.Version,
+            Version = All ? null : removedVersions[0],
+            Versions = removedVersions,
             Removed = true,
         };
     }
@@ -191,9 +256,7 @@ public class RemoveExtensionProcessor : IProcessor
         }
         catch (DirectoryNotFoundException)
         {
-            // Idempotent success: if the directory vanished between existence check and delete,
-            // the desired postcondition (package directory absent) is already true.
-            return;
+            // Verify the target itself vanished, rather than only a child during recursive deletion.
         }
         catch (PathTooLongException ex)
         {
