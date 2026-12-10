@@ -2,8 +2,14 @@
 // Licensed under the MIT License.
 
 using Core.Abstractions;
+using System.Text.Json;
+using Core.Abstractions.Runtime;
+using Core.DependencyInjection;
 using Core.Extensions;
+using Core.Runtime;
 using Microsoft.Azure.Azclips.Extensions.Extension.Processors;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using Xunit;
 
 namespace Cli.Tests;
@@ -15,6 +21,7 @@ namespace Cli.Tests;
 /// synthesize a single <c>(verb, "")</c> contribution from the legacy <c>Verb</c> field, erasing
 /// every non-root leaf.
 /// </summary>
+[Collection("Azclips Service Provider Tests")]
 public class ExtensionPinTests
 {
     private const string PackageId = "Microsoft.Azure.Azclips.Extensions.Resources";
@@ -68,6 +75,45 @@ public class ExtensionPinTests
         Assert.False(updated.Pinned);
         Assert.Equal(3, updated.Contributions.Count);
         Assert.Equal(new[] { "deployment", "group" }, updated.Namespaces);
+        Assert.False(registry.Extensions.ContainsKey(PackageId));
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public void ApplyPinChange_DiscoveredPackageUsesExactId_AndPreservesSuffixMatch(bool pinned, bool hasPreference)
+    {
+        const string packageId = "Contoso.Widget";
+        const string unrelatedId = "Tools.Contoso.Widget";
+        var registry = new ExtensionRegistry();
+        var unrelated = new ExtensionRegistryEntry { Version = "9.0.0", Pinned = true };
+        registry.Extensions[unrelatedId] = unrelated;
+        if (hasPreference)
+        {
+            registry.Extensions[packageId] = new ExtensionRegistryEntry { Version = "1.0.0", Pinned = true };
+        }
+        var selected = new ExtensionRegistryEntry { Version = "2.0.0" };
+
+        var (actualPackageId, entry, mutated) = PinHelper.ApplyPinChange(
+            registry, packageId.ToLowerInvariant(), pinned, selected);
+
+        Assert.Equal(packageId, actualPackageId, ignoreCase: true);
+        Assert.Equal("2.0.0", entry.Version);
+        Assert.Equal(pinned, entry.Pinned);
+        Assert.Equal(pinned || hasPreference, mutated);
+        Assert.Same(unrelated, registry.Extensions[unrelatedId]);
+        Assert.Equal("9.0.0", unrelated.Version);
+        Assert.True(unrelated.Pinned);
+        if (pinned)
+        {
+            Assert.Same(entry, registry.Extensions[packageId]);
+        }
+        else
+        {
+            Assert.False(registry.Extensions.ContainsKey(packageId));
+        }
     }
 
     [Fact]
@@ -144,6 +190,149 @@ public class ExtensionPinTests
         finally
         {
             if (File.Exists(tempPath)) File.Delete(tempPath);
+        }
+    }
+
+    [Theory]
+    [InlineData(null, false, "2.0.0")]
+    [InlineData("1.0.0", false, "2.0.0")]
+    [InlineData("1.0.0", true, "1.0.0")]
+    [InlineData("9.0.0", true, "2.0.0")]
+    public void PinWithoutVersionCapturesSelectedVersion_NotStaleBookkeeping(string? recordedVersion, bool pinned, string expectedVersion)
+    {
+        using var fixture = new PinFixture(recordedVersion, pinned);
+
+        var result = JsonSerializer.SerializeToElement(new PinExtensionProcessor { Name = "Resources" }.Process());
+
+        Assert.Equal(expectedVersion, result.GetProperty("Version").GetString());
+        Assert.True(result.GetProperty("Pinned").GetBoolean());
+        Assert.Equal(expectedVersion, fixture.Store.Load().Extensions[PackageId].Version);
+        fixture.AssertUnrelatedPreferenceUnchanged();
+    }
+
+    [Fact]
+    public void PinVersionCanRepinBackAndForth_AndUnpinRemovesOnlyItsPreference()
+    {
+        using var fixture = new PinFixture();
+        foreach (var version in new[] { "1.0.0", "2.0.0", "1.0.0" })
+        {
+            var result = JsonSerializer.SerializeToElement(
+                new PinExtensionProcessor { Name = PackageId.ToLowerInvariant(), Version = version }.Process());
+
+            Assert.Equal(version, result.GetProperty("Version").GetString());
+            Assert.True(result.GetProperty("Pinned").GetBoolean());
+            Assert.Equal(version, fixture.Store.Load().Extensions[PackageId].Version);
+            var listed = JsonSerializer.SerializeToElement(new ListExtensionsProcessor().Process());
+            Assert.Equal(version, Assert.Single(listed.EnumerateArray()).GetProperty("SelectedVersion").GetString());
+        }
+
+        var unpinned = JsonSerializer.SerializeToElement(new UnpinExtensionProcessor { Name = "Resources" }.Process());
+        Assert.False(unpinned.GetProperty("Pinned").GetBoolean());
+        Assert.Equal("2.0.0", unpinned.GetProperty("Version").GetString());
+        Assert.False(fixture.Store.Load().Extensions.ContainsKey(PackageId));
+        fixture.AssertUnrelatedPreferenceUnchanged();
+    }
+
+    [Fact]
+    public void PinUsesNuGetReleaseEquality()
+    {
+        using var fixture = new PinFixture();
+
+        new PinExtensionProcessor { Name = "Resources", Version = "1.0.0.0+build" }.Process();
+
+        Assert.Equal("1.0.0", fixture.Store.Load().Extensions[PackageId].Version);
+    }
+
+    [Theory]
+    [InlineData("9.0.0", "ExtensionNotFound")]
+    [InlineData("not-a-version", "UsageError")]
+    [InlineData("", "UsageError")]
+    public void PinUnavailableOrInvalidVersionPreservesPreferences(string version, string code)
+    {
+        using var fixture = new PinFixture("1.0.0", pinned: true);
+        var before = File.ReadAllText(fixture.Store.Path);
+
+        var error = Assert.ThrowsAny<AzclipsErrorException>(() =>
+            new PinExtensionProcessor { Name = "Resources", Version = version }.Process());
+
+        Assert.Equal(code, error.Code);
+        if (code == "ExtensionNotFound")
+        {
+            Assert.Contains("Available versions:", error.Message);
+            Assert.Contains("1.0.0", error.Message);
+            Assert.Contains("2.0.0", error.Message);
+        }
+        Assert.Equal(before, File.ReadAllText(fixture.Store.Path));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("1.0.0")]
+    public void UnpinRemovesLegacyEntry_AndDoesNotSaveWhenAbsent(string? version)
+    {
+        using var fixture = new PinFixture(version, pinned: false);
+        new UnpinExtensionProcessor { Name = "Resources" }.Process();
+        Assert.False(fixture.Store.Load().Extensions.ContainsKey(PackageId));
+        var before = File.ReadAllText(fixture.Store.Path);
+        new UnpinExtensionProcessor { Name = "Resources" }.Process();
+        Assert.Equal(before, File.ReadAllText(fixture.Store.Path));
+        fixture.AssertUnrelatedPreferenceUnchanged();
+    }
+
+    private sealed class PinFixture : IDisposable
+    {
+        private readonly string _root = Path.Combine(Path.GetTempPath(), $"pin-{Guid.NewGuid():N}");
+        public FileExtensionRegistryStore Store { get; }
+        private readonly string _unrelatedPreference;
+
+        public PinFixture(string? version = null, bool pinned = false)
+        {
+            Store = new FileExtensionRegistryStore(Path.Combine(_root, "registry.json"));
+            var registry = new ExtensionRegistry();
+            registry.Extensions["Other.Package"] = new ExtensionRegistryEntry
+            {
+                Version = "3.0.0",
+                Pinned = true,
+                Source = "other-feed",
+                InstalledAt = DateTimeOffset.UtcNow.AddDays(-1),
+            };
+            if (version is not null)
+            {
+                registry.Extensions[PackageId] = new ExtensionRegistryEntry { Version = version, Pinned = pinned };
+            }
+            Store.Save(registry);
+            _unrelatedPreference = JsonSerializer.Serialize(Store.Load().Extensions["Other.Package"]);
+            var engine = new Mock<IEngine>();
+            engine.Setup(e => e.OpenDiscoverySession(It.IsAny<IList<string>>(), It.IsAny<string?>(),
+                    It.IsAny<OutputStreams>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+                .Returns((IList<string> names, string? command, OutputStreams output, bool transient, CancellationToken cancellation) =>
+                {
+                    var session = new Mock<ISession>();
+                    session.Setup(s => s.RunAsync()).Returns(() => output.WriteOutput(
+                        new List<DiscoveredExtensionInfo>
+                        {
+                                new(PackageId, "1.0.0", ["deployment", "group"], new Dictionary<string, CommandMetadata>(), null),
+                                new(PackageId, "2.0.0", ["deployment", "group"], new Dictionary<string, CommandMetadata>(), null),
+                        }, CancellationToken.None));
+                    return session.Object;
+                });
+            AzclipsServiceProvider.Dispose();
+            AzclipsServiceProvider.OverrideRegistration(services =>
+            {
+                services.AddSingleton<IExtensionRegistryStore>(Store);
+                services.AddSingleton(engine.Object);
+                services.AddSingleton(new Mock<ILoggingService>().Object);
+            });
+            AzclipsServiceProvider.Initialize(new ClientMetadata(ClientType.CLI, "00000000-0000-0000-0000-000000000000"));
+        }
+
+        public void AssertUnrelatedPreferenceUnchanged() =>
+            Assert.Equal(_unrelatedPreference, JsonSerializer.Serialize(Store.Load().Extensions["Other.Package"]));
+
+        public void Dispose()
+        {
+            AzclipsServiceProvider.Dispose();
+            Directory.Delete(_root, recursive: true);
         }
     }
 }
