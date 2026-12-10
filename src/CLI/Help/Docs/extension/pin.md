@@ -7,8 +7,14 @@ online version: https://learn.microsoft.com/cli/azure/extension?view=azure-cli-p
 
 Description: Mark an extension as pinned. Pinned extensions are skipped by `az extension update` unless `--force` is specified. Use this to hold a known-good version while other extensions update. The extension is identified by its package id (full or short suffix); verb and namespace tokens are not accepted as selectors.
 
-### Pin by short name
+### Pin the currently selected version (highest discovered version when unpinned)
 
 ```bash
 az extension pin --name Compute
+```
+
+### Select and pin a specific installed version
+
+```bash
+az extension pin --name Compute --version 0.1.5
 ```
