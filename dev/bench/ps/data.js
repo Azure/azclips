@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796871805074,
+  "lastUpdate": 1796881821048,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips Compute PS Benchmarks": [
@@ -7476,6 +7476,48 @@ window.BENCHMARK_DATA = {
             "value": 4440638.358617869,
             "unit": "ns",
             "range": "± 116126.84506344068"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "9c824695bd7392bdf5c9bcb0460c11343f2e0aa2",
+          "message": "[Extension] Add version-selective extension removal (#1585)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n`az extension remove`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\nFixes Azure/CLIPS#1245, a sub-issue of Azure/CLIPS#489.\n\n- Require exactly one explicit removal scope: `--version <v>` or\n`--all`.\n- Remove only matching Installed versions with `--version`, using NuGet\nrelease equality and actual on-disk directory names.\n- Retain package-wide Installed deletion through `--all`. Bundled\npayloads remain outside the write boundary.\n- Reject removal of a pinned target unless `--force` is provided.\n- Clear a package preference only after successful deletion of its\ntarget. Preserve preferences for unaffected versions, including a\ndifferent Bundled version, and unrelated packages.\n- Reject missing Installed versions without changing preferences or\npayloads.\n- Report removed versions, not the subsequent discovery/dispatch\nselection.\n- Verify target absence after deletion, including when a child\ndisappears during recursive deletion.\n- Update metadata, authored command help with four examples, and\ndirectly related documentation.\n\nDiscovery-first update and update retention remain in Azure/CLIPS#1266.\nThis PR does not introduce new dispatch selection or conflict precedence\npolicies.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n- `dotnet test tests\\Cli.Tests\\Cli.Tests.csproj --no-restore --filter\n'FullyQualifiedName~Extension|FullyQualifiedName~UpdatePersistAndPurgeTests'\n--verbosity quiet` - passed: 604 passed, 1 skipped.\n- `git diff --check` - passed.\n- `dotnet artifacts\\Debug\\Core.Cli\\az.dll extension remove --help` -\npassed: renders `--version`, `--all`, `--force`, and all four new\nexamples.\n- Isolated real-CLI smoke using `dotnet artifacts\\Debug\\Core.Cli\\az.dll`\nand a temporary `AZCLIPS_HOME` - passed: explicit scope required;\nunavailable version rejected; inactive removal preserves the active pin\nand registry hash; pinned removal blocked; forced removal clears its\npreference; `--all --force` deletes only the Installed package; Bundled\nCompute remains available. Temporary home removed.\n- Focused processor tests cover exclusive scope validation, NuGet\nversion equivalence, sibling retention, unaffected and absent\npreferences, legacy unpinned preferences, pin protection, force\nbehavior, Bundled-only/missing targets, and Windows locked-file failure\nwith unchanged preferences.\n- Full solution build and native Linux validation were not run. Existing\nunrelated compiler/analyzer warnings remain.\n- Maintainer local runbook will be supplied separately; maintainer\nexecution is pending.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n[Extension] BREAKING CHANGE: `az extension remove`: Require either\n`--version` to remove one installed version or `--all` to remove every\ninstalled version\n[Extension] BREAKING CHANGE: `az extension remove`: Require `--force` to\nremove a pinned target and clear only preferences targeting removed\nversions\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-10T05:10:07Z",
+          "tree_id": "94687b413b898fd46d0c34b7dead8f7bf53090ad",
+          "url": "https://github.com/Azure/azclips/commit/9c824695bd7392bdf5c9bcb0460c11343f2e0aa2"
+        },
+        "date": 1796881821048,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.ListVirtualMachines",
+            "value": 4695966.75721352,
+            "unit": "ns",
+            "range": "± 61034.93622451601"
+          },
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.CreateVirtualMachine",
+            "value": 8917519.6544967,
+            "unit": "ns",
+            "range": "± 79593.98722203745"
+          },
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.GetVirtualMachine",
+            "value": 4330184.237921234,
+            "unit": "ns",
+            "range": "± 73571.39369969188"
           }
         ]
       }
@@ -19282,6 +19324,48 @@ window.BENCHMARK_DATA = {
             "range": "± 144265.678392832"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "9c824695bd7392bdf5c9bcb0460c11343f2e0aa2",
+          "message": "[Extension] Add version-selective extension removal (#1585)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n`az extension remove`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\nFixes Azure/CLIPS#1245, a sub-issue of Azure/CLIPS#489.\n\n- Require exactly one explicit removal scope: `--version <v>` or\n`--all`.\n- Remove only matching Installed versions with `--version`, using NuGet\nrelease equality and actual on-disk directory names.\n- Retain package-wide Installed deletion through `--all`. Bundled\npayloads remain outside the write boundary.\n- Reject removal of a pinned target unless `--force` is provided.\n- Clear a package preference only after successful deletion of its\ntarget. Preserve preferences for unaffected versions, including a\ndifferent Bundled version, and unrelated packages.\n- Reject missing Installed versions without changing preferences or\npayloads.\n- Report removed versions, not the subsequent discovery/dispatch\nselection.\n- Verify target absence after deletion, including when a child\ndisappears during recursive deletion.\n- Update metadata, authored command help with four examples, and\ndirectly related documentation.\n\nDiscovery-first update and update retention remain in Azure/CLIPS#1266.\nThis PR does not introduce new dispatch selection or conflict precedence\npolicies.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n- `dotnet test tests\\Cli.Tests\\Cli.Tests.csproj --no-restore --filter\n'FullyQualifiedName~Extension|FullyQualifiedName~UpdatePersistAndPurgeTests'\n--verbosity quiet` - passed: 604 passed, 1 skipped.\n- `git diff --check` - passed.\n- `dotnet artifacts\\Debug\\Core.Cli\\az.dll extension remove --help` -\npassed: renders `--version`, `--all`, `--force`, and all four new\nexamples.\n- Isolated real-CLI smoke using `dotnet artifacts\\Debug\\Core.Cli\\az.dll`\nand a temporary `AZCLIPS_HOME` - passed: explicit scope required;\nunavailable version rejected; inactive removal preserves the active pin\nand registry hash; pinned removal blocked; forced removal clears its\npreference; `--all --force` deletes only the Installed package; Bundled\nCompute remains available. Temporary home removed.\n- Focused processor tests cover exclusive scope validation, NuGet\nversion equivalence, sibling retention, unaffected and absent\npreferences, legacy unpinned preferences, pin protection, force\nbehavior, Bundled-only/missing targets, and Windows locked-file failure\nwith unchanged preferences.\n- Full solution build and native Linux validation were not run. Existing\nunrelated compiler/analyzer warnings remain.\n- Maintainer local runbook will be supplied separately; maintainer\nexecution is pending.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n[Extension] BREAKING CHANGE: `az extension remove`: Require either\n`--version` to remove one installed version or `--all` to remove every\ninstalled version\n[Extension] BREAKING CHANGE: `az extension remove`: Require `--force` to\nremove a pinned target and clear only preferences targeting removed\nversions\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-10T05:10:07Z",
+          "tree_id": "94687b413b898fd46d0c34b7dead8f7bf53090ad",
+          "url": "https://github.com/Azure/azclips/commit/9c824695bd7392bdf5c9bcb0460c11343f2e0aa2"
+        },
+        "date": 1796881821048,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.ListResourceGroups",
+            "value": 2779135.491144975,
+            "unit": "ns",
+            "range": "± 57940.44087715651"
+          },
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.CreateResourceGroup",
+            "value": 2440534.0885064537,
+            "unit": "ns",
+            "range": "± 54068.76513247154"
+          },
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.GetResourceGroup",
+            "value": 2371802.742678247,
+            "unit": "ns",
+            "range": "± 62606.11026511481"
+          }
+        ]
       }
     ],
     "Azclips Managedserviceidentity PS Benchmarks": [
@@ -25278,6 +25362,90 @@ window.BENCHMARK_DATA = {
             "range": "± 64538.84086027492"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "9c824695bd7392bdf5c9bcb0460c11343f2e0aa2",
+          "message": "[Extension] Add version-selective extension removal (#1585)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n`az extension remove`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\nFixes Azure/CLIPS#1245, a sub-issue of Azure/CLIPS#489.\n\n- Require exactly one explicit removal scope: `--version <v>` or\n`--all`.\n- Remove only matching Installed versions with `--version`, using NuGet\nrelease equality and actual on-disk directory names.\n- Retain package-wide Installed deletion through `--all`. Bundled\npayloads remain outside the write boundary.\n- Reject removal of a pinned target unless `--force` is provided.\n- Clear a package preference only after successful deletion of its\ntarget. Preserve preferences for unaffected versions, including a\ndifferent Bundled version, and unrelated packages.\n- Reject missing Installed versions without changing preferences or\npayloads.\n- Report removed versions, not the subsequent discovery/dispatch\nselection.\n- Verify target absence after deletion, including when a child\ndisappears during recursive deletion.\n- Update metadata, authored command help with four examples, and\ndirectly related documentation.\n\nDiscovery-first update and update retention remain in Azure/CLIPS#1266.\nThis PR does not introduce new dispatch selection or conflict precedence\npolicies.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n- `dotnet test tests\\Cli.Tests\\Cli.Tests.csproj --no-restore --filter\n'FullyQualifiedName~Extension|FullyQualifiedName~UpdatePersistAndPurgeTests'\n--verbosity quiet` - passed: 604 passed, 1 skipped.\n- `git diff --check` - passed.\n- `dotnet artifacts\\Debug\\Core.Cli\\az.dll extension remove --help` -\npassed: renders `--version`, `--all`, `--force`, and all four new\nexamples.\n- Isolated real-CLI smoke using `dotnet artifacts\\Debug\\Core.Cli\\az.dll`\nand a temporary `AZCLIPS_HOME` - passed: explicit scope required;\nunavailable version rejected; inactive removal preserves the active pin\nand registry hash; pinned removal blocked; forced removal clears its\npreference; `--all --force` deletes only the Installed package; Bundled\nCompute remains available. Temporary home removed.\n- Focused processor tests cover exclusive scope validation, NuGet\nversion equivalence, sibling retention, unaffected and absent\npreferences, legacy unpinned preferences, pin protection, force\nbehavior, Bundled-only/missing targets, and Windows locked-file failure\nwith unchanged preferences.\n- Full solution build and native Linux validation were not run. Existing\nunrelated compiler/analyzer warnings remain.\n- Maintainer local runbook will be supplied separately; maintainer\nexecution is pending.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n[Extension] BREAKING CHANGE: `az extension remove`: Require either\n`--version` to remove one installed version or `--all` to remove every\ninstalled version\n[Extension] BREAKING CHANGE: `az extension remove`: Require `--force` to\nremove a pinned target and clear only preferences targeting removed\nversions\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-10T05:10:07Z",
+          "tree_id": "94687b413b898fd46d0c34b7dead8f7bf53090ad",
+          "url": "https://github.com/Azure/azclips/commit/9c824695bd7392bdf5c9bcb0460c11343f2e0aa2"
+        },
+        "date": 1796881821048,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.ListFederatedIdentityCredentials",
+            "value": 2876721.7917098445,
+            "unit": "ns",
+            "range": "± 60806.030284057706"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.CreateFederatedIdentityCredential",
+            "value": 2479214.4184505604,
+            "unit": "ns",
+            "range": "± 56873.30455311443"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.GetFederatedIdentityCredential",
+            "value": 2454008.1384928715,
+            "unit": "ns",
+            "range": "± 67999.46505959138"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.UpdateFederatedIdentityCredential",
+            "value": 2695692.629496403,
+            "unit": "ns",
+            "range": "± 73705.57320816464"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.DeleteFederatedIdentityCredential",
+            "value": 1973731.536045314,
+            "unit": "ns",
+            "range": "± 61666.78829387991"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.ListUserAssignedIdentities",
+            "value": 2908095.624535316,
+            "unit": "ns",
+            "range": "± 62966.0260059036"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.CreateUserAssignedIdentity",
+            "value": 2579872.478536386,
+            "unit": "ns",
+            "range": "± 61419.878495058336"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.GetUserAssignedIdentity",
+            "value": 2512357.2063700706,
+            "unit": "ns",
+            "range": "± 73337.72751172261"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.UpdateUserAssignedIdentity",
+            "value": 2441326.993082401,
+            "unit": "ns",
+            "range": "± 63522.709096569444"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.DeleteUserAssignedIdentity",
+            "value": 1981457.4611570248,
+            "unit": "ns",
+            "range": "± 57789.50326195245"
+          }
+        ]
       }
     ],
     "Azclips Keyvault PS Benchmarks": [
@@ -28158,6 +28326,66 @@ window.BENCHMARK_DATA = {
             "value": 4235865.403141362,
             "unit": "ns",
             "range": "± 126484.7721943517"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "9c824695bd7392bdf5c9bcb0460c11343f2e0aa2",
+          "message": "[Extension] Add version-selective extension removal (#1585)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n`az extension remove`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\nFixes Azure/CLIPS#1245, a sub-issue of Azure/CLIPS#489.\n\n- Require exactly one explicit removal scope: `--version <v>` or\n`--all`.\n- Remove only matching Installed versions with `--version`, using NuGet\nrelease equality and actual on-disk directory names.\n- Retain package-wide Installed deletion through `--all`. Bundled\npayloads remain outside the write boundary.\n- Reject removal of a pinned target unless `--force` is provided.\n- Clear a package preference only after successful deletion of its\ntarget. Preserve preferences for unaffected versions, including a\ndifferent Bundled version, and unrelated packages.\n- Reject missing Installed versions without changing preferences or\npayloads.\n- Report removed versions, not the subsequent discovery/dispatch\nselection.\n- Verify target absence after deletion, including when a child\ndisappears during recursive deletion.\n- Update metadata, authored command help with four examples, and\ndirectly related documentation.\n\nDiscovery-first update and update retention remain in Azure/CLIPS#1266.\nThis PR does not introduce new dispatch selection or conflict precedence\npolicies.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n- `dotnet test tests\\Cli.Tests\\Cli.Tests.csproj --no-restore --filter\n'FullyQualifiedName~Extension|FullyQualifiedName~UpdatePersistAndPurgeTests'\n--verbosity quiet` - passed: 604 passed, 1 skipped.\n- `git diff --check` - passed.\n- `dotnet artifacts\\Debug\\Core.Cli\\az.dll extension remove --help` -\npassed: renders `--version`, `--all`, `--force`, and all four new\nexamples.\n- Isolated real-CLI smoke using `dotnet artifacts\\Debug\\Core.Cli\\az.dll`\nand a temporary `AZCLIPS_HOME` - passed: explicit scope required;\nunavailable version rejected; inactive removal preserves the active pin\nand registry hash; pinned removal blocked; forced removal clears its\npreference; `--all --force` deletes only the Installed package; Bundled\nCompute remains available. Temporary home removed.\n- Focused processor tests cover exclusive scope validation, NuGet\nversion equivalence, sibling retention, unaffected and absent\npreferences, legacy unpinned preferences, pin protection, force\nbehavior, Bundled-only/missing targets, and Windows locked-file failure\nwith unchanged preferences.\n- Full solution build and native Linux validation were not run. Existing\nunrelated compiler/analyzer warnings remain.\n- Maintainer local runbook will be supplied separately; maintainer\nexecution is pending.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n[Extension] BREAKING CHANGE: `az extension remove`: Require either\n`--version` to remove one installed version or `--all` to remove every\ninstalled version\n[Extension] BREAKING CHANGE: `az extension remove`: Require `--force` to\nremove a pinned target and clear only preferences targeting removed\nversions\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-10T05:10:07Z",
+          "tree_id": "94687b413b898fd46d0c34b7dead8f7bf53090ad",
+          "url": "https://github.com/Azure/azclips/commit/9c824695bd7392bdf5c9bcb0460c11343f2e0aa2"
+        },
+        "date": 1796881821048,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.SetSecret",
+            "value": 3470101.706143001,
+            "unit": "ns",
+            "range": "± 109240.59131526237"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.GetSecret",
+            "value": 3362883.1295701084,
+            "unit": "ns",
+            "range": "± 100956.74749998005"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.ListSecrets",
+            "value": 3746103.675502008,
+            "unit": "ns",
+            "range": "± 105225.9763001002"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.CreateCertificate",
+            "value": 5715063.461011485,
+            "unit": "ns",
+            "range": "± 113906.64960095804"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.GetCertificate",
+            "value": 3971478.471557789,
+            "unit": "ns",
+            "range": "± 103827.73795050099"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.ListCertificates",
+            "value": 3833937.50925181,
+            "unit": "ns",
+            "range": "± 102260.82101452042"
           }
         ]
       }
