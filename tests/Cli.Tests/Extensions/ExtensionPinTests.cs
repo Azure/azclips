@@ -78,6 +78,44 @@ public class ExtensionPinTests
         Assert.False(registry.Extensions.ContainsKey(PackageId));
     }
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public void ApplyPinChange_DiscoveredPackageUsesExactId_AndPreservesSuffixMatch(bool pinned, bool hasPreference)
+    {
+        const string packageId = "Contoso.Widget";
+        const string unrelatedId = "Tools.Contoso.Widget";
+        var registry = new ExtensionRegistry();
+        var unrelated = new ExtensionRegistryEntry { Version = "9.0.0", Pinned = true };
+        registry.Extensions[unrelatedId] = unrelated;
+        if (hasPreference)
+        {
+            registry.Extensions[packageId] = new ExtensionRegistryEntry { Version = "1.0.0", Pinned = true };
+        }
+        var selected = new ExtensionRegistryEntry { Version = "2.0.0" };
+
+        var (actualPackageId, entry, mutated) = PinHelper.ApplyPinChange(
+            registry, packageId.ToLowerInvariant(), pinned, selected);
+
+        Assert.Equal(packageId, actualPackageId, ignoreCase: true);
+        Assert.Equal("2.0.0", entry.Version);
+        Assert.Equal(pinned, entry.Pinned);
+        Assert.Equal(pinned || hasPreference, mutated);
+        Assert.Same(unrelated, registry.Extensions[unrelatedId]);
+        Assert.Equal("9.0.0", unrelated.Version);
+        Assert.True(unrelated.Pinned);
+        if (pinned)
+        {
+            Assert.Same(entry, registry.Extensions[packageId]);
+        }
+        else
+        {
+            Assert.False(registry.Extensions.ContainsKey(packageId));
+        }
+    }
+
     [Fact]
     public void ApplyPinChange_ShouldReturnNotMutated_WhenAlreadyInDesiredState()
     {

@@ -183,7 +183,26 @@ public static class PinHelper
     {
         ArgumentNullException.ThrowIfNull(registry);
 
-        var found = RegistryLookup.TryFind(registry, name, out var match);
+        KeyValuePair<string, ExtensionRegistryEntry> match;
+        bool found;
+        if (selectedEntry is not null)
+        {
+            match = default;
+            found = false;
+            foreach (var pair in registry.Extensions)
+            {
+                if (string.Equals(pair.Key, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    match = pair;
+                    found = true;
+                    break;
+                }
+            }
+        }
+        else
+        {
+            found = RegistryLookup.TryFind(registry, name, out match);
+        }
         if (!found && selectedEntry is null)
         {
             var message = $"No installed extension matches '{name}' (by package id or short name).";
