@@ -1,152 +1,183 @@
 # Bicep-backed create command design
 
-This is an incremental production-design record, separate from the
-[POC evidence report](bicep-create-poc-design.md). It records reviewed decisions,
-their reasoning, and remaining qualification work; it does not claim that the
-production integration is implemented.
+**Status:** Agreed design baseline; production implementation and qualification
+are pending.
 
-## Scope
+## Summary
 
-This design defines the framework and execution model for Bicep-backed create
-commands. Replacing existing API-backed create commands is not a goal. Command
-migration choices, replacement acceptance criteria, and rollout policies belong
-to separate work, not an additional decision required by this design.
+AzClips will support create-command implementations that express the intended
+resources as typed inputs, compose parameterized Bicep at runtime, compile it
+with a pinned Bicep compiler, and submit one incremental ARM deployment.
 
-Generated resource coverage, parameter binding, validation, and deployment
-correctness remain in scope independently of any command-replacement effort.
+The selected TypeSpec API create contract remains authoritative. Build-time
+generation enriches the existing codegen IR and produces reusable resource
+metadata, input projections, and bindings. A resource capability gate verifies
+complete writable-create coverage for the selected resource/API/toolchain
+combination before it is eligible for template execution.
 
-## Decision 1: Resource contract, existing IR, and capability gate
+Template-native customization owns command policy and resource selection.
+Shared contract validation and mandatory read-only reference preflight run
+before provisioning. ARM executes the resource graph; command and host adapters
+preserve the corresponding legacy Azure CLI and Azure PowerShell results and
+execution modes.
 
-**Decision:** the selected TypeSpec API version defines the expected
-resource-create contract. Reuse the existing codegen IR and add missing reusable
-TypeSpec-derived metadata there, rather than introducing a parallel API model.
+The [POC evidence report](bicep-create-poc-design.md) documents earlier
+feasibility work. It is not evidence that the production framework or its
+qualification gates are implemented.
 
-`typespec-bicep` generates resource-type schemas from TypeSpec. These schemas are
-derived artifacts used by our tooling, not an independent source of truth. The
-pinned Bicep compiler uses its own resource catalogue; generating a schema does
-not automatically install it into that catalogue. Qualify the generation and
-compilation toolchains together. Azure remains the runtime authority for service
-acceptance.
+## Goals and non-goals
 
-### Resource capability gate
+### Goals
 
-The gate answers:
+- Preserve the selected API contract's complete writable-create semantics
+  through IR, generated inputs, bindings, compilation, and ARM representation.
+- Provide typed, reusable resource composition without requiring customization
+  developers to construct Bicep source or ARM expressions manually.
+- Share machine-readable input-contract validation between API and template
+  paths while keeping template-specific checks separate.
+- Detect unsupported invocations and invalid existing-resource references
+  before provisioning writes.
+- Reuse Bicep compilation, ARM deployment execution, and applicable runtime and
+  host facilities rather than implementing substitutes.
+- Preserve legacy command behavior, including surface-specific outputs, modes,
+  failure handling, and established targeted cleanup.
 
-> For a resource type and selected API version, can the template toolchain
-> represent every writable create-request attribute in the API contract?
+### Non-goals
+
+- Replacing existing API-backed commands, selecting commands for migration, or
+  defining replacement acceptance and rollout policies.
+- Requiring a universal backend-neutral planner, refactoring all API
+  customization, permanent dual backends, or a backend-selection flag.
+- Maintaining another independent API schema or implementing an ARM expression
+  and dependency engine.
+- Silently supporting an unqualified workflow through staged provisioning,
+  imperative writes, or API fallback.
+- Adding generic rollback, automatic deployment retries, or a recovery-state
+  store.
+- Guaranteeing transactional deployment or reproducing service-only validation
+  locally.
+
+## Architecture
+
+### Build-time and runtime boundaries
+
+TypeSpec processing and resource generation occur at build time. Command
+execution consumes generated assets; it does not invoke TypeSpec or require its
+Node.js toolchain.
 
 ```text
-API create contract in enriched IR
-             |
-             v
-typespec-bicep schema coverage
-             |
-             v
-Generation mapping and pinned compiler compatibility
-             |
-             v
-ARM representation preserves all writable create attributes
+BUILD TIME
+
+Selected TypeSpec API create contract
+                  |
+                  v
+Existing codegen IR + reusable deployment metadata
+                  |
+                  v
+HTTP/template input projections + resource schemas + bindings
+                  |
+                  v
+Resource capability gate <---- pinned compiler and resource catalogue
+                  |
+                  v
+Qualified generated assets and qualification evidence
+
+COMMAND EXECUTION
+
+CLI / PowerShell inputs
+          |
+          v
+Template-native customization and read-only preparation
+          |
+          v
+Finalized resource inputs, resolved identities, and references
+          |
+          v
+Shared contract validation + existing-dependency preflight
+          |
+          v
+Parameterized Bicep composition
+          |
+          v
+Pinned compiler + template-specific checks
+          |
+          v
+ARM JSON + separate deployment parameter values
+          |
+          v
+One incremental ARM deployment
+          |
+          v
+Mode-specific completion and legacy-compatible command result
 ```
 
-- Audit the complete contract, not just fields observed in command fixtures.
-- Verify correspondence using source identity, not guessed property names.
-  Explicitly map resource identity and scope inputs; they need not appear as
-  request-body fields. Exclude response-only attributes.
-- Traverse nested objects, arrays, dictionaries, unions, nullability, and relevant
-  constraints. The template path must not narrow supported API inputs.
-- Check that generation preserves attributes into the ARM representation and
-  that the pinned compiler supports that representation without diagnostics.
-- Fail qualification on missing fields, unexplained field loss, unsupported
-  constructs, or compiler diagnostics. Never silently change API versions to
-  obtain compatibility.
+The runtime diagram shows normal execution. Validation-only and preview modes
+branch before provisioning according to their command contract. Reads needed
+to finalize inputs can occur during preparation; all required checks must
+complete before provisioning writes.
 
-This is a coverage/superset check, not a requirement for byte-identical schemas.
-`PASS` establishes resource-schema capability, not customization correctness or
-service acceptance. `FAIL` identifies missing, narrowed, dropped, or unsupported
-attributes. `UNKNOWN` means coverage is unproven and also blocks eligibility.
+One deployment means one resource-deployment submission, not one HTTP request.
+Preparation reads, polling, and result retrieval can require additional calls.
 
-Command parameter tests remain necessary behavioral evidence, but compilation
-of a few examples cannot replace this full-contract resource capability gate.
+### Responsibilities
 
-### Qualification inputs and refresh
+These are logical boundaries, not prescribed project names or public C# APIs.
 
-Run the gate at build time for a resource type, concrete API version, and pinned
-toolchain combination, not merely for a TypeSpec file that compiles.
-
-- Resolve the ARM resource registration, create operation, request model,
-  resource identity, and scope unambiguously. Legacy declarations are not
-  categorically excluded; correctly registered legacy/generic resources can
-  qualify. Modern declaration syntax alone does not establish eligibility.
-- Check preservation from the source contract through IR, generated bindings,
-  resource schemas, and compiled ARM. Compare with the pinned compiler catalogue
-  as an additional cross-check, not an independent proof of source preservation.
-- Report the selected resource/version, source/toolchain pins, failing stage,
-  and affected property paths. Classify absent fields separately from incorrect
-  visibility, requiredness, nullability, or constraint propagation; each can
-  block qualification. Do not normalize a demonstrated bug away to award PASS.
-- Refresh qualification when the specification, relevant IR or generation logic,
-  compiler, or resource catalogue changes. Unknown or silently widened types
-  cannot substitute for demonstrated contract support.
-
-Regression cases must include nested-name visibility/requiredness defects and
-loss of numeric bounds on nullable properties. Reject unsupported selected
-constructs and unexplained catalogue disagreements; byte-identical schemas are
-not required.
-
-## Decision 2: Template-native customization owns command intent
-
-**Decision:** derive supported facts confidently available from TypeSpec into
-IR; customization supplies the command policy and relationships that cannot be
-confidently derived.
-
-TypeSpec-derived metadata describes resource contracts and explicit
-relationships. It cannot generally determine a command's defaults, resource
-selection, create/reuse policy, or intended resource composition.
+| Component | Responsibility |
+| --- | --- |
+| Codegen and resource qualification | Extract the selected contract into the existing IR; generate projections, metadata, and bindings; prove resource capability. |
+| Template-native customization | Apply command policy, defaults, normalization, create/reuse choices, resource selection, and intended relationships. |
+| Shared contract validator | Validate finalized concrete values against the same machine-readable contract rules on API and template paths. |
+| Read-only preparation helpers | Retrieve required metadata and verify known existing dependencies without provisioning. |
+| Composition layer | Translate typed inputs and references into parameterized Bicep without inventing command policy. |
+| Compiler adapter | Isolate the pinned Bicep compiler, packaged assets, and diagnostics behind a narrow internal boundary. |
+| Deployment execution | Submit and track ARM operations using applicable existing runtime facilities; distinguish provisioning from result retrieval. |
+| Command and host adapters | Preserve CLI/PowerShell output shaping, waiting, jobs, validation, and preview semantics. |
 
 API-based and template-based customization are alternative implementations of
-command behavior, not necessarily two executors beneath shared orchestration:
+command behavior. They can share metadata, suitable models, validation, and read
+helpers without sharing an orchestration planner.
 
-| API-based customization | Template-based customization |
+## Resource contracts and model projections
+
+### Contract authority
+
+The selected TypeSpec API version defines the expected create contract. Add
+missing reusable TypeSpec-derived metadata to the existing codegen IR rather
+than introducing a parallel API model.
+
+Generate supported facts and explicit relationships that can be confidently
+derived from TypeSpec. Customization supplies command policy and relationships
+that cannot be derived; neither generation nor composition should guess them.
+
+`typespec-bicep` resource schemas are derived tooling artifacts, not an
+independent source of truth. Generating them does not install them into the
+Bicep compiler's resource catalogue. The generation and compilation toolchains
+must be qualified together. Azure remains the runtime authority for service
+acceptance.
+
+### Logical data contracts
+
+| Artifact | Required information or invariant |
 | --- | --- |
-| Builds request models and fills fields from inputs and derived values | Selects resources and fills template values from inputs and derived values |
-| Expresses dependencies through calls, returned values, and control flow | Expresses dependencies through resource references and deployment relationships |
-| Executes resource operations through API calls | Submits one deployment for the selected resources |
+| Resource contract | Resource registration, selected create operation/API version, writable members, source identity, wire paths, types, constraints, identity, and scope metadata. |
+| Generated bindings | Explicit correspondence between contract members and HTTP/template representations, including resource identity and scope inputs outside the request body. |
+| Typed resource input | Writable values with omission/null semantics preserved; supported members can hold concrete values or typed deployment-time expressions. |
+| Prepared deployment input | Invocation-selected resources, create/reference choices, resolved identities, values, and explicit relationships. This is template-specific intent, not a universal API/template planner. |
+| Compiled deployment | ARM template and separate parameter values for the qualified composition. Actual values are not interpolated into Bicep source. |
+| Qualification evidence | Resource/API/source/toolchain pins, coverage outcome, affected property paths, and stage-specific diagnostics. |
 
-Do not require a universal backend-neutral planner, refactoring of existing API
-customization, permanent dual-backend support, or a backend-selection flag.
-Reusable metadata, models, and suitable helpers can still be shared. This
-architectural distinction does not require replacing any existing command.
+Customization fills reusable resource inputs and connects them through typed
+handles/references. Do not generate a model for each complete deployment variant
+or require customization to assemble raw Bicep strings.
 
-### Create versus reference
-
-Customization explicitly decides whether each dependency is created with the
-required values or referenced using an existing resource identity. Composition
-must express that choice; supplying an ID does not automatically make ARM skip a
-declared resource.
-
-Static resource descriptions belong in IR. Invocation-specific identities,
-normalized values, selected resources, and references belong to the command's
-deployment input. Composition must not independently invent defaults or
-reinterpret command policy.
-
-Decisions 4 and 5 refine this boundary: compose Bicep dynamically from that intent
-and allow preparatory reads without provisioning writes. One deployment means
-one resource-deployment submission, not literally one HTTP request; lookups,
-polling, and readback may still be necessary.
-
-### Typed composition and HTTP/template model correspondence
-
-Customization developers populate typed resource inputs and connect resources
-through handles/references. The composition API owns Bicep syntax and parameter
-binding; customization does not interpolate raw values into Bicep source.
-Generate reusable resource inputs from the existing IR, not one model per
-complete deployment variant or a separately maintained resource schema.
+### HTTP and template correspondence
 
 HTTP and template models are projections of the same selected create contract.
 Preserve every writable property's meaning, underlying value type, structure,
 requiredness, nullability, constraints, and omitted-versus-supplied semantics.
-Keep ordinary payload structure aligned where practical and map using source
-identity and wire paths, not coincidental C# property names or flattened aliases.
+Map by source identity and wire paths, not coincidental C# names or flattened
+aliases.
 
 | Concern | HTTP projection | Template projection |
 | --- | --- | --- |
@@ -156,377 +187,386 @@ identity and wire paths, not coincidental C# property names or flattened aliases
 | Transport inputs | Headers and other HTTP framing | Explicitly mapped protocol handling or an unsupported result; never silently discarded semantics |
 | Relationships | Resolved identities supplied to individual operations | Existing-resource references or handles to resources in this deployment |
 
-Exclude response-only fields from both writable-create projections even when an
-HTTP class is shared with responses. Reuse existing request models where they
-fit; generate template-specific projections where symbolic values require them.
-The exact C# wrapper/builder shape remains an implementation detail. Shared
-contract validation does not require identical C# types, and representational
-differences must not excuse missing fields or lost constraints.
+Exclude response-only fields from writable-create projections even when an HTTP
+class is shared with responses. Reuse existing request models where practical;
+generate template-specific projections where symbolic values require them.
+Shared validation does not require identical C# types.
 
-## Decision 3: Shared contract validation with template-specific checks
+Presence must remain distinct from explicit `null`. Nullable C# properties and
+serialization that omits nulls do not, by themselves, preserve that distinction.
+The exact wrapper/builder and generated-accessor shape remains an implementation
+detail; it cannot excuse missing fields or lost constraints.
 
-**Decision:** use one reusable input-contract validation implementation for API
-and template paths, based on the same enriched IR metadata. Keep additional
-template-specific checks in a separate phase. Customization retains
-command-specific policy; leave rules outside the machine-readable contract to
-the deployment backend and resource provider.
+## Build-time resource qualification
 
-| Owner | Responsibility |
-| --- | --- |
-| Shared contract validation | Machine-readable types, nested structures, requiredness, nullability, ranges, lengths, patterns, collections, literals, fixed/extensible enum semantics, and unions |
-| Customization | Additional command-specific checks and policy, consistent with intended command behavior |
-| Reusable read-only preparation | Existing-dependency verification and metadata reads required by the command, as refined in Decision 5 |
-| Template-specific checks | Qualified resource/API/toolchain combinations, supported scopes and composition, parameter/reference bindings, and compiler diagnostics |
-| Deployment backend and resource provider | Rules absent from TypeSpec, including availability, quota, permissions, and current service state |
+### Eligibility contract
 
-Validate actual concrete values after customization/defaulting, not just the
-original CLI or PowerShell arguments. For an API workflow, validate each outgoing
-request after its values are finalized; template execution validates the resource
-values prepared for deployment. Sharing this checker does not require a shared
-orchestration planner or refactoring all API customization.
+The resource capability gate answers:
 
-Preserve omitted versus explicit `null`, and do not silently drop, coerce, or
-replace invalid values. Validate sensitive values without exposing them in
-errors or logs. Extensible enums must continue to accept values beyond their
-documented members. Customization and template-specific checks must not
-duplicate ordinary declarative contract rules.
+> For a resource type and selected API version, can the template toolchain
+> represent every writable create-request attribute in the API contract?
 
-Deployment-time expressions are not concrete values. Validate their types,
-bindings, and supported expression forms without pretending to have checked
-their future resolved values. Required constraints must be enforceable through
-shared logic, generated templates, or the deployment backend; otherwise report
-the limitation during qualification rather than silently skipping the rule.
+Run it for a resource type, concrete API version, and pinned source/toolchain
+combination, not merely for a TypeSpec file that compiles.
 
-### Current implementation versus the selected design
+1. Resolve the ARM resource registration, create operation, request model,
+   resource identity, and scope unambiguously.
+2. Audit the complete writable source contract through IR and generated
+   projections, schemas, and bindings. Exclude response-only attributes.
+3. Traverse nested objects, arrays, dictionaries, unions, nullability,
+   requiredness, visibility, and relevant constraints. Map identity/scope inputs
+   explicitly even when they are not request-body fields.
+4. Verify that generated mappings and compiled ARM preserve those semantics and
+   that the pinned compiler supports the representation without diagnostics.
+5. Cross-check the pinned compiler catalogue, investigating disagreements rather
+   than treating catalogue equality as proof of source preservation.
 
-The current C# generator emits typed scaffolding, nullable annotations, and enum
-value documentation, not comprehensive recursive request validators. CLI
-metadata and PowerShell attributes provide some surface checks; these do not
-validate every value later populated by customization. Source constraint
-extraction and deployment facets already provide reusable metadata for the
-Bicep tooling, not an automatically invoked C# runtime checker.
+This is a coverage/superset check, not a byte-identical-schema requirement.
+The template path must not narrow supported API inputs. Unknown or silently
+widened types cannot substitute for demonstrated contract support.
 
-The shared validator is therefore a framework enhancement, not existing
-functionality to assume is present. Reuse and extend the current metadata rather
-than hand-writing duplicate validators. The precise generation/accessor mechanism
-still needs implementation and tests, including any API-visible validation
-changes.
+Correctly registered legacy/generic resources can qualify. Modern TypeSpec
+declaration syntax is neither a prerequisite nor proof of eligibility.
 
-Implementation evidence: [model emission](../../toolkit/packages/generator/src/Generation/Generators/ModelGenerator.cs),
-[type mapping](../../toolkit/packages/generator/src/Generation/IrTypeMapper.cs),
-and [constraint extraction](../../toolkit/packages/typespec-emitter/src/constraints.ts).
+### Outcomes and refresh
 
-## Decision 4: Build-time generation and runtime Bicep composition
+| Outcome | Meaning | Eligible |
+| --- | --- | --- |
+| PASS | Complete resource representational capability is demonstrated for the pinned combination. | Yes, subject to invocation checks and the separate compiler-host gate. |
+| FAIL | Fields or semantics are missing, narrowed, dropped, incorrect, or unsupported. | No |
+| UNKNOWN | Coverage or a discrepancy remains unproven. | No |
 
-**Decision:** process TypeSpec and generate reusable resource metadata and bindings
-at build time. At command execution, template-native customization selects the
-resources, references, and values; compose parameterized Bicep, compile it to ARM
-JSON, and submit one deployment with separate parameter values.
+Report the resource/version, source/toolchain pins, failing stage, and affected
+property paths. Distinguish absent fields from incorrect visibility,
+requiredness, nullability, or constraint propagation. Do not normalize a
+demonstrated metadata or constraint bug away to award PASS.
 
-Prefer a pinned in-process Bicep compiler integration through `Azure.Bicep.Core`,
-subject to host compatibility and dependency qualification. This avoids launching
-an external compiler without replacing Bicep compilation with our own ARM
-expression and template-composition engine.
+Compiler warnings and errors block qualification even if emission succeeds or
+the compiler exits successfully. Never silently change API versions to obtain
+compatibility.
 
-```text
-Build time
-  TypeSpec -> existing IR + deployment metadata -> resource schemas/bindings
+Refresh qualification when the specification, relevant IR or generation logic,
+compiler, or resource catalogue changes. Regression cases must include
+nested-name metadata defects and numeric-bound loss on nullable properties.
 
-Command execution
-  Inputs -> template-native customization
-         -> selected resources + references + parameter values
-         -> shared contract validation + read-only reference preflight
-         -> parameterized Bicep composition
-         -> pinned Bicep compiler
-         -> template-specific checks
-         -> ARM JSON + separate parameter values
-         -> one ARM deployment -> mode-specific legacy-compatible result
-```
+PASS does not prove command customization correctness or live service
+acceptance. Command fixtures and end-to-end tests remain necessary, but a few
+compiling examples cannot replace the complete-contract gate.
 
-### Why Bicep rather than direct ARM JSON composition
+## Invocation lifecycle
 
-VM create can select different resource sets: all-new networking, an existing
-subnet with a new NIC, or an existing NIC. Bicep lets us express the selected
-resources and their relationships without manually merging precompiled ARM files.
+### 1. Prepare command intent without provisioning
 
-The compiler provides symbol resolution, ARM expression generation, resource
-parent/name translation, dependency inference from symbolic resource references,
-type checking against available resource schemas, and lowering of conditions and
-loops. Reusing these facilities reduces the composition machinery we must own.
-ARM, not the compiler, executes the resulting resource dependency graph.
+Customization applies command defaults, normalizes inputs, and explicitly
+selects each resource to create/update or dependency to reference. Static
+resource descriptions belong in IR; invocation-specific choices and values
+belong in the prepared deployment input. Composition must not invent defaults
+or reinterpret policy.
 
-| Alternative | Reason not selected as the general composition strategy |
-| --- | --- |
-| Complete precompiled template variants | Require managing variants or conditional templates as resource sets and optional fields change. Fixed cases may still use them where useful. |
-| Runtime composition of compiled ARM assets | Makes us responsible for preserving parameter, expression, resource identity, scope, and dependency semantics across assembled assets. |
-| Runtime Bicep composition | Selected: delegates language-level processing to the Bicep compiler, at the cost of a compiler dependency and compilation overhead. |
-
-### Responsibilities that remain ours
-
-- Customization owns create/reuse choices, names, scopes, defaults, preparatory
-  reads, derived values, and the intended resource relationships. The compiler
-  cannot discover these policies from an API workflow or arbitrary ID strings.
-- Composition expresses those relationships using resource references and
-  appropriate existing-resource references. It must not infer ownership merely
-  from a resource declaration.
-- Actual values, especially secrets, remain separate deployment parameters rather
-  than being interpolated into generated Bicep or written to diagnostic logs.
-- Generated validation, command-specific checks, and end-to-end tests still cover
-  actual inputs and resulting resource behavior. Successful compilation alone
-  does not validate every runtime value or prove API/template compatibility.
-- Command execution owns deployment submission, waiting, cancellation, errors,
-  readback, and output. This decision does not require a common API/template
-  planner or replacement of existing API-backed commands.
-
-### Qualification and operational constraints
-
-- Pin the compiler and resource catalogue together. Generated TypeSpec-derived
-  schemas support our bindings and checks; the compiler uses its own catalogue.
-- Keep TypeSpec processing and its Node.js toolchain out of command execution.
-- Package required compilation assets for offline use; do not rely on runtime
-  remote module restoration or implicit downloads.
-- Inspect compiler diagnostics, not only process exit or emission success.
-  Preserve the POC qualification rule that compiler warnings and errors block
-  qualification.
-- `Azure.Bicep.Core` is public but explicitly unsupported as a stable SDK; upstream
-  reserves the right to make breaking changes. Isolate it behind a narrow internal
-  compilation boundary and qualify upgrades.
-- The evaluated package, `0.49.2`, targets .NET 10. Verify actual CLI and PowerShell
-  host compatibility, dependency loading, compilation parity with the pinned CLI,
-  latency, memory use, and concurrent invocation behavior before production use.
-- The current POC invokes the Bicep CLI through Node.js. In-process compilation is
-  a selected integration direction, not an already completed POC capability.
-
-### In-process compiler production-readiness gate
-
-| Area | Required qualification evidence |
-| --- | --- |
-| Host compatibility | Compile inside the actual CLI and each supported PowerShell host, not just a standalone probe. |
-| Dependency loading | Required assemblies load without conflicting with host or extension dependencies. |
-| Compilation correctness | Representative inputs produce semantically equivalent ARM and corresponding diagnostics with the pinned Bicep CLI and in-process compiler. |
-| Offline operation | Required compiler/catalogue assets are packaged and compilation requires no runtime downloads or remote restoration. |
-| Reliability | Repeated and concurrent invocations, cancellation, and diagnostic failures behave correctly. |
-| Performance | Measure cold/warm latency and memory for Public IP and VM compositions; set measurable acceptance budgets from those baselines. |
-
-This gate is not yet passed. If it fails, explicitly revisit hosting or packaging
-rather than silently substituting an execution path. Preserve the existing
-warning/error qualification rule when evaluating compilation parity.
-
-Sources: [Bicep dependency handling](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/resource-dependencies),
-[NuGet support warning](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/install#install-the-nuget-package),
-and [evaluated compiler package](https://www.nuget.org/packages/Azure.Bicep.Core/0.49.2).
-
-## Decision 5: Prepare the deployment without provisioning
-
-**Decision:** template-native customization directly constructs the intended
-deployment before provisioning begins. Preparation is read-only, with mandatory
-preflight checks of known existing-resource dependencies before provisioning
-writes. The POC's HTTP-write interception and synthetic responses are not the
-production planning contract.
-
-Handle required values according to when they are available:
+Preparation is read-only. The POC's HTTP-write interception and synthetic
+responses are not the production planning contract.
 
 | Value category | Example | Handling |
 | --- | --- | --- |
-| Known before deployment | Inputs, selected names, resource IDs | Compute in customization and bind to the template. |
-| Discoverable through reads | Image metadata, existing-resource properties | Allow preparatory reads without provisioning. |
-| Available only during deployment | A new resource's system-assigned identity `principalId` | Use Bicep resource references or deployment expressions where supported. |
+| Known before deployment | Inputs, selected names, resource IDs | Compute in customization and bind as values. |
+| Discoverable through reads | Image metadata, existing-resource properties | Retrieve without provisioning. |
+| Available only during deployment | A new resource's system-assigned identity `principalId` | Use a supported typed resource reference or deployment expression. |
 
-This keeps command policy explicit while allowing ARM to resolve supported
-deployment-time values and provision dependent resources in order. Customization
-must express the relationship; the compiler cannot infer the policy from an
-arbitrary value or reconstruct an API workflow.
+For example, customization can select an existing subnet with a new NIC and VM,
+or an existing NIC with a new VM. A new subnet in an existing VNet must be
+expressed as the intended child resource, not a preparatory write or a partial
+parent-resource overwrite.
 
-If a value available only after provisioning is needed to choose the deployment's
-resource set or run imperative customization, that workflow requires explicit
-qualification. If it cannot be expressed safely in the selected single-deployment
-design, identify it as unsupported rather than inventing a value or silently
-switching to staged/API writes. Supporting staged execution would require a
-separate design decision.
+Supplying an ID does not make ARM skip a declared resource. Create/reference
+choices and relationships must be explicit; arbitrary strings that resemble IDs
+do not establish dependencies or ownership.
 
-### Invocation preflight and capability boundaries
+If a post-provisioning value is needed to choose the resource set or run
+imperative customization, the workflow requires explicit qualification. Reject
+it if it cannot be expressed safely in the selected single-deployment design;
+do not invent values or silently introduce staged/API writes.
 
-Build-time resource qualification does not prove that every invocation or
-workflow is supported. Before provisioning, check the selected resources,
-bindings, scopes, and requested semantics against qualified capabilities.
-Reject unsupported or unproven composition with a specific explanation. Do not
-drop an option, substitute weaker semantics, or silently switch to staged/API
-provisioning. Examples requiring explicit qualification include atomic HTTP
-preconditions, local artifact uploads, and imperative key-generation actions.
+### 2. Validate finalized values and dependencies
 
-| Dependency/value | Preflight handling |
+The shared validator runs after customization/defaulting, not just against the
+original command-line arguments. API execution validates each outgoing request
+after its values are finalized; template execution validates prepared resource
+values. Sharing validation does not require refactoring all API customization.
+
+| Owner | Checks |
 | --- | --- |
-| Known existing-resource dependency | Read it to confirm existence and obtain compatibility properties required by command policy. |
-| Resource created in this deployment | Validate its declaration and references; do not require it to exist beforehand. |
-| Deployment-time expression | Validate its type/binding and supported use; resolved-value checks occur when that value becomes available. |
+| Shared contract validator | Types, nested structures, requiredness, omission/nullability, ranges, lengths, patterns, collections, literals, fixed/extensible enum semantics, and unions. |
+| Customization | Additional command-specific policy consistent with intended behavior. |
+| Read-only preflight | Known existing dependencies and compatibility properties required by command policy. |
+| Template-specific checks | Qualified resource/API/toolchain combinations, scopes, requested semantics, composition, parameter/reference bindings, and compiler diagnostics. |
+| Deployment backend/resource provider | Rules absent from TypeSpec, including availability, quota, permissions, and current service state. |
 
-Use declared resource dependencies, not arbitrary strings that happen to look
-like IDs. Reuse command preparation/read helpers across API and template paths
-where applicable, and reuse a metadata read when it already verifies a
-dependency. These checks are distinct from pure contract validation and from
-the template-specific composition checks.
+Do not silently drop, coerce, or replace invalid values. Extensible enums must
+accept values beyond their documented members. Customization and
+template-specific checks must not duplicate ordinary declarative contract rules.
+Validate sensitive values without exposing them in errors or logs.
 
-- A not-found result for a dependency selected as existing is an error. Create
-  it only when customization has explicitly chosen an applicable create/reuse
-  policy; the framework must not silently reinterpret the reference.
-- An authorization failure means verification was unauthorized, not that the
-  resource is absent. Required preflight reads therefore need read permission.
-- Surface other read failures; do not proceed as though verification succeeded.
+Deployment-time expressions are not concrete values. Check their types,
+bindings, and supported forms without claiming to validate future resolved
+values. Required constraints must be enforceable through shared logic,
+generated templates, or the deployment backend; otherwise report the limitation
+during qualification rather than silently skipping the rule.
+
+#### Existing-dependency preflight
+
+Read-check known existing-resource dependencies before provisioning. Verify
+existence and obtain the compatibility properties required by the command.
+Reuse command preparation/read helpers across API and template paths where
+applicable, and reuse a metadata read when it already verifies a dependency.
+
+| Dependency/value | Required handling |
+| --- | --- |
+| Known existing resource | Verify through a read. |
+| Resource created in this deployment | Validate declaration and graph; do not require it to exist beforehand. |
+| Deployment-time expression | Validate supported type/binding; resolved-value checks occur when available. |
+| Not found for an explicitly existing resource | Fail; do not silently create it or reinterpret the reference. |
+| Authorization failure | Report unauthorized verification, not absence. |
+| Other read failure | Surface the failure; do not treat verification as successful. |
+
+An applicable create/reuse policy can explicitly choose creation; the framework
+must not infer that policy from a failed read. Required preflight therefore adds
+read-permission requirements.
 
 ARM preflight is best effort, not an all-references-before-all-writes guarantee.
-A deployment can create resources and then fail when a later reference,
-expression, or resource operation is evaluated. Even a separate ARM Validate
-call does not eliminate this possibility. Our reads reduce avoidable partial
-deployments, but state can change afterward; runtime authorization, service
-validation, and Decision 7's partial-failure policy still apply.
+A deployment can create resources and then fail on a later reference,
+expression, or resource operation. A separate ARM Validate call does not
+eliminate that possibility. Local reads reduce avoidable partial deployments
+but cannot eliminate races or runtime service failures.
 
-Sources: [ARM preflight limitations](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/deploy-preflight#limitations),
-[documented partial deployment from a missing reference](https://learn.microsoft.com/en-us/azure/azure-resource-manager/troubleshooting/quickstart-troubleshoot-arm-deployment#fix-deployment-error),
-and [resource IDs do not verify existence](https://learn.microsoft.com/en-us/azure/azure-resource-manager/troubleshooting/error-not-found#solution-2-set-dependencies).
+#### Invocation capability checks
 
-## Decision 6: Keep resource identities stable across retries
+Build-time resource qualification does not qualify every workflow. Reject
+unsupported or unproven scopes, bindings, composition, and requested semantics
+before provisioning, with a specific explanation.
 
-**Decision:** a retry of the same intended deployment must preserve each
-resource's identity: scope, resource type, and name. This includes dependency
-resources whose names the user did not supply.
+Examples requiring explicit qualification include atomic HTTP preconditions,
+local artifact uploads, and imperative key-generation actions. Do not drop an
+option, substitute weaker semantics, or switch provisioning strategies to make
+the invocation appear supported.
 
-- Prefer deterministic default names derived from stable command inputs, such as
-  the target resource identity and the dependency's role.
-- If a name requires randomness, resolve it once and pass the resolved name as an
-  explicit deployment parameter. Reuse that value on later attempts.
-- Do not derive resource identities from a changing deployment name, timestamp,
-  or freshly evaluated random default. A deployment history name may change
-  without changing resource identities.
-- A retry after restarting the command or process must recover the earlier
-  resolved identities or receive them explicitly; it must not silently generate
-  replacements and treat them as the same deployment.
+### 3. Compose and compile
 
-### Why the same template is not sufficient
+Compose parameterized Bicep from the selected typed resource inputs and
+references. Bicep provides symbol resolution, ARM expression generation,
+parent/name translation, dependency inference from symbolic references, type
+checking against available schemas, and lowering of conditions and loops.
+ARM, not the compiler, executes the resulting resource dependency graph.
 
-An explicitly declared ARM resource needs a name or name expression, but
-customization or template defaults can generate it. For example, an omitted
-parameter with a `newGuid()` default is reevaluated on a new deployment attempt.
-Even `uniqueString()` produces a different name when its seed changes.
+Actual values, especially secrets, remain separate deployment parameters rather
+than being interpolated into Bicep source. Successful compilation does not
+validate every runtime parameter value or prove API/template compatibility.
 
-If a NIC succeeds and the VM fails, a later attempt with a different NIC name
-creates another NIC. Incremental mode does not delete the first one merely
-because it is absent from the later template. Stable identities avoid this
-particular source of duplicate or orphaned resources.
+Prefer a pinned in-process `Azure.Bicep.Core` integration behind a narrow
+internal compiler adapter. Pin the compiler and resource catalogue together,
+inspect diagnostics, and qualify upgrades. Do not depend on runtime remote
+module restoration or implicit downloads.
 
-This decision does not introduce automatic retries, a general recovery-state
-store, or a rollback policy. Any retry facility must meet this identity contract.
-Stable identities are necessary, not sufficient, for safe retries: resource
-providers may reapply configuration, and provider-generated artifacts still need
-command-specific qualification.
+`Azure.Bicep.Core` is public but explicitly unsupported as a stable SDK. The
+evaluated `0.49.2` package targets .NET 10; actual CLI and supported PowerShell
+hosts must pass the compiler-host gate before production use. Failure requires
+an explicit hosting/packaging decision, not a silent execution substitution.
 
-Qualification should cover a partial failure followed by a retry, including
-omitted dependency-name inputs, and verify that the resolved resource identities
-remain unchanged.
+### 4. Submit and complete according to mode
 
-Sources: [Bicep name generation pattern](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/patterns-name-generation),
-[`newGuid()` redeployment behavior](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/bicep-functions-string#newguid),
-and [incremental deployment behavior](https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/deployment-modes#incremental-mode).
+Normal execution submits one incremental deployment after preflight and
+composition checks. Reuse ARM long-running operations and applicable existing
+authentication, HTTP/processor, polling, cancellation, and host facilities
+rather than introducing another execution engine.
 
-## Decision 7: Incremental deployment without generic rollback
+Waited execution tracks the ARM operation to its result and then performs only
+the reads and shaping required by the command's output contract. Reuse generated
+HTTP read processors where appropriate.
 
-**Decision:** use incremental deployment from the first attempt and on any
-redeployment. On failure, surface deployment and resource-level errors and leave
-partial successes in place rather than introducing generic automatic rollback or
-cleanup.
+Normal creates do not unconditionally issue an additional ARM Validate request.
+ARM validates during deployment submission, and another round trip does not
+guarantee success. Use a separate request where legacy validation-only behavior
+or demonstrated command-specific checking requires it.
 
-- Customization explicitly selects resources to create or update and existing
-  resources to reference. A reference or template declaration alone does not
-  establish ownership or permission to delete a resource.
-- Do not automatically delete successful resources or referenced/pre-existing
-  dependencies as a generic failure response. Preserve established
-  command-specific cleanup where applicable; demo resource-group cleanup is not
-  product rollback behavior.
-- Distinguish stopping the local wait from cancelling the ARM deployment.
-  Stopping the wait does not imply that provisioning has stopped in Azure.
-  Explicit ARM cancellation is a separate action and is not rollback: partially
-  provisioned resources may remain.
-- Do not silently fall back to API provisioning after deployment writes begin.
-- Any later retry must satisfy Decision 6's resource-identity contract. This
-  decision does not introduce automatic retries.
+## Command results and execution modes
 
-Incremental deployment creates or updates declared resources without deleting
-other resources merely because they are absent from the template. It is not a
-transaction or a property-level patch; reapplying a declared resource can reset
-omitted properties according to the resource provider's behavior.
+### Legacy-compatible results
 
-The inspected legacy template-backed create paths use incremental deployment and
-surface failures without general resource rollback. Some commands have targeted
-cleanup, so this design preserves those explicit behaviors rather than imposing
-a universal cleanup policy.
-
-Sources: [deployment modes](https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/deployment-modes),
-[ARM deployment cancellation](https://learn.microsoft.com/en-us/rest/api/resources/deployments/cancel?view=rest-resources-2025-04-01),
-[legacy CLI VM deployment](https://github.com/Azure/azure-cli/blob/cca7474e4aeaeb9ea9b666cf7a6f95dbcaf69a74/src/azure-cli/azure/cli/command_modules/vm/custom.py),
-and [legacy PowerShell Service Fabric deployment](https://github.com/Azure/azure-powershell/blob/17f8c7ffad7dda8bb7a6de27d056cb134cefbee7/src/ServiceFabric/ServiceFabric/Commands/NewAzureRmServiceFabricCluster.cs).
-
-## Decision 8: Legacy-compatible results and native execution modes
-
-**Decision:** prioritize compatibility with each corresponding legacy Azure CLI
-and Azure PowerShell command. Inspect each surface, parameter set, and execution
-mode rather than assuming raw resource GET output is the command contract.
-This is a framework output requirement, not a command-replacement policy.
-
-For normal waited execution, submit the deployment, wait for its result, and
-perform the reads/output shaping needed for the command's declared result.
-Reuse generated HTTP read processors where appropriate and read only what that
-result requires. A GET response is not automatically equivalent to a create
-response or a legacy customization's output.
+The output baseline is each corresponding legacy Azure CLI and Azure
+PowerShell command, including its parameter set and execution mode. This is a
+framework compatibility requirement, not a command-replacement policy.
 
 - Verify field names/types, nesting, collections, omitted/null behavior, derived
-  fields, relevant CLI output projections, and PowerShell object types.
-- Preserve operation responses, transformed results, or no output when that is
-  the legacy behavior; do not force every command to return a resource object or
-  ARM deployment object.
-- Shared internal results may feed different CLI and PowerShell shaping.
-  Add focused compatibility tests and explicitly review unavoidable differences.
+  fields, relevant CLI projections, and PowerShell object types.
+- Preserve transformed results, operation responses, or no output when that is
+  the legacy behavior. Do not force a resource GET or ARM deployment object as
+  the universal result.
+- A resource GET is not automatically equivalent to a create response or legacy
+  customization output. Readback is an implementation detail.
+- Shared internal results can feed surface-specific shaping. Add focused
+  compatibility tests and explicitly review unavoidable differences.
 - Use deployment outputs for identities or other values required by the command,
   not to expose all dependencies or sensitive values indiscriminately.
-- If provisioning succeeds but result retrieval fails, report those stages
-  separately, with safe deployment/resource identifiers for diagnosis. Do not
-  label provisioning as failed or automatically redeploy to recover output.
 
-### Execution and validation modes
+If provisioning succeeds but result retrieval fails, report those stages
+separately using safe deployment/resource identifiers. Do not label provisioning
+as failed or redeploy automatically to recover output.
 
-ARM deployments already provide asynchronous long-running operations. Reuse that
-mechanism and existing host integration rather than building another execution
-engine or a client-side background worker just to keep Azure provisioning.
+### Mode behavior
 
-| Mode | Framework behavior |
+Modes apply where the corresponding command supports them; this design does
+not add every mode to every command.
+
+| Mode | Required behavior |
 | --- | --- |
-| Normal execution | Preflight, submit, wait using ARM operation status, then produce the legacy-compatible result. |
-| CLI no-wait, where supported | Preflight and submit, then return according to the legacy command; ARM continues without a local worker. |
-| PowerShell job, where supported | Use the host job mechanism for the command workflow. ARM supplies the deployment operation, not a PowerShell job object. |
-| Legacy validation-only mode | Perform read-only preparation/composition and ARM Validate as required by that mode; return the legacy-compatible result without provisioning. |
-| PowerShell WhatIf | Preserve the command's ShouldProcess behavior; do not automatically substitute an ARM what-if change preview. |
+| Normal execution | Preflight, submit, wait using ARM operation status, and produce the legacy-compatible result. |
+| CLI no-wait | Preflight and submit, then return according to the legacy command. ARM continues without a local worker. |
+| PowerShell job | Use the host job mechanism for the command workflow. ARM supplies the deployment operation, not a PowerShell job object. |
+| Legacy validation-only | Perform read-only preparation/composition and ARM Validate as required by that mode; return the legacy-compatible result without provisioning. |
+| PowerShell WhatIf | Preserve ShouldProcess behavior; do not automatically substitute an ARM what-if change preview. |
 | Deployment change preview | Use ARM what-if where that is the intended command behavior. |
 
 Verify return timing, outputs, and immediate versus deferred errors for each
-supported legacy mode; do not invent one common asynchronous result shape.
-Preflight must precede provisioning writes, but for a background job it can run
-inside the job. Stopping local waiting remains distinct from cancelling the ARM
-deployment, as in Decision 7.
+supported mode. Do not introduce one common asynchronous result shape.
+Preflight must precede provisioning writes, but it can run inside a background
+job. Do not confuse HTTP acceptance with successful deployment completion.
 
-Normal creates do not unconditionally issue an additional ARM Validate request.
-ARM validates during deployment submission, and another validation round trip
-does not guarantee success. Add a separate request where legacy validation-only
-behavior or demonstrated command-specific checking requires it; mandatory local
-and existing-dependency preflight remains unchanged.
+## Reliability and failure handling
 
-Sources: [ARM deployment operation](https://learn.microsoft.com/en-us/rest/api/resources/deployments/create-or-update?view=rest-resources-2025-04-01),
-[asynchronous ARM execution](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/async-operations),
-and [validation/preflight](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/deploy-preflight).
+### Retry-stable resource identity
 
-## Implementation and qualification checklist
+A retry of the same intended deployment must preserve each resource's scope,
+resource type, and name, including dependencies whose names the user omitted.
 
-These are pending production tasks, not claims about completed POCs. Compiler
-host qualification and collection of legacy-output baselines can begin
-independently of generator implementation. Production execution depends on
-qualified contracts, the compiler-host gate, shared validation, and preflight.
+- Prefer deterministic default names derived from stable inputs, such as the
+  target identity and dependency role.
+- Resolve any required randomness once, pass the result as an explicit
+  deployment parameter, and reuse it on later attempts.
+- Do not derive resource identities from a changing deployment name, timestamp,
+  or freshly evaluated random default. A deployment history name may change
+  without changing resource identities.
+- After a command/process restart, recover the resolved identities or receive
+  them explicitly; do not silently generate replacements and call it a retry.
+
+The same template is insufficient: a `newGuid()` default can be reevaluated on a
+new attempt, and `uniqueString()` changes when its seed changes. If a NIC
+succeeds and the VM fails, a new NIC name on retry can leave the first NIC behind.
+
+This identity contract does not add automatic retries or a recovery-state store.
+Stable identities are necessary, not sufficient, for safe retries; providers
+can reapply configuration, and provider-generated artifacts still require
+command-specific qualification.
+
+### Incremental deployment and partial failure
+
+Use incremental mode on the first attempt and any redeployment. It creates or
+updates declared resources without deleting others merely because they are
+absent from the template. It is neither a transaction nor a property-level
+patch: reapplying a declared resource can reset omitted properties according to
+provider behavior.
+
+Surface deployment and resource-level failures and leave partial successes in
+place. A declaration or reference does not establish ownership or permission
+to delete. Do not generically delete successful resources or referenced/
+pre-existing dependencies.
+
+Preserve established command-specific cleanup where applicable. Demo
+resource-group cleanup is not product rollback behavior. Inspected legacy
+template-backed paths likewise use incremental deployment without general
+resource rollback.
+
+Do not silently fall back to API provisioning after writes begin. Any later
+retry must satisfy the resource-identity contract.
+
+### Cancellation and error stages
+
+Stopping a local wait does not stop provisioning in Azure. Explicit ARM
+cancellation is a separate action and is not rollback; partial resources can
+remain.
+
+| Failure stage | Required treatment |
+| --- | --- |
+| Preparation, validation, preflight, or compilation | Surface the specific failure without provisioning writes. |
+| Submission or deployment execution | Report the ARM/deployment/resource error; provisioning may have partially occurred. |
+| Result retrieval after successful deployment | Preserve the successful provisioning outcome and report output retrieval failure separately. |
+| Local wait stopped | Do not imply ARM cancellation or rollback. |
+
+## Operational constraints
+
+- Package all required compiler/catalogue assets for offline compilation; no
+  runtime TypeSpec processing, remote module restoration, or implicit downloads.
+- Isolate the unstable compiler SDK behind its internal boundary and verify
+  dependency loading in actual hosts, not only a standalone console probe.
+- Keep actual parameter values out of generated source and diagnostic logs.
+  Preserve sensitivity metadata in applicable bindings and ensure validation
+  errors do not disclose secrets.
+- Surface qualification, preflight, compiler, deployment, and result-retrieval
+  failures distinctly, with safe identifiers and affected paths where useful.
+- A failed compiler-host gate requires revisiting hosting or packaging
+  explicitly. It must not enable an undocumented external compiler or API path.
+
+## Qualification and test strategy
+
+### Compiler-host production-readiness gate
+
+This gate is separate from resource capability and has not yet passed.
+
+| Area | Required evidence |
+| --- | --- |
+| Host compatibility | Compile inside the actual CLI and each supported PowerShell host. |
+| Dependency loading | Required assemblies load without conflicting with host or extension dependencies. |
+| Correctness | Representative compositions produce semantically equivalent ARM and corresponding diagnostics with the pinned CLI and in-process compiler. |
+| Offline operation | Packaged assets suffice without runtime downloads or remote restoration. |
+| Reliability | Repeated/concurrent invocations, cancellation, and diagnostic failures behave correctly. |
+| Performance | Measure Public IP/VM cold and warm latency and memory; define and verify measurable budgets from those baselines. |
+
+Preserve the warning/error qualification rule when comparing compilers.
+Performance budgets and the tested host/dependency matrix must be established
+before production readiness is claimed; this design does not invent thresholds.
+
+### Behavioral evidence
+
+| Area | Focused qualification cases |
+| --- | --- |
+| Contract preservation | Full writable paths, nested-name metadata, nullable numeric bounds, collections/dictionaries, unions, and fixed/extensible enums. |
+| Shared validation | Finalized API/template values, nested constraints, requiredness, omission/null, symbolic-value handling, and safe sensitive-input errors. |
+| Reference preflight | Existing/missing/unauthorized/failed reads, compatibility checks, no existence probe for same-deployment resources, and no writes on preflight failure. |
+| Composition | Create/reference combinations, new subnet in an existing VNet, and repeated resources where claimed; preserve parameter values and bindings. |
+| Execution and results | Legacy outputs, mode-specific timing/errors, no-output/operation-result cases, and successful deployment followed by output retrieval failure. |
+| Reliability | Partial failure then retry with omitted dependency names, unchanged resource identities, and local-wait versus ARM cancellation. |
+| Compiler hosting | Actual hosts, offline assets, semantic/diagnostic parity, concurrency, cancellation, and measured performance budgets. |
+
+Verify values through validation, binding, compilation, deployment, and command
+output. Compilation alone does not establish correctness. Keep resource
+capability evidence, compiler-host evidence, command compatibility tests, and
+live service evidence distinct from the historical POC report.
+
+## Implementation plan
+
+### Current implementation boundary
+
+The current C# generator emits typed scaffolding, nullable annotations, and enum
+value documentation, not comprehensive recursive request validators. CLI
+metadata and PowerShell attributes provide some surface checks; they do not
+validate every value later populated by customization. Source constraint
+extraction and deployment facets provide reusable metadata for Bicep tooling,
+not an automatically invoked C# runtime checker.
+
+The shared validator and production typed composition integration are pending
+framework work. The POC invokes the Bicep CLI through Node.js; it does not
+qualify in-process hosting. Relevant implementation evidence is linked under
+[References](#references).
+
+### Workstream dependencies
+
+| Workstream | Dependency |
+| --- | --- |
+| Contract metadata, projections, and resource gate | Selected TypeSpec contract and existing IR/generation pipeline. |
+| Compiler-host qualification | Can start independently of generator implementation. |
+| Legacy output/mode baselines | Can start independently of generator implementation. |
+| Production runtime integration | Qualified resource contracts, compiler-host gate, shared validation, and read-only preflight. |
+| End-to-end qualification | Integrated execution plus command compatibility baselines. |
+
+All checklist items below are pending production work, not completed POC claims.
 
 ### Contracts, projections, and resource qualification
 
@@ -545,7 +585,7 @@ qualified contracts, the compiler-host gate, shared validation, and preflight.
 - [ ] Load and compile in the actual CLI and supported PowerShell hosts, checking
   dependency compatibility and packaged offline assets.
 - [ ] Compare ARM semantics and diagnostics with the pinned CLI for Public IP
-  and representative VM compositions, including invalid inputs.
+  and representative VM compositions, including invalid source/diagnostic cases.
 - [ ] Exercise repeated/concurrent compilation and cancellation; establish
   cold/warm latency and memory baselines, then define and verify budgets.
 
@@ -581,3 +621,73 @@ qualified contracts, the compiler-host gate, shared validation, and preflight.
   failures and retry-stable identities, and local-wait versus ARM cancellation.
 - [ ] Verify claimed async/validation/preview modes against legacy behavior and
   keep this production evidence separate from the historical POC report.
+
+## Alternatives and rationale
+
+| Alternative | Assessment |
+| --- | --- |
+| Complete precompiled template variants | Useful for fixed cases, but managing variants/conditions becomes costly as selected resources and optional fields change. |
+| Runtime composition of compiled ARM assets | Makes AzClips responsible for preserving parameter, expression, resource identity, scope, and dependency semantics across assembled assets. |
+| Runtime Bicep composition | Selected: delegates language-level processing to Bicep, accepting compiler packaging, compatibility, and performance obligations. |
+| Universal backend-neutral planner | Not required: template-native customization can share contract metadata and helpers without forcing API workflows into common orchestration. |
+| Separate API/template contract validators | Not selected: reusable contract rules should have one implementation, with template-only checks in a separate phase. |
+| Unconditional ARM Validate before every create | Not selected: extra round trips do not guarantee deployment success; retain mandatory local/reference preflight and command-specific validation modes. |
+
+## Risks and unresolved implementation details
+
+| Risk | Mitigation or release condition |
+| --- | --- |
+| Lost or incorrect source semantics | Complete-contract gate, explicit source correspondence, regression cases, and UNKNOWN blocking eligibility. |
+| Compiler/catalogue drift or unstable SDK behavior | Pin and qualify toolchains, isolate the compiler boundary, and refresh evidence on relevant changes. |
+| Host dependency conflicts or compilation overhead | Actual-host qualification and measured cold/warm latency/memory budgets. |
+| Late service validation or state races | Mandatory read preflight reduces avoidable failures; preserve explicit partial-failure and retry-identity behavior. |
+| Legacy behavior differs from generic resource output | Inspect and test each selected command, surface, parameter set, and execution mode. |
+
+The following implementation details remain to be resolved within the agreed
+boundaries:
+
+- Exact generated C# input wrappers/builders, presence representation, and typed
+  symbolic-reference API.
+- Shared-validator generation/accessor mechanism and integration points,
+  including tests for API-visible validation changes.
+- Qualified host/dependency matrix, compiler packaging details, and measured
+  performance budgets.
+- Per-workflow capability evidence and output/mode baselines. Resource
+  qualification alone does not establish that every legacy workflow is
+  expressible in one deployment.
+
+## References
+
+### Existing implementation evidence
+
+- [C# model emission](../../toolkit/packages/generator/src/Generation/Generators/ModelGenerator.cs)
+- [IR-to-C# type mapping](../../toolkit/packages/generator/src/Generation/IrTypeMapper.cs)
+- [TypeSpec constraint extraction](../../toolkit/packages/typespec-emitter/src/constraints.ts)
+
+### Bicep compilation and resource semantics
+
+- [Resource dependencies](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/resource-dependencies)
+- [NuGet compiler support warning](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/install#install-the-nuget-package)
+- [Evaluated Azure.Bicep.Core 0.49.2 package](https://www.nuget.org/packages/Azure.Bicep.Core/0.49.2)
+- [Name generation pattern](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/patterns-name-generation)
+- [`newGuid()` redeployment behavior](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/bicep-functions-string#newguid)
+
+### ARM validation, execution, and failure behavior
+
+- [Preflight validation](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/deploy-preflight)
+- [Preflight limitations](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/deploy-preflight#limitations)
+- [Documented partial deployment from a missing reference](https://learn.microsoft.com/en-us/azure/azure-resource-manager/troubleshooting/quickstart-troubleshoot-arm-deployment#fix-deployment-error)
+- [Resource IDs do not verify existence](https://learn.microsoft.com/en-us/azure/azure-resource-manager/troubleshooting/error-not-found#solution-2-set-dependencies)
+- [Deployment create/update operation](https://learn.microsoft.com/en-us/rest/api/resources/deployments/create-or-update?view=rest-resources-2025-04-01)
+- [Asynchronous ARM execution](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/async-operations)
+- [Deployment modes](https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/deployment-modes)
+- [Incremental deployment behavior](https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/deployment-modes#incremental-mode)
+- [Deployment cancellation](https://learn.microsoft.com/en-us/rest/api/resources/deployments/cancel?view=rest-resources-2025-04-01)
+
+### Historical legacy execution references
+
+These support the inspected execution/failure behavior; they do not replace
+per-command output and mode qualification.
+
+- [CLI VM deployment](https://github.com/Azure/azure-cli/blob/cca7474e4aeaeb9ea9b666cf7a6f95dbcaf69a74/src/azure-cli/azure/cli/command_modules/vm/custom.py)
+- [PowerShell Service Fabric deployment](https://github.com/Azure/azure-powershell/blob/17f8c7ffad7dda8bb7a6de27d056cb134cefbee7/src/ServiceFabric/ServiceFabric/Commands/NewAzureRmServiceFabricCluster.cs)
