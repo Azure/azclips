@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796800267851,
+  "lastUpdate": 1796871805074,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips Resources CLI Benchmarks": [
@@ -12014,6 +12014,48 @@ window.BENCHMARK_DATA = {
             "range": "± 105670.21976231298"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ad92125f29aa704be2f65307a4389d68451f23f2",
+          "message": "[Extension] Select installed extension versions with pin (#1578)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n`az extension pin`, `az extension unpin`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\nFixes Azure/CLIPS#1244, a sub-issue of Azure/CLIPS#489.\n\n- Add optional `--version` to pin an already-discovered Bundled or\nInstalled version without downloading or reinstalling it.\n- Allow direct repinning between available versions for rollback, using\nNuGet release equality.\n- Without `--version`, capture the discovery-selected version rather\nthan stale registry bookkeeping, including when no package preference\nexists.\n- Reject unavailable versions with available-version diagnostics and\npreserve preferences on failure.\n- Unpin removes only the package's registry entry, including legacy\nunpinned entries, while preserving installed versions and unrelated\npreferences. Its result reports the default selection after unpinning.\n- Update command help and directly related documentation.\n\nUpdate retention and discovery-first update lookup remain in\nAzure/CLIPS#1266; version-selective removal remains in Azure/CLIPS#1245.\nThis PR does not change the accepted conflict-policy limitations\ndiscussed in Azure/azclips#1569.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n- `dotnet test tests\\Cli.Tests\\Cli.Tests.csproj --no-restore --filter\n'FullyQualifiedName~Extension|FullyQualifiedName~UpdatePersistAndPurgeTests'\n--verbosity quiet` — passed: 575 passed, 1 skipped.\n- `git diff --check` — passed.\n- CLI smoke test using `dotnet artifacts\\Debug\\Core.Cli\\az.dll` and an\nisolated temporary `AZCLIPS_HOME` — passed: install Compute 0.1.5/0.1.6,\npin 0.1.5, verify subsequent show, repin 0.1.6, plain pin preserves\n0.1.6, missing 0.1.99 exits 4 with unchanged registry hash, unpin\nremoves the preference and selects Bundled 0.1.7, both Installed payload\ndirectories remain. Temporary home removed.\n- Focused processor tests cover stale or missing registry entries,\nexisting pins, unresolvable pins, NuGet release equality,\ninvalid/unavailable versions, repinning, list selection, unrelated\npreferences, and legacy unpinned-entry cleanup. Real-loader integration\ncoverage checks execution, help, and completions across saved pin\nchanges.\n- Full solution build and native Linux validation for this change were\nnot run.\n- Maintainer local runbook prepared separately; those manual checks are\npending.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n[Extension] `az extension pin`: Add `--version` to select an already\navailable version and make plain pin capture the discovery-selected\nversion\n[Extension] BREAKING CHANGE: `az extension unpin`: Remove the package\npreference instead of retaining an unpinned registry entry\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-10T02:17:03Z",
+          "tree_id": "8f2b5966b0ca46501900c27307bde1ec394d6c85",
+          "url": "https://github.com/Azure/azclips/commit/ad92125f29aa704be2f65307a4389d68451f23f2"
+        },
+        "date": 1796871805074,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.CLI.ResourceGroupBenchmarks.ListResourceGroups",
+            "value": 4501185.676938776,
+            "unit": "ns",
+            "range": "± 103819.43484183532"
+          },
+          {
+            "name": "Benchmark.CLI.ResourceGroupBenchmarks.CreateResourceGroup",
+            "value": 4228002.034282808,
+            "unit": "ns",
+            "range": "± 101085.6525266675"
+          },
+          {
+            "name": "Benchmark.CLI.ResourceGroupBenchmarks.GetResourceGroup",
+            "value": 4145805.5669092378,
+            "unit": "ns",
+            "range": "± 100373.36253139806"
+          }
+        ]
       }
     ],
     "Azclips Compute CLI Benchmarks": [
@@ -19450,6 +19492,48 @@ window.BENCHMARK_DATA = {
             "range": "± 130869.58169103067"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ad92125f29aa704be2f65307a4389d68451f23f2",
+          "message": "[Extension] Select installed extension versions with pin (#1578)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n`az extension pin`, `az extension unpin`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\nFixes Azure/CLIPS#1244, a sub-issue of Azure/CLIPS#489.\n\n- Add optional `--version` to pin an already-discovered Bundled or\nInstalled version without downloading or reinstalling it.\n- Allow direct repinning between available versions for rollback, using\nNuGet release equality.\n- Without `--version`, capture the discovery-selected version rather\nthan stale registry bookkeeping, including when no package preference\nexists.\n- Reject unavailable versions with available-version diagnostics and\npreserve preferences on failure.\n- Unpin removes only the package's registry entry, including legacy\nunpinned entries, while preserving installed versions and unrelated\npreferences. Its result reports the default selection after unpinning.\n- Update command help and directly related documentation.\n\nUpdate retention and discovery-first update lookup remain in\nAzure/CLIPS#1266; version-selective removal remains in Azure/CLIPS#1245.\nThis PR does not change the accepted conflict-policy limitations\ndiscussed in Azure/azclips#1569.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n- `dotnet test tests\\Cli.Tests\\Cli.Tests.csproj --no-restore --filter\n'FullyQualifiedName~Extension|FullyQualifiedName~UpdatePersistAndPurgeTests'\n--verbosity quiet` — passed: 575 passed, 1 skipped.\n- `git diff --check` — passed.\n- CLI smoke test using `dotnet artifacts\\Debug\\Core.Cli\\az.dll` and an\nisolated temporary `AZCLIPS_HOME` — passed: install Compute 0.1.5/0.1.6,\npin 0.1.5, verify subsequent show, repin 0.1.6, plain pin preserves\n0.1.6, missing 0.1.99 exits 4 with unchanged registry hash, unpin\nremoves the preference and selects Bundled 0.1.7, both Installed payload\ndirectories remain. Temporary home removed.\n- Focused processor tests cover stale or missing registry entries,\nexisting pins, unresolvable pins, NuGet release equality,\ninvalid/unavailable versions, repinning, list selection, unrelated\npreferences, and legacy unpinned-entry cleanup. Real-loader integration\ncoverage checks execution, help, and completions across saved pin\nchanges.\n- Full solution build and native Linux validation for this change were\nnot run.\n- Maintainer local runbook prepared separately; those manual checks are\npending.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n[Extension] `az extension pin`: Add `--version` to select an already\navailable version and make plain pin capture the discovery-selected\nversion\n[Extension] BREAKING CHANGE: `az extension unpin`: Remove the package\npreference instead of retaining an unpinned registry entry\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-10T02:17:03Z",
+          "tree_id": "8f2b5966b0ca46501900c27307bde1ec394d6c85",
+          "url": "https://github.com/Azure/azclips/commit/ad92125f29aa704be2f65307a4389d68451f23f2"
+        },
+        "date": 1796871805074,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.CLI.VirtualMachineBenchmarks.ListVirtualMachines",
+            "value": 8013694.141443299,
+            "unit": "ns",
+            "range": "± 122574.15008629103"
+          },
+          {
+            "name": "Benchmark.CLI.VirtualMachineBenchmarks.CreateVirtualMachine",
+            "value": 11914704.399793815,
+            "unit": "ns",
+            "range": "± 142282.7034058385"
+          },
+          {
+            "name": "Benchmark.CLI.VirtualMachineBenchmarks.GetVirtualMachine",
+            "value": 7677553.53791421,
+            "unit": "ns",
+            "range": "± 145012.38764228628"
+          }
+        ]
       }
     ],
     "Azclips Managedserviceidentity CLI Benchmarks": [
@@ -25362,6 +25446,90 @@ window.BENCHMARK_DATA = {
             "range": "± 151887.0098725905"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ad92125f29aa704be2f65307a4389d68451f23f2",
+          "message": "[Extension] Select installed extension versions with pin (#1578)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n`az extension pin`, `az extension unpin`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\nFixes Azure/CLIPS#1244, a sub-issue of Azure/CLIPS#489.\n\n- Add optional `--version` to pin an already-discovered Bundled or\nInstalled version without downloading or reinstalling it.\n- Allow direct repinning between available versions for rollback, using\nNuGet release equality.\n- Without `--version`, capture the discovery-selected version rather\nthan stale registry bookkeeping, including when no package preference\nexists.\n- Reject unavailable versions with available-version diagnostics and\npreserve preferences on failure.\n- Unpin removes only the package's registry entry, including legacy\nunpinned entries, while preserving installed versions and unrelated\npreferences. Its result reports the default selection after unpinning.\n- Update command help and directly related documentation.\n\nUpdate retention and discovery-first update lookup remain in\nAzure/CLIPS#1266; version-selective removal remains in Azure/CLIPS#1245.\nThis PR does not change the accepted conflict-policy limitations\ndiscussed in Azure/azclips#1569.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n- `dotnet test tests\\Cli.Tests\\Cli.Tests.csproj --no-restore --filter\n'FullyQualifiedName~Extension|FullyQualifiedName~UpdatePersistAndPurgeTests'\n--verbosity quiet` — passed: 575 passed, 1 skipped.\n- `git diff --check` — passed.\n- CLI smoke test using `dotnet artifacts\\Debug\\Core.Cli\\az.dll` and an\nisolated temporary `AZCLIPS_HOME` — passed: install Compute 0.1.5/0.1.6,\npin 0.1.5, verify subsequent show, repin 0.1.6, plain pin preserves\n0.1.6, missing 0.1.99 exits 4 with unchanged registry hash, unpin\nremoves the preference and selects Bundled 0.1.7, both Installed payload\ndirectories remain. Temporary home removed.\n- Focused processor tests cover stale or missing registry entries,\nexisting pins, unresolvable pins, NuGet release equality,\ninvalid/unavailable versions, repinning, list selection, unrelated\npreferences, and legacy unpinned-entry cleanup. Real-loader integration\ncoverage checks execution, help, and completions across saved pin\nchanges.\n- Full solution build and native Linux validation for this change were\nnot run.\n- Maintainer local runbook prepared separately; those manual checks are\npending.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n[Extension] `az extension pin`: Add `--version` to select an already\navailable version and make plain pin capture the discovery-selected\nversion\n[Extension] BREAKING CHANGE: `az extension unpin`: Remove the package\npreference instead of retaining an unpinned registry entry\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-10T02:17:03Z",
+          "tree_id": "8f2b5966b0ca46501900c27307bde1ec394d6c85",
+          "url": "https://github.com/Azure/azclips/commit/ad92125f29aa704be2f65307a4389d68451f23f2"
+        },
+        "date": 1796871805074,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.ListFederatedIdentityCredentials",
+            "value": 4574005.136082474,
+            "unit": "ns",
+            "range": "± 505895.43435577175"
+          },
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.CreateFederatedIdentityCredential",
+            "value": 4366036.649542218,
+            "unit": "ns",
+            "range": "± 513375.1499713331"
+          },
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.GetFederatedIdentityCredential",
+            "value": 4375483.222334004,
+            "unit": "ns",
+            "range": "± 568381.7031372989"
+          },
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.UpdateFederatedIdentityCredential",
+            "value": 4656276.778787878,
+            "unit": "ns",
+            "range": "± 700322.8731226891"
+          },
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.DeleteFederatedIdentityCredential",
+            "value": 3856300.2283702213,
+            "unit": "ns",
+            "range": "± 561761.9534164871"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.ListUserAssignedIdentities",
+            "value": 4629110.478861788,
+            "unit": "ns",
+            "range": "± 103125.86284170843"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.CreateUserAssignedIdentity",
+            "value": 4330776.314123376,
+            "unit": "ns",
+            "range": "± 105006.05819790863"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.GetUserAssignedIdentity",
+            "value": 4275894.24297724,
+            "unit": "ns",
+            "range": "± 112690.97609430477"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.UpdateUserAssignedIdentity",
+            "value": 4178084.738452188,
+            "unit": "ns",
+            "range": "± 101650.37265280806"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.DeleteUserAssignedIdentity",
+            "value": 3660731.6949203787,
+            "unit": "ns",
+            "range": "± 96418.2951407945"
+          }
+        ]
       }
     ],
     "Azclips Keyvault CLI Benchmarks": [
@@ -28182,6 +28350,66 @@ window.BENCHMARK_DATA = {
             "value": 6298764.403630431,
             "unit": "ns",
             "range": "± 113482.33990217873"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ad92125f29aa704be2f65307a4389d68451f23f2",
+          "message": "[Extension] Select installed extension versions with pin (#1578)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n`az extension pin`, `az extension unpin`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\nFixes Azure/CLIPS#1244, a sub-issue of Azure/CLIPS#489.\n\n- Add optional `--version` to pin an already-discovered Bundled or\nInstalled version without downloading or reinstalling it.\n- Allow direct repinning between available versions for rollback, using\nNuGet release equality.\n- Without `--version`, capture the discovery-selected version rather\nthan stale registry bookkeeping, including when no package preference\nexists.\n- Reject unavailable versions with available-version diagnostics and\npreserve preferences on failure.\n- Unpin removes only the package's registry entry, including legacy\nunpinned entries, while preserving installed versions and unrelated\npreferences. Its result reports the default selection after unpinning.\n- Update command help and directly related documentation.\n\nUpdate retention and discovery-first update lookup remain in\nAzure/CLIPS#1266; version-selective removal remains in Azure/CLIPS#1245.\nThis PR does not change the accepted conflict-policy limitations\ndiscussed in Azure/azclips#1569.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n- `dotnet test tests\\Cli.Tests\\Cli.Tests.csproj --no-restore --filter\n'FullyQualifiedName~Extension|FullyQualifiedName~UpdatePersistAndPurgeTests'\n--verbosity quiet` — passed: 575 passed, 1 skipped.\n- `git diff --check` — passed.\n- CLI smoke test using `dotnet artifacts\\Debug\\Core.Cli\\az.dll` and an\nisolated temporary `AZCLIPS_HOME` — passed: install Compute 0.1.5/0.1.6,\npin 0.1.5, verify subsequent show, repin 0.1.6, plain pin preserves\n0.1.6, missing 0.1.99 exits 4 with unchanged registry hash, unpin\nremoves the preference and selects Bundled 0.1.7, both Installed payload\ndirectories remain. Temporary home removed.\n- Focused processor tests cover stale or missing registry entries,\nexisting pins, unresolvable pins, NuGet release equality,\ninvalid/unavailable versions, repinning, list selection, unrelated\npreferences, and legacy unpinned-entry cleanup. Real-loader integration\ncoverage checks execution, help, and completions across saved pin\nchanges.\n- Full solution build and native Linux validation for this change were\nnot run.\n- Maintainer local runbook prepared separately; those manual checks are\npending.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n[Extension] `az extension pin`: Add `--version` to select an already\navailable version and make plain pin capture the discovery-selected\nversion\n[Extension] BREAKING CHANGE: `az extension unpin`: Remove the package\npreference instead of retaining an unpinned registry entry\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-10T02:17:03Z",
+          "tree_id": "8f2b5966b0ca46501900c27307bde1ec394d6c85",
+          "url": "https://github.com/Azure/azclips/commit/ad92125f29aa704be2f65307a4389d68451f23f2"
+        },
+        "date": 1796871805074,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.SetSecret",
+            "value": 6227441.295009281,
+            "unit": "ns",
+            "range": "± 155776.15801577867"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.GetSecret",
+            "value": 6153843.679573858,
+            "unit": "ns",
+            "range": "± 157794.87121932048"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.ListSecrets",
+            "value": 6551158.789278351,
+            "unit": "ns",
+            "range": "± 158808.92492870518"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.CreateCertificate",
+            "value": 8333034.175144748,
+            "unit": "ns",
+            "range": "± 165796.25028156367"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.GetCertificate",
+            "value": 6809636.187807882,
+            "unit": "ns",
+            "range": "± 187574.82430476777"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.ListCertificates",
+            "value": 6619932.404517454,
+            "unit": "ns",
+            "range": "± 162778.89295975704"
           }
         ]
       }
