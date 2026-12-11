@@ -156,7 +156,48 @@ function Assert-InstalledModuleImport
 
     if ($LASTEXITCODE -ne 0)
     {
-        throw "$($Definition.PackageName) local gallery import validation failed (exit $LASTEXITCODE)."
+        $failedExitCode = $LASTEXITCODE
+        Write-ImportFailureDiagnostics -PwshPath $PwshPath -Definition $Definition
+        throw "$($Definition.PackageName) local gallery import validation failed (exit $failedExitCode)."
+    }
+}
+
+function Write-ImportFailureDiagnostics
+{
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$PwshPath,
+
+        [Parameter(Mandatory = $true)]
+        [pscustomobject]$Definition
+    )
+
+    if (-not $IsLinux)
+    {
+        return
+    }
+
+    function Invoke-Diagnostic([string]$Title, [scriptblock]$Script)
+    {
+        Write-Host "##[group]DIAG: $Title"
+        try { & $Script 2>&1 | ForEach-Object { Write-Host "$_" } } catch { Write-Host "diagnostic failed: $_" }
+        Write-Host '##[endgroup]'
+    }
+
+    $pwshDir = Split-Path -Parent (Get-Command -Name $PwshPath).Source
+    $opensslShim = Get-ChildItem -Path $pwshDir -Filter 'libSystem.Security.Cryptography.Native.OpenSsl.so' -ErrorAction SilentlyContinue | Select-Object -First 1
+
+    Invoke-Diagnostic 'os-release' { Get-Content /etc/os-release }
+    Invoke-Diagnostic 'apk packages' { & apk info -v 2>$null | Where-Object { $_ -match 'ssl|crypto|musl|icu|krb5|libgcc|libstdc' } }
+    Invoke-Diagnostic 'libssl and libcrypto files' { & sh -c 'ls -l /lib/libssl* /lib/libcrypto* /usr/lib/libssl* /usr/lib/libcrypto* 2>&1' }
+    Invoke-Diagnostic 'dotnet OpenSSL shim dependencies' { if ($opensslShim) { & ldd $opensslShim.FullName } else { "shim not found in $pwshDir" } }
+    Invoke-Diagnostic 'libssl.so.3 dependencies' { & ldd /lib/libssl.so.3 }
+    Invoke-Diagnostic 'environment' { Get-ChildItem Env: | Where-Object { $_.Name -match '^(LD_|DOTNET_|CLR_|COMPlus_|OPENSSL|SSL_|PATH$)' } | ForEach-Object { "$($_.Name)=$($_.Value)" } }
+    Invoke-Diagnostic 'limits and memory' { & sh -c 'ulimit -a; echo; cat /proc/meminfo | head -5; echo; cat /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.events 2>&1' }
+    Invoke-Diagnostic 'OpenSSL load probe' { & $PwshPath -NoProfile -Command '[void][System.Security.Cryptography.SHA256]::HashData([byte[]](1,2,3)); [void][System.Security.Cryptography.RandomNumberGenerator]::GetBytes(8); "OpenSSL interop OK"' }
+    Invoke-Diagnostic "retry import of $($Definition.PackageName) (flaky vs deterministic)" {
+        & $PwshPath -NoProfile -Command "Import-Module -Name '$($Definition.PackageName)' -RequiredVersion '$($Definition.Version)' -Force -ErrorAction Stop; 'retry import OK'"
+        "retry exit code: $LASTEXITCODE"
     }
 }
 
