@@ -38,6 +38,16 @@ if (-not (Get-Command -Name $PwshPath -ErrorAction SilentlyContinue))
     throw "PowerShell executable was not found: $PwshPath"
 }
 
+# EXPERIMENT: disable module telemetry on Alpine to test whether its background import emit triggers the libssl abort.
+if ($IsLinux -and (Test-Path -LiteralPath /sbin/apk))
+{
+    $experimentHome = Join-Path ([System.IO.Path]::GetTempPath()) "azclips-home-$([guid]::NewGuid().ToString('N'))"
+    New-Item -ItemType Directory -Path $experimentHome -Force | Out-Null
+    Set-Content -LiteralPath (Join-Path $experimentHome 'config.json') -Value '{"telemetry":{"enabled":false}}'
+    $env:AZCLIPS_HOME = $experimentHome
+    Write-Host "EXPERIMENT: telemetry disabled via $experimentHome/config.json"
+}
+
 function Get-TargetInstalledModule
 {
     param(
