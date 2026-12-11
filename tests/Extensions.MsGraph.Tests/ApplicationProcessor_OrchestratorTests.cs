@@ -12,16 +12,16 @@ public class ApplicationProcessor_OrchestratorTests
 {
     private const string IdRequiredMessage = "Id is required.";
 
-    private static IEventPublisher NoOpPublisher() => Mock.Of<IEventPublisher>();
+    private readonly FakeGraphHttpPipeline _pipeline = new(_ => FakeGraphHttpPipeline.JsonResponse("{}"));
+    private readonly IEventPublisher _publisher = Mock.Of<IEventPublisher>();
 
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
     public async Task DeleteApplication_BlankId_ThrowsInvalidInput(string id)
     {
-        var pipeline = new FakeGraphHttpPipeline(_ => FakeGraphHttpPipeline.JsonResponse("{}"));
         var orch = new DeleteApplicationProcessor_Orchestrator { Id = id }
-            .WithFakeContext(pipeline, NoOpPublisher());
+            .WithFakeContext(_pipeline, _publisher);
 
         Exception? exception = await Record.ExceptionAsync(orch.ProcessAsync);
 
@@ -33,13 +33,12 @@ public class ApplicationProcessor_OrchestratorTests
     [InlineData("   ")]
     public async Task DeleteApplication_BlankId_DoesNotSendRequest(string id)
     {
-        var pipeline = new FakeGraphHttpPipeline(_ => FakeGraphHttpPipeline.JsonResponse("{}"));
         var orch = new DeleteApplicationProcessor_Orchestrator { Id = id }
-            .WithFakeContext(pipeline, NoOpPublisher());
+            .WithFakeContext(_pipeline, _publisher);
 
         await Record.ExceptionAsync(orch.ProcessAsync);
 
-        Assert.Empty(pipeline.Sent);
+        Assert.Empty(_pipeline.Sent);
     }
 
     [Theory]
@@ -47,9 +46,8 @@ public class ApplicationProcessor_OrchestratorTests
     [InlineData("   ")]
     public async Task GetApplication_BlankId_ThrowsInvalidInput(string id)
     {
-        var pipeline = new FakeGraphHttpPipeline(_ => FakeGraphHttpPipeline.JsonResponse("{}"));
         var orch = new GetApplicationProcessor_Orchestrator { Id = id }
-            .WithFakeContext(pipeline, NoOpPublisher());
+            .WithFakeContext(_pipeline, _publisher);
 
         Exception? exception = await Record.ExceptionAsync(orch.ProcessAsync);
 
@@ -61,12 +59,11 @@ public class ApplicationProcessor_OrchestratorTests
     [InlineData("   ")]
     public async Task GetApplication_BlankId_DoesNotSendRequest(string id)
     {
-        var pipeline = new FakeGraphHttpPipeline(_ => FakeGraphHttpPipeline.JsonResponse("{}"));
         var orch = new GetApplicationProcessor_Orchestrator { Id = id }
-            .WithFakeContext(pipeline, NoOpPublisher());
+            .WithFakeContext(_pipeline, _publisher);
 
         await Record.ExceptionAsync(orch.ProcessAsync);
 
-        Assert.Empty(pipeline.Sent);
+        Assert.Empty(_pipeline.Sent);
     }
 }
