@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796881821048,
+  "lastUpdate": 1796950958941,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips Resources CLI Benchmarks": [
@@ -12098,6 +12098,48 @@ window.BENCHMARK_DATA = {
             "range": "± 106947.2828006609"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "aryasadeghi@microsoft.com",
+            "name": "aryasadeghi1",
+            "username": "aryasadeghi1"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "535c06abf342a26ce58342a4190c21a30f36b171",
+          "message": "{DevOps} Integrate scheduled report-only live tests for #838 (#1582)\n\n- Schedule weekly report-only live tests in internal ADO.\n- Fix descendant-process timeout cleanup and failure classification.\n- Publish safe results while preserving failed test status.\n- Retire GitHub automatic recording-refresh/PR automation.\n- No recording writes. Scheduled playback reporting and dashboard\nintegration remain separate follow-ups.\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [ ] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [ ] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-10T23:46:00Z",
+          "tree_id": "51ef3ddde35bdc8bebc5b067a7d4d23ce93e2aa3",
+          "url": "https://github.com/Azure/azclips/commit/535c06abf342a26ce58342a4190c21a30f36b171"
+        },
+        "date": 1796950958941,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.CLI.ResourceGroupBenchmarks.ListResourceGroups",
+            "value": 5053704.9134595385,
+            "unit": "ns",
+            "range": "± 149294.66297547144"
+          },
+          {
+            "name": "Benchmark.CLI.ResourceGroupBenchmarks.CreateResourceGroup",
+            "value": 4691630.275522755,
+            "unit": "ns",
+            "range": "± 150065.41922982273"
+          },
+          {
+            "name": "Benchmark.CLI.ResourceGroupBenchmarks.GetResourceGroup",
+            "value": 4681747.464080459,
+            "unit": "ns",
+            "range": "± 140323.8592526858"
+          }
+        ]
       }
     ],
     "Azclips Compute CLI Benchmarks": [
@@ -19618,6 +19660,48 @@ window.BENCHMARK_DATA = {
             "range": "± 203230.2926024947"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "aryasadeghi@microsoft.com",
+            "name": "aryasadeghi1",
+            "username": "aryasadeghi1"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "535c06abf342a26ce58342a4190c21a30f36b171",
+          "message": "{DevOps} Integrate scheduled report-only live tests for #838 (#1582)\n\n- Schedule weekly report-only live tests in internal ADO.\n- Fix descendant-process timeout cleanup and failure classification.\n- Publish safe results while preserving failed test status.\n- Retire GitHub automatic recording-refresh/PR automation.\n- No recording writes. Scheduled playback reporting and dashboard\nintegration remain separate follow-ups.\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [ ] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [ ] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-10T23:46:00Z",
+          "tree_id": "51ef3ddde35bdc8bebc5b067a7d4d23ce93e2aa3",
+          "url": "https://github.com/Azure/azclips/commit/535c06abf342a26ce58342a4190c21a30f36b171"
+        },
+        "date": 1796950958941,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.CLI.VirtualMachineBenchmarks.ListVirtualMachines",
+            "value": 7732861.844282488,
+            "unit": "ns",
+            "range": "± 117762.62056762294"
+          },
+          {
+            "name": "Benchmark.CLI.VirtualMachineBenchmarks.CreateVirtualMachine",
+            "value": 11515259.577960866,
+            "unit": "ns",
+            "range": "± 129326.55828954624"
+          },
+          {
+            "name": "Benchmark.CLI.VirtualMachineBenchmarks.GetVirtualMachine",
+            "value": 7339262.455302723,
+            "unit": "ns",
+            "range": "± 111802.52760041176"
+          }
+        ]
       }
     ],
     "Azclips Managedserviceidentity CLI Benchmarks": [
@@ -25698,6 +25782,90 @@ window.BENCHMARK_DATA = {
             "range": "± 107591.47199826266"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "aryasadeghi@microsoft.com",
+            "name": "aryasadeghi1",
+            "username": "aryasadeghi1"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "535c06abf342a26ce58342a4190c21a30f36b171",
+          "message": "{DevOps} Integrate scheduled report-only live tests for #838 (#1582)\n\n- Schedule weekly report-only live tests in internal ADO.\n- Fix descendant-process timeout cleanup and failure classification.\n- Publish safe results while preserving failed test status.\n- Retire GitHub automatic recording-refresh/PR automation.\n- No recording writes. Scheduled playback reporting and dashboard\nintegration remain separate follow-ups.\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [ ] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [ ] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-10T23:46:00Z",
+          "tree_id": "51ef3ddde35bdc8bebc5b067a7d4d23ce93e2aa3",
+          "url": "https://github.com/Azure/azclips/commit/535c06abf342a26ce58342a4190c21a30f36b171"
+        },
+        "date": 1796950958941,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.ListFederatedIdentityCredentials",
+            "value": 4834443.591386555,
+            "unit": "ns",
+            "range": "± 481691.3521562287"
+          },
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.CreateFederatedIdentityCredential",
+            "value": 4596149.478658536,
+            "unit": "ns",
+            "range": "± 541273.6166914771"
+          },
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.GetFederatedIdentityCredential",
+            "value": 4507858.607178968,
+            "unit": "ns",
+            "range": "± 553938.3796529183"
+          },
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.UpdateFederatedIdentityCredential",
+            "value": 4701430.617737003,
+            "unit": "ns",
+            "range": "± 552167.5599551738"
+          },
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.DeleteFederatedIdentityCredential",
+            "value": 4056705.5506072873,
+            "unit": "ns",
+            "range": "± 509062.8694282686"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.ListUserAssignedIdentities",
+            "value": 4879935.679068801,
+            "unit": "ns",
+            "range": "± 183681.8961838709"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.CreateUserAssignedIdentity",
+            "value": 4568891.362410623,
+            "unit": "ns",
+            "range": "± 157195.75093953667"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.GetUserAssignedIdentity",
+            "value": 4457366.412417763,
+            "unit": "ns",
+            "range": "± 146664.37701959812"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.UpdateUserAssignedIdentity",
+            "value": 4389158.115841179,
+            "unit": "ns",
+            "range": "± 150512.67924710846"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.DeleteUserAssignedIdentity",
+            "value": 3848258.9293113956,
+            "unit": "ns",
+            "range": "± 147816.99732130006"
+          }
+        ]
       }
     ],
     "Azclips Keyvault CLI Benchmarks": [
@@ -28638,6 +28806,66 @@ window.BENCHMARK_DATA = {
             "value": 6276060.589344942,
             "unit": "ns",
             "range": "± 109386.19763696822"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "aryasadeghi@microsoft.com",
+            "name": "aryasadeghi1",
+            "username": "aryasadeghi1"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "535c06abf342a26ce58342a4190c21a30f36b171",
+          "message": "{DevOps} Integrate scheduled report-only live tests for #838 (#1582)\n\n- Schedule weekly report-only live tests in internal ADO.\n- Fix descendant-process timeout cleanup and failure classification.\n- Publish safe results while preserving failed test status.\n- Retire GitHub automatic recording-refresh/PR automation.\n- No recording writes. Scheduled playback reporting and dashboard\nintegration remain separate follow-ups.\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [ ] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [ ] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-10T23:46:00Z",
+          "tree_id": "51ef3ddde35bdc8bebc5b067a7d4d23ce93e2aa3",
+          "url": "https://github.com/Azure/azclips/commit/535c06abf342a26ce58342a4190c21a30f36b171"
+        },
+        "date": 1796950958941,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.SetSecret",
+            "value": 5918669.844919239,
+            "unit": "ns",
+            "range": "± 112743.75902913781"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.GetSecret",
+            "value": 5861767.755077173,
+            "unit": "ns",
+            "range": "± 112760.9641392272"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.ListSecrets",
+            "value": 6224424.095029538,
+            "unit": "ns",
+            "range": "± 115009.82991522495"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.CreateCertificate",
+            "value": 7919718.673602611,
+            "unit": "ns",
+            "range": "± 122625.35349763918"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.GetCertificate",
+            "value": 6600342.784662576,
+            "unit": "ns",
+            "range": "± 131765.1393202366"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.ListCertificates",
+            "value": 6340474.567982008,
+            "unit": "ns",
+            "range": "± 117716.96218375082"
           }
         ]
       }

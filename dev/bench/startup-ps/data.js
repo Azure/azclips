@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796881821048,
+  "lastUpdate": 1796950958941,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips PS Startup (warm)": [
@@ -6698,6 +6698,42 @@ window.BENCHMARK_DATA = {
             "range": "± 8222847.030023216"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "aryasadeghi@microsoft.com",
+            "name": "aryasadeghi1",
+            "username": "aryasadeghi1"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "535c06abf342a26ce58342a4190c21a30f36b171",
+          "message": "{DevOps} Integrate scheduled report-only live tests for #838 (#1582)\n\n- Schedule weekly report-only live tests in internal ADO.\n- Fix descendant-process timeout cleanup and failure classification.\n- Publish safe results while preserving failed test status.\n- Retire GitHub automatic recording-refresh/PR automation.\n- No recording writes. Scheduled playback reporting and dashboard\nintegration remain separate follow-ups.\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [ ] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [ ] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-10T23:46:00Z",
+          "tree_id": "51ef3ddde35bdc8bebc5b067a7d4d23ce93e2aa3",
+          "url": "https://github.com/Azure/azclips/commit/535c06abf342a26ce58342a4190c21a30f36b171"
+        },
+        "date": 1796950958941,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.PsWarmStartupBenchmarks.Config",
+            "value": 236195155.76,
+            "unit": "ns",
+            "range": "± 5027720.546036524"
+          },
+          {
+            "name": "Benchmark.Startup.PsWarmStartupBenchmarks.Login",
+            "value": 238135113.83,
+            "unit": "ns",
+            "range": "± 5225629.410139216"
+          }
+        ]
       }
     ],
     "Azclips PS Startup (cold)": [
@@ -13394,6 +13430,42 @@ window.BENCHMARK_DATA = {
             "value": 450873477.05,
             "unit": "ns",
             "range": "± 10333530.911642615"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "aryasadeghi@microsoft.com",
+            "name": "aryasadeghi1",
+            "username": "aryasadeghi1"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "535c06abf342a26ce58342a4190c21a30f36b171",
+          "message": "{DevOps} Integrate scheduled report-only live tests for #838 (#1582)\n\n- Schedule weekly report-only live tests in internal ADO.\n- Fix descendant-process timeout cleanup and failure classification.\n- Publish safe results while preserving failed test status.\n- Retire GitHub automatic recording-refresh/PR automation.\n- No recording writes. Scheduled playback reporting and dashboard\nintegration remain separate follow-ups.\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [ ] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [ ] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-10T23:46:00Z",
+          "tree_id": "51ef3ddde35bdc8bebc5b067a7d4d23ce93e2aa3",
+          "url": "https://github.com/Azure/azclips/commit/535c06abf342a26ce58342a4190c21a30f36b171"
+        },
+        "date": 1796950958941,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.PsColdStartupBenchmarks.Config",
+            "value": 410866932.58,
+            "unit": "ns",
+            "range": "± 15732510.507201832"
+          },
+          {
+            "name": "Benchmark.Startup.PsColdStartupBenchmarks.Login",
+            "value": 408521915.29,
+            "unit": "ns",
+            "range": "± 6672728.432414967"
           }
         ]
       }
