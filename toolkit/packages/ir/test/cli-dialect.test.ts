@@ -60,6 +60,7 @@ describe("CLI parameter dialect", () => {
     ["set membership", { name: "resource-group", parameterSets: [{ set: "ByResourceGroup", mandatory: true }] }],
     ["a help group", { name: "identity-type", group: "Identity" }],
     ["a closed value set", { name: "access-tier", validateSet: ["Hot", "Cool"] }],
+    ["a closed value set with an empty-string member", { name: "kind", validateSet: ["", "kitten"] }],
     ["open-enum suggestions", { name: "sku", completer: [{ kind: "string", value: "Standard_LRS" }] }],
     ["lifecycle", { name: "routing-choice", preview: {}, deprecated: { removalDate: "2027-06-30" } }],
     ["a deprecated alias", { name: "enable-hierarchical-namespace", aliases: ["hns"], deprecatedAliases: [{ name: "hierarchical-namespace", hidden: true }] }],

@@ -253,7 +253,8 @@ export type CliParameterDialect = ParameterDialect & {
   /**
    * Values the CLI accepts, nothing else: a closed enum, projected by the transformer
    * from the shared enum as PowerShell's is. Never an open enum's members, which the
-   * service may extend; those go in `completer`.
+   * service may extend; those go in `completer`. An empty string is a valid member,
+   * since enum wire values may be empty.
    */
   validateSet?: string[] | undefined;
   /**
@@ -275,7 +276,7 @@ export const CliParameterDialectSchema: z.ZodType<CliParameterDialect> = Paramet
   aliases: z.array(parameterAlias).optional(),
   parameterSets: z.array(CliParameterSetMembershipSchema).min(1).max(1).optional(),
   group: z.string().min(1).optional(),
-  validateSet: z.array(z.string().min(1)).min(1).optional(),
+  validateSet: z.array(z.string()).min(1).optional(),
   completer: z.array(IRLiteralValueSchema).min(1).optional(),
   preview: CliPreviewSchema.optional(),
   deprecated: CliDeprecatedSchema.optional(),
