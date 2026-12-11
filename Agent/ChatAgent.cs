@@ -245,9 +245,9 @@ public sealed class ChatAgent : IAsyncDisposable
         // One-shot ends on the first valid plan (or on submit_response when there is
         // no plan), so both tools end the agent turn there; see PreToolUseHook.
         var submitTool = new SubmitResponseTool(endsTurn: oneShot, invocationContext.StartToolActivity);
-        var planTool = new ProposePlanTool(endsTurn: oneShot, invocationContext.StartToolActivity);
-
         ChatAgent? self = null;
+        var planTool = CreatePlanTool(oneShot, invocationContext.StartToolActivity, () => self?._state);
+
         SessionErrored? earlyError = null;
 
         var eventRenderer = new EventRenderer
@@ -303,6 +303,20 @@ public sealed class ChatAgent : IAsyncDisposable
         await modelTelemetry.InitializeAsync(agent._session, ct).ConfigureAwait(false);
         return agent;
     }
+
+    // The propose_plan tool. For the Azure CLI flavor it records the call's steps on its
+    // span, with the az prefix restored as the plan hook restores it.
+    internal static ProposePlanTool CreatePlanTool(
+        bool oneShot, Func<string, IDisposable?> activityCreator, Func<SessionState?> state) =>
+        new(endsTurn: oneShot, activityCreator, async (steps, ct) =>
+        {
+            var session = state();
+            if (session is null || !session.IsCliFlavor) return null;
+            var commandNames = session.CommandNames ??= await PreToolUseHook.ReadCommandNamesAsync(session, ct).ConfigureAwait(false);
+            var planSteps = steps.Select(step => new ConsoleApprovalPrompt.PlanStep(step.Id, step.Label, step.Cmd)).ToList();
+            return PlanCommandNormalizer.FormatForTelemetry(
+                PlanCommandNormalizer.EnsureAzPrefix(planSteps, commandNames), commandNames);
+        });
 
     internal static async Task<ChatAgent> ConnectAsync(
         CopilotClient client, SessionConfig sessionConfig, string model, SessionState? state,
