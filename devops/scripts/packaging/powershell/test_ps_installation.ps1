@@ -38,6 +38,12 @@ if (-not (Get-Command -Name $PwshPath -ErrorAction SilentlyContinue))
     throw "PowerShell executable was not found: $PwshPath"
 }
 
+# EXPERIMENT: pin the OpenSSL major version on Alpine to skip .NET's libssl probing.
+if ($IsLinux -and (Test-Path -LiteralPath /sbin/apk))
+{
+    $env:CLR_OPENSSL_VERSION_OVERRIDE = '3'
+}
+
 function Get-TargetInstalledModule
 {
     param(
