@@ -540,6 +540,82 @@ output. Compilation alone does not establish correctness. Keep resource
 capability evidence, compiler-host evidence, command compatibility tests, and
 live service evidence distinct from the historical POC report.
 
+### Template generation and scenario record/playback
+
+Reuse the existing HTTP recording infrastructure for template-backed commands;
+do not introduce a separate response-playback framework. A deployment submission
+already carries the compiled ARM template and parameters in its request body.
+Record the surrounding preflight reads, deployment responses, polling, and
+result-retrieval exchanges through the same pipeline.
+
+Use two complementary test layers:
+
+| Layer | Evidence |
+| --- | --- |
+| Template-generation tests | Deterministic inputs produce the expected ARM structure, resource relationships, API versions, parameter bindings, and omission/null behavior. Bicep source can be retained as a safe diagnostic aid, but is not the sole correctness assertion. |
+| Scenario record/playback | The real command workflow performs preflight, generates and submits the expected deployment payload, handles recorded ARM responses, and produces the legacy-compatible result. |
+
+In record mode, execute against Azure and persist sanitized HTTP exchanges for
+review. In playback, run real customization, validation, composition, and the
+pinned compiler locally; replay only external HTTP interactions, without
+contacting Azure.
+
+```text
+Command inputs
+      |
+      v
+Real customization, validation, and composition
+      |                    ^
+      |                    | recorded preflight HTTP responses
+      v
+Real pinned compiler
+      |
+      v
+Verify generated deployment request against the recording
+      |
+      v
+Replay submission, polling, and readback HTTP responses
+      |
+      v
+Assert command result and failure behavior
+```
+
+Never load a recorded template instead of generating it during scenario
+playback. That would bypass the implementation the test is intended to verify.
+
+#### Deployment payload matching
+
+The current default HTTP matcher compares method and URI, not request bodies.
+That is insufficient for template scenarios: an incorrect template could receive
+a recorded successful deployment response.
+
+Require deployment-payload comparison in addition to method and URI. Prefer
+structural JSON comparison over formatting-sensitive string equality. Compare
+the template, parameter values, deployment mode, and other meaningful submission
+properties. Preserve distinctions in resource identity/scope, API versions,
+expressions, relationships, bindings, array ordering, and missing versus explicit
+null values.
+
+Apply the same narrowly defined sanitization and normalization to recorded and
+outgoing requests. Normalize only explicitly identified non-semantic or
+run-specific differences; do not strip meaningful fields or broadly ignore
+template sections to obtain a match. Unexpected requests or payload differences
+must fail playback with safe, useful diagnostics rather than serving a
+success-shaped response.
+
+#### Sensitive data and evidence limits
+
+Sanitize secrets before persistence, including deployment parameter values,
+responses, and any diagnostic artifacts. Redaction must not collapse ordinary
+non-sensitive parameter values in a way that hides binding regressions. Use
+separate deterministic tests with synthetic sensitive values to prove their
+propagation without persisting live secrets.
+
+Review changes to recorded payloads and generation expectations rather than
+automatically accepting regenerated baselines. Record/playback verifies behavior
+against captured exchanges; it does not prove current Azure acceptance or
+replace live qualification, complete-contract coverage, or compiler-host tests.
+
 ## Implementation plan
 
 ### Current implementation boundary
@@ -555,6 +631,11 @@ The shared validator and production typed composition integration are pending
 framework work. The POC invokes the Bicep CLI through Node.js; it does not
 qualify in-process hosting. Relevant implementation evidence is linked under
 [References](#references).
+
+The HTTP recorder already captures request/response bodies, and the Public IP
+pilot exercises body-matched deployment playback. Structural deployment-payload
+matching and the production generation-test coverage described above remain
+pending; they are not established by default method/URI playback.
 
 ### Workstream dependencies
 
@@ -615,6 +696,12 @@ All checklist items below are pending production work, not completed POC claims.
 
 ### End-to-end qualification
 
+- [ ] Add deterministic template-generation tests for ARM structure,
+  relationships, API versions, bindings, omission/null, and synthetic sensitive
+  values.
+- [ ] Reuse HTTP record/playback with structural deployment-payload matching,
+  narrowly scoped normalization, and safe sanitization; run real composition
+  and compilation during playback and reject changed meaningful payloads.
 - [ ] Verify actual parameter values through validation, binding, compilation,
   deployment, and command output; compilation alone is not sufficient.
 - [ ] Exercise missing existing dependencies with no provisioning writes, partial
@@ -663,6 +750,9 @@ boundaries:
 - [C# model emission](../../toolkit/packages/generator/src/Generation/Generators/ModelGenerator.cs)
 - [IR-to-C# type mapping](../../toolkit/packages/generator/src/Generation/IrTypeMapper.cs)
 - [TypeSpec constraint extraction](../../toolkit/packages/typespec-emitter/src/constraints.ts)
+- [HTTP record/playback interceptor](../../tests/Tests.Recording/RecordPlaybackInterceptor.cs)
+- [Current request matching](../../tests/Tests.Recording/RequestMatcher.cs)
+- [Public IP pilot live recording and playback](../../tests/Scenario.Tests/Network/PublicIpBicepLiveScenarioTests.cs)
 
 ### Bicep compilation and resource semantics
 
