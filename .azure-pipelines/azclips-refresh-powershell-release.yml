@@ -1,0 +1,32 @@
+name: azclips-refresh-powershell-release-$(Date:yyyyMMdd)$(Rev:.r)
+
+trigger: none
+pr: none
+
+# Weekly refresh of the PowerShell releases pinned in the azclips-powershell-release variable group.
+schedules:
+- cron: '0 6 * * 1'
+  displayName: Weekly PowerShell release discovery
+  branches:
+    include:
+    - main
+  always: true
+
+variables:
+- template: templates/variables.yml
+
+stages:
+- stage: RefreshPowerShellRelease
+  displayName: Refresh pinned PowerShell release
+  jobs:
+  - job: Discover
+    displayName: Discover PowerShell releases
+    pool: ${{ variables.ubuntu_pool }}
+    steps:
+    - checkout: self
+      fetchDepth: 1
+    - pwsh: |
+        & "$env:BUILD_SOURCESDIRECTORY/devops/scripts/packaging/powershell/discover_powershell_releases.ps1" -UpdateVariableGroup
+      displayName: Discover releases and update variable group
+      env:
+        SYSTEM_ACCESSTOKEN: $(System.AccessToken)
