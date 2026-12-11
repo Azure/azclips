@@ -110,7 +110,7 @@ function Assert-InstalledModuleImport
     $traceFile = $null
     $importPwsh = $PwshPath
     # Alpine only: a libssl abort is transient and passes on retry, so trace the first attempt.
-    if ($IsLinux -and (Get-Command -Name apk -ErrorAction SilentlyContinue) -and (Get-Command -Name strace -ErrorAction SilentlyContinue))
+    if ($IsLinux -and (Test-Path -LiteralPath /sbin/apk) -and (Test-Path -LiteralPath /usr/bin/strace))
     {
         & strace -o /dev/null true 2>$null
         if ($LASTEXITCODE -eq 0)
@@ -220,7 +220,7 @@ function Write-ImportFailureDiagnostics
         [pscustomobject]$Definition
     )
 
-    if (-not $IsLinux -or -not (Get-Command -Name apk -ErrorAction SilentlyContinue))
+    if (-not $IsLinux -or -not (Test-Path -LiteralPath /sbin/apk))
     {
         return
     }
