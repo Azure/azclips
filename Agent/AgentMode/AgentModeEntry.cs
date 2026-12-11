@@ -45,6 +45,8 @@ public static class AgentModeEntry
 
     public static async Task<int> RunAsync(string[] args)
     {
+        // Captured before anything can call Console.SetIn, so a replaced reader is detected.
+        var originalInput = Console.In;
         Console.OutputEncoding = System.Text.Encoding.UTF8;
         using var cts = new CancellationTokenSource();
         AgentRuntimeLifetime? activeLifetime = null;
@@ -73,6 +75,7 @@ public static class AgentModeEntry
             new ClientMetadata(ClientType.CLI, FirstPartyApplicationId));
 
         TraceAgentRenderer? trace = null;
+        ConsoleKeyReader? keyReader = null;
         return await RunSessionCoreAsync(
             async () => await AzclipsServiceProvider.GetRequiredService<AgentTelemetryHost>().GetScopeAsync(),
             RunAgentAsync,
@@ -81,7 +84,8 @@ public static class AgentModeEntry
                 Console.CancelKeyPress -= cancelHandler;
                 trace?.Dispose();
                 AzclipsServiceProvider.Dispose();
-            });
+            },
+            restoreTerminal: () => keyReader?.Dispose());
 
         async Task RunAgentAsync(Activity? session, AgentRuntimeLifetime lifetime)
         {
@@ -104,17 +108,24 @@ public static class AgentModeEntry
                 throw new InvalidOperationException("AI recovery is disabled. Set agent.recovery.trigger to manual or auto before troubleshooting.");
             var recoverySettings = RecoverySessionSettings.Resolve(
                 agentOpts, request?.Trigger ?? RecoveryTrigger.Automatic, request?.SessionStyle);
-            if (recoverySettings.IsInteractive && (Console.IsInputRedirected || Console.IsOutputRedirected))
-                throw new InvalidOperationException("Interactive recovery requires a terminal. Use --style oneshot when input or output is redirected.");
+            RequireTerminal(recoverySettings.IsInteractive, Console.IsInputRedirected, Console.IsOutputRedirected);
+            var interactive = recoverySettings.IsInteractive;
+            // The key reader is the only stdin reader of an interactive session. It starts
+            // before authentication so Ctrl+C cancels the startup steps below.
+            if (StartsKeyReader(interactive, Console.IsInputRedirected, Console.In, originalInput))
+            {
+                keyReader = new ConsoleKeyReader(new SystemConsoleKeySource(), RequestCancellation);
+                keyReader.Start();
+            }
             session?.SetTag(TelemetryTags.RecoverySessionStyle, recoverySettings.SessionStyle);
             session?.SetTag(TelemetryTags.RecoveryTrigger,
                 recoverySettings.Trigger == RecoveryTrigger.Manual ? "manual" : "automatic");
             // Prompt is chosen by interaction mode: oneshot → oneshot.md,
             // interactive → inline.md.
-            var entrypoint  = recoverySettings.IsInteractive ? "inline" : "oneshot";
+            var entrypoint  = interactive ? "inline" : "oneshot";
             // Quiet mode in one-shot: suppress streaming prose and agent-internal
             // event spam; the user sees only the spinner + the final AI help.
-            var quiet = !recoverySettings.IsInteractive;
+            var quiet = !interactive;
 
             var flavor   = Environment.GetEnvironmentVariable("AZURECLI_FLAVOR") ?? AgentFlavor.AzureCli;
             var az     = FindAzExe() ?? "az";
@@ -145,15 +156,7 @@ public static class AgentModeEntry
             // before the error is printed.
             await using var spinner = new SpinnerService(renderer);
 
-            // Watcher is shared across all turns and paused (not destroyed) while
-            // the approval pump reads y/n — that's how single-reader stdin is
-            // preserved. The abort callback closes over agentRef so we can wire
-            // the watcher before the agent exists.
-            ChatAgent? agentRef = null;
-            var watcher  = new AbortKeyWatcher(
-                onAbort: ct => agentRef!.AbortAsync(ct),
-                onQuit: RequestCancellation);
-            var approval = new ConsoleApprovalPrompt(spinner, renderer, abortWatcher: watcher);
+            var approval = new ConsoleApprovalPrompt(spinner, renderer, keyReader, consoleRenderer);
 
             // Funnel Azclips-internal logs through the renderer so they don't
             // race the spinner. Verbose/Debug/Info dropped; Warn/Error become
@@ -205,7 +208,6 @@ public static class AgentModeEntry
                 ct: cts.Token,
                 dataBoundary: startup.DataBoundary);
             agent.RecordModel(session);
-            agentRef = agent;
             // Always-on prose suppression: after the final outcome renders,
             // ConsoleAgentRenderer drops any trailing prose the model streams past
             // the terminator — independent of whether tracing is on.
@@ -227,15 +229,11 @@ public static class AgentModeEntry
 
             var firstPrompt = BuildFirstPrompt(failedCommand, errorText, flavor);
 
-            var interactive = recoverySettings.IsInteractive;
-
             try
             {
-                await RunChatLoopAsync(agent, approval, watcher, spinner, firstPrompt, interactive, cts.Token);
-                // Classify the last turn at the shared exit for both interaction modes.
-                ThrowIfSessionEndedInError(agent.LastError, cts.Token);
-                if (!agent.SubmitRendered && !agent.HasPendingPlan)
-                    throw new InvalidOperationException("AI diagnosis ended without a recovery plan or final response.");
+                await RunChatLoopAsync(agent, approval, keyReader, spinner, firstPrompt, interactive, cts.Token);
+                ThrowForSessionEnd(interactive, agent.LastError,
+                    agent.SubmitRendered || agent.HasPendingPlan, cts.Token);
             }
             finally
             {
@@ -261,18 +259,36 @@ public static class AgentModeEntry
         }
     }
 
+    /// <summary>
+    /// True when an interactive session reads keys: stdin is a terminal and
+    /// <see cref="Console.In"/> is still <paramref name="originalInput"/>.
+    /// </summary>
+    internal static bool StartsKeyReader(bool interactive, bool inputRedirected, TextReader currentInput, TextReader originalInput) =>
+        interactive && ConsoleKeyReader.UsesKeyInput(inputRedirected, currentInput, originalInput);
+
+    /// <summary>
+    /// Throws when an interactive session has redirected input or output.
+    /// </summary>
+    internal static void RequireTerminal(bool interactive, bool inputRedirected, bool outputRedirected)
+    {
+        if (interactive && (inputRedirected || outputRedirected))
+            throw new InvalidOperationException("Interactive recovery requires a terminal. Use --style oneshot when input or output is redirected.");
+    }
+
     internal static Task<int> RunSessionAsync(
         Func<ITelemetryLayerScope> getScope,
         Func<Activity?, AgentRuntimeLifetime, Task> runAgent,
         Action disposeServices,
-        TimeProvider? timeProvider = null) =>
-        RunSessionCoreAsync(() => Task.FromResult(getScope()), runAgent, disposeServices, timeProvider);
+        TimeProvider? timeProvider = null,
+        Action? restoreTerminal = null) =>
+        RunSessionCoreAsync(() => Task.FromResult(getScope()), runAgent, disposeServices, timeProvider, restoreTerminal);
 
     private static async Task<int> RunSessionCoreAsync(
         Func<Task<ITelemetryLayerScope>> getScope,
         Func<Activity?, AgentRuntimeLifetime, Task> runAgent,
         Action disposeServices,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        Action? restoreTerminal = null)
     {
         Activity? session = null;
         TelemetryActivityScope? sessionScope = null;
@@ -335,8 +351,14 @@ public static class AgentModeEntry
                     tags[TelemetryTags.RecoveryFailureReason] = reason;
                 try
                 {
+                    // Completion runs under the lifetime's drain budget; scope disposal
+                    // gets what is left of it. The terminal is restored afterwards even
+                    // when disposal does not finish.
                     await lifetime.CompleteAsync(session, tags, outcome.Status).ConfigureAwait(false);
-                    await scope!.DisposeAsync().ConfigureAwait(false);
+                    var budget = new TelemetryLayerBudget(
+                        timeProvider ?? TimeProvider.System, lifetime.RemainingDrainTime);
+                    if (!await budget.ObserveAsync(scope!.DisposeAsync().AsTask()).ConfigureAwait(false))
+                        Console.Error.WriteLine("Agent telemetry: cleanup_deadline");
                 }
                 catch
                 {
@@ -349,6 +371,8 @@ public static class AgentModeEntry
             catch { Console.Error.WriteLine("Agent telemetry: session_disposal_failed"); }
             try { disposeServices(); }
             catch { Console.Error.WriteLine("Agent telemetry: service_disposal_failed"); }
+            try { restoreTerminal?.Invoke(); }
+            catch { Console.Error.WriteLine("Agent: terminal_restore_failed"); }
         }
     }
 
@@ -365,14 +389,69 @@ public static class AgentModeEntry
         _                 => RecoveryFailure.SdkOther,
     };
 
+    /// <summary>The parts of <see cref="ChatAgent"/> the chat loop drives.</summary>
+    internal interface IChatTurns
+    {
+        Task SendAsync(string prompt, CancellationToken ct);
+        Task AbortAsync(CancellationToken ct);
+        bool SessionClosed { get; }
+        SessionErrored? LastError { get; }
+        bool LastSendCalledClosingTool { get; }
+        Activity? StartActivity(string name);
+    }
+
+    private sealed class ChatAgentTurns(ChatAgent agent) : IChatTurns
+    {
+        public Task SendAsync(string prompt, CancellationToken ct) => agent.SendAsync(prompt, ct);
+        public Task AbortAsync(CancellationToken ct) => agent.AbortAsync(ct);
+        public bool SessionClosed => agent.SessionClosed;
+        public SessionErrored? LastError => agent.LastError;
+        public bool LastSendCalledClosingTool => agent.LastSendCalledClosingTool;
+        public Activity? StartActivity(string name) => agent.Telemetry.StartActivity(name);
+    }
+
     /// <summary>
-    /// Binds the diagnostic-only probe to this host's telemetry service.
+    /// Decides how the session ends. Cancellation (Ctrl+C) ends with 130. An
+    /// interactive session that the user left otherwise succeeds, whatever earlier
+    /// turns did. A oneshot session reports its last SDK error, or fails without an outcome.
     /// </summary>
+    internal static void ThrowForSessionEnd(
+        bool interactive, SessionErrored? lastError, bool hasOutcome, CancellationToken ct)
+    {
+        if (interactive)
+        {
+            ct.ThrowIfCancellationRequested();
+            return;
+        }
+        ThrowIfSessionEndedInError(lastError, ct);
+        if (!hasOutcome)
+            throw new InvalidOperationException("AI diagnosis ended without a recovery plan or final response.");
+    }
+
     private static async Task RunChatLoopAsync(
         ChatAgent agent,
         ConsoleApprovalPrompt approval,
-        AbortKeyWatcher watcher,
+        ConsoleKeyReader? keys,
         SpinnerService spinner,
+        string firstPrompt,
+        bool interactive,
+        CancellationToken ct)
+    {
+        await RunChatLoopAsync(new ChatAgentTurns(agent), approval, keys, spinner,
+            firstPrompt, interactive, ct).ConfigureAwait(false);
+
+        // Fallback render: if a oneshot plan is still pending (nothing rendered it),
+        // show it here so one-shot never exits on a blank screen.
+        if (!interactive && !agent.SubmitRendered && agent.HasPendingPlan)
+            approval.ShowPlan(new ConsoleApprovalPrompt.PlanContent(
+                agent.PendingIssues, agent.PendingPlanSteps, agent.PendingNeeds, agent.PendingDefaults));
+    }
+
+    internal static async Task RunChatLoopAsync(
+        IChatTurns agent,
+        ConsoleApprovalPrompt approval,
+        ConsoleKeyReader? keys,
+        SpinnerService? spinner,
         string firstPrompt,
         bool interactive,
         CancellationToken ct)
@@ -384,8 +463,9 @@ public static class AgentModeEntry
         int userMessages = 1;
         // The very first turn is the error-recovery opener — show a spinner verb
         // that says so. Later turns (and any redirect) fall back to "thinking".
-        var nextPrompt = await SendWithToolEnforcementAsync(agent, approval, watcher, spinner, firstPrompt, ct,
+        var first = await SendWithToolEnforcementAsync(agent, approval, keys, spinner, firstPrompt, interactive, ct,
             initialVerb: "Analyzing error root cause using AI");
+        var nextPrompt = first.Redirect;
 
         // oneshot closes on its first valid plan (rendered by the plan hook) or on
         // submit_response; drain any redirect until it does (or the agent stops
@@ -393,17 +473,14 @@ public static class AgentModeEntry
         if (!interactive)
         {
             while (!agent.SessionClosed && nextPrompt is not null && !ct.IsCancellationRequested)
-                nextPrompt = await SendWithToolEnforcementAsync(agent, approval, watcher, spinner, nextPrompt, ct);
-
-            // Fallback render: if a plan is still pending (nothing rendered it), show
-            // it here so one-shot never exits on a blank screen.
-            if (!agent.SubmitRendered && agent.HasPendingPlan)
-                approval.ShowPlan(new ConsoleApprovalPrompt.PlanContent(
-                    agent.PendingIssues, agent.PendingPlanSteps, agent.PendingNeeds, agent.PendingDefaults));
-
+            {
+                var redirected = await SendWithToolEnforcementAsync(agent, approval, keys, spinner, nextPrompt, interactive, ct);
+                nextPrompt = redirected.Redirect;
+            }
             return;
         }
 
+        var draft = new LineEditor();
         while (!ct.IsCancellationRequested)
         {
             // The session ends when the agent submits its final response.
@@ -421,8 +498,18 @@ public static class AgentModeEntry
             else
             {
                 Console.WriteLine();
-                Console.Write("> ");
-                var read = Console.ReadLine();
+                string? read;
+                if (keys is null)
+                {
+                    Console.Write("> ");
+                    read = Console.ReadLine();
+                }
+                else
+                {
+                    var result = await keys.ReadLineAsync(draft, "> ", Console.Out, ct).ConfigureAwait(false);
+                    read = result.Kind == LineReadKind.Submitted ? result.Text : null;
+                    draft.Clear();
+                }
                 if (read is null) break;
                 line = read.Trim();
                 if (line.Length == 0) continue;
@@ -441,7 +528,8 @@ public static class AgentModeEntry
                 break;
             }
 
-            nextPrompt = await SendWithToolEnforcementAsync(agent, approval, watcher, spinner, line, ct);
+            var turn = await SendWithToolEnforcementAsync(agent, approval, keys, spinner, line, interactive, ct);
+            nextPrompt = turn.Redirect;
         }
     }
 
@@ -474,31 +562,34 @@ public static class AgentModeEntry
     // INTERIM: the durable fix is forcing tool use up front (tool_choice="required"
     // or grammar-constrained generation); that UI/constraint direction is being
     // tried in a separate worktree. This after-the-fact correction is the stopgap.
-    private static async Task<string?> SendWithToolEnforcementAsync(
-        ChatAgent agent,
+    private static async Task<TurnResult> SendWithToolEnforcementAsync(
+        IChatTurns agent,
         ConsoleApprovalPrompt approval,
-        AbortKeyWatcher watcher,
-        SpinnerService spinner,
+        ConsoleKeyReader? keys,
+        SpinnerService? spinner,
         string prompt,
+        bool interactive,
         CancellationToken ct,
         string initialVerb = "thinking")
     {
-        using var turn = agent.Telemetry.StartActivity("Agent.Turn");
-        var redirect = await SendAndPumpAsync(agent, approval, watcher, spinner, prompt, ct, initialVerb);
+        using var turn = agent.StartActivity("Agent.Turn");
+        var result = await SendAndPumpAsync(agent, approval, keys, spinner, prompt, interactive, ct, initialVerb);
 
         for (int attempt = 0; attempt < MaxToolEnforcementRetries; attempt++)
         {
             // A redirect means the user steered the turn — respect it, don't enforce.
-            if (redirect is not null) break;
+            if (result.Redirect is not null) break;
+            // A turn the user interrupted returns to the prompt.
+            if (result.Interrupted) break;
             // One-shot already showed its final outcome (a valid plan ends the session).
             if (agent.SessionClosed) break;
             // Compliant turn: it closed with propose_plan or submit_response.
             // (get_command/bash alone do NOT count — a query-then-prose turn is a violation.)
             if (agent.LastSendCalledClosingTool) break;
             // Errored turn: don't pile a correction on top of a failure.
-            if (agent.LastError is not null) break;
+            if (result.Errored || agent.LastError is not null) break;
 
-            using var reprompt = agent.Telemetry.StartActivity("Agent.Reprompt");
+            using var reprompt = agent.StartActivity("Agent.Reprompt");
             reprompt?.SetTag(TelemetryTags.RecoveryReprompts, attempt + 1);
 
             WriteColor(ConsoleColor.DarkGray, "  ↯ agent replied without acting — asking it to use a tool");
@@ -506,86 +597,126 @@ public static class AgentModeEntry
                 "You replied with prose instead of calling a tool. That is not allowed. " +
                 "Call propose_plan to suggest a fix (the user must approve before any command runs), " +
                 "or submit_response to end the session. Do it now.";
-            redirect = await SendAndPumpAsync(agent, approval, watcher, spinner, correction, ct);
+            result = await SendAndPumpAsync(agent, approval, keys, spinner, correction, interactive, ct);
         }
 
-        return redirect;
+        return result;
     }
 
-    // Returns a feedback prompt when the user typed free text at a y/n
-    // approval; null otherwise. The caller replays that text as the next turn.
-    private static async Task<string?> SendAndPumpAsync(
-        ChatAgent agent,
+    private readonly record struct TurnResult(string? Redirect, bool Interrupted, bool Errored = false);
+
+    // Runs one turn. While it runs, keys go to the thinking view (Esc interrupts
+    // the turn) and approval requests open the approval view. Keys queued
+    // before an approval request are handled first. Redirect is the free text the
+    // user typed at an approval; the caller replays it as the next turn.
+    private static async Task<TurnResult> SendAndPumpAsync(
+        IChatTurns agent,
         ConsoleApprovalPrompt approval,
-        AbortKeyWatcher watcher,
-        SpinnerService spinner,
+        ConsoleKeyReader? keys,
+        SpinnerService? spinner,
         string prompt,
+        bool interactive,
         CancellationToken ct,
         string initialVerb = "thinking")
     {
-        spinner.Start(initialVerb);
+        spinner?.Start(initialVerb);
         var sendTask = agent.SendAsync(prompt, ct);
 
-        var watcherCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        var watcherTask = watcher.RunAsync(watcherCts.Token);
-
         string? redirect = null;
+        var interrupted = false;
+        var keysOpen = keys is not null;
+        using var waitCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         try
         {
+            Task<bool>? keyWait = null;
+            Task<bool>? requestWait = null;
             while (!sendTask.IsCompleted)
             {
-                using var pumpCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                var pumpTask = approval.PumpOneAsync(pumpCts.Token);
-                var completed = await Task.WhenAny(sendTask, pumpTask, watcherTask).ConfigureAwait(false);
+                if (keysOpen)
+                    keyWait ??= keys!.WaitToReadAsync(waitCts.Token).AsTask();
+                requestWait ??= approval.WaitForRequestAsync(waitCts.Token);
+                var waits = keyWait is null
+                    ? new Task[] { sendTask, requestWait }
+                    : new Task[] { sendTask, keyWait, requestWait };
+                await Task.WhenAny(waits).ConfigureAwait(false);
+                if (sendTask.IsCompleted) break;
+                if (ct.IsCancellationRequested) break;
 
-                if (completed == sendTask)
+                if (keyWait is { IsCompleted: true })
                 {
-                    pumpCts.Cancel();
-                    try { await pumpTask.ConfigureAwait(false); } catch { }
-                    break;
+                    var more = keyWait.IsCompletedSuccessfully && keyWait.Result;
+                    keyWait = null;
+                    if (!more)
+                        keysOpen = false;
+                    else if (AbortKeyWatcher.TakeTurnKeys(keys!))
+                    {
+                        interrupted = true;
+                        break;
+                    }
+                    continue;
                 }
 
-                if (completed == watcherTask)
+                if (requestWait.IsCompleted)
                 {
-                    pumpCts.Cancel();
-                    try { await pumpTask.ConfigureAwait(false); } catch { }
-                    WriteColor(ConsoleColor.DarkGray, "  ↯ aborted by user");
-                    break;
-                }
-
-                var outcome = await pumpTask.ConfigureAwait(false);
-                if (outcome.FeedbackPrompt is { } feedback)
-                {
-                    // Reject + redirect: abort the in-flight turn so the SDK
-                    // stops calling tools, surface a transcript line, and hand
-                    // the feedback back to the chat loop as the next prompt.
-                    redirect = feedback;
-                    await agent.AbortAsync(ct).ConfigureAwait(false);
-                    WriteColor(ConsoleColor.DarkGray, $"  ↯ told to do differently: {Truncate(feedback, 60)}");
-                    break;
+                    requestWait = null;
+                    var outcome = await PumpUntilSendEndsAsync(approval, sendTask, ct).ConfigureAwait(false);
+                    if (outcome.FeedbackPrompt is { } feedback)
+                    {
+                        // Reject + redirect: abort the in-flight turn so the SDK
+                        // stops calling tools, and hand the feedback back to the
+                        // chat loop as the next prompt.
+                        redirect = feedback;
+                        break;
+                    }
                 }
             }
         }
         finally
         {
-            watcherCts.Cancel();
-            try { await watcherTask.ConfigureAwait(false); } catch { }
-            watcherCts.Dispose();
-            spinner.Stop();
+            waitCts.Cancel();
+            spinner?.Stop();
         }
 
+        if (interrupted || redirect is not null)
+        {
+            // Ctrl+C cancels ct, which ends this wait even when the abort RPC never replies.
+            await agent.AbortAsync(ct).WaitAsync(ct).ConfigureAwait(false);
+            WriteColor(ConsoleColor.DarkGray, redirect is not null
+                ? $"  ↯ told to do differently: {Truncate(redirect, 60)}"
+                : "  ↯ aborted by user");
+        }
+
+        var errored = false;
         try { await sendTask.ConfigureAwait(false); }
         catch (OperationCanceledException) when (agent.LastError is { } err)
         {
-            // Allow another interactive turn; the final check still reads LastError.
+            // Allow another interactive turn; a oneshot session reads LastError at the end.
+            errored = true;
             WriteColor(ConsoleColor.Red, $"  ✗ session.error [{err.ErrorType}] {err.Message}");
         }
-        catch (OperationCanceledException) when (redirect is not null)
+        catch (OperationCanceledException) when ((redirect is not null || interrupted) && !ct.IsCancellationRequested)
         {
-            // Abort caused by user redirect — already announced; swallow.
+            // Abort requested by the user — already announced; swallow.
+        }
+        finally
+        {
+            // Requests left by the finished turn are denied without prompting.
+            approval.DenyPending();
         }
 
-        return redirect;
+        return new TurnResult(redirect, interrupted, Errored: errored);
+    }
+
+    // Pumps one approval. When the turn ends while the approval is open, the approval
+    // is closed without an answer.
+    private static async Task<ConsoleApprovalPrompt.ApprovalOutcome> PumpUntilSendEndsAsync(
+        ConsoleApprovalPrompt approval, Task sendTask, CancellationToken ct)
+    {
+        using var pumpCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var pump = approval.PumpOneAsync(pumpCts.Token, sendTask);
+        if (await Task.WhenAny(pump, sendTask).ConfigureAwait(false) != pump)
+            pumpCts.Cancel();
+        return await pump.ConfigureAwait(false);
     }
 
     // The CLI passes the failed command without the program name ("rest --method fetch
