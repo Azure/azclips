@@ -23,10 +23,8 @@ parameters:
   default: ' '
 
 variables:
-- ${{ if eq(variables['System.TeamProject'], 'release') }}:
-  # Live reporting uses the existing test identity, not a GitHub publishing token.
-  # The variable group holds references only; the principal secret stays in Key Vault.
-  - group: 'azclips-live-test'
+# Preserve the existing pipeline-definition variables and approved test identity.
+# No Library group is required; the principal secret is retrieved from Key Vault.
 - template: templates/variables.yml
 - template: templates/dist/variables/common.yml
 # Set by validation; declared so an unresolved macro can never reach the runner.
@@ -47,9 +45,7 @@ jobs:
     clean: true
     fetchDepth: 0
 
-  - template: templates/dist/steps/validate-release-project.yml
-    parameters:
-      error_message: Live scenario reporting must run in the 'release' project because it uses the live test identity.
+  - template: templates/dist/steps/validate-internal-project.yml
 
   - bash: |
       set -euo pipefail
@@ -126,7 +122,7 @@ jobs:
         foreach ($name in 'LIVE_TEST_KEY_VAULT', 'LIVE_TEST_SECRET_KEY') {
           $value = [Environment]::GetEnvironmentVariable($name)
           if ([string]::IsNullOrWhiteSpace($value) -or $value -match '^\$\([A-Za-z0-9_.]+\)$') {
-            throw "$name is not set. Link the live test variable group to this pipeline."
+            throw "$name is not set. Configure the live test variables on this pipeline."
           }
         }
         $secret = Get-AzKeyVaultSecret -VaultName $env:LIVE_TEST_KEY_VAULT -Name $env:LIVE_TEST_SECRET_KEY -AsPlainText
@@ -145,7 +141,7 @@ jobs:
       unset DBUS_SESSION_BUS_ADDRESS XDG_RUNTIME_DIR
       for name in LIVE_TEST_CLIENT_ID LIVE_TEST_CLIENT_SECRET LIVE_TEST_TENANT_ID LIVE_TEST_SUBSCRIPTION_ID; do
         if [[ -z "${!name:-}" || "${!name}" =~ ^\$\([A-Za-z0-9_.]+\)$ ]]; then
-          echo "ERROR: $name is not set. Link the live test variable group to this pipeline."
+          echo "ERROR: $name is not set. Configure the live test variables on this pipeline."
           exit 1
         fi
       done

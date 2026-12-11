@@ -2,8 +2,8 @@
 
 PR2 integrates reviewed live scenarios into the existing `azclips-refresh-recordings`
 internal pipeline without capturing or rewriting recordings. The integration keeps its
-identity, Monday 06:00 UTC schedule on `main` in the `release` project, the approved
-`azclips-live-test` variable group and authorized manual class filter. It does not repair
+name, Monday 06:00 UTC schedule on `main` in the `internal` project, the existing
+pipeline-definition variables and authorized manual class filter. It does not repair
 failures, fetch a GitHub publishing token, push branches or open pull requests. Module
 owners investigate failures and update recordings manually when a reviewed fix requires it.
 
@@ -30,7 +30,8 @@ overlays PR code at runtime.
 
 ## Execution flow
 
-1. Check the internal project and `refs/heads/main`. Reject malformed manual filters;
+1. Check `System.TeamProject == internal` with the dedicated project guard and
+  `refs/heads/main`. Reject malformed manual filters;
    surrounding whitespace is trimmed, then only letters, digits, `_` and `.` are accepted.
 2. Select Python 3.12, validate the foundation imports with a plan-only invocation,
    install the pinned .NET SDK and build the solution in Debug.
@@ -78,15 +79,53 @@ maintained in a separate repository; consumers must explicitly support schema 2 
 the `live-test-health` report type rather than interpret it as recording freshness.
 These are consumer requirements, not a claim that dashboard integration is complete.
 
+## Project cutover: release to internal
+
+This change targets the ADO project named `internal`; it does not change the Azure
+tenant, subscription, test identity, scenario selection, schedule or report schema.
+Changing YAML does not move an ADO pipeline definition or authorize its resources.
+Signing and release-publishing pipelines remain in `release` with their existing guard.
+
+Before enabling the destination pipeline, its owners must:
+
+1. Create/configure the pipeline definition in `internal` against this repository,
+  the same YAML path and trusted `main`. Preserve the pipeline name where possible;
+  its definition ID and historical runs do not automatically move between projects.
+2. Configure the same variable names on the destination pipeline's **Variables**
+  screen as on the working source definition. No Library variable group is required.
+  Values are not copied by creating the pipeline; enter them securely in ADO and
+  keep the principal secret in Key Vault, not repository files or logs. Authorize
+  the approved service connection in the destination project; a shared connection
+  still needs destination permissions and checks, not only a matching name.
+3. Verify checkout, approved agent-pool access and any required package-feed access
+  for the destination build identity. Reapply restricted queue/edit/resource
+  permissions, trusted-main Branch control and Exclusive lock before live execution.
+4. After merge and separate authorization, validate a manual `main` run in `internal`:
+  sign-in, one-shot execution, safe failure publication and final profile cleanup.
+  The historical `release` run below is not evidence of this destination setup.
+5. Disable the old live-reporting definition/schedule in `release` at cutover to
+  prevent duplicate or rejected runs; keep historical reports. Do not remove shared
+  credentials or connections until all other consumers have been reviewed.
+6. Update dashboard/consumer configuration to select `internal` and the destination
+  pipeline definition. Reports in the old project remain historical evidence.
+  Dashboard code changes are maintained in its separate repository.
+
+These are operational prerequisites, not actions performed by the repository change.
+The runtime guard rejects `release`, `public` and other projects before build or
+sign-in. Removing the Library dependency does not relax service-connection checks
+or pipeline queue/edit permissions; only approved users may edit live variables.
+
 ## Internal resource setup
 
 The owning team must configure and verify these controls outside PR-editable YAML:
 
-- Authorize only this pipeline to use the live-test variable group and approved
-  connection. The group supplies the existing `LiveTestServiceConnectionName`,
+- Authorize only this pipeline to use the approved connection. Configure the existing
+  pipeline variables `LiveTestServiceConnectionName`,
   `LiveTestServicePrincipalKeyVaultName`, `LiveTestServicePrincipalSecretName`,
   `LiveTestServicePrincipalId`, `LiveTestTenantId` and `LiveTestSubscriptionId` references.
   Values stay in internal configuration; the principal secret remains in the vault.
+  Protect any secret-valued pipeline variables and restrict variable editing. The
+  fetched principal secret remains a secret, read-only runtime variable.
 - Permit queue/edit operations only for authorized internal users. Add Branch control
   allowing trusted `main` revisions and an Exclusive lock on the credentialed resource.
   YAML `pr: none` and source/project guards alone are not a security boundary.
@@ -106,7 +145,7 @@ The owning team must configure and verify these controls outside PR-editable YAM
 This integration retires the old GitHub auto-record/PR workflow; legacy maintenance
 scripts remain intact. Runner deregistration and access retirement are separate
 internal controls, not effects of deleting a repository file.
-ADO validation run **382744** completed a credentialed schema-2 run: **23 selected
+Historical ADO validation run **382744** in `release` completed a credentialed schema-2 run: **23 selected
 tests, 8 passed and 15 failed, exit 3**, with a safe report artifact. That demonstrates
 the report path and preserves failing health; it does not prove all scenarios pass or
 that production resource controls are verified. Production scheduling, permissions/Branch

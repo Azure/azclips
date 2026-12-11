@@ -68,7 +68,9 @@ output/staging path, update this guide in the same PR so it stays accurate.
   Restore caller handlers after descendants stop; reject worker-thread execution
   before launch. Forced termination/agent loss still requires external containment.
 - Production scheduling is weekly on `main`, Monday 06:00 UTC, with authorized manual
-  filtering in the `release` project using the approved `azclips-live-test` group.
+  filtering in the `internal` project using the same pipeline-definition variables
+  and approved Key Vault/service-connection authentication as the working source.
+  No Library variable group is required; restrict editing and protect secret values.
   Stage only fresh schema-2 JSON/summary for `LiveTestResults`, with retry suffixes;
   exit 2/3 remain failures. `always()` removes the temporary profile/raw diagnostics,
   not cloud resources. Retire the old GitHub auto-record/PR workflow; keep legacy
@@ -76,6 +78,10 @@ output/staging path, update this guide in the same PR so it stays accurate.
   cloud cleanup and production readiness still require owner verification. ADO
   validation run 382744 (23 tests: 8 passed, 15 failed; exit 3; safe report artifact)
   demonstrated the report path, not those controls or migration closure.
+- Moving from `release` to `internal` changes ADO orchestration only, not the Azure
+  tenant/subscription or test selection. Preserve authentication and report contracts;
+  configure the destination pipeline/resources separately and update dashboard project
+  selection during cutover. Historical `release` results are not validation of `internal`.
 
 ## Installer Download Validation
 

@@ -22,6 +22,10 @@ non-trivial work:
   in `release`. Keep the `validate-release-project.yml` guards intact.
 - **Scenario reporting:** scheduled/manual runs use the foundation's live reporter and
   the approved internal test identity, without recording writes or automated repair PRs.
+  Run only in the `internal` project with `validate-internal-project.yml` and its
+  project-local authorized live resources; signing/release guards remain unchanged.
+  Preserve the working pipeline-definition variable approach; do not add a Library
+  group dependency. Keep secret values protected and restrict variable editing.
   Preserve project/source guards and always-running profile cleanup. Publish only fresh
   schema-2 JSON/summary files, including error reports; never publish raw test output.
 - **Template-driven:** change shared behavior in `.azure-pipelines/templates/dist/**`
