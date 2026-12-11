@@ -65,9 +65,9 @@ $releasesJson = $env:POWERSHELL_RELEASES_JSON
 if ($releasesJson -and $releasesJson -notlike '$(*') {
     try {
         $entry = ($releasesJson | ConvertFrom-Json).$PowerShellVersion
-        $asset = if ($entry) { $entry.assets."win-$architecture" }
-        if ($asset -and $asset.url -and $asset.sha256 -match '^[0-9a-fA-F]{64}$') {
-            $pinned = $asset
+        $pinnedAsset = if ($entry) { $entry.assets."win-$architecture" }
+        if ($pinnedAsset -and $pinnedAsset.url -and $pinnedAsset.sha256 -match '^[0-9a-fA-F]{64}$') {
+            $pinned = $pinnedAsset
             $resolvedVersion = $entry.version
         }
     }
