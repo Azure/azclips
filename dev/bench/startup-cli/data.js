@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796968298987,
+  "lastUpdate": 1796971346308,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips CLI Startup (warm)": [
@@ -7898,6 +7898,48 @@ window.BENCHMARK_DATA = {
             "range": "± 2804543.481268697"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "zelinwang@microsoft.com",
+            "name": "ZelinWang",
+            "username": "wangzelin007"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "f01699b3336702de2447551bcd21c0bec1774ea8",
+          "message": "{Agent} Clean up the help catalog test fixture without failing when a file is still open (#1580)\n\n**Related command**\nNone (test-only)\n\n**Description**\n`HelpCatalogFixture.Dispose` deletes its scratch directory with\n`Directory.Delete`. On Windows, when another process briefly holds a\nfile under it (for example the fixture's `.nupkg`), the delete throws\n`IOException` and a test whose assertions all passed is reported as\nfailed:\n\n```text\nSystem.IO.IOException : The process cannot access the file 'Microsoft.Azure.Azclips.Extensions.Agent.0.1.0.nupkg' because it is being used by another process.\n   at System.IO.Directory.Delete(String path, Boolean recursive)\n```\n\nCI runs these tests on Linux and macOS only, where an open file does not\nblock the delete, so this shows up only on Windows dev machines.\n\nThe fixture now uses the existing `DirectoryUtils.TryDeleteDirectory`\n(tests/Common), the best-effort cleanup used across the test projects.\nAssertions are unchanged.\n\n**Testing Guide**\n- A temporary test (not committed) held the bundled `.nupkg` open while\ndisposing the fixture: on `main` it failed with the exception above\nevery time; with this change it passes.\n- `dotnet test Agent/tests/Core.Agent.Tests`: 749 passed, 2 skipped.",
+          "timestamp": "2026-12-11T04:49:51Z",
+          "tree_id": "b5d2a0b0f0e715552edcc014ed1b59a314441543",
+          "url": "https://github.com/Azure/azclips/commit/f01699b3336702de2447551bcd21c0bec1774ea8"
+        },
+        "date": 1796971346308,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.CliWarmStartupBenchmarks.Config",
+            "value": 242654055.37,
+            "unit": "ns",
+            "range": "± 3332229.3112587607"
+          },
+          {
+            "name": "Benchmark.Startup.CliWarmStartupBenchmarks.Login",
+            "value": 257289321.31,
+            "unit": "ns",
+            "range": "± 3503867.6642314736"
+          },
+          {
+            "name": "Benchmark.Startup.CliWarmStartupBenchmarks.Extension",
+            "value": 242661770.44,
+            "unit": "ns",
+            "range": "± 1883331.7195865405"
+          }
+        ]
       }
     ],
     "Azclips CLI Startup (cold)": [
@@ -15794,6 +15836,48 @@ window.BENCHMARK_DATA = {
             "value": 371614841.81,
             "unit": "ns",
             "range": "± 3979372.1849614223"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "zelinwang@microsoft.com",
+            "name": "ZelinWang",
+            "username": "wangzelin007"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "f01699b3336702de2447551bcd21c0bec1774ea8",
+          "message": "{Agent} Clean up the help catalog test fixture without failing when a file is still open (#1580)\n\n**Related command**\nNone (test-only)\n\n**Description**\n`HelpCatalogFixture.Dispose` deletes its scratch directory with\n`Directory.Delete`. On Windows, when another process briefly holds a\nfile under it (for example the fixture's `.nupkg`), the delete throws\n`IOException` and a test whose assertions all passed is reported as\nfailed:\n\n```text\nSystem.IO.IOException : The process cannot access the file 'Microsoft.Azure.Azclips.Extensions.Agent.0.1.0.nupkg' because it is being used by another process.\n   at System.IO.Directory.Delete(String path, Boolean recursive)\n```\n\nCI runs these tests on Linux and macOS only, where an open file does not\nblock the delete, so this shows up only on Windows dev machines.\n\nThe fixture now uses the existing `DirectoryUtils.TryDeleteDirectory`\n(tests/Common), the best-effort cleanup used across the test projects.\nAssertions are unchanged.\n\n**Testing Guide**\n- A temporary test (not committed) held the bundled `.nupkg` open while\ndisposing the fixture: on `main` it failed with the exception above\nevery time; with this change it passes.\n- `dotnet test Agent/tests/Core.Agent.Tests`: 749 passed, 2 skipped.",
+          "timestamp": "2026-12-11T04:49:51Z",
+          "tree_id": "b5d2a0b0f0e715552edcc014ed1b59a314441543",
+          "url": "https://github.com/Azure/azclips/commit/f01699b3336702de2447551bcd21c0bec1774ea8"
+        },
+        "date": 1796971346308,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.CliColdStartupBenchmarks.Config",
+            "value": 319628146.7,
+            "unit": "ns",
+            "range": "± 5294612.19028747"
+          },
+          {
+            "name": "Benchmark.Startup.CliColdStartupBenchmarks.Login",
+            "value": 337246546.58,
+            "unit": "ns",
+            "range": "± 4973587.15148978"
+          },
+          {
+            "name": "Benchmark.Startup.CliColdStartupBenchmarks.Extension",
+            "value": 320953530.53,
+            "unit": "ns",
+            "range": "± 3388715.9980128747"
           }
         ]
       }

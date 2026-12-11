@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796968298987,
+  "lastUpdate": 1796971346308,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips Resources CLI Benchmarks": [
@@ -12182,6 +12182,48 @@ window.BENCHMARK_DATA = {
             "range": "± 101829.6039284487"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "zelinwang@microsoft.com",
+            "name": "ZelinWang",
+            "username": "wangzelin007"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "f01699b3336702de2447551bcd21c0bec1774ea8",
+          "message": "{Agent} Clean up the help catalog test fixture without failing when a file is still open (#1580)\n\n**Related command**\nNone (test-only)\n\n**Description**\n`HelpCatalogFixture.Dispose` deletes its scratch directory with\n`Directory.Delete`. On Windows, when another process briefly holds a\nfile under it (for example the fixture's `.nupkg`), the delete throws\n`IOException` and a test whose assertions all passed is reported as\nfailed:\n\n```text\nSystem.IO.IOException : The process cannot access the file 'Microsoft.Azure.Azclips.Extensions.Agent.0.1.0.nupkg' because it is being used by another process.\n   at System.IO.Directory.Delete(String path, Boolean recursive)\n```\n\nCI runs these tests on Linux and macOS only, where an open file does not\nblock the delete, so this shows up only on Windows dev machines.\n\nThe fixture now uses the existing `DirectoryUtils.TryDeleteDirectory`\n(tests/Common), the best-effort cleanup used across the test projects.\nAssertions are unchanged.\n\n**Testing Guide**\n- A temporary test (not committed) held the bundled `.nupkg` open while\ndisposing the fixture: on `main` it failed with the exception above\nevery time; with this change it passes.\n- `dotnet test Agent/tests/Core.Agent.Tests`: 749 passed, 2 skipped.",
+          "timestamp": "2026-12-11T04:49:51Z",
+          "tree_id": "b5d2a0b0f0e715552edcc014ed1b59a314441543",
+          "url": "https://github.com/Azure/azclips/commit/f01699b3336702de2447551bcd21c0bec1774ea8"
+        },
+        "date": 1796971346308,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.CLI.ResourceGroupBenchmarks.ListResourceGroups",
+            "value": 4985912.227356369,
+            "unit": "ns",
+            "range": "± 179301.26803312296"
+          },
+          {
+            "name": "Benchmark.CLI.ResourceGroupBenchmarks.CreateResourceGroup",
+            "value": 4607994.838955496,
+            "unit": "ns",
+            "range": "± 159167.562636566"
+          },
+          {
+            "name": "Benchmark.CLI.ResourceGroupBenchmarks.GetResourceGroup",
+            "value": 4576994.471969237,
+            "unit": "ns",
+            "range": "± 164909.9942207006"
+          }
+        ]
       }
     ],
     "Azclips Compute CLI Benchmarks": [
@@ -19786,6 +19828,48 @@ window.BENCHMARK_DATA = {
             "range": "± 222009.2332962717"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "zelinwang@microsoft.com",
+            "name": "ZelinWang",
+            "username": "wangzelin007"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "f01699b3336702de2447551bcd21c0bec1774ea8",
+          "message": "{Agent} Clean up the help catalog test fixture without failing when a file is still open (#1580)\n\n**Related command**\nNone (test-only)\n\n**Description**\n`HelpCatalogFixture.Dispose` deletes its scratch directory with\n`Directory.Delete`. On Windows, when another process briefly holds a\nfile under it (for example the fixture's `.nupkg`), the delete throws\n`IOException` and a test whose assertions all passed is reported as\nfailed:\n\n```text\nSystem.IO.IOException : The process cannot access the file 'Microsoft.Azure.Azclips.Extensions.Agent.0.1.0.nupkg' because it is being used by another process.\n   at System.IO.Directory.Delete(String path, Boolean recursive)\n```\n\nCI runs these tests on Linux and macOS only, where an open file does not\nblock the delete, so this shows up only on Windows dev machines.\n\nThe fixture now uses the existing `DirectoryUtils.TryDeleteDirectory`\n(tests/Common), the best-effort cleanup used across the test projects.\nAssertions are unchanged.\n\n**Testing Guide**\n- A temporary test (not committed) held the bundled `.nupkg` open while\ndisposing the fixture: on `main` it failed with the exception above\nevery time; with this change it passes.\n- `dotnet test Agent/tests/Core.Agent.Tests`: 749 passed, 2 skipped.",
+          "timestamp": "2026-12-11T04:49:51Z",
+          "tree_id": "b5d2a0b0f0e715552edcc014ed1b59a314441543",
+          "url": "https://github.com/Azure/azclips/commit/f01699b3336702de2447551bcd21c0bec1774ea8"
+        },
+        "date": 1796971346308,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.CLI.VirtualMachineBenchmarks.ListVirtualMachines",
+            "value": 8008402.639239198,
+            "unit": "ns",
+            "range": "± 159848.51548618395"
+          },
+          {
+            "name": "Benchmark.CLI.VirtualMachineBenchmarks.CreateVirtualMachine",
+            "value": 11865804.68462011,
+            "unit": "ns",
+            "range": "± 187522.8849154168"
+          },
+          {
+            "name": "Benchmark.CLI.VirtualMachineBenchmarks.GetVirtualMachine",
+            "value": 7609698.494168201,
+            "unit": "ns",
+            "range": "± 121581.74456474624"
+          }
+        ]
       }
     ],
     "Azclips Managedserviceidentity CLI Benchmarks": [
@@ -26034,6 +26118,90 @@ window.BENCHMARK_DATA = {
             "range": "± 97205.52889629835"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "zelinwang@microsoft.com",
+            "name": "ZelinWang",
+            "username": "wangzelin007"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "f01699b3336702de2447551bcd21c0bec1774ea8",
+          "message": "{Agent} Clean up the help catalog test fixture without failing when a file is still open (#1580)\n\n**Related command**\nNone (test-only)\n\n**Description**\n`HelpCatalogFixture.Dispose` deletes its scratch directory with\n`Directory.Delete`. On Windows, when another process briefly holds a\nfile under it (for example the fixture's `.nupkg`), the delete throws\n`IOException` and a test whose assertions all passed is reported as\nfailed:\n\n```text\nSystem.IO.IOException : The process cannot access the file 'Microsoft.Azure.Azclips.Extensions.Agent.0.1.0.nupkg' because it is being used by another process.\n   at System.IO.Directory.Delete(String path, Boolean recursive)\n```\n\nCI runs these tests on Linux and macOS only, where an open file does not\nblock the delete, so this shows up only on Windows dev machines.\n\nThe fixture now uses the existing `DirectoryUtils.TryDeleteDirectory`\n(tests/Common), the best-effort cleanup used across the test projects.\nAssertions are unchanged.\n\n**Testing Guide**\n- A temporary test (not committed) held the bundled `.nupkg` open while\ndisposing the fixture: on `main` it failed with the exception above\nevery time; with this change it passes.\n- `dotnet test Agent/tests/Core.Agent.Tests`: 749 passed, 2 skipped.",
+          "timestamp": "2026-12-11T04:49:51Z",
+          "tree_id": "b5d2a0b0f0e715552edcc014ed1b59a314441543",
+          "url": "https://github.com/Azure/azclips/commit/f01699b3336702de2447551bcd21c0bec1774ea8"
+        },
+        "date": 1796971346308,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.ListFederatedIdentityCredentials",
+            "value": 4179746.226552984,
+            "unit": "ns",
+            "range": "± 127320.54573969392"
+          },
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.CreateFederatedIdentityCredential",
+            "value": 4362195.675429727,
+            "unit": "ns",
+            "range": "± 565756.5550643029"
+          },
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.GetFederatedIdentityCredential",
+            "value": 3868306.814516129,
+            "unit": "ns",
+            "range": "± 127259.8907605387"
+          },
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.UpdateFederatedIdentityCredential",
+            "value": 4029227.410022779,
+            "unit": "ns",
+            "range": "± 181103.19117236452"
+          },
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.DeleteFederatedIdentityCredential",
+            "value": 3483475.6616702355,
+            "unit": "ns",
+            "range": "± 257493.4630126046"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.ListUserAssignedIdentities",
+            "value": 4585860.403908795,
+            "unit": "ns",
+            "range": "± 117710.40569585437"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.CreateUserAssignedIdentity",
+            "value": 4323535.3976971675,
+            "unit": "ns",
+            "range": "± 110186.36322874136"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.GetUserAssignedIdentity",
+            "value": 4222050.611946363,
+            "unit": "ns",
+            "range": "± 112829.2323611563"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.UpdateUserAssignedIdentity",
+            "value": 4158054.7318708105,
+            "unit": "ns",
+            "range": "± 108067.34013576854"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.DeleteUserAssignedIdentity",
+            "value": 3670554.965433103,
+            "unit": "ns",
+            "range": "± 106841.01818849452"
+          }
+        ]
       }
     ],
     "Azclips Keyvault CLI Benchmarks": [
@@ -29094,6 +29262,66 @@ window.BENCHMARK_DATA = {
             "value": 6373077.849358321,
             "unit": "ns",
             "range": "± 119774.7059334251"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "zelinwang@microsoft.com",
+            "name": "ZelinWang",
+            "username": "wangzelin007"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "f01699b3336702de2447551bcd21c0bec1774ea8",
+          "message": "{Agent} Clean up the help catalog test fixture without failing when a file is still open (#1580)\n\n**Related command**\nNone (test-only)\n\n**Description**\n`HelpCatalogFixture.Dispose` deletes its scratch directory with\n`Directory.Delete`. On Windows, when another process briefly holds a\nfile under it (for example the fixture's `.nupkg`), the delete throws\n`IOException` and a test whose assertions all passed is reported as\nfailed:\n\n```text\nSystem.IO.IOException : The process cannot access the file 'Microsoft.Azure.Azclips.Extensions.Agent.0.1.0.nupkg' because it is being used by another process.\n   at System.IO.Directory.Delete(String path, Boolean recursive)\n```\n\nCI runs these tests on Linux and macOS only, where an open file does not\nblock the delete, so this shows up only on Windows dev machines.\n\nThe fixture now uses the existing `DirectoryUtils.TryDeleteDirectory`\n(tests/Common), the best-effort cleanup used across the test projects.\nAssertions are unchanged.\n\n**Testing Guide**\n- A temporary test (not committed) held the bundled `.nupkg` open while\ndisposing the fixture: on `main` it failed with the exception above\nevery time; with this change it passes.\n- `dotnet test Agent/tests/Core.Agent.Tests`: 749 passed, 2 skipped.",
+          "timestamp": "2026-12-11T04:49:51Z",
+          "tree_id": "b5d2a0b0f0e715552edcc014ed1b59a314441543",
+          "url": "https://github.com/Azure/azclips/commit/f01699b3336702de2447551bcd21c0bec1774ea8"
+        },
+        "date": 1796971346308,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.SetSecret",
+            "value": 5857276.529862958,
+            "unit": "ns",
+            "range": "± 111060.93351779119"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.GetSecret",
+            "value": 5807742.04301948,
+            "unit": "ns",
+            "range": "± 111685.14025659695"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.ListSecrets",
+            "value": 6172625.298982706,
+            "unit": "ns",
+            "range": "± 107950.49129902621"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.CreateCertificate",
+            "value": 7843013.597761953,
+            "unit": "ns",
+            "range": "± 108766.06642690388"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.GetCertificate",
+            "value": 6506321.647615132,
+            "unit": "ns",
+            "range": "± 106575.31368313634"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.ListCertificates",
+            "value": 6221291.734435599,
+            "unit": "ns",
+            "range": "± 111318.76270261825"
           }
         ]
       }
