@@ -585,7 +585,7 @@ class RecordingRefreshPipelineTests(PipelineStepTestCase):
     def read_pipeline(self):
         return (self.pipeline_root / self.pipeline_name).read_text(encoding="utf-8")
 
-    def expanded_pipeline(self, project="release"):
+    def expanded_pipeline(self, project="internal"):
         """Expand this pipeline's conditional blocks without contacting Azure DevOps."""
         conditional = re.compile(
             r"(?m)^(?P<indent> *)- \$\{\{ if (?P<condition>.+) \}\}:\n"
@@ -644,7 +644,7 @@ class RecordingRefreshPipelineTests(PipelineStepTestCase):
                 self.assertIn("ERROR: Live tests run only from refs/heads/main", result.stdout)
                 self.assert_logging_commands(result.stdout)
 
-    def test_refresh_pipeline_runs_in_release_on_a_weekly_schedule(self):
+    def test_refresh_pipeline_runs_in_internal_on_a_weekly_schedule(self):
         pipeline = self.read_pipeline()
         self.assertIn("trigger: none\npr: none\n", pipeline)
         self.assertRegex(
@@ -652,11 +652,43 @@ class RecordingRefreshPipelineTests(PipelineStepTestCase):
             r"- cron: '0 6 \* \* 1'\n(?:  [^\n]*\n)*?  branches:\n"
             r"    include:\n    - main\n(?:  #[^\n]*\n)*  always: true\n",
         )
-        guard = "  - template: templates/dist/steps/validate-release-project.yml\n"
+        guard = "  - template: templates/dist/steps/validate-internal-project.yml\n"
         self.assertIn(guard, pipeline)
+        self.assertNotIn("validate-release-project.yml", pipeline)
         self.assertLess(pipeline.index(guard), pipeline.index("displayName: Validate Refresh Inputs"))
         parameters = pipeline.split("\nparameters:\n", 1)[1].split("\nvariables:\n", 1)[0]
         self.assertEqual(re.findall(r"(?m)^- name: (.+)$", parameters), ["scenario_filter"])
+
+    def test_internal_project_guard_accepts_only_internal_without_interpolating_inputs(self):
+        template = (self.pipeline_root / "templates/dist/steps/validate-internal-project.yml").read_text(encoding="utf-8")
+        match = re.search(r"(?m)^- bash: \|\n(?P<script>(?:    [^\n]*\n|\n)*)", template)
+        self.assertIsNotNone(match)
+        script = textwrap.dedent(match["script"])
+        self.assertIn("set -euo pipefail", script)
+        self.assertIn("  env:\n    ADO_TEAM_PROJECT: $(System.TeamProject)", template)
+        self.assertNotIn("$(System.TeamProject)", script)
+        self.assertNotIn("${{", script)
+        with tempfile.TemporaryDirectory() as directory:
+            for project in ("internal", "release", "public", "Internal", "internal-other", "",
+                            "$(System.TeamProject)", *self.payloads, *self.logging_payloads):
+                with self.subTest(project=project):
+                    result = self.run_step(script, {"ADO_TEAM_PROJECT": project}, Path(directory))
+                    self.assertEqual(result.returncode, 0 if project == "internal" else 1,
+                                     result.stdout + result.stderr)
+                    if project != "internal":
+                        self.assertIn("must run in the 'internal' project", result.stdout)
+                        if project:
+                            self.assertNotIn(project, result.stdout + result.stderr)
+                    self.assert_logging_commands(result.stdout)
+
+    def test_live_configuration_does_not_require_a_library_variable_group(self):
+        for project in ("internal", "release", "public", "internal-other", ""):
+            with self.subTest(project=project):
+                pipeline = self.expanded_pipeline(project=project)
+                self.assertNotRegex(pipeline, r"(?m)^\s*- group:")
+                self.assertIn("azureSubscription: $(LiveTestServiceConnectionName)", pipeline)
+                self.assertIn("LIVE_TEST_KEY_VAULT: $(LiveTestServicePrincipalKeyVaultName)", pipeline)
+                self.assertIn("LIVE_TEST_SECRET_KEY: $(LiveTestServicePrincipalSecretName)", pipeline)
 
     def test_legacy_github_recording_refresh_workflow_is_retired(self):
         root = self.pipeline_root.parent
@@ -667,7 +699,6 @@ class RecordingRefreshPipelineTests(PipelineStepTestCase):
     def test_scheduled_reporting_uses_live_auth_without_github_or_repair(self):
         report = self.expanded_pipeline()
         for text in (
-            "group: 'azclips-live-test'",
             "  - task: AzurePowerShell@5\n",
             "    displayName: Get Live Test Secret From Key Vault\n",
             "    displayName: Sign In To The Live Test Subscription\n",
@@ -677,7 +708,8 @@ class RecordingRefreshPipelineTests(PipelineStepTestCase):
         ):
             with self.subTest(step=text):
                 self.assertIn(text, report)
-        self.assertNotIn("group: 'azclips-live-test'", self.expanded_pipeline(project="public"))
+        for project in ("public", "release"):
+            self.assertNotRegex(self.expanded_pipeline(project=project), r"(?m)^\s*- group:")
         # Ignore comments describing the retired flow; executable YAML must not
         # carry repair switches, GitHub credentials, or Git/PR mutation commands.
         executable = "\n".join(line for line in report.splitlines() if not line.lstrip().startswith("#"))
@@ -999,14 +1031,14 @@ class RecordingRefreshPipelineTests(PipelineStepTestCase):
         self.assertNotIn("-starts-with-dash", result.stdout + result.stderr)
         self.assertIsNone(arguments)
 
-    def test_live_sign_in_requires_the_variable_group(self):
+    def test_live_sign_in_requires_configured_pipeline_variables(self):
         for macro in ("$(LiveTestServicePrincipalId)", "$(LiveTestServicePrincipalSecret)",
                       "$(LiveTestTenantId)", "$(LiveTestSubscriptionId)"):
             for value in (macro, ""):
                 with self.subTest(macro=macro, value=value):
                     _, result, arguments = self.sign_in_live(**{macro: value})
                     self.assertNotEqual(result.returncode, 0)
-                    self.assertIn("Link the live test variable group", result.stdout)
+                    self.assertIn("Configure the live test variables on this pipeline", result.stdout)
                     self.assertIsNone(arguments)
 
     def test_live_sign_in_is_removed_after_every_run(self):
