@@ -2,6 +2,7 @@
 // Licensed under the MIT License.
 
 using Core.Abstractions;
+using Microsoft.Azure.Azclips.Extensions.ManagedServiceIdentity.Customization;
 using Microsoft.Azure.Azclips.Extensions.ManagedServiceIdentity.Models;
 
 namespace Microsoft.Azure.Azclips.Extensions.ManagedServiceIdentity.Processors
@@ -49,8 +50,10 @@ namespace Microsoft.Azure.Azclips.Extensions.ManagedServiceIdentity.Processors
         protected override string CreateRequestUri() =>
             $"{ManagementEndpoint}/subscriptions/{Uri.EscapeDataString(SubscriptionId)}/resourceGroups/{Uri.EscapeDataString(ResourceGroup)}/providers/Microsoft.ManagedIdentity/userAssignedIdentities/{Uri.EscapeDataString(ResourceName)}?api-version={IdentityApiVersion}";
 
-        protected override UserAssignedIdentity CreateRequestBody() =>
-            new()
+        protected override UserAssignedIdentity CreateRequestBody()
+        {
+            ResourceRestrictionValidator.Validate(ResourceRestrictionProviders);
+            return new()
             {
                 Location = Location,
                 Tags = Tags,
@@ -61,5 +64,6 @@ namespace Microsoft.Azure.Azclips.Extensions.ManagedServiceIdentity.Processors
                     IsolationScope = IsolationScope
                 }
             };
+        }
     }
 }

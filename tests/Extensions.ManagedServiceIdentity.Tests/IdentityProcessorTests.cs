@@ -112,6 +112,52 @@ public class IdentityProcessorTests
         Assert.Equal("Microsoft.Compute", doc.RootElement.GetProperty("properties").GetProperty("assignmentRestrictions").GetProperty("providers")[0].GetString());
     }
 
+    // PowerShell binds -ResourceRestriction straight to the base processors, so they validate too.
+    [Theory]
+    [InlineData("{bad")]
+    [InlineData("Not a provider")]
+    public async Task CreateProcessAsync_InvalidResourceRestriction_ThrowsBeforeSending(string value)
+    {
+        var sentRequests = new List<HttpRequestMessage>();
+        var pipeline = CreatePipeline((request, _) =>
+        {
+            sentRequests.Add(request);
+            return Json("{}");
+        });
+        var processor = CreateProcessor<CreateIdentityProcessor>(pipeline, CreateOutputHandler([]));
+        processor.SubscriptionId = TestSubscriptionId;
+        processor.ResourceGroup = "rg1";
+        processor.ResourceName = "id1";
+        processor.Location = "eastus";
+        processor.ResourceRestrictionProviders = [value];
+
+        Exception? exception = await Record.ExceptionAsync(processor.ProcessAsync);
+
+        Assert.StartsWith($"Invalid resource restriction '{value}'.", Assert.IsType<InvalidInputException>(exception).Message);
+        Assert.Empty(sentRequests);
+    }
+
+    [Fact]
+    public async Task UpdateProcessAsync_InvalidResourceRestriction_ThrowsBeforeSending()
+    {
+        var sentRequests = new List<HttpRequestMessage>();
+        var pipeline = CreatePipeline((request, _) =>
+        {
+            sentRequests.Add(request);
+            return Json("{}");
+        });
+        var processor = CreateProcessor<UpdateIdentityProcessor>(pipeline, CreateOutputHandler([]));
+        processor.SubscriptionId = TestSubscriptionId;
+        processor.ResourceGroup = "rg1";
+        processor.ResourceName = "id1";
+        processor.ResourceRestrictionProviders = ["Microsoft.Storage/*"];
+
+        Exception? exception = await Record.ExceptionAsync(processor.ProcessAsync);
+
+        Assert.StartsWith("Invalid resource restriction 'Microsoft.Storage/*'.", Assert.IsType<InvalidInputException>(exception).Message);
+        Assert.Empty(sentRequests);
+    }
+
     [Fact]
     public async Task CreateOrchestrator_ParsesCliTagsAndResourceRestriction()
     {
