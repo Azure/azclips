@@ -29,8 +29,9 @@ qualification gates are implemented.
 
 ### Goals
 
-- Preserve the selected API contract's complete writable-create semantics
-  through IR, generated inputs, bindings, compilation, and ARM representation.
+- Preserve the selected TypeSpec create contract's complete writable semantics
+  through the shared IR pipeline, including transformed projections, into
+  generated inputs, bindings, and the final ARM representation.
 - Provide typed, reusable resource composition without requiring customization
   developers to construct Bicep source or ARM expressions manually.
 - Share machine-readable input-contract validation between API and template
