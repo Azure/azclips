@@ -157,7 +157,7 @@ function Assert-InstalledModuleImport
     if ($LASTEXITCODE -ne 0)
     {
         $failedExitCode = $LASTEXITCODE
-        Write-ImportFailureDiagnostics -PwshPath $PwshPath -Definition $Definition
+        try { Write-ImportFailureDiagnostics -PwshPath $PwshPath -Definition $Definition } catch { Write-Host "Diagnostics failed: $_" }
         throw "$($Definition.PackageName) local gallery import validation failed (exit $failedExitCode)."
     }
 }
@@ -172,7 +172,7 @@ function Write-ImportFailureDiagnostics
         [pscustomobject]$Definition
     )
 
-    if (-not $IsLinux)
+    if (-not $IsLinux -or -not (Get-Command -Name apk -ErrorAction SilentlyContinue))
     {
         return
     }
@@ -184,8 +184,9 @@ function Write-ImportFailureDiagnostics
         Write-Host '##[endgroup]'
     }
 
-    $pwshDir = Split-Path -Parent (Get-Command -Name $PwshPath).Source
-    $opensslShim = Get-ChildItem -Path $pwshDir -Filter 'libSystem.Security.Cryptography.Native.OpenSsl.so' -ErrorAction SilentlyContinue | Select-Object -First 1
+    $pwshSource = (Get-Command -Name $PwshPath -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+    $pwshDir = if ($pwshSource) { Split-Path -Parent $pwshSource } else { $null }
+    $opensslShim = if ($pwshDir) { Get-ChildItem -Path $pwshDir -Filter 'libSystem.Security.Cryptography.Native.OpenSsl.so' -ErrorAction SilentlyContinue | Select-Object -First 1 }
 
     Invoke-Diagnostic 'os-release' { Get-Content /etc/os-release }
     Invoke-Diagnostic 'apk packages' { & apk info -v 2>$null | Where-Object { $_ -match 'ssl|crypto|musl|icu|krb5|libgcc|libstdc' } }
