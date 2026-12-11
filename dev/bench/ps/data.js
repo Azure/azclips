@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796950958941,
+  "lastUpdate": 1796968298987,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips Compute PS Benchmarks": [
@@ -7560,6 +7560,48 @@ window.BENCHMARK_DATA = {
             "value": 5069428.1579483,
             "unit": "ns",
             "range": "± 192734.38067365816"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ethanlawrie@microsoft.com",
+            "name": "Ethan-Lawrie-Dev",
+            "username": "Ethan-Lawrie-Dev"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "61fe8799547514506eecadf9df4df626f5b80e88",
+          "message": "[MsGraph] Fix blank input validation for app delete, app show, and user show (#1573)\n\n**Related command**\n- `az msgraph app delete`\n- `az msgraph app show`\n- `az msgraph user show`\n- `Remove-AzMsGraphApplication`\n- `Get-AzMsGraphApplication` (Get parameter set)\n- `Get-AzMsGraphUser` (Get parameter set)\n\n**Description**\nRelated to #1518\n\nAdd targeted blank-input validation for MsGraph application delete,\napplication show, and user show commands so empty or whitespace-only ID\nvalues fail fast before any HTTP request is sent.\n\n### Changes\n- **Blank-input validation**: Reject empty or whitespace-only `Id`\nvalues in `BeforeProcessAsync()` before sending an HTTP request,\nreturning `Id is required.` via\n`AzclipsErrorException.InvalidInput(...)`.\n- **Orchestrator routing**: Add\n`DeleteApplicationProcessor_Orchestrator` and\n`GetApplicationProcessor_Orchestrator` and route `az msgraph app\ndelete`, `az msgraph app show`, `Remove-AzMsGraphApplication`, and\n`Get-AzMsGraphApplication` (Get parameter set) through them in\n`ExtensionIndex.cs` (`az msgraph user show` and `Get-AzMsGraphUser`\nalready route through `GetUserProcessor_Orchestrator`).\n- **Tests**: Add orchestrator unit tests\n(`ApplicationProcessor_OrchestratorTests`,\n`GetUserProcessor_OrchestratorTests`), update `ExtensionIndexTests`, and\nadd CLI and PowerShell command tests (`MsGraphCommandTests`) covering\nempty/whitespace `Id` inputs and verifying zero outbound HTTP requests\non validation failure.\n\n### Scope\nThis PR addresses these MsGraph command paths without introducing\nshared, processor-agnostic validation or changing code generation.\nBroader blank-input validation across other commands and\n`appId`/identifier URI resolution parity with `az ad app` remain out of\nscope and can be tracked separately.\n\n**Testing Guide**\nRun from the repository root (all tests use mocked HTTP responses and\nrequire no Azure credentials or resources):\n\n```powershell\ndotnet test tests/Extensions.MsGraph.Tests/Extensions.MsGraph.Tests.csproj\ndotnet test tests/Cli.Tests/Cli.Tests.csproj --filter \"FullyQualifiedName~MsGraphCommandTests\"\ndotnet test tests/Cmdlets.Tests/Cmdlets.Tests.csproj --filter \"FullyQualifiedName~MsGraphCommandTests\"\n```\n\nVerified locally:\n- `Extensions.MsGraph.Tests`: 213 passed\n- CLI MsGraph command tests: 14 passed\n- PowerShell MsGraph command tests: 7 passed\n\n**History Notes**\n[MsGraph] `az msgraph app delete`: Reject empty or whitespace-only ID\ninputs before sending requests\n[MsGraph] `az msgraph app show`: Reject empty or whitespace-only ID\ninputs before sending requests\n[MsGraph] `az msgraph user show`: Reject empty or whitespace-only ID\ninputs before sending requests\n[MsGraph] `Remove-AzMsGraphApplication`: Reject empty or whitespace-only\nID inputs before sending requests\n[MsGraph] `Get-AzMsGraphApplication`: Reject empty or whitespace-only ID\ninputs before sending requests\n[MsGraph] `Get-AzMsGraphUser`: Reject empty or whitespace-only ID inputs\nbefore sending requests\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\nDocumentation note: No command syntax or setup changes; the validation\nbehavior change is described in **History Notes**.",
+          "timestamp": "2026-12-11T04:14:17Z",
+          "tree_id": "ec00186475fdd1f6a17c16d9c1d3f38c4bdc1002",
+          "url": "https://github.com/Azure/azclips/commit/61fe8799547514506eecadf9df4df626f5b80e88"
+        },
+        "date": 1796968298987,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.ListVirtualMachines",
+            "value": 4862962.39497011,
+            "unit": "ns",
+            "range": "± 125911.40458763862"
+          },
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.CreateVirtualMachine",
+            "value": 9185664.836428124,
+            "unit": "ns",
+            "range": "± 160165.45720743207"
+          },
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.GetVirtualMachine",
+            "value": 4501728.907647178,
+            "unit": "ns",
+            "range": "± 119680.5605981799"
           }
         ]
       }
@@ -19450,6 +19492,48 @@ window.BENCHMARK_DATA = {
             "range": "± 125248.07860958177"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ethanlawrie@microsoft.com",
+            "name": "Ethan-Lawrie-Dev",
+            "username": "Ethan-Lawrie-Dev"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "61fe8799547514506eecadf9df4df626f5b80e88",
+          "message": "[MsGraph] Fix blank input validation for app delete, app show, and user show (#1573)\n\n**Related command**\n- `az msgraph app delete`\n- `az msgraph app show`\n- `az msgraph user show`\n- `Remove-AzMsGraphApplication`\n- `Get-AzMsGraphApplication` (Get parameter set)\n- `Get-AzMsGraphUser` (Get parameter set)\n\n**Description**\nRelated to #1518\n\nAdd targeted blank-input validation for MsGraph application delete,\napplication show, and user show commands so empty or whitespace-only ID\nvalues fail fast before any HTTP request is sent.\n\n### Changes\n- **Blank-input validation**: Reject empty or whitespace-only `Id`\nvalues in `BeforeProcessAsync()` before sending an HTTP request,\nreturning `Id is required.` via\n`AzclipsErrorException.InvalidInput(...)`.\n- **Orchestrator routing**: Add\n`DeleteApplicationProcessor_Orchestrator` and\n`GetApplicationProcessor_Orchestrator` and route `az msgraph app\ndelete`, `az msgraph app show`, `Remove-AzMsGraphApplication`, and\n`Get-AzMsGraphApplication` (Get parameter set) through them in\n`ExtensionIndex.cs` (`az msgraph user show` and `Get-AzMsGraphUser`\nalready route through `GetUserProcessor_Orchestrator`).\n- **Tests**: Add orchestrator unit tests\n(`ApplicationProcessor_OrchestratorTests`,\n`GetUserProcessor_OrchestratorTests`), update `ExtensionIndexTests`, and\nadd CLI and PowerShell command tests (`MsGraphCommandTests`) covering\nempty/whitespace `Id` inputs and verifying zero outbound HTTP requests\non validation failure.\n\n### Scope\nThis PR addresses these MsGraph command paths without introducing\nshared, processor-agnostic validation or changing code generation.\nBroader blank-input validation across other commands and\n`appId`/identifier URI resolution parity with `az ad app` remain out of\nscope and can be tracked separately.\n\n**Testing Guide**\nRun from the repository root (all tests use mocked HTTP responses and\nrequire no Azure credentials or resources):\n\n```powershell\ndotnet test tests/Extensions.MsGraph.Tests/Extensions.MsGraph.Tests.csproj\ndotnet test tests/Cli.Tests/Cli.Tests.csproj --filter \"FullyQualifiedName~MsGraphCommandTests\"\ndotnet test tests/Cmdlets.Tests/Cmdlets.Tests.csproj --filter \"FullyQualifiedName~MsGraphCommandTests\"\n```\n\nVerified locally:\n- `Extensions.MsGraph.Tests`: 213 passed\n- CLI MsGraph command tests: 14 passed\n- PowerShell MsGraph command tests: 7 passed\n\n**History Notes**\n[MsGraph] `az msgraph app delete`: Reject empty or whitespace-only ID\ninputs before sending requests\n[MsGraph] `az msgraph app show`: Reject empty or whitespace-only ID\ninputs before sending requests\n[MsGraph] `az msgraph user show`: Reject empty or whitespace-only ID\ninputs before sending requests\n[MsGraph] `Remove-AzMsGraphApplication`: Reject empty or whitespace-only\nID inputs before sending requests\n[MsGraph] `Get-AzMsGraphApplication`: Reject empty or whitespace-only ID\ninputs before sending requests\n[MsGraph] `Get-AzMsGraphUser`: Reject empty or whitespace-only ID inputs\nbefore sending requests\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\nDocumentation note: No command syntax or setup changes; the validation\nbehavior change is described in **History Notes**.",
+          "timestamp": "2026-12-11T04:14:17Z",
+          "tree_id": "ec00186475fdd1f6a17c16d9c1d3f38c4bdc1002",
+          "url": "https://github.com/Azure/azclips/commit/61fe8799547514506eecadf9df4df626f5b80e88"
+        },
+        "date": 1796968298987,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.ListResourceGroups",
+            "value": 2813498.408590994,
+            "unit": "ns",
+            "range": "± 58894.49552076657"
+          },
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.CreateResourceGroup",
+            "value": 2476437.7137888707,
+            "unit": "ns",
+            "range": "± 61449.156173454685"
+          },
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.GetResourceGroup",
+            "value": 2425583.085291734,
+            "unit": "ns",
+            "range": "± 69380.5062225324"
+          }
+        ]
       }
     ],
     "Azclips Managedserviceidentity PS Benchmarks": [
@@ -25614,6 +25698,90 @@ window.BENCHMARK_DATA = {
             "range": "± 61629.94567748071"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ethanlawrie@microsoft.com",
+            "name": "Ethan-Lawrie-Dev",
+            "username": "Ethan-Lawrie-Dev"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "61fe8799547514506eecadf9df4df626f5b80e88",
+          "message": "[MsGraph] Fix blank input validation for app delete, app show, and user show (#1573)\n\n**Related command**\n- `az msgraph app delete`\n- `az msgraph app show`\n- `az msgraph user show`\n- `Remove-AzMsGraphApplication`\n- `Get-AzMsGraphApplication` (Get parameter set)\n- `Get-AzMsGraphUser` (Get parameter set)\n\n**Description**\nRelated to #1518\n\nAdd targeted blank-input validation for MsGraph application delete,\napplication show, and user show commands so empty or whitespace-only ID\nvalues fail fast before any HTTP request is sent.\n\n### Changes\n- **Blank-input validation**: Reject empty or whitespace-only `Id`\nvalues in `BeforeProcessAsync()` before sending an HTTP request,\nreturning `Id is required.` via\n`AzclipsErrorException.InvalidInput(...)`.\n- **Orchestrator routing**: Add\n`DeleteApplicationProcessor_Orchestrator` and\n`GetApplicationProcessor_Orchestrator` and route `az msgraph app\ndelete`, `az msgraph app show`, `Remove-AzMsGraphApplication`, and\n`Get-AzMsGraphApplication` (Get parameter set) through them in\n`ExtensionIndex.cs` (`az msgraph user show` and `Get-AzMsGraphUser`\nalready route through `GetUserProcessor_Orchestrator`).\n- **Tests**: Add orchestrator unit tests\n(`ApplicationProcessor_OrchestratorTests`,\n`GetUserProcessor_OrchestratorTests`), update `ExtensionIndexTests`, and\nadd CLI and PowerShell command tests (`MsGraphCommandTests`) covering\nempty/whitespace `Id` inputs and verifying zero outbound HTTP requests\non validation failure.\n\n### Scope\nThis PR addresses these MsGraph command paths without introducing\nshared, processor-agnostic validation or changing code generation.\nBroader blank-input validation across other commands and\n`appId`/identifier URI resolution parity with `az ad app` remain out of\nscope and can be tracked separately.\n\n**Testing Guide**\nRun from the repository root (all tests use mocked HTTP responses and\nrequire no Azure credentials or resources):\n\n```powershell\ndotnet test tests/Extensions.MsGraph.Tests/Extensions.MsGraph.Tests.csproj\ndotnet test tests/Cli.Tests/Cli.Tests.csproj --filter \"FullyQualifiedName~MsGraphCommandTests\"\ndotnet test tests/Cmdlets.Tests/Cmdlets.Tests.csproj --filter \"FullyQualifiedName~MsGraphCommandTests\"\n```\n\nVerified locally:\n- `Extensions.MsGraph.Tests`: 213 passed\n- CLI MsGraph command tests: 14 passed\n- PowerShell MsGraph command tests: 7 passed\n\n**History Notes**\n[MsGraph] `az msgraph app delete`: Reject empty or whitespace-only ID\ninputs before sending requests\n[MsGraph] `az msgraph app show`: Reject empty or whitespace-only ID\ninputs before sending requests\n[MsGraph] `az msgraph user show`: Reject empty or whitespace-only ID\ninputs before sending requests\n[MsGraph] `Remove-AzMsGraphApplication`: Reject empty or whitespace-only\nID inputs before sending requests\n[MsGraph] `Get-AzMsGraphApplication`: Reject empty or whitespace-only ID\ninputs before sending requests\n[MsGraph] `Get-AzMsGraphUser`: Reject empty or whitespace-only ID inputs\nbefore sending requests\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\nDocumentation note: No command syntax or setup changes; the validation\nbehavior change is described in **History Notes**.",
+          "timestamp": "2026-12-11T04:14:17Z",
+          "tree_id": "ec00186475fdd1f6a17c16d9c1d3f38c4bdc1002",
+          "url": "https://github.com/Azure/azclips/commit/61fe8799547514506eecadf9df4df626f5b80e88"
+        },
+        "date": 1796968298987,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.ListFederatedIdentityCredentials",
+            "value": 2888075.1637487127,
+            "unit": "ns",
+            "range": "± 62492.10655026484"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.CreateFederatedIdentityCredential",
+            "value": 2511115.8549540346,
+            "unit": "ns",
+            "range": "± 56370.25112717255"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.GetFederatedIdentityCredential",
+            "value": 2472545.5647298675,
+            "unit": "ns",
+            "range": "± 62808.95983288467"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.UpdateFederatedIdentityCredential",
+            "value": 2687084.9289392377,
+            "unit": "ns",
+            "range": "± 65672.06062384172"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.DeleteFederatedIdentityCredential",
+            "value": 1973976.6062951495,
+            "unit": "ns",
+            "range": "± 56487.75261357722"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.ListUserAssignedIdentities",
+            "value": 2929711.3595911623,
+            "unit": "ns",
+            "range": "± 65276.41984553513"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.CreateUserAssignedIdentity",
+            "value": 2611074.1786375795,
+            "unit": "ns",
+            "range": "± 56430.59427143839"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.GetUserAssignedIdentity",
+            "value": 2508929.78764908,
+            "unit": "ns",
+            "range": "± 71462.7473563372"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.UpdateUserAssignedIdentity",
+            "value": 2500024.6266420363,
+            "unit": "ns",
+            "range": "± 84473.3394757649"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.DeleteUserAssignedIdentity",
+            "value": 1980106.408412764,
+            "unit": "ns",
+            "range": "± 57839.444500423866"
+          }
+        ]
       }
     ],
     "Azclips Keyvault PS Benchmarks": [
@@ -28614,6 +28782,66 @@ window.BENCHMARK_DATA = {
             "value": 4064052.6673366833,
             "unit": "ns",
             "range": "± 143155.6271560738"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ethanlawrie@microsoft.com",
+            "name": "Ethan-Lawrie-Dev",
+            "username": "Ethan-Lawrie-Dev"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "61fe8799547514506eecadf9df4df626f5b80e88",
+          "message": "[MsGraph] Fix blank input validation for app delete, app show, and user show (#1573)\n\n**Related command**\n- `az msgraph app delete`\n- `az msgraph app show`\n- `az msgraph user show`\n- `Remove-AzMsGraphApplication`\n- `Get-AzMsGraphApplication` (Get parameter set)\n- `Get-AzMsGraphUser` (Get parameter set)\n\n**Description**\nRelated to #1518\n\nAdd targeted blank-input validation for MsGraph application delete,\napplication show, and user show commands so empty or whitespace-only ID\nvalues fail fast before any HTTP request is sent.\n\n### Changes\n- **Blank-input validation**: Reject empty or whitespace-only `Id`\nvalues in `BeforeProcessAsync()` before sending an HTTP request,\nreturning `Id is required.` via\n`AzclipsErrorException.InvalidInput(...)`.\n- **Orchestrator routing**: Add\n`DeleteApplicationProcessor_Orchestrator` and\n`GetApplicationProcessor_Orchestrator` and route `az msgraph app\ndelete`, `az msgraph app show`, `Remove-AzMsGraphApplication`, and\n`Get-AzMsGraphApplication` (Get parameter set) through them in\n`ExtensionIndex.cs` (`az msgraph user show` and `Get-AzMsGraphUser`\nalready route through `GetUserProcessor_Orchestrator`).\n- **Tests**: Add orchestrator unit tests\n(`ApplicationProcessor_OrchestratorTests`,\n`GetUserProcessor_OrchestratorTests`), update `ExtensionIndexTests`, and\nadd CLI and PowerShell command tests (`MsGraphCommandTests`) covering\nempty/whitespace `Id` inputs and verifying zero outbound HTTP requests\non validation failure.\n\n### Scope\nThis PR addresses these MsGraph command paths without introducing\nshared, processor-agnostic validation or changing code generation.\nBroader blank-input validation across other commands and\n`appId`/identifier URI resolution parity with `az ad app` remain out of\nscope and can be tracked separately.\n\n**Testing Guide**\nRun from the repository root (all tests use mocked HTTP responses and\nrequire no Azure credentials or resources):\n\n```powershell\ndotnet test tests/Extensions.MsGraph.Tests/Extensions.MsGraph.Tests.csproj\ndotnet test tests/Cli.Tests/Cli.Tests.csproj --filter \"FullyQualifiedName~MsGraphCommandTests\"\ndotnet test tests/Cmdlets.Tests/Cmdlets.Tests.csproj --filter \"FullyQualifiedName~MsGraphCommandTests\"\n```\n\nVerified locally:\n- `Extensions.MsGraph.Tests`: 213 passed\n- CLI MsGraph command tests: 14 passed\n- PowerShell MsGraph command tests: 7 passed\n\n**History Notes**\n[MsGraph] `az msgraph app delete`: Reject empty or whitespace-only ID\ninputs before sending requests\n[MsGraph] `az msgraph app show`: Reject empty or whitespace-only ID\ninputs before sending requests\n[MsGraph] `az msgraph user show`: Reject empty or whitespace-only ID\ninputs before sending requests\n[MsGraph] `Remove-AzMsGraphApplication`: Reject empty or whitespace-only\nID inputs before sending requests\n[MsGraph] `Get-AzMsGraphApplication`: Reject empty or whitespace-only ID\ninputs before sending requests\n[MsGraph] `Get-AzMsGraphUser`: Reject empty or whitespace-only ID inputs\nbefore sending requests\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\nDocumentation note: No command syntax or setup changes; the validation\nbehavior change is described in **History Notes**.",
+          "timestamp": "2026-12-11T04:14:17Z",
+          "tree_id": "ec00186475fdd1f6a17c16d9c1d3f38c4bdc1002",
+          "url": "https://github.com/Azure/azclips/commit/61fe8799547514506eecadf9df4df626f5b80e88"
+        },
+        "date": 1796968298987,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.SetSecret",
+            "value": 3504201.8238182934,
+            "unit": "ns",
+            "range": "± 114525.30388954433"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.GetSecret",
+            "value": 3396599.299819023,
+            "unit": "ns",
+            "range": "± 99563.00789342812"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.ListSecrets",
+            "value": 3763248.6038361117,
+            "unit": "ns",
+            "range": "± 101761.31338862923"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.CreateCertificate",
+            "value": 5712005.695301472,
+            "unit": "ns",
+            "range": "± 113097.5182103256"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.GetCertificate",
+            "value": 3982402.973657752,
+            "unit": "ns",
+            "range": "± 98992.76313498095"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.ListCertificates",
+            "value": 3887196.315532995,
+            "unit": "ns",
+            "range": "± 107296.49671679379"
           }
         ]
       }
