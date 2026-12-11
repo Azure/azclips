@@ -46,6 +46,8 @@ public class BuiltinEndpointResolverTests
     [InlineData("Global", "https://azclis-copilot-apim-ppe-eus.azure-api.net/azclips-eval/openai/")]
     [InlineData("EU", "https://azclis-copilot-apim-prod-weu.azure-api.net/azclips-eval/openai/")]
     [InlineData(null, "https://azclis-copilot-apim-ppe-weu.azure-api.net/azclips-eval/openai/")]
+    [InlineData("Global", "https://azclis-copilot-apim-beta-eus.azure-api.net/azclips/openai/")]
+    [InlineData("EU", "https://azclis-copilot-apim-beta-weu.azure-api.net/azclips/openai/")]
     public void ValidOverride_ForTheChosenRegion_IsUsed(string? boundary, string url)
     {
         var warnings = new List<string>();
@@ -66,6 +68,8 @@ public class BuiltinEndpointResolverTests
     [InlineData("EU", "http://azclis-copilot-apim-prod-weu.azure-api.net/azclips/openai/", "agent.builtin.euEndpoint")]
     [InlineData("EU", "https://example.com/azclips/openai/", "agent.builtin.euEndpoint")]
     [InlineData("EU", "https://azclis-copilot-apim-prod-eus.azure-api.net/azclips/openai/", "agent.builtin.euEndpoint")]
+    [InlineData("Global", "https://azclis-copilot-apim-beta-weu.azure-api.net/azclips/openai/", "agent.builtin.globalEndpoint")]
+    [InlineData("EU", "https://azclis-copilot-apim-beta-eus.azure-api.net/azclips/openai/", "agent.builtin.euEndpoint")]
     public void InvalidOverride_UsesTheDefaultAndWarns(string boundary, string url, string key)
     {
         var warnings = new List<string>();

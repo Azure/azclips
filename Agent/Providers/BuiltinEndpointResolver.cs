@@ -43,12 +43,14 @@ internal static class BuiltinEndpointResolver
     // a gateway in the same region.
     private static readonly HashSet<string> GlobalHosts = new(StringComparer.OrdinalIgnoreCase)
     {
+        "azclis-copilot-apim-beta-eus.azure-api.net",
         "azclis-copilot-apim-ppe-eus.azure-api.net",
         "azclis-copilot-apim-prod-eus.azure-api.net",
     };
 
     private static readonly HashSet<string> EuHosts = new(StringComparer.OrdinalIgnoreCase)
     {
+        "azclis-copilot-apim-beta-weu.azure-api.net",
         "azclis-copilot-apim-ppe-weu.azure-api.net",
         "azclis-copilot-apim-prod-weu.azure-api.net",
     };
