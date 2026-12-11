@@ -282,12 +282,12 @@ namespace Microsoft.Azure.Azclips.Extensions.MsGraph
             ParameterAliases: new Dictionary<string, string>()
         );
         private static readonly CommandMetadata s_getApplication_PS = new(
-            Name: "GetApplicationProcessor",
+            Name: "GetApplicationProcessor_Orchestrator",
             InvocationName: "Get-AzMsGraphApplication_Get",
             Aliases: [],
-            FullName: "Microsoft.Azure.Azclips.Extensions.MsGraph.Processors.GetApplicationProcessor",
+            FullName: "Microsoft.Azure.Azclips.Extensions.MsGraph.Processors.GetApplicationProcessor_Orchestrator",
             AssemblyName: "Microsoft.Azure.Azclips.Extensions.MsGraph",
-            ProcessorType: typeof(Processors.GetApplicationProcessor),
+            ProcessorType: typeof(Processors.GetApplicationProcessor_Orchestrator),
             Parameters: new Dictionary<string, ParameterMetadata>
             {
                 ["Id"] = new("Id", "Id", typeof(string), AppIdDescription, IsRequired: true, Aliases: [], AllowedValues: []),
@@ -295,12 +295,12 @@ namespace Microsoft.Azure.Azclips.Extensions.MsGraph
             ParameterAliases: new Dictionary<string, string>()
         );
         private static readonly CommandMetadata s_removeApplication_PS = new(
-            Name: "DeleteApplicationProcessor",
+            Name: "DeleteApplicationProcessor_Orchestrator",
             InvocationName: "Remove-AzMsGraphApplication",
             Aliases: [],
-            FullName: "Microsoft.Azure.Azclips.Extensions.MsGraph.Processors.DeleteApplicationProcessor",
+            FullName: "Microsoft.Azure.Azclips.Extensions.MsGraph.Processors.DeleteApplicationProcessor_Orchestrator",
             AssemblyName: "Microsoft.Azure.Azclips.Extensions.MsGraph",
-            ProcessorType: typeof(Processors.DeleteApplicationProcessor),
+            ProcessorType: typeof(Processors.DeleteApplicationProcessor_Orchestrator),
             Parameters: new Dictionary<string, ParameterMetadata>
             {
                 ["Id"] = new("Id", "Id", typeof(string), AppIdDeleteDescription, IsRequired: true, Aliases: [], AllowedValues: []),
@@ -468,12 +468,12 @@ namespace Microsoft.Azure.Azclips.Extensions.MsGraph
             ParameterAliases: new Dictionary<string, string>()
         );
         private static readonly CommandMetadata s_getApplication_CLI = new(
-            Name: "GetApplicationProcessor",
+            Name: "GetApplicationProcessor_Orchestrator",
             InvocationName: "msgraph app show",
             Aliases: [],
-            FullName: "Microsoft.Azure.Azclips.Extensions.MsGraph.Processors.GetApplicationProcessor",
+            FullName: "Microsoft.Azure.Azclips.Extensions.MsGraph.Processors.GetApplicationProcessor_Orchestrator",
             AssemblyName: "Microsoft.Azure.Azclips.Extensions.MsGraph",
-            ProcessorType: typeof(Processors.GetApplicationProcessor),
+            ProcessorType: typeof(Processors.GetApplicationProcessor_Orchestrator),
             Parameters: new Dictionary<string, ParameterMetadata>
             {
                 ["id"] = new("Id", "id", typeof(string), AppIdDescription, IsRequired: true, Aliases: [], AllowedValues: []),
@@ -481,12 +481,12 @@ namespace Microsoft.Azure.Azclips.Extensions.MsGraph
             ParameterAliases: new Dictionary<string, string>()
         );
         private static readonly CommandMetadata s_deleteApplication_CLI = new(
-            Name: "DeleteApplicationProcessor",
+            Name: "DeleteApplicationProcessor_Orchestrator",
             InvocationName: "msgraph app delete",
             Aliases: [],
-            FullName: "Microsoft.Azure.Azclips.Extensions.MsGraph.Processors.DeleteApplicationProcessor",
+            FullName: "Microsoft.Azure.Azclips.Extensions.MsGraph.Processors.DeleteApplicationProcessor_Orchestrator",
             AssemblyName: "Microsoft.Azure.Azclips.Extensions.MsGraph",
-            ProcessorType: typeof(Processors.DeleteApplicationProcessor),
+            ProcessorType: typeof(Processors.DeleteApplicationProcessor_Orchestrator),
             Parameters: new Dictionary<string, ParameterMetadata>
             {
                 ["id"] = new("Id", "id", typeof(string), AppIdDeleteDescription, IsRequired: true, Aliases: [], AllowedValues: []),
