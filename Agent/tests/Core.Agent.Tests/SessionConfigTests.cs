@@ -176,9 +176,9 @@ public class SessionConfigTests
     }
 
     [Theory]
-    [InlineData("oneshot", true)]
-    [InlineData("interactive", false)]
-    public async Task Effort_PreservesSessionSettingsAndCallbacks(string style, bool oneShot)
+    [InlineData("oneshot", false)]
+    [InlineData("interactive", true)]
+    public async Task Effort_PreservesSessionSettingsAndCallbacks(string style, bool interactive)
     {
         var renderer = new EventRenderer();
         var options = new AgentOptions { Provider = "github", Recovery = new() { Style = style }, ReasoningEffort = "low" };
@@ -202,6 +202,9 @@ public class SessionConfigTests
             },
             config.AvailableTools);
         Assert.Equal(256 * 1024, config.LargeOutput?.MaxSizeBytes);
+        Assert.Equal(
+            Path.Combine(HomePaths.GetDefaultAgentRoot(), HomePaths.AgentToolOutputDirectoryName),
+            config.LargeOutput?.OutputDirectory);
         Assert.NotNull(config.SystemMessage);
         Assert.Equal(SystemMessageMode.Customize, config.SystemMessage.Mode);
         var sections = config.SystemMessage.Sections!;
@@ -215,7 +218,7 @@ public class SessionConfigTests
             SystemMessageSection.RuntimeInstructions.Value,
             SystemMessageSection.LastInstructions.Value,
         };
-        if (oneShot)
+        if (!interactive)
         {
             removed.Add(SystemMessageSection.ToolInstructions.Value);
             removed.Add(SystemMessageSection.Guidelines.Value);
@@ -240,13 +243,28 @@ public class SessionConfigTests
         Assert.Equal("deny", gate?.PermissionDecision);
 
         Assert.NotNull(config.OnPermissionRequest);
-        cts.Cancel();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
-            await config.OnPermissionRequest!(new PermissionRequestCustomTool
-            {
-                ToolName = "mutating_tool",
-                ToolDescription = "Test mutation requiring approval",
-            }, default!));
+        var mutation = new PermissionRequestCustomTool
+        {
+            ToolName = "mutating_tool",
+            ToolDescription = "Test mutation requiring approval",
+        };
+        if (interactive)
+        {
+            // The approval prompt waits for the user and stops when the session is canceled.
+            cts.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+                await config.OnPermissionRequest!(mutation, default!));
+        }
+        else
+        {
+            // Nobody can answer a prompt in one-shot, so the request is denied without one.
+#pragma warning disable GHCP001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
+            var pending = config.OnPermissionRequest!(mutation, default!);
+            Assert.True(pending.IsCompletedSuccessfully, "The request went to the approval prompt.");
+            var denied = await pending;
+            Assert.Equal(GitHub.Copilot.Rpc.PermissionDecision.Reject(feedback: null).Kind, denied.Kind);
+#pragma warning restore GHCP001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
+        }
     }
 
     [Fact]
@@ -280,7 +298,7 @@ public class SessionConfigTests
             var options = new AgentOptions { Provider = "github", Recovery = new RecoveryOptions { Style = "oneshot" } };
             var state = new SessionState
             {
-                IsOneShot = true,
+                IsInteractive = false,
                 FailedCommandFiles = FailedCommandFiles.From("deployment group create --template-file web-app.bicep", directory),
             };
             var config = await BuildAsync(options, new RecordingAuthService(), ct: cts.Token, state: state);
@@ -293,13 +311,16 @@ public class SessionConfigTests
             Assert.Equal(GitHub.Copilot.Rpc.PermissionDecision.ApproveOnce().Kind, (await pending).Kind);
 #pragma warning restore GHCP001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
 
-            // Any other file still goes to the approval prompt, which stops when the session is canceled.
-            cts.Cancel();
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
-                await config.OnPermissionRequest!(new PermissionRequestRead
-                {
-                    Path = Path.Combine(directory, "other.bicep"), Intention = "Read a file",
-                }, default!));
+            // A file outside the caller's directory that the command does not name is denied
+            // in one-shot, where nobody can answer a prompt.
+            var other = Path.Combine(Path.GetPathRoot(directory)!, "azclips-not-the-caller", "other.bicep");
+#pragma warning disable GHCP001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
+            var otherRead = config.OnPermissionRequest!(
+                new PermissionRequestRead { Path = other, Intention = "Read a file" }, default!);
+            Assert.True(otherRead.IsCompletedSuccessfully, "The read went to the approval prompt.");
+            var denied = await otherRead;
+            Assert.Equal(GitHub.Copilot.Rpc.PermissionDecision.Reject(feedback: null).Kind, denied.Kind);
+#pragma warning restore GHCP001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
         }
         finally
         {
@@ -372,7 +393,11 @@ public class SessionConfigTests
             profile,
             new ConsoleApprovalPrompt(),
             renderer ?? new EventRenderer(),
-            state ?? new SessionState { IsOneShot = !options.Recovery.IsInteractive },
+            state ?? new SessionState
+            {
+                IsInteractive = options.Recovery.IsInteractive,
+                SessionStyle = options.Recovery.IsInteractive ? "interactive" : "oneshot",
+            },
             failedHelp: null,
             entrypoint: options.Recovery.IsInteractive ? "inline" : "oneshot",
             new AgentInvocationContext(session: null, new StubTelemetryService(), lifetime: null, lifetimeToken: ct),
@@ -422,4 +447,19 @@ public class SessionConfigTests
 
         public void Dispose() => Directory.Delete(_directory, recursive: true);
     }
+
+    [Fact]
+    public async Task WithoutSessionState_ProposePlanCountsAsClosingTool()
+    {
+        await using var server = new OfflineCopilotServer();
+        await OfflineChatAgent.RunAsync(server, rig =>
+        {
+            ChatAgent.HandleAgentEvent(
+                new ToolStarted("propose_plan", "{}", "call-1", null, DateTimeOffset.UtcNow),
+                rig.Agent, _ => { }, spinner: null, renderer: new SilentRenderer());
+            Assert.True(rig.Agent.LastSendCalledClosingTool);
+            return Task.CompletedTask;
+        }, initializeModel: false);
+    }
+
 }

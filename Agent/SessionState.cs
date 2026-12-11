@@ -1,5 +1,7 @@
+using Core.Abstractions;
 using Core.Agent.Hooks;
 using Core.Agent.Hosting;
+using Core.Agent.Permissions;
 
 namespace Core.Agent;
 
@@ -17,7 +19,7 @@ internal sealed class SessionState
     // oneshot: single turn; the first valid propose_plan is shown and ends the
     // session (submit_response still closes turns without a plan). interactive:
     // plan is approved via y/n and execution proceeds, then submit_response closes.
-    public bool IsOneShot { get; set; }
+    public bool IsInteractive { get; set; }
 
     // True for the Azure CLI flavor, where every plan step that calls azclips must
     // start with `az`; false for the PowerShell flavor (steps are cmdlets).
@@ -66,4 +68,15 @@ internal sealed class SessionState
 
     // Files that the failed command names, such as a --template-file. Reading one needs no approval.
     public FailedCommandFiles? FailedCommandFiles { get; set; }
+
+    // The recovery session style, oneshot or interactive.
+    public string SessionStyle { get; set; } = "oneshot";
+
+    // The session facts that the permission rules match against.
+    public PermissionContext PermissionContext => new(
+        SessionStyle,
+        IsInteractive,
+        FailedCommandFiles.CallerDirectory(),
+        HomePaths.GetDefaultAgentToolOutputDirectory(),
+        FailedCommandFiles);
 }

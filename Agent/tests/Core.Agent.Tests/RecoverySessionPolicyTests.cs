@@ -75,10 +75,18 @@ public class RecoverySessionPolicyTests
                 PossiblePaths = [],
                 PossibleUrls = [],
             }, context);
-            Assert.False(pending.IsCompleted);
-            var answer = await approval.PumpOneAsync(timeout.Token);
-            Assert.True(answer.Handled);
-            Assert.False(answer.Approved);
+            if (style == "oneshot")
+            {
+                // Nobody can answer a prompt in one-shot, so the request is denied without one.
+                Assert.True(pending.IsCompletedSuccessfully);
+            }
+            else
+            {
+                Assert.False(pending.IsCompleted);
+                var answer = await approval.PumpOneAsync(timeout.Token);
+                Assert.True(answer.Handled);
+                Assert.False(answer.Approved);
+            }
             Assert.Equal(JsonSerializer.Serialize(PermissionDecision.Reject(feedback: null)),
                 JsonSerializer.Serialize(await pending));
         }
@@ -102,7 +110,7 @@ public class RecoverySessionPolicyTests
             options, auth, "offline test", new CachedResourceTools(new ArmDetailsClient(auth), profiles),
             new HelpTools("unused-az", new AgentTestConfiguration()), new AvailableLocationsTool(auth, profiles, http),
             new SubmitResponseTool(), new ProposePlanTool(), "unused-az", profiles, approval, new EventRenderer(),
-            new SessionState { IsOneShot = !settings.IsInteractive }, null,
+            new SessionState { IsInteractive = settings.IsInteractive, SessionStyle = settings.SessionStyle }, null,
             settings.IsInteractive ? "inline" : "oneshot",
             new AgentInvocationContext(session: null, new StubTelemetryService(), lifetime: null, lifetimeToken: ct),
             ct).GetAwaiter().GetResult();

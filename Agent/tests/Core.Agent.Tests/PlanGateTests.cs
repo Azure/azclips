@@ -150,7 +150,7 @@ public class PlanGateTests
     [Fact]
     public async Task Submit_response_renders_and_allows()
     {
-        var state = new SessionState { IsOneShot = true };
+        var state = new SessionState { IsInteractive = false };
         var approval = new ConsoleApprovalPrompt();
 
         var result = await RunHookAsync(
@@ -181,7 +181,7 @@ public class PlanGateTests
         // In one-shot the first valid plan is the final outcome: it is shown right
         // away and the turn ends (the agent does not need submit_response). It does
         // NOT unlock bash — there is no execution stage.
-        var state = new SessionState { IsOneShot = true };
+        var state = new SessionState { IsInteractive = false };
         var approval = new ConsoleApprovalPrompt();
 
         var result = await RunHookAsync(Input("propose_plan", ValidPlan()), state, approval);
@@ -202,7 +202,7 @@ public class PlanGateTests
         var finalRendered = false;
         var state = new SessionState
         {
-            IsOneShot = true,
+            IsInteractive = false,
             OnOutcomeShown = steps => shown = steps,
             OnFinalRendered = () => finalRendered = true,
         };
@@ -219,7 +219,7 @@ public class PlanGateTests
     {
         // The model may call submit_response in the same turn as propose_plan; the
         // plan already closed the turn, so the extra call is denied, not re-rendered.
-        var state = new SessionState { IsOneShot = true };
+        var state = new SessionState { IsInteractive = false };
         var approval = new ConsoleApprovalPrompt();
         await RunHookAsync(Input("propose_plan", ValidPlan()), state, approval);
 
@@ -232,7 +232,7 @@ public class PlanGateTests
     [Fact]
     public async Task OneShot_rejected_plan_does_not_end_the_turn()
     {
-        var state = new SessionState { IsOneShot = true };
+        var state = new SessionState { IsInteractive = false };
 
         var result = await RunHookAsync(
             Input("propose_plan", new { issues = new[] { "x" } }), state, new ConsoleApprovalPrompt());
@@ -262,7 +262,7 @@ public class PlanGateTests
         IReadOnlyList<ConsoleApprovalPrompt.PlanStep>? shown = null;
         var state = new SessionState
         {
-            IsOneShot = true,
+            IsInteractive = false,
             IsCliFlavor = true,
             ReadCommandCatalog = _ => Task.FromResult(Catalog("rest", "vm show")),
             OnOutcomeShown = steps => shown = steps,
@@ -286,7 +286,7 @@ public class PlanGateTests
         IReadOnlyList<ConsoleApprovalPrompt.PlanStep>? shown = null;
         var state = new SessionState
         {
-            IsOneShot = true,
+            IsInteractive = false,
             IsCliFlavor = true,
             ReadCommandCatalog = _ => Task.FromResult(Catalog("deployment group create", "deployment group show")),
             OnOutcomeShown = steps => shown = steps,
@@ -305,7 +305,7 @@ public class PlanGateTests
         IReadOnlyList<ConsoleApprovalPrompt.PlanStep>? shown = null;
         var state = new SessionState
         {
-            IsOneShot = true,
+            IsInteractive = false,
             IsCliFlavor = true,
             ReadCommandCatalog = _ => Task.FromResult(Catalog("login", "network vnet create", "vm create")),
             OnOutcomeShown = steps => shown = steps,
@@ -337,7 +337,7 @@ public class PlanGateTests
             IReadOnlyList<ConsoleApprovalPrompt.PlanStep>? shown = null;
             var state = new SessionState
             {
-                IsOneShot = true,
+                IsInteractive = false,
                 IsCliFlavor = true,
                 ReadCommandCatalog = lookup,
                 OnOutcomeShown = steps => shown = steps,
@@ -356,7 +356,7 @@ public class PlanGateTests
         var reads = 0;
         var state = new SessionState
         {
-            IsOneShot = true,
+            IsInteractive = false,
             IsCliFlavor = true,
             ReadCommandCatalog = _ => { reads++; return Task.FromResult(Catalog("rest")); },
         };
@@ -374,7 +374,7 @@ public class PlanGateTests
         var shown = new List<string>();
         var state = new SessionState
         {
-            IsOneShot = true,
+            IsInteractive = false,
             IsCliFlavor = true,
             ReadCommandCatalog = _ => { reads++; return Task.FromResult(Catalog("rest", "vm show")); },
             OnOutcomeShown = steps => shown.AddRange(steps!.Select(step => step.Cmd)),
@@ -396,7 +396,7 @@ public class PlanGateTests
         var reads = 0;
         var state = new SessionState
         {
-            IsOneShot = true,
+            IsInteractive = false,
             IsCliFlavor = false,
             ReadCommandCatalog = _ => { reads++; return Task.FromResult(Catalog("rest")); },
             OnOutcomeShown = steps => shown = steps,
@@ -416,7 +416,7 @@ public class PlanGateTests
     [Fact]
     public async Task Interactive_plan_approval_unlocks_execution()
     {
-        var state = new SessionState { IsOneShot = false };
+        var state = new SessionState { IsInteractive = true };
 
         var result = await RunInteractivePlanAsync(state, "y");
 
@@ -428,7 +428,7 @@ public class PlanGateTests
     [Fact]
     public async Task Interactive_plan_rejection_keeps_gate_closed_and_asks_to_replan()
     {
-        var state = new SessionState { IsOneShot = false, PlanApproved = false };
+        var state = new SessionState { IsInteractive = true, PlanApproved = false };
 
         var result = await RunInteractivePlanAsync(state, "n");
 
@@ -441,7 +441,7 @@ public class PlanGateTests
     [Fact]
     public async Task Submit_response_sets_turn_flag()
     {
-        var state = new SessionState { IsOneShot = true };
+        var state = new SessionState { IsInteractive = false };
         var approval = new ConsoleApprovalPrompt();
 
         await RunHookAsync(
@@ -461,7 +461,7 @@ public class PlanGateTests
         // further tool call is denied (no exceptions — even another submit), so the
         // model can't keep acting past the terminator. PlanApproved=true proves the
         // denial comes from the gate, not the plan check.
-        var state = new SessionState { IsOneShot = false, PlanApproved = true, SubmittedThisTurn = true };
+        var state = new SessionState { IsInteractive = true, PlanApproved = true, SubmittedThisTurn = true };
         var approval = new ConsoleApprovalPrompt();
 
         var result = await RunHookAsync(Input(tool, new { command = "echo hi" }), state, approval);
@@ -480,7 +480,7 @@ public class PlanGateTests
         var outcomes = 0;
         var state = new SessionState
         {
-            IsOneShot = true,
+            IsInteractive = false,
             IsCliFlavor = true,
             ReadCommandCatalog = _ => lookup.Task,
             OnOutcomeShown = _ => outcomes++,
