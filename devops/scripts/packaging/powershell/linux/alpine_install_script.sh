@@ -19,6 +19,7 @@ apk add --no-cache \
   libgcc \
   libstdc++ \
   openssl \
+  strace \
   tar \
   zlib
 

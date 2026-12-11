@@ -107,7 +107,30 @@ function Assert-InstalledModuleImport
         [pscustomobject]$Definition
     )
 
-    & $PwshPath -NoProfile -Command {
+    $traceFile = $null
+    $importPwsh = $PwshPath
+    # Alpine only: a libssl abort is transient and passes on retry, so trace the first attempt.
+    if ($IsLinux -and (Get-Command -Name apk -ErrorAction SilentlyContinue) -and (Get-Command -Name strace -ErrorAction SilentlyContinue))
+    {
+        & strace -o /dev/null true 2>$null
+        if ($LASTEXITCODE -eq 0)
+        {
+            $realPwsh = (Get-Command -Name $PwshPath).Source
+            $traceDir = Join-Path ([System.IO.Path]::GetTempPath()) "pwsh-strace-$($Definition.PackageName)"
+            New-Item -ItemType Directory -Path $traceDir -Force | Out-Null
+            $traceFile = Join-Path $traceDir 'strace.log'
+            # The wrapper must be named pwsh so PowerShell still encodes the script block argument.
+            $importPwsh = Join-Path $traceDir 'pwsh'
+            Set-Content -LiteralPath $importPwsh -Value "#!/bin/sh`nexec strace -f -tt -o '$traceFile' -e trace=openat,open,execve,kill,tgkill,exit_group '$realPwsh' `"`$@`"`n"
+            & chmod +x $importPwsh
+        }
+        else
+        {
+            Write-Host 'strace is installed but ptrace is not permitted; importing without a trace.'
+        }
+    }
+
+    & $importPwsh -NoProfile -Command {
         param($ModuleName, $ModuleVersion, $ExpectedJson)
         $ErrorActionPreference = 'Stop'
 
@@ -157,9 +180,34 @@ function Assert-InstalledModuleImport
     if ($LASTEXITCODE -ne 0)
     {
         $failedExitCode = $LASTEXITCODE
+        if ($traceFile -and (Test-Path -LiteralPath $traceFile))
+        {
+            try { Write-StraceFailureSummary -TraceFile $traceFile } catch { Write-Host "Trace summary failed: $_" }
+        }
+
         try { Write-ImportFailureDiagnostics -PwshPath $PwshPath -Definition $Definition } catch { Write-Host "Diagnostics failed: $_" }
         throw "$($Definition.PackageName) local gallery import validation failed (exit $failedExitCode)."
     }
+
+    if ($traceFile)
+    {
+        Remove-Item -LiteralPath (Split-Path -Parent $traceFile) -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
+function Write-StraceFailureSummary
+{
+    param([Parameter(Mandatory = $true)][string]$TraceFile)
+
+    $lines = @(Get-Content -LiteralPath $TraceFile)
+    Write-Host "##[group]DIAG: strace of failing import ($($lines.Count) lines)"
+    Write-Host '--- libssl/libcrypto lookups'
+    $lines | Where-Object { $_ -match 'libssl|libcrypto|OpenSsl' } | Select-Object -First 80 | ForEach-Object { Write-Host $_ }
+    Write-Host '--- failed opens (ENOENT/EACCES/EMFILE/ENOMEM) in the last 200 lines'
+    $lines | Select-Object -Last 200 | Where-Object { $_ -match 'ENOENT|EACCES|EMFILE|ENFILE|ENOMEM' } | ForEach-Object { Write-Host $_ }
+    Write-Host '--- last 60 lines'
+    $lines | Select-Object -Last 60 | ForEach-Object { Write-Host $_ }
+    Write-Host '##[endgroup]'
 }
 
 function Write-ImportFailureDiagnostics
