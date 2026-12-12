@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796971346308,
+  "lastUpdate": 1797081855912,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips PS Startup (warm)": [
@@ -6806,6 +6806,42 @@ window.BENCHMARK_DATA = {
             "range": "± 6971722.155833677"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "47074056+Sebby37@users.noreply.github.com",
+            "name": "Seb C",
+            "username": "Sebby37"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "9f78a580966633244902548d35888cbe46d74b7e",
+          "message": "{Codegen} Add CLI dialect schema (#1086)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\nN/A. This is the codegen schema for every generated CLI command\n(Azure/CLIPS#453, Azure/CLIPS#450).\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\nAdds the CLI client dialect, `IRCommand.dialect.cli` and\n`IRCommandParameter.dialect.cli`: how a generated command is spoken by\nthe Azure CLI. It is the CLI counterpart of the PowerShell dialect from\n#802 and follows the layout #802 settled on. It follows the schema\nworkshops on 30 September (commands) and 1 October (parameters) and the\n\"Client syntax 3\" review on 3 December.\n\nThis is a first version for review, not the final spec. Where in doubt\nit carries more fields rather than fewer, since merging fields later is\neasier than adding them. Design notes, field tables, runtime consumers\nand open questions are in `toolkit/DocDumpster/CLI-dialect-schema.md`.\n\nWhat changed:\n- New `toolkit/packages/ir/src/cli-dialect.ts`, built on the shared\n`CommandDialect` and `ParameterDialect` bases in `dialect.ts`. The CLI\nplaceholder types (`path`, `flag`, `shorthand`, `group`) are removed\nfrom `dialect.ts`.\n- `CliCommandDialect`:\n  - `name` (`elastic-san list`) and `defaultParameterSet`;\n  - structured `examples` (`{ title?, command }`);\n  - `preview` and `deprecated` (structured; GA is the default);\n  - `api`, the source API references.\n- `CliParameterDialect`:\n- a one-entry `parameterSets` naming the command's own variant, whose\n`mandatory` replaces shared `required`;\n  - a help `group`, stored bare;\n  - `validateSet` (closed enum) or `completer` (open enum);\n- `preview`, `deprecated` and `deprecatedAliases` (old spellings that\nstill parse).\n- Validation is declarative only, matching the PowerShell dialect: name\nand alias patterns, dates, non-empty lists and at most one parameter set\nper parameter. Cross-command and business rules (sibling folding,\nspelling uniqueness, parameter-set selection, ValidateSet membership and\nsimilar) are deferred to the CLI transformer and listed in the doc.\n- The CLI types are registered for the JSON Schema and `Ir.Generated.cs`\nis regenerated.\n- IR schema version 0.18.0 → 0.19.0, with a history entry in\n`IR-schema.md` and a migration note in `TransformedIR-schema.md`.\nGenerator test stamps are updated.\n- Docs: new `CLI-dialect-schema.md`; the dialect and validation sections\nof `TransformedIR-schema.md` are updated.\n\nImpact: schema only. No transformer, generator or runtime changes, and\nthe IR stays unaware of client dialects. `dialect.cli` stays absent\nuntil a CLI transform writes it, so existing IR and generated code are\nunaffected.\n\nDecisions this reflects:\n- Every `IRCommand` is one atomic processor, and its variant is its\nparameter set. Same-name siblings fold into one CLI command;\ncustomizations may add sets through C# attributes at build time.\n- `lifecycleTag` is replaced by structured `preview` and `deprecated`.\n`hidden` covers what `removed` did. `name` replaces `path`.\n- A closed enum becomes `validateSet` and an open enum becomes\n`completer`, projected by the transformer as in PowerShell.\n- `group` is display only, never a parameter set.\n- Confirmation and `--no-wait` are runtime behaviour, not dialect.\n- No CLI target dialect yet, matching PowerShell's scope for now.\n\nStill open with PowerShell, now in separate files so neither blocks the\nother:\n- one shared `api: ApiReference[]` in place of `httpPath`;\n- `PSDeprecated` taking the same optional `message`, `replacement`,\n`removalDate`, `removalVersion`;\n- structured examples on both dialects.\n\nNot in this PR: the CLI transformer (which will carry the deferred\nvalidation) and generator, and runtime support for several processors\nunder one name, completion-only values, and parameter-level lifecycle\nmessages.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\nRun from `toolkit/` unless noted:\n- `npx tsc -b`: passed.\n- `npm run schema:check`: passed (`ir.schema.json` up to date).\n- `npm test`: passed. ir 102/102 (34 in the new `cli-dialect.test.ts`),\ntypespec-emitter 92/92, transformers 77/77, compiler 44/44, cli 113/113.\n- The two `ace compile: stage toggles` tests in `cli` need the C#\ngenerator host. Build it with `dotnet build host` in\n`packages/generator` and set\n`ACE_GENERATOR_HOST_DLL=$PWD/packages/generator/host/bin/Debug/net10.0/Ace.Generator.Host.dll`.\n- In `packages/generator`: `dotnet test\ntest/Ace.Generator.Tests/Ace.Generator.Tests.csproj`: passed 119/119,\nincluding the new `CliDialects_RoundTripCommandAndParameterMetadata`.\n- Last run 10 December on `main` `4b9f14757` plus this commit (schema\n0.19.0), .NET SDK 10.0.404.\n\nEarlier corpus check (previous revision, script not in the repo): 31\nreal TypeSpec projects compiled with a basic CLI transform gave 4,220\nvalid commands. Its 10 findings came from the cross-command rules that\nnow move to the transformer (case-only name collisions in Network, a\nmissing default set for Billing `invoices get`), so the transformer will\nneed to handle them.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\nNone needed: internal codegen schema (`{Codegen}` title).\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section. (Not applicable: not\ncustomer-facing.)\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-12T12:25:49Z",
+          "tree_id": "2c9ca6c58c72917391c527a5d364b58564a8b58f",
+          "url": "https://github.com/Azure/azclips/commit/9f78a580966633244902548d35888cbe46d74b7e"
+        },
+        "date": 1797081855912,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.PsWarmStartupBenchmarks.Config",
+            "value": 265174597.65,
+            "unit": "ns",
+            "range": "± 11031638.567694448"
+          },
+          {
+            "name": "Benchmark.Startup.PsWarmStartupBenchmarks.Login",
+            "value": 266246576.29,
+            "unit": "ns",
+            "range": "± 9534331.20801398"
+          }
+        ]
       }
     ],
     "Azclips PS Startup (cold)": [
@@ -13610,6 +13646,42 @@ window.BENCHMARK_DATA = {
             "value": 391870807.66,
             "unit": "ns",
             "range": "± 4819229.6668162495"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "47074056+Sebby37@users.noreply.github.com",
+            "name": "Seb C",
+            "username": "Sebby37"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "9f78a580966633244902548d35888cbe46d74b7e",
+          "message": "{Codegen} Add CLI dialect schema (#1086)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\nN/A. This is the codegen schema for every generated CLI command\n(Azure/CLIPS#453, Azure/CLIPS#450).\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\nAdds the CLI client dialect, `IRCommand.dialect.cli` and\n`IRCommandParameter.dialect.cli`: how a generated command is spoken by\nthe Azure CLI. It is the CLI counterpart of the PowerShell dialect from\n#802 and follows the layout #802 settled on. It follows the schema\nworkshops on 30 September (commands) and 1 October (parameters) and the\n\"Client syntax 3\" review on 3 December.\n\nThis is a first version for review, not the final spec. Where in doubt\nit carries more fields rather than fewer, since merging fields later is\neasier than adding them. Design notes, field tables, runtime consumers\nand open questions are in `toolkit/DocDumpster/CLI-dialect-schema.md`.\n\nWhat changed:\n- New `toolkit/packages/ir/src/cli-dialect.ts`, built on the shared\n`CommandDialect` and `ParameterDialect` bases in `dialect.ts`. The CLI\nplaceholder types (`path`, `flag`, `shorthand`, `group`) are removed\nfrom `dialect.ts`.\n- `CliCommandDialect`:\n  - `name` (`elastic-san list`) and `defaultParameterSet`;\n  - structured `examples` (`{ title?, command }`);\n  - `preview` and `deprecated` (structured; GA is the default);\n  - `api`, the source API references.\n- `CliParameterDialect`:\n- a one-entry `parameterSets` naming the command's own variant, whose\n`mandatory` replaces shared `required`;\n  - a help `group`, stored bare;\n  - `validateSet` (closed enum) or `completer` (open enum);\n- `preview`, `deprecated` and `deprecatedAliases` (old spellings that\nstill parse).\n- Validation is declarative only, matching the PowerShell dialect: name\nand alias patterns, dates, non-empty lists and at most one parameter set\nper parameter. Cross-command and business rules (sibling folding,\nspelling uniqueness, parameter-set selection, ValidateSet membership and\nsimilar) are deferred to the CLI transformer and listed in the doc.\n- The CLI types are registered for the JSON Schema and `Ir.Generated.cs`\nis regenerated.\n- IR schema version 0.18.0 → 0.19.0, with a history entry in\n`IR-schema.md` and a migration note in `TransformedIR-schema.md`.\nGenerator test stamps are updated.\n- Docs: new `CLI-dialect-schema.md`; the dialect and validation sections\nof `TransformedIR-schema.md` are updated.\n\nImpact: schema only. No transformer, generator or runtime changes, and\nthe IR stays unaware of client dialects. `dialect.cli` stays absent\nuntil a CLI transform writes it, so existing IR and generated code are\nunaffected.\n\nDecisions this reflects:\n- Every `IRCommand` is one atomic processor, and its variant is its\nparameter set. Same-name siblings fold into one CLI command;\ncustomizations may add sets through C# attributes at build time.\n- `lifecycleTag` is replaced by structured `preview` and `deprecated`.\n`hidden` covers what `removed` did. `name` replaces `path`.\n- A closed enum becomes `validateSet` and an open enum becomes\n`completer`, projected by the transformer as in PowerShell.\n- `group` is display only, never a parameter set.\n- Confirmation and `--no-wait` are runtime behaviour, not dialect.\n- No CLI target dialect yet, matching PowerShell's scope for now.\n\nStill open with PowerShell, now in separate files so neither blocks the\nother:\n- one shared `api: ApiReference[]` in place of `httpPath`;\n- `PSDeprecated` taking the same optional `message`, `replacement`,\n`removalDate`, `removalVersion`;\n- structured examples on both dialects.\n\nNot in this PR: the CLI transformer (which will carry the deferred\nvalidation) and generator, and runtime support for several processors\nunder one name, completion-only values, and parameter-level lifecycle\nmessages.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\nRun from `toolkit/` unless noted:\n- `npx tsc -b`: passed.\n- `npm run schema:check`: passed (`ir.schema.json` up to date).\n- `npm test`: passed. ir 102/102 (34 in the new `cli-dialect.test.ts`),\ntypespec-emitter 92/92, transformers 77/77, compiler 44/44, cli 113/113.\n- The two `ace compile: stage toggles` tests in `cli` need the C#\ngenerator host. Build it with `dotnet build host` in\n`packages/generator` and set\n`ACE_GENERATOR_HOST_DLL=$PWD/packages/generator/host/bin/Debug/net10.0/Ace.Generator.Host.dll`.\n- In `packages/generator`: `dotnet test\ntest/Ace.Generator.Tests/Ace.Generator.Tests.csproj`: passed 119/119,\nincluding the new `CliDialects_RoundTripCommandAndParameterMetadata`.\n- Last run 10 December on `main` `4b9f14757` plus this commit (schema\n0.19.0), .NET SDK 10.0.404.\n\nEarlier corpus check (previous revision, script not in the repo): 31\nreal TypeSpec projects compiled with a basic CLI transform gave 4,220\nvalid commands. Its 10 findings came from the cross-command rules that\nnow move to the transformer (case-only name collisions in Network, a\nmissing default set for Billing `invoices get`), so the transformer will\nneed to handle them.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\nNone needed: internal codegen schema (`{Codegen}` title).\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section. (Not applicable: not\ncustomer-facing.)\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-12T12:25:49Z",
+          "tree_id": "2c9ca6c58c72917391c527a5d364b58564a8b58f",
+          "url": "https://github.com/Azure/azclips/commit/9f78a580966633244902548d35888cbe46d74b7e"
+        },
+        "date": 1797081855912,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.PsColdStartupBenchmarks.Config",
+            "value": 438400407.93,
+            "unit": "ns",
+            "range": "± 8259304.058287602"
+          },
+          {
+            "name": "Benchmark.Startup.PsColdStartupBenchmarks.Login",
+            "value": 440345880.23,
+            "unit": "ns",
+            "range": "± 8241631.898061002"
           }
         ]
       }
