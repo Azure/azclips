@@ -1,6 +1,6 @@
 # The TransformedIR schema
 
-> **Status:** Current, shares `IR_SCHEMA_VERSION = "0.18.0"`. _(2026-10-07; revised 2026-11-18)_
+> **Status:** Current, shares `IR_SCHEMA_VERSION = "0.19.0"`. _(2026-10-07; revised 2026-12-10)_
 >
 > Reference for `@azure-client-engine/ir`'s **`TransformedIR`** root — the
 > transformer↔generator contract. Its sibling, [`IR-schema.md`](./IR-schema.md),
@@ -361,8 +361,17 @@ it knows nothing about clients.
 additional output, HTTP-path, and parameter-family metadata. `PsParameterDialect`
 carries `parameterSets[]`, literal completion values, one literal default value,
 closed-enum `validateSet[]`, and structured deprecation/preview lifecycle.
-`CliCommandDialect` carries `path[]`;
-`CliParameterDialect` carries `flag`, `shorthand`, `group`.
+`CliCommandDialect` (`cli-dialect.ts`) carries the command `name`
+(`elastic-san list`), a default parameter set, structured examples,
+preview/deprecation lifecycle, and the source `api` references.
+`CliParameterDialect` carries a one-entry `parameterSets[]` (the command's own
+variant), a help `group`, closed-enum `validateSet[]` or open-enum `completer[]`,
+lifecycle, and deprecated old spellings. See
+[CLI-dialect-schema.md](CLI-dialect-schema.md).
+
+**Migration from 0.18.0:** CLI dialects replace `path`, `flag` and `shorthand`
+with `name` on commands and parameters. No transform wrote CLI dialects before, so
+captures only need restamping with schema version `0.19.0`.
 
 **Migration from 0.17.0:**
 
@@ -410,10 +419,12 @@ not among them: it is decided at release, not at generation, so 0.15.0 removed
 
 ## Validation
 
-This PR adds only declarative Zod validation for PowerShell dialects: strict object
-shapes, field types, required/non-empty values, enum choices, and URI format.
-PowerShell-specific uniqueness, membership/fallback consistency, sibling default
-agreement, and default-set coverage checks are deferred until the transformers are
+Client dialects have only declarative Zod validation: strict object shapes, field
+types, required/non-empty values, enum choices, URI format, and, for the CLI, the
+spelling formats of command names, long options and aliases and ISO dates.
+Cross-field and cross-command checks for either client (uniqueness,
+membership/fallback consistency, sibling agreement, default-set coverage, CLI
+parameter accounting and set selection) are deferred until the transformers are
 developed. The existing client-neutral IR validation below is unchanged.
 
 Per command (`IRCommandSchema.superRefine`):

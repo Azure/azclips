@@ -1,6 +1,6 @@
 # The IR schema
 
-> **Status:** Current, `IR_SCHEMA_VERSION = "0.18.0"`. _(2026-10-07; revised 2026-11-18)_
+> **Status:** Current, `IR_SCHEMA_VERSION = "0.19.0"`. _(2026-10-07; revised 2026-12-10)_
 >
 > Reference for `@azure-client-engine/ir`'s **`IR`** root — the emitter↔transformer
 > contract. Its sibling, [`TransformedIR-schema.md`](./TransformedIR-schema.md),
@@ -262,6 +262,7 @@ change. Producers stamp; consumers verify. Recent history:
 
 | version | change |
 |---|---|
+| 0.19.0 | CLI command and parameter dialects replace the placeholder `path`, `flag` and `shorthand` with the CLI dialect schema (`cli-dialect.ts`): command `name`, examples, lifecycle and API references; parameter `name`, parameter-set membership, value sets, lifecycle and deprecated aliases |
 | 0.18.0 | PowerShell command dialect `noun` is renamed to required `subject`; target, lifecycle, value, and parameter-family metadata extend the canonical target, commands, and parameters; TypeScript consumers replace `IRClientDialect` with owner-scoped dialect bases |
 | 0.17.0 | optional `allowReserved` on `IRParameter` and `IRCommandParameter`: a path value that goes on the wire as written, reserved characters included |
 | 0.16.0 | `IREnum.valueType` carries the precise primitive kind (`string` or an integer or float kind) instead of collapsing every numeric enum to `number` |

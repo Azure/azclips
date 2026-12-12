@@ -18,7 +18,7 @@ public sealed class ProcessorBaseTests
         GenerationResult result = await new CSharpClientGenerator().GenerateAsync(
             new TransformedIR
             {
-                SchemaVersion = "0.18.0",
+                SchemaVersion = "0.19.0",
                 Commands = [],
                 Models = [],
                 Operations = [],
@@ -37,7 +37,7 @@ public sealed class ProcessorBaseTests
         GenerationResult result = await new CSharpClientGenerator().GenerateAsync(
             new TransformedIR
             {
-                SchemaVersion = "0.18.0",
+                SchemaVersion = "0.19.0",
                 Sources = [new IRSource { Id = "M", Server = server }],
                 Servers = [new IRServerDefinition { Id = server, Endpoint = endpoint }],
                 Models = [],
@@ -183,7 +183,7 @@ public sealed class ProcessorBaseTests
         GenerationResult result = await new CSharpClientGenerator().GenerateAsync(
             new TransformedIR
             {
-                SchemaVersion = "0.18.0",
+                SchemaVersion = "0.19.0",
                 Sources = [.. auths.Select((auth, i) => new IRSource { Id = $"M{i}", Auth = auth })],
                 Models = [],
                 Operations = [],
