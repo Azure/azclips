@@ -139,6 +139,59 @@ API-based and template-based customization are alternative implementations of
 command behavior. They can share metadata, suitable models, validation, and read
 helpers without sharing an orchestration planner.
 
+## Why dynamic Bicep composition
+
+### Decision and meaning
+
+Use runtime Bicep composition as the general template-composition strategy.
+Customization supplies typed resource inputs and explicit relationships; the
+composition layer generates parameterized Bicep, and the pinned compiler lowers
+it to ARM JSON.
+
+This is not Bicep instead of ARM deployment: **the deployed artifact is still an
+ARM template**. The choice is how AzClips constructs that artifact. Bicep does
+not provide a different deployment engine or transactional guarantees.
+
+"Dynamic" means selecting resource declarations, supplied properties, and
+symbolic relationships for the invocation. Actual values remain separate
+deployment parameters, not interpolated source text. It does not mean running
+TypeSpec/codegen at command execution or asking customization developers to
+write Bicep.
+
+### Options and trade-offs
+
+| Strategy | Advantages | Costs and limitations |
+| --- | --- | --- |
+| Generate ARM JSON directly | No runtime Bicep compiler dependency or compilation overhead; full control over the submitted template. | JSON serialization is straightforward, but AzClips must also implement and test the generation of ARM expressions, references, names/scopes, and dependency declarations. A typed customization API is possible here too; typing alone is not the reason to choose Bicep. |
+| Precompile complete templates at build time | No runtime compilation; fixed artifacts are easy to inspect and package. Parameters, conditions, and loops can cover many invocation variations. | Requires maintaining variants or a conditional template that encodes the supported resource/property combinations. This is viable for bounded workflows, but shifts evolving composition policy into those assets. |
+| Assemble precompiled ARM fragments at runtime | Reuses compiled resource fragments without runtime Bicep compilation. | Fragments are not independently composable JSON objects: parameter/output names, expression references, scopes, and dependencies must remain consistent after assembly. AzClips owns that linking logic. |
+| Compose and compile Bicep at runtime | Expresses the selected graph with symbolic resource references and reuses compiler symbol resolution, dependency inference, scope/name translation, and expression lowering. | Adds compiler/catalogue packaging, host compatibility, upgrade, diagnostic, latency, and memory obligations. Compilation does not prove complete API coverage or service acceptance. |
+
+These are engineering trade-offs, not a claim that ARM JSON or precompiled
+templates cannot express the same deployment.
+
+### Why it fits create commands
+
+A VM command can create networking, reuse a subnet with a new NIC, or reuse an
+existing NIC. Optional resources, properties, and supported repeated resources
+change the graph that customization selects. Runtime composition expresses
+that selection directly, without requiring one complete template per variant
+or a general-purpose linker for compiled ARM fragments.
+
+Bicep lets us delegate language-level processing to an existing compiler while
+retaining command policy in customization. It can infer dependencies from
+symbolic references, but it cannot infer create/reuse policy or relationships
+from arbitrary ID strings. ARM still schedules and executes the resulting graph.
+
+The trade-off is accepted only with complete-contract qualification and the
+[compiler-host production-readiness gate](#compiler-host-production-readiness-gate),
+including offline assets and measured performance budgets. The POC does not
+establish that these costs are acceptable in production.
+
+Fixed/precompiled templates remain useful for suitable bounded cases; they are
+not an automatic fallback when runtime compilation or qualification fails.
+Any change to the selected hosting or execution strategy must be explicit.
+
 ## Resource contracts and model projections
 
 ### Contract authority
@@ -712,11 +765,12 @@ All checklist items below are pending production work, not completed POC claims.
 
 ## Alternatives and rationale
 
+Template-construction alternatives are compared in
+[Why dynamic Bicep composition](#why-dynamic-bicep-composition). Other
+cross-cutting choices are summarized below.
+
 | Alternative | Assessment |
 | --- | --- |
-| Complete precompiled template variants | Useful for fixed cases, but managing variants/conditions becomes costly as selected resources and optional fields change. |
-| Runtime composition of compiled ARM assets | Makes AzClips responsible for preserving parameter, expression, resource identity, scope, and dependency semantics across assembled assets. |
-| Runtime Bicep composition | Selected: delegates language-level processing to Bicep, accepting compiler packaging, compatibility, and performance obligations. |
 | Universal backend-neutral planner | Not required: template-native customization can share contract metadata and helpers without forcing API workflows into common orchestration. |
 | Separate API/template contract validators | Not selected: reusable contract rules should have one implementation, with template-only checks in a separate phase. |
 | Unconditional ARM Validate before every create | Not selected: extra round trips do not guarantee deployment success; retain mandatory local/reference preflight and command-specific validation modes. |
