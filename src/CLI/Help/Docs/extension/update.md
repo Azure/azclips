@@ -5,22 +5,35 @@ schema: 1.0.0
 online version: https://learn.microsoft.com/cli/azure/extension?view=azure-cli-preview#az-extension-update
 ---
 
-Description: Replace the installed version of an extension with a newer one from the configured feed. Pinned extensions are skipped unless `--force` is supplied. The extension is identified by its package id (full or short suffix); verb and namespace tokens are not accepted as selectors.
+Description: Resolve the currently selected extension through discovery and install the requested version, or the latest available from the feed, alongside existing versions. Bundled-only packages can be updated into the user's Installed directory; Bundled files are never modified. Pinned extensions require --force, which moves the pin to the newly installed version after successful validation. An already available target is a no-op, even with --force; use extension pin --version to select it. Failed updates preserve existing payloads and preferences. Normal unpinned updates do not write installation records to the registry. The extension is identified by its package id (full or short suffix); verb and namespace tokens are not accepted as selectors.
 
-### Update to the latest version
+### Install the latest available version alongside existing versions, including when currently Bundled
 
 ```bash
 az extension update --name Compute
 ```
 
-### Update to a specific version
+### Install a specific version while retaining previous versions for rollback
 
 ```bash
 az extension update --name Compute --version 2.1.0
 ```
 
-### Force update over a pin
+### Update a pinned extension and move the pin to the newly installed version
 
 ```bash
 az extension update --name Compute --force
+```
+
+### Update from an explicit feed without requiring a registry entry
+
+```bash
+az extension update --name Compute --feed-url https://example.com/nuget/v3/index.json
+```
+
+### An already available target is unchanged; use pin to select it for rollback
+
+```bash
+az extension update --name Compute --version 0.1.5
+az extension pin --name Compute --version 0.1.5
 ```

@@ -5,6 +5,7 @@ using Core.Abstractions;
 using Core.Abstractions.Runtime;
 using Core.DependencyInjection;
 using Core.Extensions;
+using NuGet.Versioning;
 
 namespace Microsoft.Azure.Azclips.Extensions.Extension.Processors;
 
@@ -32,7 +33,7 @@ public class UpdateExtensionProcessor : IProcessor
 
     [ArgumentInfo(
     Required = false,
-    Description = @"Update even if the extension is pinned.",
+    Description = @"Update a pinned extension and move its pin to the newly installed version. No-ops preserve the pin.",
     SerializedName = @"Force")]
     public bool Force { get; set; }
 
@@ -54,6 +55,10 @@ public class UpdateExtensionProcessor : IProcessor
         {
             throw AzclipsErrorException.UsageError("Name is required to update an extension.");
         }
+        if (Version is not null && !NuGetVersion.TryParse(Version, out _))
+        {
+            throw AzclipsErrorException.UsageError("Version must be a valid NuGet version.");
+        }
 
         var telemetryService = AzclipsServiceProvider.GetRequiredService<ITelemetryService>();
         var loggingService = AzclipsServiceProvider.GetRequiredService<ILoggingService>();
@@ -61,11 +66,12 @@ public class UpdateExtensionProcessor : IProcessor
 
         var store = AzclipsServiceProvider.GetRequiredService<IExtensionRegistryStore>();
         var registry = store.Load();
+        var (discovered, selections) = DiscoveryBackedExtensionRegistry.BuildDiscoveredWithCandidates(registry);
 
-        if (!RegistryLookup.TryFind(registry, Name, out var match))
+        if (!RegistryLookup.TryFind(discovered, Name, out var match))
         {
             var message = $"No installed extension matches '{Name}' (by package id or short name). Use 'extension add' first.";
-            if (RegistryLookup.SuggestPackageForToken(registry, Name, out var suggested))
+            if (RegistryLookup.SuggestPackageForToken(discovered, Name, out var suggested))
             {
                 message = $"No installed extension matches '{Name}' (by package id or short name). " +
                           $"'{Name}' is a verb contributed by package '{suggested}'; to update that package use '--name {RegistryLookup.ToShortName(suggested)}'.";
@@ -96,98 +102,110 @@ public class UpdateExtensionProcessor : IProcessor
         }
 
         var installer = new ExtensionInstaller(loggingService, feedUrl: FeedUrl ?? existing.Source);
-        var installPath = installer.InstallExtensionAsync(
+        var targetVersion = installer.ResolveVersionAsync(packageId, Version).GetAwaiter().GetResult();
+        var selection = selections[packageId];
+        var alreadyDiscovered = new[] { selection.Selected }.Concat(selection.Ignored).Any(candidate =>
+            NuGetVersion.TryParse(candidate.ResolvedVersion, out var candidateVersion) &&
+            VersionComparer.VersionRelease.Equals(candidateVersion, NuGetVersion.Parse(targetVersion)));
+        if (alreadyDiscovered)
+        {
+            return AlreadyAvailable(targetVersion);
+        }
+        using var installation = installer.PrepareExtensionAsync(
             packageId,
-            Version,
-            includePrerelease: true,
-            includeUnlisted: false,
+            targetVersion,
             CancellationToken.None
         ).GetAwaiter().GetResult();
 
-        try
+        var resolvedVersion = installation.Version;
+        var installPath = installation.ContentPath;
+        if (installation.AlreadyInstalled)
         {
-            var verbs = ExtensionVerbReader.ReadVerbs(installPath);
-            if (verbs.Count == 0)
+            if (ExtensionVerbReader.ReadVerbs(installPath).Count == 0)
             {
-                throw AzclipsErrorException.VerbConflict(
-                    $"Updated package '{packageId}' does not declare an [ExtensionVerb] attribute.",
-                    new Dictionary<string, object?> { ["packageId"] = packageId });
+                throw AzclipsErrorException.ExtensionNotFound(
+                    $"Extension '{packageId}@{resolvedVersion}' has an incomplete or invalid installation at '{installPath}'. " +
+                    "Move this version directory aside and retry update. No files or preferences were changed.",
+                    new Dictionary<string, object?> { ["packageId"] = packageId, ["version"] = resolvedVersion });
             }
-            activity?.SetTag("extension.namespace_count", verbs.Count);
-
-            // Prefer v2 Namespaces; fall back to the legacy single Verb field.
-            var existingVerbs = existing.Namespaces.Count > 0
-                ? new HashSet<string>(existing.Namespaces, StringComparer.OrdinalIgnoreCase)
-                : new HashSet<string>(
-                    existing.Verb is null ? Array.Empty<string>() : new[] { existing.Verb },
-                    StringComparer.OrdinalIgnoreCase);
-            var newVerbSet = new HashSet<string>(verbs, StringComparer.OrdinalIgnoreCase);
-
-            // Block namespace changes across versions to prevent silent command-surface rebinding.
-            if (!existingVerbs.SetEquals(newVerbSet))
-            {
-                throw AzclipsErrorException.VerbConflict(
-                    $"Updated package '{packageId}' declares verbs [{string.Join(", ", verbs)}], " +
-                    $"but the previously installed version owned [{string.Join(", ", existingVerbs)}]. " +
-                    $"Refusing to silently rebind. Run 'extension remove {packageId}' then 'extension add' to change verbs.",
-                    new Dictionary<string, object?>
-                    {
-                        ["packageId"] = packageId,
-                        ["newVerbs"] = verbs,
-                        ["existingVerbs"] = existingVerbs.ToArray(),
-                    });
-            }
-
-            var primaryVerb = existing.Verb ?? verbs[0];
-
-            // Recover the resolved version from the install path layout: {root}/{pkgId}/{version}/
-            var resolvedVersion = new DirectoryInfo(installPath).Name;
-            activity?.SetTag("extension.version", resolvedVersion);
-
-            // Refresh Contributions; self-update can add/remove sub-leaves across minor versions.
-            var leafKeys = LeafReader.ReadCliLeafKeys(installPath);
-            activity?.SetTag("extension.contribution_count", leafKeys.Count);
-            // File registry only carries preferences (contributions are stripped on Save); overlay
-            // live discovery so PlanContributions can see already-installed leaves and detect collisions.
-            var planningRegistry = DiscoveryBackedExtensionRegistry.BuildDiscoveredWithPreferences(registry);
-            var contributions = new List<Contribution>(
-                ExtensionAddPlanner.PlanContributions(packageId, verbs, leafKeys, planningRegistry));
-
-            // Strict single-version: only the just-installed version stays on disk. Persist
-            // before purge — if Save fails (e.g. concurrency conflict), the previous payload
-            // survives and the registry still points at it.
-            var newEntry = new ExtensionRegistryEntry
-            {
-                Version = resolvedVersion,
-                // Forced update breaks the pin (the version it pinned no longer exists on disk).
-                Pinned = existing.Pinned && !Force,
-                Source = FeedUrl ?? existing.Source,
-                InstalledAt = DateTimeOffset.UtcNow,
-            };
-            PersistAndPurge(
-                store,
-                registry,
-                packageId,
-                newEntry,
-                () => PurgeSiblingVersions(installer.InstallPath, packageId, keepVersion: resolvedVersion));
-
-            return new
-            {
-                PackageId = packageId,
-                Verb = primaryVerb,
-                Verbs = verbs,
-                PreviousVersion = existing.Version,
-                Version = resolvedVersion,
-                Pinned = existing.Pinned && !Force,
-                Updated = true,
-            };
+            return AlreadyAvailable(resolvedVersion);
         }
-        catch
+
+        var compatResult = CompatibilityGuard.CheckAssembly(installPath, currentCoreVersion: "1.0.0");
+        if (!compatResult.IsCompatible)
         {
-            TryDeleteDirectory(installPath);
-            throw;
+            throw AzclipsErrorException.CompatibilityViolation(
+                $"Extension '{packageId}' is not compatible with this host: {compatResult.Reason}.",
+                new Dictionary<string, object?> { ["packageId"] = packageId, ["version"] = resolvedVersion });
+        }
+
+        var verbs = ExtensionVerbReader.ReadVerbs(installPath);
+        if (verbs.Count == 0)
+        {
+            throw AzclipsErrorException.VerbConflict(
+                $"Updated package '{packageId}' does not declare an [ExtensionVerb] attribute.",
+                new Dictionary<string, object?> { ["packageId"] = packageId });
+        }
+        activity?.SetTag("extension.namespace_count", verbs.Count);
+
+        var existingVerbs = new HashSet<string>(existing.Namespaces, StringComparer.OrdinalIgnoreCase);
+        if (!existingVerbs.SetEquals(verbs))
+        {
+            throw AzclipsErrorException.VerbConflict(
+                $"Updated package '{packageId}' declares verbs [{string.Join(", ", verbs)}], " +
+                $"but the discovery-selected version owned [{string.Join(", ", existingVerbs)}]. " +
+                "Refusing to silently rebind. Use 'extension add' for a deliberate namespace change.",
+                new Dictionary<string, object?>
+                {
+                    ["packageId"] = packageId,
+                    ["newVerbs"] = verbs,
+                    ["existingVerbs"] = existingVerbs.ToArray(),
+                });
+        }
+
+        activity?.SetTag("extension.version", resolvedVersion);
+        var leafKeys = LeafReader.ReadCliLeafKeys(installPath);
+        activity?.SetTag("extension.contribution_count", leafKeys.Count);
+        ExtensionAddPlanner.PlanContributions(packageId, verbs, leafKeys, discovered);
+
+        installation.Commit(() =>
+        {
+            if (existing.Pinned)
+            {
+                registry.Extensions[packageId] = new ExtensionRegistryEntry
+                {
+                    Version = resolvedVersion,
+                    Pinned = true,
+                    Source = FeedUrl ?? existing.Source,
+                    InstalledAt = DateTimeOffset.UtcNow,
+                };
+                store.Save(registry);
+            }
+        });
+        return BuildResult(packageId, existing, resolvedVersion, verbs, existing.Pinned, updated: true);
+
+        object AlreadyAvailable(string version)
+        {
+            loggingService.Info($"Extension '{packageId}@{version}' is already available. No changes made. " +
+                $"Use 'extension pin --name {packageId} --version {version}' to select an available version.");
+            var pinned = registry.Extensions.TryGetValue(packageId, out var preference) &&
+                preference.Pinned && NuGetVersion.TryParse(preference.Version, out var pinnedVersion) &&
+                VersionComparer.VersionRelease.Equals(pinnedVersion, NuGetVersion.Parse(version));
+            return BuildResult(packageId, existing, version, existing.Namespaces, pinned, updated: false);
         }
     }
+
+    private static object BuildResult(string packageId, ExtensionRegistryEntry existing,
+        string version, IReadOnlyList<string> verbs, bool pinned, bool updated) => new
+        {
+            PackageId = packageId,
+            Verb = existing.Verb ?? verbs.FirstOrDefault(),
+            Verbs = verbs,
+            PreviousVersion = existing.Version,
+            Version = version,
+            Pinned = pinned,
+            Updated = updated,
+        };
 
     public string Process(bool Serialize)
     {
@@ -202,57 +220,4 @@ public class UpdateExtensionProcessor : IProcessor
         }
     }
 
-    /// <summary>
-    /// Atomically replaces the registry entry and persists via <paramref name="store"/>, then
-    /// runs <paramref name="purgeAction"/> only if <c>Save</c> succeeded — a failed save leaves
-    /// the prior payload intact. Extracted for unit testing.
-    /// </summary>
-    public static void PersistAndPurge(
-        IExtensionRegistryStore store,
-        ExtensionRegistry registry,
-        string packageId,
-        ExtensionRegistryEntry newEntry,
-        Action purgeAction)
-    {
-        ArgumentNullException.ThrowIfNull(store);
-        ArgumentNullException.ThrowIfNull(registry);
-        ArgumentNullException.ThrowIfNull(newEntry);
-        ArgumentNullException.ThrowIfNull(purgeAction);
-
-        registry.Extensions[packageId] = newEntry;
-        store.Save(registry);
-        purgeAction();
-    }
-
-    private static void PurgeSiblingVersions(string installRoot, string packageId, string keepVersion)
-    {
-        var packageDir = Path.Combine(installRoot, packageId);
-        if (!Directory.Exists(packageDir))
-        {
-            return;
-        }
-
-        foreach (var versionDir in Directory.GetDirectories(packageDir))
-        {
-            var versionName = Path.GetFileName(versionDir);
-            if (string.Equals(versionName, keepVersion, StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-            TryDeleteDirectory(versionDir);
-        }
-    }
-
-    private static void TryDeleteDirectory(string path)
-    {
-        try
-        {
-            if (Directory.Exists(path))
-            {
-                Directory.Delete(path, recursive: true);
-            }
-        }
-        catch (IOException) { }
-        catch (UnauthorizedAccessException) { }
-    }
 }

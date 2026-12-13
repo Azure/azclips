@@ -110,15 +110,18 @@ public class ExtensionInstaller
         CancellationToken cancellationToken = default)
     {
         var repositories = GetSourceRepositories();
-        if (string.IsNullOrWhiteSpace(version))
-        {
-            version = await GetLatestVersionAsync(packageId, repositories, true, false, cancellationToken)
-                ?? throw AzclipsErrorException.ExtensionNotFound($"Could not find package {packageId} in any configured NuGet feed.");
-        }
-
+        version = await ResolveVersionAsync(packageId, version, cancellationToken);
         var identity = new PackageIdentity(packageId, NuGetVersion.Parse(version));
         return await PrepareAsync(identity,
             path => ExtractPackageAssembliesAsync(identity, repositories, path, cancellationToken));
+    }
+
+    public async Task<string> ResolveVersionAsync(string packageId, string? version,
+        CancellationToken cancellationToken = default)
+    {
+        return !string.IsNullOrWhiteSpace(version) ? version :
+            await GetLatestVersionAsync(packageId, GetSourceRepositories(), true, false, cancellationToken)
+                ?? throw AzclipsErrorException.ExtensionNotFound($"Could not find package {packageId} in any configured NuGet feed.");
     }
 
     public async Task<PreparedExtension> PrepareFromPackageAsync(
