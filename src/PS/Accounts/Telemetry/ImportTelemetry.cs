@@ -26,7 +26,12 @@ internal static class ImportTelemetry
     internal const string Cold = "cold";
     internal const string Warm = "warm";
 
+    // Bounds how long exit or module removal waits for the background emit.
+    internal static readonly TimeSpan PendingEmitTimeout = TimeSpan.FromSeconds(2);
+
     private static int _importCount;
+    private static Task _pendingEmit = Task.CompletedTask;
+    private static int _exitHookRegistered;
 
     /// <summary>
     /// Maps a one-based import count to its kind. Separated from <see cref="NextImportKind"/>
@@ -77,7 +82,7 @@ internal static class ImportTelemetry
     /// </summary>
     internal static void EmitInBackground(PerformanceTimeline timeline, string importKind, DateTime importEnd)
     {
-        _ = Task.Run(async () =>
+        TrackPending(Task.Run(async () =>
         {
             try
             {
@@ -116,6 +121,39 @@ internal static class ImportTelemetry
             {
                 // Best effort. Telemetry must never break module import.
             }
-        });
+        }));
+    }
+
+    /// <summary>
+    /// Records the in-flight emit and makes sure process exit waits for it. Emit builds the
+    /// exporter and TLS stack; letting the process tear down while that native initialisation
+    /// is still running aborts the process on musl (Alpine) with a bogus missing-libssl error.
+    /// </summary>
+    internal static void TrackPending(Task emit)
+    {
+        var previous = Volatile.Read(ref _pendingEmit);
+        // Imports can overlap (Remove-Module then Import-Module), so wait on all of them.
+        Volatile.Write(ref _pendingEmit, previous.IsCompleted ? emit : Task.WhenAll(previous, emit));
+
+        if (Interlocked.Exchange(ref _exitHookRegistered, 1) == 0)
+        {
+            AppDomain.CurrentDomain.ProcessExit += (_, _) => WaitForPendingEmit(PendingEmitTimeout);
+        }
+    }
+
+    /// <summary>
+    /// Waits up to <paramref name="timeout"/> for the background emit. Returns false if it was
+    /// still running, in which case that import's trace is dropped.
+    /// </summary>
+    internal static bool WaitForPendingEmit(TimeSpan timeout)
+    {
+        try
+        {
+            return Volatile.Read(ref _pendingEmit).Wait(timeout);
+        }
+        catch
+        {
+            return true; // A faulted emit has already finished; telemetry is best effort.
+        }
     }
 }

@@ -42,6 +42,8 @@ public class ModuleInitializer : IModuleAssemblyInitializer, IModuleAssemblyClea
 
     public void OnRemove(PSModuleInfo module)
     {
+        // The background import emit uses the service provider; let it finish before disposal.
+        ImportTelemetry.WaitForPendingEmit(ImportTelemetry.PendingEmitTimeout);
         AzclipsServiceProvider.Dispose();
     }
 

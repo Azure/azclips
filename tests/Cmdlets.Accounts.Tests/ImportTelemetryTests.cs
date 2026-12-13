@@ -18,6 +18,26 @@ namespace Cmdlets.Accounts.Tests;
 public class ImportTelemetryTests
 {
     [Fact]
+    public void WaitForPendingEmit_BlocksUntilTrackedEmitCompletes()
+    {
+        var gate = new TaskCompletionSource();
+        ImportTelemetry.TrackPending(gate.Task);
+
+        Assert.False(ImportTelemetry.WaitForPendingEmit(TimeSpan.FromMilliseconds(50)));
+
+        gate.SetResult();
+        Assert.True(ImportTelemetry.WaitForPendingEmit(TimeSpan.FromSeconds(5)));
+    }
+
+    [Fact]
+    public void WaitForPendingEmit_DoesNotThrowWhenEmitFaulted()
+    {
+        ImportTelemetry.TrackPending(Task.FromException(new InvalidOperationException()));
+
+        Assert.True(ImportTelemetry.WaitForPendingEmit(TimeSpan.FromSeconds(5)));
+    }
+
+    [Fact]
     public void Emit_TagsTheRootWithTheImportKind()
     {
         using var telemetry = new RecordingTelemetryService();
