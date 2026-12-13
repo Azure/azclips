@@ -77,6 +77,11 @@ public static class TelemetryTags
     public const string AgentToolName = PropertyTagPrefix + "agent.tool.name";
     public const string AgentToolRequest = PropertyTagPrefix + "agent.tool.request";
     public const string AgentToolResponse = PropertyTagPrefix + "agent.tool.response";
+    /// <summary>
+    /// The az steps of a proposed plan as <c>command name|-param -param</c>, joined by <c>;</c>.
+    /// Parameter names only, never values.
+    /// </summary>
+    public const string AgentPlanSteps = PropertyTagPrefix + "agent.plan.steps";
 
     /// <summary>ok, cancelled, error, or unknown — the terminal Agent.Session outcome.</summary>
     public const string RecoveryOutcome = PropertyTagPrefix + "recovery.outcome";
