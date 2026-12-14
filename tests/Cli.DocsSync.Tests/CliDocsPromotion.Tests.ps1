@@ -1,6 +1,5 @@
 BeforeAll {
-    $script:PromotionScript = (Resolve-Path "$PSScriptRoot/../../build/Invoke-CliDocsPromotion.ps1").Path
-    $script:SharedPromotionScript = (Resolve-Path "$PSScriptRoot/../../build/Invoke-DocsPromotion.ps1").Path
+    $script:BuildDir = (Resolve-Path "$PSScriptRoot/../../build").Path
     function gh { throw 'Unexpected GitHub invocation' }
 }
 
@@ -10,6 +9,13 @@ Describe 'Preview docs promotion' {
         $work = Join-Path $script:Root 'work'
         $script:Remote = Join-Path $script:Root 'target.git'
         $script:Fork = Join-Path $script:Root 'fork.git'
+        $script:FixtureBuild = Join-Path $script:Root 'build'
+        New-Item -ItemType Directory -Path $script:FixtureBuild -Force | Out-Null
+        foreach ($fixtureFile in @('Invoke-CliDocsPromotion.ps1', 'Invoke-DocsPromotion.ps1', 'cli-docs-sync.config.json', 'ps-docs-sync.config.json')) {
+            Copy-Item -LiteralPath (Join-Path $script:BuildDir $fixtureFile) -Destination $script:FixtureBuild
+        }
+        $script:PromotionScript = Join-Path $script:FixtureBuild 'Invoke-CliDocsPromotion.ps1'
+        $script:SharedPromotionScript = Join-Path $script:FixtureBuild 'Invoke-DocsPromotion.ps1'
         New-Item -ItemType Directory -Force -Path (Join-Path $work 'docs-ref-autogen/preview-version/latest'), (Join-Path $work 'docs-ref-conceptual/preview-version'), (Join-Path $work 'azps-preview/Az.Config'), (Join-Path $work 'docs-conceptual/azps-preview'), (Join-Path $work 'mapping'), (Join-Path $work '.github') | Out-Null
         git -C $work init --quiet --initial-branch=live
         git -C $work config user.name Test
@@ -82,6 +88,15 @@ Describe 'Preview docs promotion' {
         Remove-Variable -Name PromotionPrArgs, PromotionTestSource, PromotionTestRepository, PromotionTestPrNumber, PromotionTestComparison -Scope Global -ErrorAction SilentlyContinue
     }
 
+    It 'ships only the intended <Product> preview paths' -ForEach @(
+        @{ Product = 'Cli'; Config = 'cli-docs-sync.config.json'; Expected = @('docs-ref-autogen/preview-version', 'docs-ref-conceptual/preview-version') }
+        @{ Product = 'PowerShell'; Config = 'ps-docs-sync.config.json'; Expected = @('azps-preview', 'docs-conceptual/azps-preview', 'mapping/az-groupMapping-preview.json') }
+    ) {
+        $actual = (Get-Content -Raw -LiteralPath (Join-Path $script:FixtureBuild $Config) | ConvertFrom-Json).promotionPaths
+        $actual.Count | Should -Be $Expected.Count
+        foreach ($expectedPath in $Expected) { $actual | Should -Contain $expectedPath }
+    }
+
     It 'promotes main preview folders with source PR context <Sync>' -ForEach @(@{ Sync = '42' }, @{ Sync = 'none' }) {
         $result = & $script:PromotionScript -PullRequestNumber $Sync
         $result | Should -Be '43'
@@ -106,6 +121,56 @@ Describe 'Preview docs promotion' {
     It 'rejects an invalid source PR result' {
         { & $script:PromotionScript -PullRequestNumber 'invalid' } | Should -Throw '*valid source PR number or none*'
         Should -Invoke gh -Times 0 -Exactly
+    }
+
+    It 'uses the configured <Product> paths instead of a hardcoded list' -ForEach @(
+        @{ Product = 'Cli'; Config = 'cli-docs-sync.config.json'; Path = 'docs-ref-conceptual/preview-version'; File = 'docs-ref-conceptual/preview-version/a.md'; Repo = 'MicrosoftDocs/azure-docs-cli'; Prefix = 'azclips-cli-preview-promotion-' }
+        @{ Product = 'PowerShell'; Config = 'ps-docs-sync.config.json'; Path = 'mapping/az-groupMapping-preview.json'; File = 'mapping/az-groupMapping-preview.json'; Repo = 'MicrosoftDocs/azure-docs-powershell'; Prefix = 'azclips-ps-preview-promotion-' }
+    ) {
+        $configPath = Join-Path $script:FixtureBuild $Config
+        $config = Get-Content -Raw -LiteralPath $configPath | ConvertFrom-Json -AsHashtable
+        $config.promotionPaths = @($Path)
+        $config | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $configPath
+        $global:PromotionTestRepository = $Repo
+        & $script:SharedPromotionScript -Product $Product -PullRequestNumber none | Should -Be '43'
+        $branch = git --git-dir $script:Fork for-each-ref --format='%(refname:short)' "refs/heads/$Prefix*"
+        $files = @(git --git-dir $script:Fork diff --name-only "live...$branch")
+        $files.Count | Should -Be 1
+        $files | Should -Contain $File
+    }
+
+    It 'rejects invalid <Product> configuration before contacting GitHub' -ForEach @(
+        @{ Product = 'Cli'; Config = 'cli-docs-sync.config.json' }
+        @{ Product = 'PowerShell'; Config = 'ps-docs-sync.config.json' }
+    ) {
+        $configPath = Join-Path $script:FixtureBuild $Config
+        $global:PromotionTestComparison = 'identical'
+        foreach ($json in @(
+            '{', '{}', '{"promotionPaths":null}', '{"promotionPaths":"preview"}',
+            '{"promotionPaths":[]}', '{"promotionPaths":[null]}', '{"promotionPaths":[123]}',
+            '{"promotionPaths":[""]}', '{"promotionPaths":[" preview"]}',
+            '{"promotionPaths":["/preview"]}', '{"promotionPaths":["C:/preview"]}',
+            '{"promotionPaths":["a\\b"]}', '{"promotionPaths":["a/../b"]}',
+            '{"promotionPaths":["a/./b"]}', '{"promotionPaths":["a//b"]}',
+            '{"promotionPaths":["a/"]}', '{"promotionPaths":[":(glob)**"]}',
+            '{"promotionPaths":["a/*"]}', '{"promotionPaths":["a","a"]}'
+        )) {
+            Set-Content -LiteralPath $configPath -Value $json
+            { & $script:SharedPromotionScript -Product $Product -PullRequestNumber none } | Should -Throw
+        }
+        Remove-Item -LiteralPath $configPath
+        { & $script:SharedPromotionScript -Product $Product -PullRequestNumber none } | Should -Throw
+        Should -Invoke gh -Times 0 -Exactly
+    }
+
+    It 'fails without pushing when a configured path is missing from the docs snapshot' {
+        $configPath = Join-Path $script:FixtureBuild 'cli-docs-sync.config.json'
+        $config = Get-Content -Raw -LiteralPath $configPath | ConvertFrom-Json -AsHashtable
+        $config.promotionPaths += 'docs-ref-autogen/preview-version/missing'
+        $config | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $configPath
+        { & $script:PromotionScript -PullRequestNumber none } | Should -Throw '*missing at docs commit*'
+        Should -Invoke gh -Times 0 -Exactly -ParameterFilter { $args[0] -eq 'pr' -and $args[1] -eq 'create' }
+        @(git --git-dir $script:Fork for-each-ref --format='%(refname:short)' 'refs/heads/azclips-cli-preview-promotion-*').Count | Should -Be 0
     }
 
     It 'does not create a PR when main and live are identical' {

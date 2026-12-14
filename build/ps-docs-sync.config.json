@@ -1,5 +1,10 @@
 {
   "moniker": "azps-preview",
+  "promotionPaths": [
+    "azps-preview",
+    "docs-conceptual/azps-preview",
+    "mapping/az-groupMapping-preview.json"
+  ],
   "targetRepoPath": "../azure-docs-powershell",
   "sourcePsRoot": "src/PS",
   "sourceRepoUrl": "https://github.com/Azure/azclips",

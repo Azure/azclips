@@ -79,6 +79,9 @@ is not checked. Promotion snapshots current `main` and opens a PR against
 `live`. CLI copies only `docs-ref-autogen/preview-version` and
 `docs-ref-conceptual/preview-version`; PowerShell copies only `azps-preview`,
 `docs-conceptual/azps-preview`, and `mapping/az-groupMapping-preview.json`.
+These promotion paths come from each product's sync config in the pipeline's
+source checkout, not from the selected release tag or sync moniker overrides.
+The config defines the promotion scope and changes require review.
 It can include other preview changes and omit an unmerged source PR. `main` is
 the source of truth for these paths; reviewers must check the PR diff, including
 any changes that would overwrite live-only edits. No PR is created
