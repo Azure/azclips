@@ -50,7 +50,7 @@ To print only selected sections, add separate assignments immediately after long
 `--help`. These examples work in PowerShell and Bash:
 
 ```powershell
-az vm create --help output=terminal sections=examples,parameters
+az vm create --help output=terminal sections=examples,arguments
 az vm create --help sections=examples
 az vm --help sections=commands,subgroups
 az --help sections=groups
@@ -60,9 +60,9 @@ az --help sections=groups
 | --- | --- |
 | Root | `groups` |
 | Group | `group`, `subgroups`, `commands`, `global-arguments` |
-| Command | `command`, `parameters`, `global-arguments`, `examples` |
+| Command | `command`, `arguments`, `global-arguments`, `examples` |
 
-`command` and `group` select the topic's name and summary. `parameters` includes all
+`command` and `group` select the topic's name and summary. `arguments` includes all
 command parameter groups; `global-arguments` selects shared flags separately.
 Selected sections retain their headings and appear in normal document order,
 regardless of list order. No other sections are added. An empty section shows

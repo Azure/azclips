@@ -10,7 +10,7 @@ public enum HelpSection
     Groups,
     Commands,
     Subgroups,
-    Parameters,
+    Arguments,
     GlobalArguments,
     Examples,
 }
@@ -25,7 +25,7 @@ internal static class HelpSections
             ["groups"] = HelpSection.Groups,
             ["commands"] = HelpSection.Commands,
             ["subgroups"] = HelpSection.Subgroups,
-            ["parameters"] = HelpSection.Parameters,
+            ["arguments"] = HelpSection.Arguments,
             ["global-arguments"] = HelpSection.GlobalArguments,
             ["examples"] = HelpSection.Examples,
         };

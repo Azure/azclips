@@ -56,7 +56,7 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
     public string[] RenderCommand(RuntimeHelpCommand command, uint? terminalWidth)
         => RenderSelected(
             (HelpSection.Command, () => RenderCommandIdentitySection(command, terminalWidth)),
-            (HelpSection.Parameters, () => RenderParameterSections(command.Parameters, terminalWidth)),
+            (HelpSection.Arguments, () => RenderParameterSections(command.Parameters, terminalWidth)),
             (HelpSection.GlobalArguments, () => RenderGlobalArgumentsSection(terminalWidth)),
             (HelpSection.Examples, () => RenderExamplesSection(command.Examples, terminalWidth)));
 

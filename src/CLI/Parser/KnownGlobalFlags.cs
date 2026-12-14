@@ -48,7 +48,7 @@ public static class KnownGlobalFlags
         new KnownGlobalFlag(
             Name: "--help",
             Aliases: ["-h", "-help", "-?", "--?"],
-            Summary: "Show help for the command or group and exit. Long --help accepts output=terminal and sections=<comma-separated-list>. Sections (topic-dependent): command, group, groups, commands, subgroups, parameters, global-arguments, examples.",
+            Summary: "Show help for the command or group and exit. Long --help accepts output=terminal and sections=<comma-separated-list>. Sections (topic-dependent): command, group, groups, commands, subgroups, arguments, global-arguments, examples.",
             Default: null,
             Choices: null,
             Action: null),

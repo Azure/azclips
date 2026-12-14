@@ -60,21 +60,21 @@ This means:
 Long `--help` accepts a contiguous block of separate `key=value` tokens:
 
 ```powershell
-az vm create --help output=terminal sections=examples,parameters
+az vm create --help output=terminal sections=examples,arguments
 az vm create --help sections=examples
 az vm --help sections=commands,subgroups
 az --help sections=groups
 ```
 
 Only the selected sections are printed, with their headings, in normal document order
-(not the order in the list). `parameters` includes all command parameter groups and
+(not the order in the list). `arguments` includes all command parameter groups and
 preserves their labels; `global-arguments` is separate.
 
 | Resolved topic | Applicable selectors |
 | --- | --- |
 | Root | `groups` |
 | Group | `group`, `subgroups`, `commands`, `global-arguments` |
-| Command | `command`, `parameters`, `global-arguments`, `examples` |
+| Command | `command`, `arguments`, `global-arguments`, `examples` |
 
 Runnable group roots resolve as commands first, just as ordinary full help does.
 An inapplicable selector is a usage error listing the topic's applicable selectors.

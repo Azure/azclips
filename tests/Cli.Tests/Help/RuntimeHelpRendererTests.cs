@@ -448,7 +448,7 @@ public class RuntimeHelpRendererTests
     [Fact]
     public void SelectedCommandSections_IncludeAllParameterGroupsInDocumentOrder_WithoutIdentityOrGlobals()
     {
-        var renderer = new RuntimeHelpRenderer(sections: [HelpSection.Examples, HelpSection.Parameters]);
+        var renderer = new RuntimeHelpRenderer(sections: [HelpSection.Examples, HelpSection.Arguments]);
         var command = Command(
             parameters:
             [
@@ -472,7 +472,7 @@ public class RuntimeHelpRendererTests
 
     [Theory]
     [InlineData(HelpSection.Command, "# COMMAND")]
-    [InlineData(HelpSection.Parameters, "# ARGUMENTS")]
+    [InlineData(HelpSection.Arguments, "# ARGUMENTS")]
     [InlineData(HelpSection.Examples, "# EXAMPLES")]
     [InlineData(HelpSection.GlobalArguments, "# GLOBAL ARGUMENTS")]
     public void SelectedCommandSection_RendersOnlyItsHeading(HelpSection section, string heading)
@@ -482,7 +482,7 @@ public class RuntimeHelpRendererTests
         var lines = renderer.RenderCommand(Command([], []), null);
 
         Assert.Equal([heading], lines.Where(line => line.StartsWith("# ")));
-        if (section is HelpSection.Parameters or HelpSection.Examples)
+        if (section is HelpSection.Arguments or HelpSection.Examples)
         {
             Assert.Equal([heading, "(none)"], lines);
         }
@@ -512,9 +512,9 @@ public class RuntimeHelpRendererTests
     [Theory]
     [InlineData("root", HelpSection.Command, "groups")]
     [InlineData("root", HelpSection.GlobalArguments, "groups")]
-    [InlineData("group", HelpSection.Parameters, "group, subgroups, commands, global-arguments")]
+    [InlineData("group", HelpSection.Arguments, "group, subgroups, commands, global-arguments")]
     [InlineData("group", HelpSection.Examples, "group, subgroups, commands, global-arguments")]
-    [InlineData("command", HelpSection.Commands, "command, parameters, global-arguments, examples")]
+    [InlineData("command", HelpSection.Commands, "command, arguments, global-arguments, examples")]
     public void InapplicableSections_AreUsageErrorsListingApplicableSections(
         string topic, HelpSection section, string applicable)
     {

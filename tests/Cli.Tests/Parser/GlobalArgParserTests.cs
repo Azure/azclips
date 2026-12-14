@@ -18,12 +18,12 @@ namespace Cli.Tests.Parser;
 public class GlobalArgParserTests
 {
     [Theory]
-    [InlineData("--help output=terminal sections=examples,parameters", "")]
-    [InlineData("--version --help output=terminal sections=examples,parameters", "--version")]
+    [InlineData("--help output=terminal sections=examples,arguments", "")]
+    [InlineData("--version --help output=terminal sections=examples,arguments", "--version")]
     [InlineData("vm --help sections=commands,subgroups output=terminal", "vm")]
-    [InlineData("vm create --HELP OUTPUT=TERMINAL SECTIONS=EXAMPLES,PARAMETERS", "vm create")]
-    [InlineData("vm create --name output=resource --help sections=examples,parameters", "vm create")]
-    [InlineData("vm create --help sections=examples,parameters --name output=resource", "vm create")]
+    [InlineData("vm create --HELP OUTPUT=TERMINAL SECTIONS=EXAMPLES,ARGUMENTS", "vm create")]
+    [InlineData("vm create --name output=resource --help sections=examples,arguments", "vm create")]
+    [InlineData("vm create --help sections=examples,arguments --name output=resource", "vm create")]
     public void Parse_ComposableHelp_PreservesTopicAndTypesTheRequest(string commandLine, string path)
     {
         var result = GlobalArgParser.Parse(commandLine.Split(' '));
@@ -54,11 +54,13 @@ public class GlobalArgParserTests
     [InlineData("vm create --help out=terminal", "Expected: output, sections")]
     [InlineData("vm create --help sections=", "Unknown help section")]
     [InlineData("vm create --help sections=examples,", "Unknown help section")]
-    [InlineData("vm create --help sections=examples,,parameters", "Unknown help section")]
+    [InlineData("vm create --help sections=examples,,arguments", "Unknown help section")]
+    [InlineData("vm create --help sections=parameters", "Unknown help section")]
     [InlineData("vm create --help sections=summary", "Unknown help section")]
     [InlineData("vm create --help sections=EXAMPLES,examples", "Duplicate help section")]
+    [InlineData("vm create --help sections=ARGUMENTS,arguments", "Duplicate help section")]
     [InlineData("vm create --help output=terminal OUTPUT=terminal", "Duplicate help key")]
-    [InlineData("vm create --help sections=examples sections=parameters", "Duplicate help key")]
+    [InlineData("vm create --help sections=examples sections=arguments", "Duplicate help key")]
     [InlineData("vm create --help output = terminal", "key=value")]
     [InlineData("vm create --help output= terminal", "key=value")]
     [InlineData("vm create --help sections=examples unexpected", "key=value")]
@@ -73,7 +75,7 @@ public class GlobalArgParserTests
     [InlineData("help vm create sections=examples", "require long '--help'")]
     [InlineData("help vm create --debug sections=examples", "require long '--help'")]
     [InlineData("vm create -h --debug sections=examples", "require long '--help'")]
-    [InlineData("vm create --help sections=examples --debug sections=parameters", "contiguous")]
+    [InlineData("vm create --help sections=examples --debug sections=arguments", "contiguous")]
     [InlineData("vm create --help --debug sections=examples", "contiguous")]
     [InlineData("vm create --help --output json output=terminal", "contiguous")]
     [InlineData("vm create --help sections=examples --help", "only one help token")]

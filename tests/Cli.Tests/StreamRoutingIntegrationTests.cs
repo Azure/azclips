@@ -348,7 +348,7 @@ public class StreamRoutingIntegrationTests
     {
         var (exit, stdout, stderr) = await RunCliAsync(
             "vm", "create", "--name", "output=resource", "--help",
-            "output=terminal", "sections=examples,parameters", "--output", "json", "--unknown-resource-option", "sections=data");
+            "output=terminal", "sections=examples,arguments", "--output", "json", "--unknown-resource-option", "sections=data");
 
         Assert.Equal(0, exit);
         var headings = stdout.Split('\n').Select(line => line.TrimEnd('\r'))
@@ -380,8 +380,8 @@ public class StreamRoutingIntegrationTests
 
     [Theory]
     [InlineData("vm create --help sections=examples,commands", "Applicable sections")]
-    [InlineData("--help sections=parameters", "Applicable sections")]
-    [InlineData("vm create --help sections=examples --debug sections=parameters", "contiguous")]
+    [InlineData("--help sections=arguments", "Applicable sections")]
+    [InlineData("vm create --help sections=examples --debug sections=arguments", "contiguous")]
     [InlineData("vm create --help output=online", "Expected: terminal")]
     public async Task InvalidComposableHelp_IsUsageError_WithoutPartialOutput(string args, string diagnostic)
     {
