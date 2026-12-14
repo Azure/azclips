@@ -66,56 +66,88 @@ TypeSpec processing and resource generation occur at build time. Command
 execution consumes generated assets; it does not invoke TypeSpec or require its
 Node.js toolchain.
 
-```text
-BUILD TIME
+#### Build-time generation and qualification
 
-Pinned TypeSpec sources + selected API versions
-                  |
-                  v
-Shared IR pipeline + reusable deployment metadata
-                  |
-                  v
-HTTP/template input projections + resource schemas + bindings
-                  |
-                  v
-Resource capability gate <---- pinned compiler and resource catalogue
-                  |
-                  v
-Qualified generated assets and qualification evidence
+```mermaid
+flowchart TB
+    accTitle: Shared generation and resource qualification
+    accDescr: One pinned TypeSpec and IR pipeline generates HTTP and template artifacts. Matching provenance and compiler capability determine template eligibility.
+    subgraph baseline["Shared, pinned generation baseline"]
+        direction LR
+        source["TypeSpec sources<br/>Pinned resource API selections"]
+        ir["Shared IR pipeline<br/>Transformed projections"]
+        generate["HTTP + template generation<br/>Models, schemas and bindings"]
+        source --> ir --> generate
+    end
 
-COMMAND EXECUTION
+    baseline --> http["HTTP command artifacts<br/>Create / read / update"]
+    baseline --> template["Template input artifacts<br/>Typed resources and bindings"]
+    template --> gate{"Full-contract resource<br/>capability gate"}
+    http -.->|Same-baseline verification| gate
+    compiler["Pinned Bicep compiler<br/>and resource catalogue"] --> gate
+    gate -->|PASS| qualified["Resource-qualified template assets<br/>and qualification evidence"]
+    gate -->|FAIL / UNKNOWN| blocked["Not eligible<br/>Resolve gaps before use"]
 
-CLI / PowerShell inputs
-          |
-          v
-Template-native customization and read-only preparation
-          |
-          v
-Finalized resource inputs, resolved identities, and references
-          |
-          v
-Shared contract validation + existing-dependency preflight
-          |
-          v
-Parameterized Bicep composition
-          |
-          v
-Pinned compiler + template-specific checks
-          |
-          v
-ARM JSON + separate deployment parameter values
-          |
-          v
-One incremental ARM deployment
-          |
-          v
-Mode-specific completion and legacy-compatible command result
+    classDef sourceNode fill:#dbeafe,stroke:#2563eb,color:#172554
+    classDef processNode fill:#f3e8ff,stroke:#9333ea,color:#3b0764
+    classDef artifactNode fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef gateNode fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef blockedNode fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    class source,compiler sourceNode
+    class ir,generate processNode
+    class http,template,qualified artifactNode
+    class gate gateNode
+    class blocked blockedNode
+    style baseline fill:#f8fafc,stroke:#64748b,color:#0f172a
 ```
 
-The runtime diagram shows normal execution. Validation-only and preview modes
-branch before provisioning according to their command contract. Reads needed
-to finalize inputs can occur during preparation; all required checks must
-complete before provisioning writes.
+The HTTP and template boxes are generated artifact sets, not independent
+TypeSpec-processing pipelines. Resource qualification does not replace the
+separate compiler-host production-readiness gate.
+
+#### Normal waited command execution
+
+```mermaid
+sequenceDiagram
+    accTitle: Normal waited template command execution
+    accDescr: A command prepares and validates inputs without writes, composes and compiles Bicep, submits one incremental ARM deployment, waits, and returns a legacy-compatible result.
+    autonumber
+    participant S as CLI / PowerShell
+    participant C as Template command
+    participant B as Composer / compiler
+    participant A as ARM deployment
+    participant R as Resource APIs
+
+    S->>C: Command inputs
+    Note over C,R: Read-only preparation - no provisioning writes
+    C->>R: Read known existing dependencies<br/>and required metadata
+    R-->>C: Verified references and properties
+    C->>C: Finalize inputs, identities<br/>and resource references
+    C->>C: Shared validation<br/>and invocation capability checks
+    C->>B: Compose from typed inputs<br/>and references
+    B->>B: Compile parameterized Bicep<br/>with pinned toolchain
+    B-->>C: ARM JSON<br/>and compiler diagnostics
+    C->>C: Complete template-specific<br/>checks
+    Note over C,A: Provisioning begins only after required checks pass
+    C->>A: Submit one incremental deployment<br/>ARM JSON + separate parameter values
+    A-->>C: Operation status / initial result
+    loop Until terminal state, when polling is needed
+        C->>A: Poll operation status
+        A-->>C: Deployment status and diagnostics
+    end
+    opt Result reads required by command contract
+        C->>R: Retrieve command result values
+        R-->>C: Resource data
+    end
+    C-->>S: Legacy-compatible<br/>command result
+```
+
+The sequence shows successful normal waited execution. Errors are surfaced at
+their failing stage, as described under failure handling. Other execution modes
+preserve their own return timing and output contracts. Validation-only and
+preview modes branch before provisioning according to their command contract.
+Reads needed to finalize inputs can occur during preparation; all required
+checks must complete before provisioning writes.
 
 One deployment means one resource-deployment submission, not one HTTP request.
 Preparation reads, polling, and result retrieval can require additional calls.
@@ -652,24 +684,35 @@ review. In playback, run real customization, validation, composition, and the
 pinned compiler locally; replay only external HTTP interactions, without
 contacting Azure.
 
-```text
-Command inputs
-      |
-      v
-Real customization, validation, and composition
-      |                    ^
-      |                    | recorded preflight HTTP responses
-      v
-Real pinned compiler
-      |
-      v
-Verify generated deployment request against the recording
-      |
-      v
-Replay submission, polling, and readback HTTP responses
-      |
-      v
-Assert command result and failure behavior
+```mermaid
+sequenceDiagram
+    accTitle: Template scenario playback
+    accDescr: Real command generation runs while the HTTP recorder supplies captured responses. A changed deployment payload fails playback instead of receiving a recorded success.
+    autonumber
+    participant T as Scenario test
+    participant C as Real command pipeline
+    participant R as HTTP recorder + recording
+
+    T->>C: Command inputs
+    C->>R: Preflight HTTP requests
+    R-->>C: Matched recorded preflight responses
+    Note over C: Real customization, validation,<br/>composition and pinned compilation
+    C->>C: Generate template and parameters
+    C->>R: Deployment request with generated payload
+    R->>R: Sanitize and normalize<br/>Compare structural JSON
+    alt Expected request and deployment payload
+        R-->>C: Recorded deployment response
+        loop Polling and readback requests, as required
+            C->>R: HTTP request
+            R-->>C: Matched recorded response
+        end
+        C-->>T: Command result
+        T->>T: Assert legacy-compatible<br/>output
+    else Unexpected request or meaningful payload difference
+        R--xC: Safe playback mismatch error
+        C--xT: Test fails
+    end
+    Note over C,R: Only external HTTP interactions are replayed<br/>No Azure access<br/>No recorded-template substitution
 ```
 
 Never load a recorded template instead of generating it during scenario
