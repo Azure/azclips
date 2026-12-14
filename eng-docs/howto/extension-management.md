@@ -75,9 +75,10 @@ an existing pin only when a new version is successfully installed.
 Package IDs are matched case-insensitively, including on Linux. Add reuses the existing
 package directory's casing both for same-version detection and when adding another version.
 
-An existing version directory with no DLL declaring `[ExtensionVerb]` is not a successful
-no-op. Add reports an incomplete or invalid installation and leaves files and preferences
-untouched. Move only that version directory aside and retry add.
+An existing version directory without a usable conventional extension index declaring
+`[ExtensionVerb]` is not a successful no-op. Add and update share contract validation,
+report an incomplete or invalid installation, and leave files and preferences untouched.
+Move only that version directory aside and retry the command.
 
 New payloads are extracted and validated in a discovery-excluded staging directory before
 publication. Failed adds clean up only the new payload and preserve existing versions and preferences.
@@ -198,6 +199,8 @@ An already available target is a no-op, including with `--force`: no files or pr
 change and the result has `updated: false`. Pin protection still applies before target
 resolution. Use `extension pin --name <name> --version <v>` to select an already
 available version rather than using update as a rollback command.
+The result's `verb` and `verbs` describe the target version, even when another version
+remains selected.
 
 Feed precedence is explicit `--feed-url`, an existing source preference when available,
 then configured NuGet feeds. Normal updates do not create or rewrite unpinned registry
@@ -206,6 +209,9 @@ record. A moved pin records the new installation's timestamp and the supplied or
 source if known; otherwise its source remains null. Discovery's display-time timestamp
 fallback is unchanged.
 
+Add and update read verbs and command leaves from the conventional
+`<assembly name>.ExtensionIndex` used by runtime discovery; declarations on other types
+do not contribute to that contract.
 New payloads are staged and checked for compatibility, namespaces, and leaf conflicts
 before publication. Failure removes only this attempt's staging/new payload; existing
 versions and persisted preferences remain unchanged.

@@ -121,21 +121,8 @@ public class AddExtensionProcessor : IProcessor
         var registry = store.Load();
         if (installation.AlreadyInstalled)
         {
-            var existingVerbs = ExtensionVerbReader.ReadVerbs(installPath);
-            if (existingVerbs.Count == 0)
-            {
-                throw AzclipsErrorException.ExtensionNotFound(
-                    $"Extension '{packageId}@{version}' has an incomplete or invalid installation at '{installPath}': " +
-                    "no extension DLL declaring [ExtensionVerb] was found. " +
-                    "Move this version directory aside and retry add. No files or preferences were changed.",
-                    new Dictionary<string, object?>
-                    {
-                        ["packageId"] = packageId,
-                        ["version"] = version,
-                        ["installPath"] = installPath,
-                    });
-            }
-            var existingContributions = LeafReader.ReadCliLeafKeys(installPath).Select(key =>
+            var (existingVerbs, existingLeaves) = installation.ReadContract();
+            var existingContributions = existingLeaves.Select(key =>
             {
                 var (verb, path) = LeafReader.SplitLeafKey(key);
                 return new Contribution { Verb = verb, Path = path };
@@ -163,9 +150,7 @@ public class AddExtensionProcessor : IProcessor
                 });
         }
 
-        // Read declared verb(s) from installed DLLs without executing extension code.
-        // [ExtensionVerb] is repeatable; an extension may claim multiple namespaces.
-        var verbs = ExtensionVerbReader.ReadVerbs(installPath);
+        var (verbs, leafKeys) = installation.ReadContract();
         if (verbs.Count == 0)
         {
             throw AzclipsErrorException.VerbConflict(
@@ -178,9 +163,6 @@ public class AddExtensionProcessor : IProcessor
         // Verbs are shared across extensions; collisions resolve per-leaf at the (verb, path)
         // tuple level below via ExtensionAddPlanner's LeafConflict guard.
 
-        // Read leaves (s_cliTable keys) from the installed DLLs and conflict-check every
-        // (verb, path) tuple against the registry.
-        var leafKeys = LeafReader.ReadCliLeafKeys(installPath);
         activity?.SetTag("extension.contribution_count", leafKeys.Count);
         // File registry only carries preferences (contributions are stripped on Save); overlay
         // live discovery so PlanContributions can see already-installed leaves and detect collisions.

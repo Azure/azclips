@@ -292,6 +292,73 @@ public sealed class ExtensionUpdateTests : IDisposable
         Assert.Equal(before, File.ReadAllText(_store.Path));
     }
 
+    [Fact]
+    public void ExistingTargetWithMalformedIndexIsRejected()
+    {
+        Discover("1.0.0");
+        Directory.CreateDirectory(VersionDirectory("2.0.0"));
+        var target = Path.Combine(VersionDirectory("2.0.0"), "Azclips.Tests.Fixtures.Malformed.dll");
+        File.Copy(FixturePath("Malformed"), target);
+        Assert.Throws<InvalidOperationException>(() => LeafReader.ReadContract(VersionDirectory("2.0.0")));
+
+        var error = Assert.ThrowsAny<AzclipsErrorException>(() => new UpdateExtensionProcessor
+        {
+            Name = PackageId, Version = "2.0.0", FeedUrl = Feed,
+        }.Process());
+
+        Assert.Equal("ExtensionNotFound", error.Code);
+    }
+
+    [Fact]
+    public void UpdateIgnoresVerbDeclarationsOutsideCanonicalIndex()
+    {
+        var dll = Discover("1.0.0");
+        File.Delete(dll);
+        var canonicalDll = Path.Combine(VersionDirectory("1.0.0"), "Azclips.Tests.Fixtures.ExtraVerb.dll");
+        File.Copy(FixturePath("ExtraVerb"), canonicalDll);
+        _discovered.Clear();
+        _discovered.Add(Candidate("1.0.0", canonicalDll, ["primary"]));
+        Assert.Equal(new[] { "primary" }, LeafReader.ReadContract(VersionDirectory("1.0.0")).Verbs);
+        CreatePackage("2.0.0", fixture: "ExtraVerb");
+
+        var result = Result(new UpdateExtensionProcessor
+        {
+            Name = PackageId, Version = "2.0.0", FeedUrl = Feed,
+        });
+
+        Assert.True(result.GetProperty("Updated").GetBoolean());
+        Assert.Equal(new[] { "primary" },
+            result.GetProperty("Verbs").EnumerateArray().Select(v => v.GetString()));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ExistingTargetResultUsesTargetContract(bool discovered)
+    {
+        Discover("2.0.0");
+        Directory.CreateDirectory(VersionDirectory("1.0.0"));
+        var target = Path.Combine(VersionDirectory("1.0.0"), "Azclips.Tests.Fixtures.ExtraVerb.dll");
+        File.Copy(FixturePath("ExtraVerb"), target);
+        if (discovered)
+        {
+            _discovered.Add(Candidate("1.0.0", target, ["primary"]));
+        }
+        Assert.Equal(new[] { "primary" }, LeafReader.ReadContract(VersionDirectory("1.0.0")).Verbs);
+
+        var result = Result(new UpdateExtensionProcessor
+        {
+            Name = PackageId, Version = "1.0.0", FeedUrl = Feed,
+        });
+
+        Assert.False(result.GetProperty("Updated").GetBoolean());
+        Assert.Equal("2.0.0", result.GetProperty("PreviousVersion").GetString());
+        Assert.Equal("1.0.0", result.GetProperty("Version").GetString());
+        Assert.Equal(new[] { "primary" },
+            result.GetProperty("Verbs").EnumerateArray().Select(v => v.GetString()));
+        Assert.Equal("primary", result.GetProperty("Verb").GetString());
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("not-a-version")]
@@ -367,14 +434,18 @@ public sealed class ExtensionUpdateTests : IDisposable
         _store.Save(registry);
     }
 
-    private void CreatePackage(string version, bool valid = true)
+    private static string FixturePath(string fixture) => Path.Combine(RepoLocator.GetRepoRoot(), "tests", "Fixtures",
+        fixture, "bin", new DirectoryInfo(AppContext.BaseDirectory).Parent!.Name, "net10.0",
+        $"Azclips.Tests.Fixtures.{fixture}.dll");
+
+    private void CreatePackage(string version, bool valid = true, string fixture = "SharedAlpha")
     {
         var builder = new PackageBuilder { Id = PackageId, Version = NuGetVersion.Parse(version), Description = "Update fixture" };
         builder.Authors.Add("Tests");
         builder.Files.Add(new PhysicalPackageFile
         {
-            SourcePath = FixtureDll,
-            TargetPath = valid ? $"lib/net10.0/{PackageId}.dll" : "content/unused.dll",
+            SourcePath = FixturePath(fixture),
+            TargetPath = valid ? $"lib/net10.0/Azclips.Tests.Fixtures.{fixture}.dll" : "content/unused.dll",
         });
         using var stream = File.Create(Path.Combine(Feed, $"{PackageId}.{version}.nupkg"));
         builder.Save(stream);

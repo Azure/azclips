@@ -4,6 +4,7 @@
 using Core.Abstractions;
 using Core.Configuration.Options;
 using Core.DependencyInjection;
+using Core.Extensions;
 using NuGet.Common;
 using NuGet.Configuration;
 using NuGet.Frameworks;
@@ -190,6 +191,36 @@ public class ExtensionInstaller
         public string InstallPath { get; }
         public string ContentPath => _stagingPath ?? InstallPath;
         public bool AlreadyInstalled => _stagingPath is null;
+
+        public (IReadOnlyList<string> Verbs, IReadOnlyList<string> LeafKeys) ReadContract()
+        {
+            (IReadOnlyList<string> Verbs, IReadOnlyList<string> LeafKeys) contract;
+            try
+            {
+                contract = LeafReader.ReadContract(ContentPath);
+            }
+            catch (InvalidOperationException ex) when (AlreadyInstalled)
+            {
+                throw InvalidInstallation(ex.Message);
+            }
+
+            if (AlreadyInstalled && contract.Verbs.Count == 0)
+            {
+                throw InvalidInstallation("No extension index declaring [ExtensionVerb] was found.");
+            }
+            return contract;
+
+            AzclipsErrorException InvalidInstallation(string reason) =>
+                AzclipsErrorException.ExtensionNotFound(
+                    $"Extension '{PackageId}@{Version}' has an incomplete or invalid installation at '{ContentPath}': " +
+                    $"{reason} Move this version directory aside and retry the command. No files or preferences were changed.",
+                    new Dictionary<string, object?>
+                    {
+                        ["packageId"] = PackageId,
+                        ["version"] = Version,
+                        ["installPath"] = ContentPath,
+                    });
+        }
 
         public void Commit(Action savePreferences)
         {

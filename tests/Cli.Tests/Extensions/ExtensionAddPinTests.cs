@@ -279,6 +279,51 @@ public sealed class ExtensionAddPinTests : IDisposable
         AssertStagingEmpty();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Add_UsesOnlyCanonicalIndexContract(bool alreadyInstalled)
+    {
+        var package = CreatePackage("1.0.0", fixture: "ExtraVerb");
+        if (alreadyInstalled)
+        {
+            Directory.CreateDirectory(VersionDirectory("1.0.0"));
+            File.Copy(FixtureDll("ExtraVerb"),
+                System.IO.Path.Combine(VersionDirectory("1.0.0"), "Azclips.Tests.Fixtures.ExtraVerb.dll"));
+        }
+
+        var result = JsonSerializer.SerializeToElement(new AddExtensionProcessor { Path = package }.Process());
+
+        Assert.Equal("primary", result.GetProperty("Verb").GetString());
+        Assert.Equal(new[] { "primary" },
+            result.GetProperty("Verbs").EnumerateArray().Select(v => v.GetString()));
+        var contribution = Assert.Single(result.GetProperty("Contributions").EnumerateArray());
+        Assert.Equal("primary", contribution.GetProperty("Verb").GetString());
+        Assert.Equal("run", contribution.GetProperty("Path").GetString());
+        Assert.False(File.Exists(_store.Path));
+        AssertStagingEmpty();
+    }
+
+    [Fact]
+    public void Add_MalformedInstalledIndexFailsWithoutChangingFilesOrPreferences()
+    {
+        InstallExisting(pinned: true);
+        var preferences = File.ReadAllText(_store.Path);
+        Directory.CreateDirectory(VersionDirectory("2.0.0"));
+        var dll = System.IO.Path.Combine(VersionDirectory("2.0.0"), "Azclips.Tests.Fixtures.Malformed.dll");
+        File.Copy(FixtureDll("Malformed"), dll);
+        var bytes = File.ReadAllBytes(dll);
+
+        var error = Assert.ThrowsAny<AzclipsErrorException>(() =>
+            new AddExtensionProcessor { Name = PackageId, Version = "2.0.0", FeedUrl = _root, Pin = true }.Process());
+
+        Assert.Equal("ExtensionNotFound", error.Code);
+        Assert.Contains("implement IExtensionIndex", error.Message);
+        Assert.Equal(bytes, File.ReadAllBytes(dll));
+        Assert.Equal(preferences, File.ReadAllText(_store.Path));
+        AssertStagingEmpty();
+    }
+
     [Fact]
     public void ForceIsRejectedForAdd_ButStillAcceptedForUpdate()
     {
@@ -349,15 +394,15 @@ public sealed class ExtensionAddPinTests : IDisposable
         _store.Save(registry);
     }
 
-    private string CreatePackage(string version, bool valid = true, string? packageId = null)
+    private string CreatePackage(string version, bool valid = true, string? packageId = null, string fixture = "SharedAlpha")
     {
         packageId ??= PackageId;
         var builder = new PackageBuilder { Id = packageId, Version = NuGetVersion.Parse(version), Description = "Add test fixture" };
         builder.Authors.Add("Tests");
         builder.Files.Add(new PhysicalPackageFile
         {
-            SourcePath = FixtureDll(),
-            TargetPath = valid ? $"lib/net10.0/{PackageId}.dll" : "content/unused.dll",
+            SourcePath = FixtureDll(fixture),
+            TargetPath = valid ? $"lib/net10.0/Azclips.Tests.Fixtures.{fixture}.dll" : "content/unused.dll",
         });
         var feed = System.IO.Path.Combine(_root, "feed");
         Directory.CreateDirectory(feed);
@@ -367,8 +412,8 @@ public sealed class ExtensionAddPinTests : IDisposable
         return path;
     }
 
-    private static string FixtureDll() => System.IO.Path.Combine(RepoLocator.GetRepoRoot(), "tests", "Fixtures",
-        "SharedAlpha", "bin", new DirectoryInfo(AppContext.BaseDirectory).Parent!.Name, "net10.0", $"{PackageId}.dll");
+    private static string FixtureDll(string fixture = "SharedAlpha") => System.IO.Path.Combine(RepoLocator.GetRepoRoot(), "tests", "Fixtures",
+        fixture, "bin", new DirectoryInfo(AppContext.BaseDirectory).Parent!.Name, "net10.0", $"Azclips.Tests.Fixtures.{fixture}.dll");
 
     private void AssertStagingEmpty()
     {
