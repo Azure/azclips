@@ -34,6 +34,63 @@ AzClips is building resource-create commands using dynamically composed Bicep.
    submit one incremental ARM deployment after read-only preparation. Bicep
    handles language-level processing; ARM executes the graph.
 
+The graph shows the proposed process, not completed implementation. Each step
+names its task and tool/dependency. Dashed amber boxes mark integration choices
+for Bicep team review.
+
+```mermaid
+flowchart LR
+    accTitle: Resource-create process and critical tool dependencies
+    accDescr: Build-time TypeSpec processing generates Bicep types and typed inputs. A pinned compiler and catalogue qualify the resource contract. Runtime customization composes and compiles Bicep, while separate parameter values join ARM JSON only at deployment submission.
+    subgraph build["Build time - generate, qualify and package"]
+        direction TB
+        contract["Compile TypeSpec<br/>Tool: compiler + ARM libraries<br/>Pinned sources + API version"]
+        emit["Emit types + source map<br/>Tool: typespec-bicep<br/>POC patch; official hook open"]
+        generate["Generate typed inputs + bindings<br/>Tool: AzClips codegen<br/>Preserve create semantics"]
+        toolchain["Pin compiler + catalogue<br/>Dependency: compatible versions<br/>Open: type alignment"]
+        audit["Audit full writable contract<br/>Tool: AzClips gate + compiler probes<br/>FAIL / UNKNOWN blocks use"]
+        assets["Package qualified assets<br/>Inputs, bindings + provenance<br/>Include offline compiler assets"]
+        contract --> emit --> generate --> audit
+        toolchain --> audit
+        audit -->|PASS| assets
+    end
+
+    subgraph runtime["Runtime - no TypeSpec processing"]
+        direction TB
+        prepare["Prepare typed resource graph<br/>Tool: AzClips customization<br/>Read-check existing references"]
+        compose["Compose parameterized Bicep<br/>Tool: AzClips composer<br/>Symbols, scopes + references"]
+        compile["Compile + inspect diagnostics<br/>Tool: pinned Bicep compiler<br/>Core vs JSON-RPC: open"]
+        parameters["Bind concrete parameter values<br/>Tool: generated bindings<br/>No secrets in Bicep source"]
+        deploy["Submit incremental deployment<br/>Tool: ARM deployments<br/>Execute resource graph"]
+        prepare --> compose --> compile
+        prepare -->|Values| parameters
+        compile -->|ARM JSON| deploy
+        parameters -->|Separate parameters| deploy
+    end
+
+    build --> runtime
+
+    classDef dependencyNode fill:#dbeafe,stroke:#2563eb,color:#172554
+    classDef processNode fill:#f3e8ff,stroke:#9333ea,color:#3b0764
+    classDef artifactNode fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef gateNode fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef reviewNode fill:#fef3c7,stroke:#d97706,color:#78350f,stroke-dasharray:5 3
+    classDef serviceNode fill:#cffafe,stroke:#0891b2,color:#164e63
+    class contract,toolchain dependencyNode
+    class generate,prepare,compose processNode
+    class assets,parameters artifactNode
+    class audit gateNode
+    class emit,compile reviewNode
+    class deploy serviceNode
+    style build fill:#f8fafc,stroke:#64748b,color:#0f172a
+    style runtime fill:#f8fafc,stroke:#64748b,color:#0f172a
+```
+
+Generated Bicep types do not automatically populate the compiler catalogue.
+Qualification must establish contract alignment, and runtime compilation uses
+the same qualified compiler/catalogue pins. Source correspondence and compiler
+hosting remain the review topics in sections 6 and 7.
+
 Concrete resource values, including secrets, remain separate deployment
 parameters rather than being interpolated into Bicep source. Incremental
 deployment is not a property-level patch, transaction, or rollback mechanism.
