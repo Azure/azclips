@@ -69,10 +69,10 @@ Node.js toolchain.
 ```text
 BUILD TIME
 
-Selected TypeSpec API create contract
+Pinned TypeSpec sources + selected API versions
                   |
                   v
-Existing codegen IR + reusable deployment metadata
+Shared IR pipeline + reusable deployment metadata
                   |
                   v
 HTTP/template input projections + resource schemas + bindings
@@ -119,6 +119,39 @@ complete before provisioning writes.
 
 One deployment means one resource-deployment submission, not one HTTP request.
 Preparation reads, polling, and result retrieval can require additional calls.
+
+### Shared generation baseline
+
+HTTP command generation and template resource generation must consume the same
+pinned sources and API-version selections through the shared IR pipeline,
+including its transformed projections. They must not independently resolve
+"latest" sources or versions.
+
+For each selected source/resource contract, both projections must share:
+
+- The same TypeSpec source revision, entrypoint, and imported source dependencies.
+- The same selected resource API version and extracted contract metadata,
+  including properties, constraints, visibility, and nullability.
+- A reproducible TypeSpec compiler/library configuration and the applicable
+  shared IR schema and transformation configuration.
+
+This keeps template create aligned with the generated HTTP read/update commands
+for that contract. It does not impose one global API-version date: Compute,
+Network, and Storage can use different versions within the same extension.
+The ARM deployment-service API version is also distinct from the resource API
+versions used inside a template.
+
+Record sufficient provenance to associate HTTP outputs, template inputs,
+bindings, and qualification evidence with that shared baseline. Generation and
+qualification must reject mismatched or stale artifacts; unproven provenance
+blocks eligibility. Relevant source/toolchain changes require regeneration of
+affected outputs and refreshed qualification evidence.
+
+If the pinned Bicep compiler/catalogue cannot support a selected resource API
+version, template qualification fails. Do not silently downgrade only template
+create or change the shared selection to obtain a pass. Matching versions
+prevents contract drift; it does not replace output and behavioral compatibility
+tests.
 
 ### Responsibilities
 
@@ -262,6 +295,10 @@ The resource capability gate answers:
 
 Run it for a resource type, concrete API version, and pinned source/toolchain
 combination, not merely for a TypeSpec file that compiles.
+
+As a prerequisite, verify that participating HTTP and template artifacts match
+the [shared generation baseline](#shared-generation-baseline). Mismatched or
+stale artifacts fail qualification; unproven provenance yields UNKNOWN.
 
 1. Resolve the ARM resource registration, create operation, request model,
    resource identity, and scope unambiguously.
@@ -581,6 +618,7 @@ before production readiness is claimed; this design does not invent thresholds.
 
 | Area | Focused qualification cases |
 | --- | --- |
+| Generation baseline | Reject mismatched source revisions, API-version selections, and stale artifacts; block unproven provenance while allowing different resources to use their selected versions. |
 | Contract preservation | Full writable paths, nested-name metadata, nullable numeric bounds, collections/dictionaries, unions, and fixed/extensible enums. |
 | Shared validation | Finalized API/template values, nested constraints, requiredness, omission/null, symbolic-value handling, and safe sensitive-input errors. |
 | Reference preflight | Existing/missing/unauthorized/failed reads, compatibility checks, no existence probe for same-deployment resources, and no writes on preflight failure. |
@@ -707,6 +745,9 @@ All checklist items below are pending production work, not completed POC claims.
 
 - [ ] Reuse/extend existing IR metadata for complete writable create contracts,
   identity/scope mappings, source correspondence, constraints, and provenance.
+- [ ] Enforce a shared pinned source/version/toolchain baseline for HTTP and
+  template generation; test rejection of mismatched, stale, and unproven
+  artifacts without requiring one global resource API version.
 - [ ] Generate HTTP/template input projections and typed bindings from that
   contract, preserving omitted/null semantics and supporting symbolic values
   without a parallel hand-maintained schema or universal orchestration planner.
