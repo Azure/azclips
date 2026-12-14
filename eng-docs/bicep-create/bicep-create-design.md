@@ -884,6 +884,10 @@ boundaries:
 
 ## References
 
+### Bicep team review
+
+- [Design confirmations and integration questions](bicep-team-design-review.md)
+
 ### Existing implementation evidence
 
 - [C# model emission](../../toolkit/packages/generator/src/Generation/Generators/ModelGenerator.cs)
