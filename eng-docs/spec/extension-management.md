@@ -65,7 +65,7 @@ All under `az extension`. Kebab-case CLI convention.
 | `az extension add --name <pkg> [--version <version>] [--pin]` | Install alongside existing versions. Already-installed versions are no-ops, including with `--pin`. A normal add preserves an existing pin; `--pin` moves it to the newly installed version. `--force` is not accepted. |
 | `az extension list`                            | Show installed extensions: name, `selectedVersion`, namespaces, install source, install date, and every discovered candidate per package (`candidates: [{ version, tier, location }]`, sorted by SemVer descending across Bundled + Installed tiers). `--by-verb` regroups output verb-headed (§3.5). |
 | `az extension remove --name <name> (--version <v> \| --all) [--force]` | Require exactly one removal scope. Delete only matching Installed versions, or the Installed package directory with `--all`; never delete Bundled copies. A pinned target requires `--force`. After deletion succeeds, clear only a preference targeting a removed version; preserve unaffected preferences. Report removed versions, not subsequent dispatch selection. Missing Installed targets return `ExtensionNotFound`. |
-| `az extension update <name>[@<version>]`       | Install newer version, replacing the old one in place. Fails on pinned extensions unless `--force`.                                                                                                                                                                                                   |
+| `az extension update --name <name> [--version <v>] [--feed-url <url>] [--force]` | Resolve current selection through discovery, stage and validate the target, and install alongside previous versions. Bundled-selected packages can update into Installed; never modify Bundled files. Pin protection requires `--force`, which moves the pin to a successfully installed new version. Already available targets are no-ops; ordinary unpinned updates do not write registry entries. |
 | `az extension pin --name <name> [--version <v>]` | Pin an already discovered version (Bundled or Installed); never install implicitly. Without a version, capture the discovery-selected version, not stale registry bookkeeping. Missing versions fail with available versions and preserve preferences. |
 | `az extension unpin --name <name>` | Remove only the package's registry entry, including legacy unpinned entries. Retain all payloads and unrelated preferences; report the resulting default selection. |
 | `az extension show <name>`                     | Detail view: full path, version, namespaces, contributions, source feed, install date, compat range.                                                                                                                                                                                                  |
@@ -278,15 +278,27 @@ public class ExtensionIndex : IExtensionIndex { ... }
 6. Publish the new version directory without overwriting an existing version. Only `--pin` saves the new pin preference transactionally (write-with-timestamp-guard, §4.7). Without `--pin`, do not create or modify any registry entry, whether pinned, unpinned, or absent.
 7. On failure, delete only this attempt's staging directory or newly published payload; existing versions and persisted preferences remain unchanged. Cleanup failures are reported.
 
-This retention policy applies to `add`. `update` still purges sibling versions; changing that
-behavior and adding a version selector to `remove` are separate work items.
+`extension update` uses the same staged installation and retention mechanism. Resolve
+the current version, namespaces, and contributions from discovery with preferences
+overlaid, not file-registry install bookkeeping. Explicit `--feed-url` takes precedence
+over an available source preference, then configured NuGet feeds. Do not invent missing
+source/install records. A successful forced update of a pinned package moves its pin
+to the new version, recording the new install timestamp and supplied/existing source
+when known. Other updates leave preferences unchanged. Bundled-only or Bundled-selected
+packages can install a new version into Installed; Bundled files are never mutated.
 
-Discovery-first update lookup without an add-created registry entry is tracked in
-[Azure/CLIPS#1266](https://github.com/Azure/CLIPS/issues/1266). Plain pin captures the
-discovery-selected version; explicit pin targets use NuGet release equality and must
-already be discovered. Invalid version syntax fails with `UsageError`; missing versions
-fail with `ExtensionNotFound` without changing preferences. The temporary preview gap in
-update support for registry-free installs is accepted while that follow-up is pending.
+Pin protection is checked before target resolution. An already discovered target
+(Bundled or Installed), or a valid already-installed target, is a no-op even with
+`--force`: report `updated: false` and preserve all files/preferences. NuGet release
+equality applies. A non-discovered existing target directory without an extension
+declaration fails as incomplete rather than being overwritten. New targets must pass
+compatibility, namespace-equality against the current discovery-selected version, and
+per-leaf conflict validation before publication. Failed validation or preference saves
+roll back only the attempted new installation. Never purge sibling versions.
+
+Plain pin captures the discovery-selected version; explicit pin targets use NuGet
+release equality and must already be discovered. Invalid version syntax fails with
+`UsageError`; missing versions fail with `ExtensionNotFound` without changing preferences.
 
 `extension remove`: validate name and exclusive `--version`/`--all` scope → resolve Installed targets → reject a pinned target unless `--force` → delete dir(s), verifying absence → clear preference only if it targets a removed version → report removed versions.
 
@@ -512,7 +524,7 @@ Tracked, not v1.
 - **`AZCLIPS_DISABLE_COMPAT_CHECK` env var.** Neither az-cli nor Az PS has one. Runtime warn-and-skip is already forgiving. Additive in ~3 lines when needed.
 - **`AzclipsCmdletBase : PSCmdlet`** so the PS surface gets `CompatibilityGuard.CheckAssembly` for free in `BeginProcessing`, instead of duplicating the guard call across the ~12 cmdlet entry points across four modules. Skipped in v1 because the base type doesn't exist yet and rebasing every cmdlet is its own refactor.
 - **Bounded LRU on the ALC cache** if memory matters (§4.5). Worst case ~100MB for 20 extensions today, acceptable for the TUI. Revisit only if profiling demands it.
-- **Update retention.** `add` retains versions using discovery plus the package-scoped pin preference, without a schema change. `pin --version` selects a discovered version for rollback; `remove --version` cleans up an individual Installed version and `remove --all` removes all Installed versions. Retaining siblings during `update` remains follow-up work.
+- **Side-by-side lifecycle.** `add` and `update` retain versions using discovery plus the package-scoped pin preference, without a schema change. `pin --version` selects a discovered version for rollback; `remove --version` cleans up an individual Installed version and `remove --all` removes all Installed versions.
 - **Latency / cache guardrails.** (a) If needed, add caching around discovery metadata collection on network home dirs (SMB/NFS/OneDrive); local-SSD impact today is negligible. (b) BenchmarkDotNet target in `tests/Benchmark/` asserting a leaf-miss hot path stays under a p99 budget (~300ms), plus an assembly-load-counter contract test asserting the dispatcher never spins up an ALC on miss. Insurance against drift toward az-cli's load-everything-on-CNF behavior.
 - **Explicit `--override` for `extension add`** (informed by az-cli's `overwrite_order_in_cli.md`). v1 rejects all leaf collisions at install time, no exceptions. vNext relaxes this with an opt-in `--override "verb path[, ...]"` flag that lets a new extension take ownership of specific leaves while preserving the **stack** model committed in §4.1: the displaced contributor is pushed down (not removed), `extension list --by-verb` annotates the override, and `extension remove` of the top-of-stack contributor restores the next one underneath. Built-in displacement uses the same mechanism. This is a strict improvement over az-cli's silent alphabetical-name-wins overwrite (no audit trail, no restore-on-remove, see [`doc/overwrite_order_in_cli.md`](https://github.com/Azure/azure-cli/blob/main/doc/overwrite_order_in_cli.md)). Schema cost: additive only — a `displaced: [...]` field on the contribution object plus an `overriddenAt` timestamp.
 - **Aggregated namespace help.** Whether `az vm --help` auto-merges leaves across contributors or each contributor advertises separately. The per-leaf ownership model guarantees the data shape; help branch decides the rendering.
