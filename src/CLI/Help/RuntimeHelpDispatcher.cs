@@ -44,10 +44,16 @@ public sealed class RuntimeHelpDispatcher
     }
 
     public RuntimeHelpDispatcher(IEngine engine, OutputStreams streams, TextWriter? output)
+        : this(engine, streams, output, sections: null)
+    {
+    }
+
+    public RuntimeHelpDispatcher(
+        IEngine engine, OutputStreams streams, TextWriter? output, IReadOnlyList<HelpSection>? sections)
         : this(
             engine,
             ExtensionHintTable.Default,
-            new RuntimeHelpRenderer(ShouldBoldHeaders(output)),
+            new RuntimeHelpRenderer(sections, ShouldBoldHeaders(output)),
             output ?? Console.Out,
             streams)
     {

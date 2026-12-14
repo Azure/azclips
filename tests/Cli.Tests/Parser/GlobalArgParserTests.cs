@@ -2,6 +2,7 @@
 // Licensed under the MIT License.
 
 using Core.Cli.Parser;
+using Core.Cli.Help;
 using Core.Cli.Version;
 using Core.Abstractions;
 using Core.Extensions;
@@ -16,6 +17,126 @@ namespace Cli.Tests.Parser;
 /// </summary>
 public class GlobalArgParserTests
 {
+    [Theory]
+    [InlineData("--help output=terminal sections=examples,parameters", "")]
+    [InlineData("--version --help output=terminal sections=examples,parameters", "--version")]
+    [InlineData("vm --help sections=commands,subgroups output=terminal", "vm")]
+    [InlineData("vm create --HELP OUTPUT=TERMINAL SECTIONS=EXAMPLES,PARAMETERS", "vm create")]
+    [InlineData("vm create --name output=resource --help sections=examples,parameters", "vm create")]
+    [InlineData("vm create --help sections=examples,parameters --name output=resource", "vm create")]
+    public void Parse_ComposableHelp_PreservesTopicAndTypesTheRequest(string commandLine, string path)
+    {
+        var result = GlobalArgParser.Parse(commandLine.Split(' '));
+
+        Assert.NotNull(result.Help);
+        Assert.Equal(path, string.Join(" ", result.Help.Path));
+        Assert.Equal(HelpRequestOrigin.Explicit, result.Help.Origin);
+        Assert.NotNull(result.Help.Sections);
+        Assert.Equal(2, result.Help.Sections.Count);
+        Assert.Null(result.Version);
+    }
+
+    [Fact]
+    public void Parse_HelpOutput_IsIndependentOfResultOutput()
+    {
+        var result = GlobalArgParser.Parse(
+            ["vm", "create", "--output=json", "--help", "output=terminal", "sections=examples", "--query", "output=resource"]);
+
+        Assert.Equal(OutputFormat.Json, result.Output);
+        Assert.Equal("output=resource", result.Query);
+        Assert.Equal(HelpOutput.Terminal, result.Help!.Output);
+        Assert.Equal([HelpSection.Examples], result.Help.Sections);
+    }
+
+    [Theory]
+    [InlineData("vm create --help output=online", "Expected: terminal")]
+    [InlineData("vm create --help output=", "Expected: terminal")]
+    [InlineData("vm create --help out=terminal", "Expected: output, sections")]
+    [InlineData("vm create --help sections=", "Unknown help section")]
+    [InlineData("vm create --help sections=examples,", "Unknown help section")]
+    [InlineData("vm create --help sections=examples,,parameters", "Unknown help section")]
+    [InlineData("vm create --help sections=summary", "Unknown help section")]
+    [InlineData("vm create --help sections=EXAMPLES,examples", "Duplicate help section")]
+    [InlineData("vm create --help output=terminal OUTPUT=terminal", "Duplicate help key")]
+    [InlineData("vm create --help sections=examples sections=parameters", "Duplicate help key")]
+    [InlineData("vm create --help output = terminal", "key=value")]
+    [InlineData("vm create --help output= terminal", "key=value")]
+    [InlineData("vm create --help sections=examples unexpected", "key=value")]
+    [InlineData("vm create --help unexpected", "key=value")]
+    [InlineData("vm create --help=terminal", "Attached help values")]
+    [InlineData("--help=terminal", "Attached help values")]
+    [InlineData("vm create -h=terminal", "Attached help values")]
+    [InlineData("vm create -h sections=examples", "require long '--help'")]
+    [InlineData("vm create -help output=terminal", "require long '--help'")]
+    [InlineData("vm create -? sections=examples", "require long '--help'")]
+    [InlineData("vm create --? output=terminal", "require long '--help'")]
+    [InlineData("help vm create sections=examples", "require long '--help'")]
+    [InlineData("help vm create --debug sections=examples", "require long '--help'")]
+    [InlineData("vm create -h --debug sections=examples", "require long '--help'")]
+    [InlineData("vm create --help sections=examples --debug sections=parameters", "contiguous")]
+    [InlineData("vm create --help --debug sections=examples", "contiguous")]
+    [InlineData("vm create --help --output json output=terminal", "contiguous")]
+    [InlineData("vm create --help sections=examples --help", "only one help token")]
+    [InlineData("vm create -h --help sections=examples", "only one help token")]
+    [InlineData("help vm create --help sections=examples", "only one help token")]
+    [InlineData("--help sections=groups --help", "only one help token")]
+    public void Parse_InvalidHelpAssignments_AreUsageErrors(string commandLine, string diagnostic)
+    {
+        var error = Assert.Throws<UsageErrorException>(
+            () => GlobalArgParser.Parse(commandLine.Split(' ')));
+
+        Assert.Equal(2, error.ExitCode);
+        Assert.Contains(diagnostic, error.Message);
+    }
+
+    [Theory]
+    [InlineData("vm create --help sections=examples --query sections=resource")]
+    [InlineData("vm create --help sections=examples --query=sections=resource")]
+    [InlineData("vm create --help sections=examples --tags output=resource sections=data")]
+    [InlineData("vm create --tags output=resource sections=data --help sections=examples")]
+    public void Parse_HelpDoesNotInterpretOptionValuesAsAssignments(string commandLine)
+    {
+        var result = GlobalArgParser.Parse(commandLine.Split(' '));
+
+        Assert.Equal(["vm", "create"], result.Help!.Path);
+        Assert.Equal([HelpSection.Examples], result.Help.Sections);
+    }
+
+    [Theory]
+    [InlineData("--query --help")]
+    [InlineData("--query --help=terminal")]
+    [InlineData("vm create --query --help sections=resource")]
+    public void Parse_ConsumedGlobalValues_AreNotHelpTokens(string commandLine)
+    {
+        var result = GlobalArgParser.Parse(commandLine.Split(' '));
+
+        Assert.True(result.Help is null || result.Help.Origin == HelpRequestOrigin.Synthesized);
+    }
+
+    [Fact]
+    public void Parse_BareHelpRepeats_AndSynthesizedOriginsRemainUnchanged()
+    {
+        Assert.Equal(["vm", "create"], GlobalArgParser.Parse(["vm", "create", "--help", "--help"]).Help!.Path);
+        Assert.Null(GlobalArgParser.Parse(["--help", "--help"]).Help);
+        Assert.Equal(HelpRequestOrigin.Synthesized, GlobalArgParser.Parse([]).Help!.Origin);
+        Assert.Equal(HelpRequestOrigin.Synthesized, GlobalArgParser.Parse(["--debug"]).Help!.Origin);
+        Assert.Equal(HelpRequestOrigin.Explicit, GlobalArgParser.Parse(["--help"]).Help!.Origin);
+        Assert.Equal(HelpRequestOrigin.Explicit, GlobalArgParser.Parse(["help"]).Help!.Origin);
+        Assert.Equal(HelpRequestOrigin.Explicit, GlobalArgParser.Parse(["help", "vm"]).Help!.Origin);
+    }
+
+    [Fact]
+    public void FlatAssignments_PreserveValuesAndStopAtOptions_WithoutHelpSchema()
+    {
+        var assignments = FlatAssignmentReader.ReadBlock(
+            ["custom=a=b", "empty=", "--next", "other=value"], out var consumed);
+
+        Assert.Equal(2, consumed);
+        Assert.Equal(
+            [new KeyValuePair<string, string>("custom", "a=b"), new("empty", "")],
+            assignments);
+    }
+
     // ─── Bare invocation ─────────────────────────────────────────────────────────────
 
     [Fact]

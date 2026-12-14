@@ -101,6 +101,9 @@ public class ErrorHelpPolicyTests
         var request = ErrorHelpPolicy.CommandHelpRequest(Invocation("vm create"));
 
         Assert.Equal(new[] { "vm", "create" }, request.Path);
+        Assert.Equal(HelpRequestOrigin.Synthesized, request.Origin);
+        Assert.Null(request.Sections);
+        Assert.Null(request.Output);
     }
 
     private static CommandInvocation Invocation(string commandName)

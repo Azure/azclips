@@ -1,0 +1,166 @@
+// Copyright (c) Microsoft Corporation.
+// Licensed under the MIT License.
+
+using Core.Abstractions;
+using Core.Cli.Help;
+
+namespace Core.Cli.Parser;
+
+internal static class HelpAssignmentParser
+{
+    internal static HelpRequest? Parse(
+        ReadOnlySpan<string> args,
+        IReadOnlyList<string> positional,
+        IReadOnlyList<int> sourceIndices,
+        IReadOnlyList<int> globalLengths)
+    {
+        var helpIndices = new List<int>();
+        for (var i = 0; i < positional.Count; i++)
+        {
+            var token = positional[i];
+            var separator = token.IndexOf('=');
+            if (separator >= 0 && GlobalArgParser.IsHelpFlag(token[..separator]))
+            {
+                throw AzclipsErrorException.UsageError(
+                    "Attached help values are not supported. Use '--help output=terminal' or '--help sections=<list>'.");
+            }
+            if (GlobalArgParser.IsHelpFlag(token) ||
+                (i == 0 && token.Equals("help", StringComparison.OrdinalIgnoreCase)))
+            {
+                helpIndices.Add(i);
+            }
+        }
+
+        HelpRequest? request = null;
+        foreach (var helpIndex in helpIndices)
+        {
+            var token = positional[helpIndex];
+            var sourceIndex = sourceIndices[helpIndex];
+            var isLongHelp = token.Equals("--help", StringComparison.OrdinalIgnoreCase);
+            if (!isLongHelp)
+            {
+                // Plain `help` owns a topic path, not assignments; flag aliases own neither.
+                for (var i = helpIndex + 1; i < positional.Count && !positional[i].StartsWith('-'); i++)
+                {
+                    if (positional[i].Contains('='))
+                    {
+                        throw AzclipsErrorException.UsageError(
+                            "Help assignments require long '--help', for example 'az vm list --help sections=examples'.");
+                    }
+                }
+                if (!token.Equals("help", StringComparison.OrdinalIgnoreCase))
+                {
+                    ValidateRemainder(args, sourceIndex + 1, globalLengths);
+                }
+                continue;
+            }
+
+            var tail = args[(sourceIndex + 1)..];
+            // Preserve the existing `az --help <path>` fall-through, not a new topic syntax.
+            if (helpIndex == 0 && tail.Length > 0 && !tail[0].StartsWith('-') &&
+                !tail[0].Contains('='))
+            {
+                continue;
+            }
+
+            var assignments = FlatAssignmentReader.ReadBlock(tail, out var consumed);
+            ValidateRemainder(args, sourceIndex + 1 + consumed, globalLengths);
+            if (assignments.Count == 0)
+            {
+                continue;
+            }
+            if (helpIndices.Count > 1)
+            {
+                throw AzclipsErrorException.UsageError(
+                    "Specify only one help token when using help assignments.");
+            }
+
+            var (output, sections) = ParseAssignments(assignments);
+            var path = new List<string>();
+            if (helpIndex > 0)
+            {
+                // Intrinsic topics such as --version may themselves start with a dash.
+                path.Add(positional[0]);
+                for (var i = 1; i < helpIndex && !positional[i].StartsWith('-'); i++)
+                {
+                    path.Add(positional[i]);
+                }
+            }
+            request = new HelpRequest(path, HelpRequestOrigin.Explicit, output, sections);
+        }
+
+        return request;
+    }
+
+    private static void ValidateRemainder(
+        ReadOnlySpan<string> args, int start, IReadOnlyList<int> globalLengths)
+    {
+        var resourceOption = false;
+        for (var i = start; i < args.Length; i++)
+        {
+            if (globalLengths[i] > 0)
+            {
+                resourceOption = false;
+                i += globalLengths[i] - 1;
+            }
+            else if (args[i].StartsWith('-'))
+            {
+                resourceOption = true;
+            }
+            else if (!resourceOption)
+            {
+                throw AzclipsErrorException.UsageError(
+                    $"Unexpected token '{args[i]}'. Help assignments must form one contiguous key=value block immediately after '--help'.");
+            }
+            // Non-option tokens owned by a resource option are its data, not help assignments.
+        }
+    }
+
+    private static (HelpOutput? Output, IReadOnlyList<HelpSection>? Sections) ParseAssignments(
+        IReadOnlyList<KeyValuePair<string, string>> assignments)
+    {
+        var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        HelpOutput? output = null;
+        IReadOnlyList<HelpSection>? sections = null;
+        foreach (var (key, value) in assignments)
+        {
+            if (!keys.Add(key))
+            {
+                throw AzclipsErrorException.UsageError($"Duplicate help key '{key}'. Specify each key only once.");
+            }
+
+            if (key.Equals("output", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!value.Equals("terminal", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw AzclipsErrorException.UsageError(
+                        $"Unknown help output '{value}'. Expected: terminal.");
+                }
+                output = HelpOutput.Terminal;
+            }
+            else if (key.Equals("sections", StringComparison.OrdinalIgnoreCase))
+            {
+                var selected = new HashSet<HelpSection>();
+                foreach (var name in value.Split(','))
+                {
+                    if (!HelpSections.Names.TryGetValue(name, out var section))
+                    {
+                        throw AzclipsErrorException.UsageError(
+                            $"Unknown help section '{name}'. Expected: {string.Join(", ", HelpSections.Names.Keys)}.");
+                    }
+                    if (!selected.Add(section))
+                    {
+                        throw AzclipsErrorException.UsageError($"Duplicate help section '{name}'.");
+                    }
+                }
+                sections = selected.ToArray();
+            }
+            else
+            {
+                throw AzclipsErrorException.UsageError(
+                    $"Unknown help key '{key}'. Expected: output, sections.");
+            }
+        }
+        return (output, sections);
+    }
+}

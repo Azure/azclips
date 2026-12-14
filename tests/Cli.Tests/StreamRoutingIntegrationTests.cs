@@ -344,6 +344,55 @@ public class StreamRoutingIntegrationTests
     }
 
     [Fact]
+    public async Task ComposableHelp_RendersOnlySelectedSections_WithoutValidatingOrRunningCommand()
+    {
+        var (exit, stdout, stderr) = await RunCliAsync(
+            "vm", "create", "--name", "output=resource", "--help",
+            "output=terminal", "sections=examples,parameters", "--output", "json", "--unknown-resource-option", "sections=data");
+
+        Assert.Equal(0, exit);
+        var headings = stdout.Split('\n').Select(line => line.TrimEnd('\r'))
+            .Where(line => line.StartsWith("# ")).ToArray();
+        Assert.Contains("# EXAMPLES", headings);
+        Assert.Contains("--name", stdout);
+        Assert.DoesNotContain("# COMMAND", headings);
+        Assert.DoesNotContain("# GLOBAL ARGUMENTS", headings);
+        Assert.EndsWith("# EXAMPLES", headings[^1]);
+        Assert.DoesNotContain("ERROR:", stderr);
+    }
+
+    [Theory]
+    [InlineData("--help sections=groups", "# GROUPS")]
+    [InlineData("vm --help sections=commands,subgroups", "# COMMANDS")]
+    [InlineData("deployment group --help sections=commands", "# COMMANDS")]
+    [InlineData("version --help sections=examples", "# EXAMPLES")]
+    [InlineData("--version --help sections=command", "# COMMAND")]
+    [InlineData("logout --help sections=examples", "# EXAMPLES")]
+    public async Task ComposableHelp_UsesExistingRootGroupAndCommandResolution(string args, string heading)
+    {
+        var (exit, stdout, stderr) = await RunCliAsync(args.Split(' '));
+
+        Assert.Equal(0, exit);
+        Assert.Contains(heading, stdout);
+        Assert.DoesNotContain("# GLOBAL ARGUMENTS", stdout);
+        Assert.DoesNotContain("ERROR:", stderr);
+    }
+
+    [Theory]
+    [InlineData("vm create --help sections=examples,commands", "Applicable sections")]
+    [InlineData("--help sections=parameters", "Applicable sections")]
+    [InlineData("vm create --help sections=examples --debug sections=parameters", "contiguous")]
+    [InlineData("vm create --help output=online", "Expected: terminal")]
+    public async Task InvalidComposableHelp_IsUsageError_WithoutPartialOutput(string args, string diagnostic)
+    {
+        var (exit, stdout, stderr) = await RunCliAsync(args.Split(' '));
+
+        Assert.Equal(2, exit);
+        Assert.Empty(stdout);
+        Assert.Contains(diagnostic, stderr);
+    }
+
+    [Fact]
     public async Task MissingRequiredParameters_EmitsTextError_WhenJsonOutputIsRequested()
     {
         var (exit, stdout, stderr) = await RunCliAsync("--output", "json", "vm", "create");

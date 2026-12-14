@@ -55,6 +55,44 @@ This means:
     dotnet .\artifacts\Debug\Core.Cli\az.dll <group> <command> --help
     ```
 
+### Reading selected CLI help sections
+
+Long `--help` accepts a contiguous block of separate `key=value` tokens:
+
+```powershell
+az vm create --help output=terminal sections=examples,parameters
+az vm create --help sections=examples
+az vm --help sections=commands,subgroups
+az --help sections=groups
+```
+
+Only the selected sections are printed, with their headings, in normal document order
+(not the order in the list). `parameters` includes all command parameter groups and
+preserves their labels; `global-arguments` is separate.
+
+| Resolved topic | Applicable selectors |
+| --- | --- |
+| Root | `groups` |
+| Group | `group`, `subgroups`, `commands`, `global-arguments` |
+| Command | `command`, `parameters`, `global-arguments`, `examples` |
+
+Runnable group roots resolve as commands first, just as ordinary full help does.
+An inapplicable selector is a usage error listing the topic's applicable selectors.
+An applicable section with no content prints its heading and `(none)` and succeeds.
+Plain help still prints the full document.
+
+Keys and values are case-insensitive. Do not put spaces around `=` or commas.
+Unknown keys or values, duplicate keys or sections, and empty values are usage errors.
+Another option ends the assignment block; assignments cannot resume after it.
+Resource options may appear before or after help without executing or validating
+the resource operation. Their values are not interpreted as help assignments.
+Global `--output json|table|...` controls command results, not help rendering.
+
+`output=terminal` is currently the only help output value. It is optional.
+Attached forms such as `--help=terminal` are not supported. The existing aliases
+`-h`, `-help`, `-?`, `--?`, and `az help <path>` remain bare-only:
+use long `--help` for assignments.
+
 ### Updating CLI online-help URLs
 
 The checked-in `online version:` field is the canonical online-help destination.

@@ -23,10 +23,17 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
     private const string ExamplePrompt = "$ ";
 
     private readonly bool _boldHeaders;
+    private readonly IReadOnlyList<HelpSection>? _sections;
 
     public RuntimeHelpRenderer(bool boldHeaders = false)
+        : this(sections: null, boldHeaders)
+    {
+    }
+
+    public RuntimeHelpRenderer(IReadOnlyList<HelpSection>? sections, bool boldHeaders = false)
     {
         _boldHeaders = boldHeaders;
+        _sections = sections;
     }
 
     private string SectionHeader(string title)
@@ -36,21 +43,61 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
     }
 
     public string[] RenderRoot(IEnumerable<RuntimeHelpGroup> groups, uint? terminalWidth)
-        => RenderGroupsSection(groups, terminalWidth);
+        => RenderSelected(
+            (HelpSection.Groups, () => RenderGroupsSection(groups, terminalWidth)));
 
     public string[] RenderGroup(RuntimeHelpGroup group, uint? terminalWidth)
-        => ComposeSections(
-            RenderGroupIdentitySection(group, terminalWidth),
-            RenderSubgroupsSection(group.Subgroups, terminalWidth),
-            RenderCommandsSection(group.Commands, terminalWidth),
-            RenderGlobalArgumentsSection(terminalWidth));
+        => RenderSelected(
+            (HelpSection.Group, () => RenderGroupIdentitySection(group, terminalWidth)),
+            (HelpSection.Subgroups, () => RenderSubgroupsSection(group.Subgroups, terminalWidth)),
+            (HelpSection.Commands, () => RenderCommandsSection(group.Commands, terminalWidth)),
+            (HelpSection.GlobalArguments, () => RenderGlobalArgumentsSection(terminalWidth)));
 
     public string[] RenderCommand(RuntimeHelpCommand command, uint? terminalWidth)
-        => ComposeSections(
-            RenderCommandIdentitySection(command, terminalWidth),
-            RenderParameterSections(command.Parameters, terminalWidth),
-            RenderGlobalArgumentsSection(terminalWidth),
-            RenderExamplesSection(command.Examples, terminalWidth));
+        => RenderSelected(
+            (HelpSection.Command, () => RenderCommandIdentitySection(command, terminalWidth)),
+            (HelpSection.Parameters, () => RenderParameterSections(command.Parameters, terminalWidth)),
+            (HelpSection.GlobalArguments, () => RenderGlobalArgumentsSection(terminalWidth)),
+            (HelpSection.Examples, () => RenderExamplesSection(command.Examples, terminalWidth)));
+
+    private string[] RenderSelected(params (HelpSection Section, Func<string[]> Render)[] available)
+    {
+        if (_sections is not null)
+        {
+            var inapplicable = _sections.Where(section => !available.Any(item => item.Section == section)).ToArray();
+            if (inapplicable.Length > 0)
+            {
+                throw AzclipsErrorException.UsageError(
+                    $"Help section(s) {string.Join(", ", inapplicable.Select(HelpSections.Name))} do not apply to this topic. " +
+                    $"Applicable sections: {string.Join(", ", available.Select(item => HelpSections.Name(item.Section)))}.");
+            }
+        }
+
+        var sections = new List<string[]>();
+        foreach (var (section, render) in available)
+        {
+            if (_sections is not null && !_sections.Contains(section))
+            {
+                continue;
+            }
+
+            var lines = render();
+            if (_sections is not null)
+            {
+                if (lines.Length == 0)
+                {
+                    lines = [SectionHeader(HelpSections.Name(section).Replace('-', ' ')), "(none)"];
+                }
+                else if (lines.Length == 1)
+                {
+                    lines = [lines[0], "(none)"];
+                }
+            }
+            sections.Add(lines);
+        }
+
+        return ComposeSections([.. sections]);
+    }
 
     internal string[] RenderGroupsSection(IEnumerable<RuntimeHelpGroup> groups, uint? terminalWidth)
     {
