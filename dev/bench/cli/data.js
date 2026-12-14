@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797213556493,
+  "lastUpdate": 1797219414382,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips Resources CLI Benchmarks": [
@@ -12350,6 +12350,48 @@ window.BENCHMARK_DATA = {
             "range": "± 154462.86672435235"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "390d426c323df2fed2a52dc4ac6441224e50ef25",
+          "message": "[Extension] Resolve updates through discovery and retain installed versions (#1593)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n`az extension update`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\nFixes Azure/CLIPS#1266, following the agreed behavior in\nhttps://github.com/Azure/CLIPS/issues/1266#issuecomment-7682021512.\n\n- Resolve the package and current contract through discovery with\npreferences overlaid, rather than requiring installation bookkeeping in\nthe file registry.\n- Reuse staged installation and validation, retaining previous Installed\nversions and never modifying Bundled payloads.\n- Permit Bundled-only/Bundled-selected packages to install updates into\nthe user's Installed directory.\n- Treat already available targets as no-ops, including forced updates,\npreserving files and preferences.\n- Preserve pin protection; a successful forced installation of a new\nversion moves the pin to that version instead of clearing it.\n- Keep ordinary unpinned updates registry-free; use explicit feed,\navailable source preference, or configured NuGet feeds without inventing\ninstall records.\n- Replace obsolete purge-helper tests with processor-level regressions,\nand update command help/examples and related documentation.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n- `dotnet test tests\\Cli.Tests\\Cli.Tests.csproj --no-restore --filter\nFullyQualifiedName~Extension --verbosity quiet` - passed: 624 passed, 1\nskipped.\n- `git diff --check` - passed.\n- `dotnet artifacts\\Debug\\Core.Cli\\az.dll extension update --help` -\npassed: rendered force semantics and five authored examples verified.\n- Isolated real-CLI smoke with temporary local fixture feed and\n`AZCLIPS_HOME` - passed: Bundled-selected update without a registry\nentry installs a newer version; older Installed payload retained;\nmissing target and forced no-op preserve the pin; forced new update\nmoves the pin; subsequent show/help/completions work; Bundled DLL\nunchanged. Temporary fixture/home removed.\n- Focused processor cases cover registry-free and stale-registry\nupdates, Bundled/Installed candidates, latest resolution, source\npreference and explicit feed precedence, pin protection/movement,\nNuGet-equivalent no-ops, missing/invalid targets, namespace and leaf\nvalidation, incomplete directories, and rollback on preference-save\nfailure.\n- Full solution build and native Linux validation were not run. Existing\nunrelated compiler/analyzer warnings remain.\n- Maintainer local runbook is supplied separately under ignored\n`scratch`; manual execution is pending.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n[Extension] `az extension update`: Resolve current state through\ndiscovery and retain previous installed versions for rollback\n[Extension] BREAKING CHANGE: `az extension update`: Move an existing pin\nto a successfully installed new version when forced instead of clearing\nit\n[Extension] `az extension update`: Leave already available targets and\npreferences unchanged without reinstalling them\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-14T02:49:12Z",
+          "tree_id": "7bf6f64f274c137d7ee8161f411823fd86634494",
+          "url": "https://github.com/Azure/azclips/commit/390d426c323df2fed2a52dc4ac6441224e50ef25"
+        },
+        "date": 1797219414382,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.CLI.ResourceGroupBenchmarks.ListResourceGroups",
+            "value": 4642213.767908903,
+            "unit": "ns",
+            "range": "± 121768.6957238353"
+          },
+          {
+            "name": "Benchmark.CLI.ResourceGroupBenchmarks.CreateResourceGroup",
+            "value": 4330213.697631686,
+            "unit": "ns",
+            "range": "± 115993.02379763198"
+          },
+          {
+            "name": "Benchmark.CLI.ResourceGroupBenchmarks.GetResourceGroup",
+            "value": 4301825.689326298,
+            "unit": "ns",
+            "range": "± 107419.96490963966"
+          }
+        ]
       }
     ],
     "Azclips Compute CLI Benchmarks": [
@@ -20122,6 +20164,48 @@ window.BENCHMARK_DATA = {
             "range": "± 155561.4274022651"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "390d426c323df2fed2a52dc4ac6441224e50ef25",
+          "message": "[Extension] Resolve updates through discovery and retain installed versions (#1593)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n`az extension update`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\nFixes Azure/CLIPS#1266, following the agreed behavior in\nhttps://github.com/Azure/CLIPS/issues/1266#issuecomment-7682021512.\n\n- Resolve the package and current contract through discovery with\npreferences overlaid, rather than requiring installation bookkeeping in\nthe file registry.\n- Reuse staged installation and validation, retaining previous Installed\nversions and never modifying Bundled payloads.\n- Permit Bundled-only/Bundled-selected packages to install updates into\nthe user's Installed directory.\n- Treat already available targets as no-ops, including forced updates,\npreserving files and preferences.\n- Preserve pin protection; a successful forced installation of a new\nversion moves the pin to that version instead of clearing it.\n- Keep ordinary unpinned updates registry-free; use explicit feed,\navailable source preference, or configured NuGet feeds without inventing\ninstall records.\n- Replace obsolete purge-helper tests with processor-level regressions,\nand update command help/examples and related documentation.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n- `dotnet test tests\\Cli.Tests\\Cli.Tests.csproj --no-restore --filter\nFullyQualifiedName~Extension --verbosity quiet` - passed: 624 passed, 1\nskipped.\n- `git diff --check` - passed.\n- `dotnet artifacts\\Debug\\Core.Cli\\az.dll extension update --help` -\npassed: rendered force semantics and five authored examples verified.\n- Isolated real-CLI smoke with temporary local fixture feed and\n`AZCLIPS_HOME` - passed: Bundled-selected update without a registry\nentry installs a newer version; older Installed payload retained;\nmissing target and forced no-op preserve the pin; forced new update\nmoves the pin; subsequent show/help/completions work; Bundled DLL\nunchanged. Temporary fixture/home removed.\n- Focused processor cases cover registry-free and stale-registry\nupdates, Bundled/Installed candidates, latest resolution, source\npreference and explicit feed precedence, pin protection/movement,\nNuGet-equivalent no-ops, missing/invalid targets, namespace and leaf\nvalidation, incomplete directories, and rollback on preference-save\nfailure.\n- Full solution build and native Linux validation were not run. Existing\nunrelated compiler/analyzer warnings remain.\n- Maintainer local runbook is supplied separately under ignored\n`scratch`; manual execution is pending.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n[Extension] `az extension update`: Resolve current state through\ndiscovery and retain previous installed versions for rollback\n[Extension] BREAKING CHANGE: `az extension update`: Move an existing pin\nto a successfully installed new version when forced instead of clearing\nit\n[Extension] `az extension update`: Leave already available targets and\npreferences unchanged without reinstalling them\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-14T02:49:12Z",
+          "tree_id": "7bf6f64f274c137d7ee8161f411823fd86634494",
+          "url": "https://github.com/Azure/azclips/commit/390d426c323df2fed2a52dc4ac6441224e50ef25"
+        },
+        "date": 1797219414382,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.CLI.VirtualMachineBenchmarks.ListVirtualMachines",
+            "value": 7901633.172753385,
+            "unit": "ns",
+            "range": "± 110183.28643394027"
+          },
+          {
+            "name": "Benchmark.CLI.VirtualMachineBenchmarks.CreateVirtualMachine",
+            "value": 11772544.634246016,
+            "unit": "ns",
+            "range": "± 124361.15534588625"
+          },
+          {
+            "name": "Benchmark.CLI.VirtualMachineBenchmarks.GetVirtualMachine",
+            "value": 7499731.838420838,
+            "unit": "ns",
+            "range": "± 111185.7991795593"
+          }
+        ]
       }
     ],
     "Azclips Managedserviceidentity CLI Benchmarks": [
@@ -26706,6 +26790,90 @@ window.BENCHMARK_DATA = {
             "range": "± 89680.13822663575"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "390d426c323df2fed2a52dc4ac6441224e50ef25",
+          "message": "[Extension] Resolve updates through discovery and retain installed versions (#1593)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n`az extension update`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\nFixes Azure/CLIPS#1266, following the agreed behavior in\nhttps://github.com/Azure/CLIPS/issues/1266#issuecomment-7682021512.\n\n- Resolve the package and current contract through discovery with\npreferences overlaid, rather than requiring installation bookkeeping in\nthe file registry.\n- Reuse staged installation and validation, retaining previous Installed\nversions and never modifying Bundled payloads.\n- Permit Bundled-only/Bundled-selected packages to install updates into\nthe user's Installed directory.\n- Treat already available targets as no-ops, including forced updates,\npreserving files and preferences.\n- Preserve pin protection; a successful forced installation of a new\nversion moves the pin to that version instead of clearing it.\n- Keep ordinary unpinned updates registry-free; use explicit feed,\navailable source preference, or configured NuGet feeds without inventing\ninstall records.\n- Replace obsolete purge-helper tests with processor-level regressions,\nand update command help/examples and related documentation.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n- `dotnet test tests\\Cli.Tests\\Cli.Tests.csproj --no-restore --filter\nFullyQualifiedName~Extension --verbosity quiet` - passed: 624 passed, 1\nskipped.\n- `git diff --check` - passed.\n- `dotnet artifacts\\Debug\\Core.Cli\\az.dll extension update --help` -\npassed: rendered force semantics and five authored examples verified.\n- Isolated real-CLI smoke with temporary local fixture feed and\n`AZCLIPS_HOME` - passed: Bundled-selected update without a registry\nentry installs a newer version; older Installed payload retained;\nmissing target and forced no-op preserve the pin; forced new update\nmoves the pin; subsequent show/help/completions work; Bundled DLL\nunchanged. Temporary fixture/home removed.\n- Focused processor cases cover registry-free and stale-registry\nupdates, Bundled/Installed candidates, latest resolution, source\npreference and explicit feed precedence, pin protection/movement,\nNuGet-equivalent no-ops, missing/invalid targets, namespace and leaf\nvalidation, incomplete directories, and rollback on preference-save\nfailure.\n- Full solution build and native Linux validation were not run. Existing\nunrelated compiler/analyzer warnings remain.\n- Maintainer local runbook is supplied separately under ignored\n`scratch`; manual execution is pending.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n[Extension] `az extension update`: Resolve current state through\ndiscovery and retain previous installed versions for rollback\n[Extension] BREAKING CHANGE: `az extension update`: Move an existing pin\nto a successfully installed new version when forced instead of clearing\nit\n[Extension] `az extension update`: Leave already available targets and\npreferences unchanged without reinstalling them\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-14T02:49:12Z",
+          "tree_id": "7bf6f64f274c137d7ee8161f411823fd86634494",
+          "url": "https://github.com/Azure/azclips/commit/390d426c323df2fed2a52dc4ac6441224e50ef25"
+        },
+        "date": 1797219414382,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.ListFederatedIdentityCredentials",
+            "value": 4594303.778415016,
+            "unit": "ns",
+            "range": "± 459079.09654190677"
+          },
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.CreateFederatedIdentityCredential",
+            "value": 4550934.993933266,
+            "unit": "ns",
+            "range": "± 672415.164441421"
+          },
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.GetFederatedIdentityCredential",
+            "value": 4124928.799055614,
+            "unit": "ns",
+            "range": "± 344203.8454599296"
+          },
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.UpdateFederatedIdentityCredential",
+            "value": 4144375.5507900678,
+            "unit": "ns",
+            "range": "± 170284.4563934032"
+          },
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.DeleteFederatedIdentityCredential",
+            "value": 3664546.6336734695,
+            "unit": "ns",
+            "range": "± 383690.1008071527"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.ListUserAssignedIdentities",
+            "value": 4693257.935625383,
+            "unit": "ns",
+            "range": "± 129398.48765291445"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.CreateUserAssignedIdentity",
+            "value": 4409159.400372439,
+            "unit": "ns",
+            "range": "± 111005.37695454585"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.GetUserAssignedIdentity",
+            "value": 4305707.186640673,
+            "unit": "ns",
+            "range": "± 104043.63833883237"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.UpdateUserAssignedIdentity",
+            "value": 4239115.414893617,
+            "unit": "ns",
+            "range": "± 112399.83663197196"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.DeleteUserAssignedIdentity",
+            "value": 3733888.1091836733,
+            "unit": "ns",
+            "range": "± 109785.98696173019"
+          }
+        ]
       }
     ],
     "Azclips Keyvault CLI Benchmarks": [
@@ -30006,6 +30174,66 @@ window.BENCHMARK_DATA = {
             "value": 7141755.57468922,
             "unit": "ns",
             "range": "± 179895.25760504368"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "390d426c323df2fed2a52dc4ac6441224e50ef25",
+          "message": "[Extension] Resolve updates through discovery and retain installed versions (#1593)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n`az extension update`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\nFixes Azure/CLIPS#1266, following the agreed behavior in\nhttps://github.com/Azure/CLIPS/issues/1266#issuecomment-7682021512.\n\n- Resolve the package and current contract through discovery with\npreferences overlaid, rather than requiring installation bookkeeping in\nthe file registry.\n- Reuse staged installation and validation, retaining previous Installed\nversions and never modifying Bundled payloads.\n- Permit Bundled-only/Bundled-selected packages to install updates into\nthe user's Installed directory.\n- Treat already available targets as no-ops, including forced updates,\npreserving files and preferences.\n- Preserve pin protection; a successful forced installation of a new\nversion moves the pin to that version instead of clearing it.\n- Keep ordinary unpinned updates registry-free; use explicit feed,\navailable source preference, or configured NuGet feeds without inventing\ninstall records.\n- Replace obsolete purge-helper tests with processor-level regressions,\nand update command help/examples and related documentation.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n- `dotnet test tests\\Cli.Tests\\Cli.Tests.csproj --no-restore --filter\nFullyQualifiedName~Extension --verbosity quiet` - passed: 624 passed, 1\nskipped.\n- `git diff --check` - passed.\n- `dotnet artifacts\\Debug\\Core.Cli\\az.dll extension update --help` -\npassed: rendered force semantics and five authored examples verified.\n- Isolated real-CLI smoke with temporary local fixture feed and\n`AZCLIPS_HOME` - passed: Bundled-selected update without a registry\nentry installs a newer version; older Installed payload retained;\nmissing target and forced no-op preserve the pin; forced new update\nmoves the pin; subsequent show/help/completions work; Bundled DLL\nunchanged. Temporary fixture/home removed.\n- Focused processor cases cover registry-free and stale-registry\nupdates, Bundled/Installed candidates, latest resolution, source\npreference and explicit feed precedence, pin protection/movement,\nNuGet-equivalent no-ops, missing/invalid targets, namespace and leaf\nvalidation, incomplete directories, and rollback on preference-save\nfailure.\n- Full solution build and native Linux validation were not run. Existing\nunrelated compiler/analyzer warnings remain.\n- Maintainer local runbook is supplied separately under ignored\n`scratch`; manual execution is pending.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n[Extension] `az extension update`: Resolve current state through\ndiscovery and retain previous installed versions for rollback\n[Extension] BREAKING CHANGE: `az extension update`: Move an existing pin\nto a successfully installed new version when forced instead of clearing\nit\n[Extension] `az extension update`: Leave already available targets and\npreferences unchanged without reinstalling them\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-14T02:49:12Z",
+          "tree_id": "7bf6f64f274c137d7ee8161f411823fd86634494",
+          "url": "https://github.com/Azure/azclips/commit/390d426c323df2fed2a52dc4ac6441224e50ef25"
+        },
+        "date": 1797219414382,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.SetSecret",
+            "value": 6128341.123485654,
+            "unit": "ns",
+            "range": "± 179926.38701309403"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.GetSecret",
+            "value": 5960009.363164452,
+            "unit": "ns",
+            "range": "± 136456.50120532306"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.ListSecrets",
+            "value": 6279417.690416141,
+            "unit": "ns",
+            "range": "± 115426.62081411772"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.CreateCertificate",
+            "value": 8045721.517336736,
+            "unit": "ns",
+            "range": "± 149561.7070937853"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.GetCertificate",
+            "value": 6684717.122661123,
+            "unit": "ns",
+            "range": "± 148574.9973936135"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.ListCertificates",
+            "value": 6442569.306312012,
+            "unit": "ns",
+            "range": "± 130666.77967776114"
           }
         ]
       }
