@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797205885284,
+  "lastUpdate": 1797213556493,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips Compute PS Benchmarks": [
@@ -7728,6 +7728,48 @@ window.BENCHMARK_DATA = {
             "value": 4306065.653206169,
             "unit": "ns",
             "range": "± 70022.9828470171"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ethanlawrie@microsoft.com",
+            "name": "Ethan-Lawrie-Dev",
+            "username": "Ethan-Lawrie-Dev"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "fb9066eb067acc4aa6ab7edff1545ada0f8e9598",
+          "message": "[Resources] Fix blank input validation for group create (#1589)\n\n**Related command**\n- `az group create`\n- `New-AzResourceGroup`\n\n**Description**\nRelated to #1519\n\nAdd targeted blank-input validation for resource group creation so empty\nor whitespace-only name and location values fail fast before any HTTP\nrequest is sent.\n\n### Changes\n- **Blank-input validation**: Reject empty or whitespace-only `Name` and\n`Location` values in\n`NewResourceGroupProcessor_Orchestrator.BeforeProcessAsync()` before\nsending an HTTP request, returning `Resource group name is required.` or\n`Location is required.` via `AzclipsErrorException.InvalidInput(...)`.\n- **Orchestrator routing**: Add `NewResourceGroupProcessor_Orchestrator`\nand route `az group create` and `New-AzResourceGroup` through it in\n`ExtensionIndex.cs`.\n- **Tests**: Add orchestrator unit tests\n(`NewResourceGroupProcessor_OrchestratorTests`) and CLI and PowerShell\ncommand tests (`GroupCommandTests`) covering empty/whitespace `Name` and\n`Location` inputs and verifying zero outbound HTTP requests on\nvalidation failure.\n\n### Scope\nThis PR addresses resource group creation without introducing shared,\nprocessor-agnostic validation or changing code generation. Broader\nblank-input validation across other commands remains out of scope and\ncan be tracked separately.\n\n**Testing Guide**\nRun from the repository root (all tests use mocked HTTP responses and\nrequire no Azure credentials or resources):\n\n```powershell\ndotnet test tests/Extensions.Resources.Tests/Extensions.Resources.Tests.csproj\ndotnet test tests/Cli.Tests/Cli.Tests.csproj --filter \"FullyQualifiedName~GroupCommandTests\"\ndotnet test tests/Cmdlets.Tests/Cmdlets.Tests.csproj --filter \"FullyQualifiedName~GroupCommandTests\"\n```\n\nVerified locally:\n- `Extensions.Resources.Tests`: 335 passed\n- CLI Resources group command tests: 8 passed\n- PowerShell Resources group command tests: 9 passed\n\n**History Notes**\n[Resources] `az group create`: Reject empty or whitespace-only name and\nlocation inputs before sending requests\n[Resources] `New-AzResourceGroup`: Reject empty or whitespace-only name\nand location inputs before sending requests\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\nDocumentation note: No command syntax or setup changes; the validation\nbehavior change is described in **History Notes**.",
+          "timestamp": "2026-12-14T01:04:58Z",
+          "tree_id": "ce0733dab36e9616b6b07c82a5a447dfa2b19c96",
+          "url": "https://github.com/Azure/azclips/commit/fb9066eb067acc4aa6ab7edff1545ada0f8e9598"
+        },
+        "date": 1797213556493,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.ListVirtualMachines",
+            "value": 4804286.613111629,
+            "unit": "ns",
+            "range": "± 105601.52611038889"
+          },
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.CreateVirtualMachine",
+            "value": 9001144.365771811,
+            "unit": "ns",
+            "range": "± 194539.72400061693"
+          },
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.GetVirtualMachine",
+            "value": 4404610.333474847,
+            "unit": "ns",
+            "range": "± 114707.67679232256"
           }
         ]
       }
@@ -19786,6 +19828,48 @@ window.BENCHMARK_DATA = {
             "range": "± 102781.50923411455"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ethanlawrie@microsoft.com",
+            "name": "Ethan-Lawrie-Dev",
+            "username": "Ethan-Lawrie-Dev"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "fb9066eb067acc4aa6ab7edff1545ada0f8e9598",
+          "message": "[Resources] Fix blank input validation for group create (#1589)\n\n**Related command**\n- `az group create`\n- `New-AzResourceGroup`\n\n**Description**\nRelated to #1519\n\nAdd targeted blank-input validation for resource group creation so empty\nor whitespace-only name and location values fail fast before any HTTP\nrequest is sent.\n\n### Changes\n- **Blank-input validation**: Reject empty or whitespace-only `Name` and\n`Location` values in\n`NewResourceGroupProcessor_Orchestrator.BeforeProcessAsync()` before\nsending an HTTP request, returning `Resource group name is required.` or\n`Location is required.` via `AzclipsErrorException.InvalidInput(...)`.\n- **Orchestrator routing**: Add `NewResourceGroupProcessor_Orchestrator`\nand route `az group create` and `New-AzResourceGroup` through it in\n`ExtensionIndex.cs`.\n- **Tests**: Add orchestrator unit tests\n(`NewResourceGroupProcessor_OrchestratorTests`) and CLI and PowerShell\ncommand tests (`GroupCommandTests`) covering empty/whitespace `Name` and\n`Location` inputs and verifying zero outbound HTTP requests on\nvalidation failure.\n\n### Scope\nThis PR addresses resource group creation without introducing shared,\nprocessor-agnostic validation or changing code generation. Broader\nblank-input validation across other commands remains out of scope and\ncan be tracked separately.\n\n**Testing Guide**\nRun from the repository root (all tests use mocked HTTP responses and\nrequire no Azure credentials or resources):\n\n```powershell\ndotnet test tests/Extensions.Resources.Tests/Extensions.Resources.Tests.csproj\ndotnet test tests/Cli.Tests/Cli.Tests.csproj --filter \"FullyQualifiedName~GroupCommandTests\"\ndotnet test tests/Cmdlets.Tests/Cmdlets.Tests.csproj --filter \"FullyQualifiedName~GroupCommandTests\"\n```\n\nVerified locally:\n- `Extensions.Resources.Tests`: 335 passed\n- CLI Resources group command tests: 8 passed\n- PowerShell Resources group command tests: 9 passed\n\n**History Notes**\n[Resources] `az group create`: Reject empty or whitespace-only name and\nlocation inputs before sending requests\n[Resources] `New-AzResourceGroup`: Reject empty or whitespace-only name\nand location inputs before sending requests\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\nDocumentation note: No command syntax or setup changes; the validation\nbehavior change is described in **History Notes**.",
+          "timestamp": "2026-12-14T01:04:58Z",
+          "tree_id": "ce0733dab36e9616b6b07c82a5a447dfa2b19c96",
+          "url": "https://github.com/Azure/azclips/commit/fb9066eb067acc4aa6ab7edff1545ada0f8e9598"
+        },
+        "date": 1797213556493,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.ListResourceGroups",
+            "value": 2999283.2022806657,
+            "unit": "ns",
+            "range": "± 88198.0422894433"
+          },
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.CreateResourceGroup",
+            "value": 2668524.2451298703,
+            "unit": "ns",
+            "range": "± 100561.60308351196"
+          },
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.GetResourceGroup",
+            "value": 2576641.465181347,
+            "unit": "ns",
+            "range": "± 101357.69028355036"
+          }
+        ]
       }
     ],
     "Azclips Managedserviceidentity PS Benchmarks": [
@@ -26286,6 +26370,90 @@ window.BENCHMARK_DATA = {
             "range": "± 84186.34260662389"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ethanlawrie@microsoft.com",
+            "name": "Ethan-Lawrie-Dev",
+            "username": "Ethan-Lawrie-Dev"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "fb9066eb067acc4aa6ab7edff1545ada0f8e9598",
+          "message": "[Resources] Fix blank input validation for group create (#1589)\n\n**Related command**\n- `az group create`\n- `New-AzResourceGroup`\n\n**Description**\nRelated to #1519\n\nAdd targeted blank-input validation for resource group creation so empty\nor whitespace-only name and location values fail fast before any HTTP\nrequest is sent.\n\n### Changes\n- **Blank-input validation**: Reject empty or whitespace-only `Name` and\n`Location` values in\n`NewResourceGroupProcessor_Orchestrator.BeforeProcessAsync()` before\nsending an HTTP request, returning `Resource group name is required.` or\n`Location is required.` via `AzclipsErrorException.InvalidInput(...)`.\n- **Orchestrator routing**: Add `NewResourceGroupProcessor_Orchestrator`\nand route `az group create` and `New-AzResourceGroup` through it in\n`ExtensionIndex.cs`.\n- **Tests**: Add orchestrator unit tests\n(`NewResourceGroupProcessor_OrchestratorTests`) and CLI and PowerShell\ncommand tests (`GroupCommandTests`) covering empty/whitespace `Name` and\n`Location` inputs and verifying zero outbound HTTP requests on\nvalidation failure.\n\n### Scope\nThis PR addresses resource group creation without introducing shared,\nprocessor-agnostic validation or changing code generation. Broader\nblank-input validation across other commands remains out of scope and\ncan be tracked separately.\n\n**Testing Guide**\nRun from the repository root (all tests use mocked HTTP responses and\nrequire no Azure credentials or resources):\n\n```powershell\ndotnet test tests/Extensions.Resources.Tests/Extensions.Resources.Tests.csproj\ndotnet test tests/Cli.Tests/Cli.Tests.csproj --filter \"FullyQualifiedName~GroupCommandTests\"\ndotnet test tests/Cmdlets.Tests/Cmdlets.Tests.csproj --filter \"FullyQualifiedName~GroupCommandTests\"\n```\n\nVerified locally:\n- `Extensions.Resources.Tests`: 335 passed\n- CLI Resources group command tests: 8 passed\n- PowerShell Resources group command tests: 9 passed\n\n**History Notes**\n[Resources] `az group create`: Reject empty or whitespace-only name and\nlocation inputs before sending requests\n[Resources] `New-AzResourceGroup`: Reject empty or whitespace-only name\nand location inputs before sending requests\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\nDocumentation note: No command syntax or setup changes; the validation\nbehavior change is described in **History Notes**.",
+          "timestamp": "2026-12-14T01:04:58Z",
+          "tree_id": "ce0733dab36e9616b6b07c82a5a447dfa2b19c96",
+          "url": "https://github.com/Azure/azclips/commit/fb9066eb067acc4aa6ab7edff1545ada0f8e9598"
+        },
+        "date": 1797213556493,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.ListFederatedIdentityCredentials",
+            "value": 2917282.5599369085,
+            "unit": "ns",
+            "range": "± 59738.77817064613"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.CreateFederatedIdentityCredential",
+            "value": 2538468.3814968816,
+            "unit": "ns",
+            "range": "± 52932.056811324685"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.GetFederatedIdentityCredential",
+            "value": 2514668.76659857,
+            "unit": "ns",
+            "range": "± 71380.30154656639"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.UpdateFederatedIdentityCredential",
+            "value": 2729940.2558375634,
+            "unit": "ns",
+            "range": "± 70710.11975401801"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.DeleteFederatedIdentityCredential",
+            "value": 2051514.9762396694,
+            "unit": "ns",
+            "range": "± 98641.49636943101"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.ListUserAssignedIdentities",
+            "value": 2952324.6350104823,
+            "unit": "ns",
+            "range": "± 68092.57480317113"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.CreateUserAssignedIdentity",
+            "value": 2632600.819521748,
+            "unit": "ns",
+            "range": "± 64673.49997169637"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.GetUserAssignedIdentity",
+            "value": 2568050.013468365,
+            "unit": "ns",
+            "range": "± 75009.41790205182"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.UpdateUserAssignedIdentity",
+            "value": 2483986.914496617,
+            "unit": "ns",
+            "range": "± 70301.92374479739"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.DeleteUserAssignedIdentity",
+            "value": 2034311.7264541502,
+            "unit": "ns",
+            "range": "± 70746.22967192676"
+          }
+        ]
       }
     ],
     "Azclips Keyvault PS Benchmarks": [
@@ -29526,6 +29694,66 @@ window.BENCHMARK_DATA = {
             "value": 4294979.738638659,
             "unit": "ns",
             "range": "± 142824.40048769928"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ethanlawrie@microsoft.com",
+            "name": "Ethan-Lawrie-Dev",
+            "username": "Ethan-Lawrie-Dev"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "fb9066eb067acc4aa6ab7edff1545ada0f8e9598",
+          "message": "[Resources] Fix blank input validation for group create (#1589)\n\n**Related command**\n- `az group create`\n- `New-AzResourceGroup`\n\n**Description**\nRelated to #1519\n\nAdd targeted blank-input validation for resource group creation so empty\nor whitespace-only name and location values fail fast before any HTTP\nrequest is sent.\n\n### Changes\n- **Blank-input validation**: Reject empty or whitespace-only `Name` and\n`Location` values in\n`NewResourceGroupProcessor_Orchestrator.BeforeProcessAsync()` before\nsending an HTTP request, returning `Resource group name is required.` or\n`Location is required.` via `AzclipsErrorException.InvalidInput(...)`.\n- **Orchestrator routing**: Add `NewResourceGroupProcessor_Orchestrator`\nand route `az group create` and `New-AzResourceGroup` through it in\n`ExtensionIndex.cs`.\n- **Tests**: Add orchestrator unit tests\n(`NewResourceGroupProcessor_OrchestratorTests`) and CLI and PowerShell\ncommand tests (`GroupCommandTests`) covering empty/whitespace `Name` and\n`Location` inputs and verifying zero outbound HTTP requests on\nvalidation failure.\n\n### Scope\nThis PR addresses resource group creation without introducing shared,\nprocessor-agnostic validation or changing code generation. Broader\nblank-input validation across other commands remains out of scope and\ncan be tracked separately.\n\n**Testing Guide**\nRun from the repository root (all tests use mocked HTTP responses and\nrequire no Azure credentials or resources):\n\n```powershell\ndotnet test tests/Extensions.Resources.Tests/Extensions.Resources.Tests.csproj\ndotnet test tests/Cli.Tests/Cli.Tests.csproj --filter \"FullyQualifiedName~GroupCommandTests\"\ndotnet test tests/Cmdlets.Tests/Cmdlets.Tests.csproj --filter \"FullyQualifiedName~GroupCommandTests\"\n```\n\nVerified locally:\n- `Extensions.Resources.Tests`: 335 passed\n- CLI Resources group command tests: 8 passed\n- PowerShell Resources group command tests: 9 passed\n\n**History Notes**\n[Resources] `az group create`: Reject empty or whitespace-only name and\nlocation inputs before sending requests\n[Resources] `New-AzResourceGroup`: Reject empty or whitespace-only name\nand location inputs before sending requests\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\nDocumentation note: No command syntax or setup changes; the validation\nbehavior change is described in **History Notes**.",
+          "timestamp": "2026-12-14T01:04:58Z",
+          "tree_id": "ce0733dab36e9616b6b07c82a5a447dfa2b19c96",
+          "url": "https://github.com/Azure/azclips/commit/fb9066eb067acc4aa6ab7edff1545ada0f8e9598"
+        },
+        "date": 1797213556493,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.SetSecret",
+            "value": 3592144.9725609757,
+            "unit": "ns",
+            "range": "± 111220.7852680498"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.GetSecret",
+            "value": 3477885.613927917,
+            "unit": "ns",
+            "range": "± 104892.78574564749"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.ListSecrets",
+            "value": 3922643.15611555,
+            "unit": "ns",
+            "range": "± 125336.76513284574"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.CreateCertificate",
+            "value": 5792088.294961082,
+            "unit": "ns",
+            "range": "± 128090.9108500383"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.GetCertificate",
+            "value": 4045273.201259139,
+            "unit": "ns",
+            "range": "± 110110.81172118914"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.ListCertificates",
+            "value": 3963975.327537404,
+            "unit": "ns",
+            "range": "± 124450.60386248748"
           }
         ]
       }

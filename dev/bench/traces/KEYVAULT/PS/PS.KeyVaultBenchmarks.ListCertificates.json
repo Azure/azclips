@@ -4,10 +4,10 @@
   "extension": "KEYVAULT",
   "product": "PS",
   "source": {
-    "commit": "8b1c93e4d70bc2bf411785fab8f243b5e8d8db72",
+    "commit": "fb9066eb067acc4aa6ab7edff1545ada0f8e9598",
     "ref": "refs/heads/main",
-    "run_id": "386141",
-    "generated": "2026-12-13T23:50:17Z"
+    "run_id": "386189",
+    "generated": "2026-12-14T01:56:49Z"
   },
   "traces": 100,
   "diagnostics": {
@@ -23,7 +23,7 @@
           0
         ]
       ],
-      "avg_ms": 3.476829000000001,
+      "avg_ms": 3.226934999999999,
       "occurrences": 100,
       "offset_ms": 0.0
     },
@@ -38,9 +38,9 @@
           0
         ]
       ],
-      "avg_ms": 3.231822,
+      "avg_ms": 2.983607,
       "occurrences": 100,
-      "offset_ms": 0.24263999999999997
+      "offset_ms": 0.24112000000000006
     },
     {
       "path": [
@@ -53,9 +53,9 @@
           0
         ]
       ],
-      "avg_ms": 1.6749820000000002,
+      "avg_ms": 1.5627510000000004,
       "occurrences": 100,
-      "offset_ms": 1.7777299999999996
+      "offset_ms": 1.64435
     },
     {
       "path": [
@@ -68,9 +68,9 @@
           0
         ]
       ],
-      "avg_ms": 0.3325060000000002,
+      "avg_ms": 0.30446199999999995,
       "occurrences": 100,
-      "offset_ms": 1.8474799999999996
+      "offset_ms": 1.7103399999999995
     },
     {
       "path": [
@@ -83,9 +83,9 @@
           0
         ]
       ],
-      "avg_ms": 0.3063229999999999,
+      "avg_ms": 0.28160699999999994,
       "occurrences": 100,
-      "offset_ms": 1.8678600000000003
+      "offset_ms": 1.7286000000000001
     },
     {
       "path": [
@@ -98,9 +98,9 @@
           1
         ]
       ],
-      "avg_ms": 0.334289,
+      "avg_ms": 0.3067609999999999,
       "occurrences": 100,
-      "offset_ms": 3.0852
+      "offset_ms": 2.8690199999999995
     },
     {
       "path": [
@@ -113,9 +113,9 @@
           1
         ]
       ],
-      "avg_ms": 0.3071429999999999,
+      "avg_ms": 0.28123600000000004,
       "occurrences": 100,
-      "offset_ms": 3.1074100000000002
+      "offset_ms": 2.89035
     }
   ]
 }
