@@ -1,6 +1,8 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
+using System.Text.Json;
+
 namespace Core.Cli.Help;
 
 public enum HelpSection
@@ -18,18 +20,8 @@ public enum HelpSection
 internal static class HelpSections
 {
     internal static readonly IReadOnlyDictionary<string, HelpSection> Names =
-        new Dictionary<string, HelpSection>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["command"] = HelpSection.Command,
-            ["group"] = HelpSection.Group,
-            ["groups"] = HelpSection.Groups,
-            ["commands"] = HelpSection.Commands,
-            ["subgroups"] = HelpSection.Subgroups,
-            ["arguments"] = HelpSection.Arguments,
-            ["global-arguments"] = HelpSection.GlobalArguments,
-            ["examples"] = HelpSection.Examples,
-        };
+        Enum.GetValues<HelpSection>().ToDictionary(Name, StringComparer.OrdinalIgnoreCase);
 
     internal static string Name(HelpSection section)
-        => Names.First(pair => pair.Value == section).Key;
+        => JsonNamingPolicy.KebabCaseLower.ConvertName(section.ToString());
 }

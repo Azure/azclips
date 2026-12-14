@@ -14,51 +14,20 @@ internal static class HelpAssignmentParser
         IReadOnlyList<int> sourceIndices,
         IReadOnlyList<int> globalLengths)
     {
-        var helpIndices = new List<int>();
-        for (var i = 0; i < positional.Count; i++)
-        {
-            var token = positional[i];
-            var separator = token.IndexOf('=');
-            if (separator >= 0 && GlobalArgParser.IsHelpFlag(token[..separator]))
-            {
-                throw AzclipsErrorException.UsageError(
-                    "Attached help values are not supported. Use '--help output=terminal' or '--help sections=<list>'.");
-            }
-            if (GlobalArgParser.IsHelpFlag(token) ||
-                (i == 0 && token.Equals("help", StringComparison.OrdinalIgnoreCase)))
-            {
-                helpIndices.Add(i);
-            }
-        }
-
+        var helpIndices = FindHelpTokenIndices(positional);
         HelpRequest? request = null;
         foreach (var helpIndex in helpIndices)
         {
             var token = positional[helpIndex];
             var sourceIndex = sourceIndices[helpIndex];
-            var isLongHelp = token.Equals("--help", StringComparison.OrdinalIgnoreCase);
-            if (!isLongHelp)
+            if (!token.Equals("--help", StringComparison.OrdinalIgnoreCase))
             {
-                // Plain `help` owns a topic path, not assignments; flag aliases own neither.
-                for (var i = helpIndex + 1; i < positional.Count && !positional[i].StartsWith('-'); i++)
-                {
-                    if (positional[i].Contains('='))
-                    {
-                        throw AzclipsErrorException.UsageError(
-                            "Help assignments require long '--help', for example 'az vm list --help sections=examples'.");
-                    }
-                }
-                if (!token.Equals("help", StringComparison.OrdinalIgnoreCase))
-                {
-                    ValidateRemainder(args, sourceIndex + 1, globalLengths);
-                }
+                ValidateBareAlias(args, positional, helpIndex, sourceIndex, globalLengths);
                 continue;
             }
 
             var tail = args[(sourceIndex + 1)..];
-            // Preserve the existing `az --help <path>` fall-through, not a new topic syntax.
-            if (helpIndex == 0 && tail.Length > 0 && !tail[0].StartsWith('-') &&
-                !tail[0].Contains('='))
+            if (IsLegacyRootHelpTopic(helpIndex, tail))
             {
                 continue;
             }
@@ -76,20 +45,75 @@ internal static class HelpAssignmentParser
             }
 
             var (output, sections) = ParseAssignments(assignments);
-            var path = new List<string>();
-            if (helpIndex > 0)
-            {
-                // Intrinsic topics such as --version may themselves start with a dash.
-                path.Add(positional[0]);
-                for (var i = 1; i < helpIndex && !positional[i].StartsWith('-'); i++)
-                {
-                    path.Add(positional[i]);
-                }
-            }
-            request = new HelpRequest(path, HelpRequestOrigin.Explicit, output, sections);
+            request = new HelpRequest(
+                ResolveTopicPath(positional, helpIndex), HelpRequestOrigin.Explicit, output, sections);
         }
 
         return request;
+    }
+
+    private static IReadOnlyList<int> FindHelpTokenIndices(IReadOnlyList<string> positional)
+    {
+        var helpIndices = new List<int>();
+        for (var i = 0; i < positional.Count; i++)
+        {
+            var token = positional[i];
+            var separator = token.IndexOf('=');
+            if (separator >= 0 && GlobalArgParser.IsHelpFlag(token[..separator]))
+            {
+                throw AzclipsErrorException.UsageError(
+                    "Attached help values are not supported. Use '--help output=terminal' or '--help sections=<list>'.");
+            }
+            if (GlobalArgParser.IsHelpFlag(token) ||
+                (i == 0 && token.Equals("help", StringComparison.OrdinalIgnoreCase)))
+            {
+                helpIndices.Add(i);
+            }
+        }
+
+        return helpIndices;
+    }
+
+    private static void ValidateBareAlias(
+        ReadOnlySpan<string> args,
+        IReadOnlyList<string> positional,
+        int helpIndex,
+        int sourceIndex,
+        IReadOnlyList<int> globalLengths)
+    {
+        // Plain `help` owns a topic path, not assignments; flag aliases own neither.
+        for (var i = helpIndex + 1; i < positional.Count && !positional[i].StartsWith('-'); i++)
+        {
+            if (positional[i].Contains('='))
+            {
+                throw AzclipsErrorException.UsageError(
+                    "Help assignments require long '--help', for example 'az vm list --help sections=examples'.");
+            }
+        }
+        if (!positional[helpIndex].Equals("help", StringComparison.OrdinalIgnoreCase))
+        {
+            ValidateRemainder(args, sourceIndex + 1, globalLengths);
+        }
+    }
+
+    // Preserve the existing `az --help <path>` fall-through, not a new topic syntax.
+    private static bool IsLegacyRootHelpTopic(int helpIndex, ReadOnlySpan<string> tail)
+        => helpIndex == 0 && tail.Length > 0 && !tail[0].StartsWith('-') && !tail[0].Contains('=');
+
+    private static IReadOnlyList<string> ResolveTopicPath(IReadOnlyList<string> positional, int helpIndex)
+    {
+        var path = new List<string>();
+        if (helpIndex > 0)
+        {
+            // Intrinsic topics such as --version may themselves start with a dash.
+            path.Add(positional[0]);
+            for (var i = 1; i < helpIndex && !positional[i].StartsWith('-'); i++)
+            {
+                path.Add(positional[i]);
+            }
+        }
+
+        return path;
     }
 
     private static void ValidateRemainder(
@@ -131,29 +155,11 @@ internal static class HelpAssignmentParser
 
             if (key.Equals("output", StringComparison.OrdinalIgnoreCase))
             {
-                if (!value.Equals("terminal", StringComparison.OrdinalIgnoreCase))
-                {
-                    throw AzclipsErrorException.UsageError(
-                        $"Unknown help output '{value}'. Expected: terminal.");
-                }
-                output = HelpOutput.Terminal;
+                output = ParseOutput(value);
             }
             else if (key.Equals("sections", StringComparison.OrdinalIgnoreCase))
             {
-                var selected = new HashSet<HelpSection>();
-                foreach (var name in value.Split(','))
-                {
-                    if (!HelpSections.Names.TryGetValue(name, out var section))
-                    {
-                        throw AzclipsErrorException.UsageError(
-                            $"Unknown help section '{name}'. Expected: {string.Join(", ", HelpSections.Names.Keys)}.");
-                    }
-                    if (!selected.Add(section))
-                    {
-                        throw AzclipsErrorException.UsageError($"Duplicate help section '{name}'.");
-                    }
-                }
-                sections = selected.ToArray();
+                sections = ParseSections(value);
             }
             else
             {
@@ -162,5 +168,35 @@ internal static class HelpAssignmentParser
             }
         }
         return (output, sections);
+    }
+
+    private static HelpOutput ParseOutput(string value)
+    {
+        if (!value.Equals("terminal", StringComparison.OrdinalIgnoreCase))
+        {
+            throw AzclipsErrorException.UsageError(
+                $"Unknown help output '{value}'. Expected: terminal.");
+        }
+
+        return HelpOutput.Terminal;
+    }
+
+    private static IReadOnlyList<HelpSection> ParseSections(string value)
+    {
+        var selected = new HashSet<HelpSection>();
+        foreach (var name in value.Split(','))
+        {
+            if (!HelpSections.Names.TryGetValue(name, out var section))
+            {
+                throw AzclipsErrorException.UsageError(
+                    $"Unknown help section '{name}'. Expected: {string.Join(", ", HelpSections.Names.Keys)}.");
+            }
+            if (!selected.Add(section))
+            {
+                throw AzclipsErrorException.UsageError($"Duplicate help section '{name}'.");
+            }
+        }
+
+        return selected.ToArray();
     }
 }
