@@ -12,5 +12,10 @@ namespace Core.Runtime.Handler;
 public class DefaultUserAgentHandler : IUserAgentHandler
 {
     /// <inheritdoc />
+    public void Apply(HttpRequestMessage request)
+    {
+    }
+
+    /// <inheritdoc />
     public SendAsyncStep SendAsync => (request, callback, next) => next.SendAsync(request, callback);
 }

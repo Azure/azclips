@@ -21,7 +21,7 @@ public class SubscriptionServiceTenantResolutionTests
     private static readonly ILoggingService Logger = Mock.Of<ILoggingService>();
 
     private static SubscriptionService CreateService(Func<HttpRequestMessage, HttpResponseMessage> responder)
-        => new(new HttpClient(new StubHandler(responder)), Logger);
+        => new(new HttpClient(new StubHandler(responder)), Logger, new TestUserAgentHandler());
 
     [Fact]
     public async Task ResolveSubscriptionTenant_CrossTenant_UsesAuthorizationUriFromChallenge()
@@ -114,6 +114,27 @@ public class SubscriptionServiceTenantResolutionTests
 
         Assert.Null(tenant);
         Assert.False(called);
+    }
+
+    [Fact]
+    public async Task ResolveSubscriptionTenantAsync_AppliesUserAgent()
+    {
+        string? capturedUserAgent = null;
+        var service = CreateService(request =>
+        {
+            capturedUserAgent = request.Headers.UserAgent.ToString();
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(
+                    $$"""{"subscriptionId":"{{SubscriptionId}}","tenantId":"{{HomeTenantId}}"}""",
+                    Encoding.UTF8,
+                    "application/json"),
+            };
+        });
+
+        await service.ResolveSubscriptionTenantAsync("home-token", SubscriptionId);
+
+        Assert.Equal(TestUserAgentHandler.UserAgent, capturedUserAgent);
     }
 
     private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler

@@ -20,12 +20,17 @@ public class CLIUserAgentHandler : IUserAgentHandler
         _userAgent = $"AZURECLI/{assemblyLoadingService.GetProductVersion()} azclips/public-preview";
     }
 
-    public SendAsyncStep SendAsync => (request, callback, next) =>
+    public void Apply(HttpRequestMessage request)
     {
         if (!request.Headers.UserAgent.TryParseAdd(_userAgent))
         {
             request.Headers.TryAddWithoutValidation("User-Agent", _userAgent);
         }
+    }
+
+    public SendAsyncStep SendAsync => (request, callback, next) =>
+    {
+        Apply(request);
         return next.SendAsync(request, callback);
     };
 
