@@ -17,6 +17,8 @@ namespace Cli.Tests.Commands.Resources;
 public sealed class GroupCommandTests : IDisposable
 {
     private const string ExtensionName = "Resources";
+    private const string NameRequiredMessage = "Resource group name is required.";
+    private const string LocationRequiredMessage = "Location is required.";
 
     private readonly Mock<ISendAsync> _mockWire = new(MockBehavior.Strict);
     private readonly List<object> _output = [];
@@ -25,6 +27,40 @@ public sealed class GroupCommandTests : IDisposable
     public GroupCommandTests() => _engine = CreateEngine(typeof(ResourcesIndex).Assembly, _mockWire);
 
     public void Dispose() => _engine.Dispose();
+
+    // ── group create ───────────────────────────────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task RunAsync_GroupCreateBlankName_ThrowsInvalidInput(string name)
+    {
+        CommandInvocation invocation = CreateInvocation(
+            ExtensionName,
+            ["group", "create", "--name", name, "--location", "westus"]);
+        OutputStreams streams = CreateOutput(_output);
+        using ISession session = _engine.OpenExecutionSession(invocation, streams);
+
+        Exception? exception = await Record.ExceptionAsync(session.RunAsync);
+
+        Assert.Equal(NameRequiredMessage, Assert.IsType<InvalidInputException>(exception).Message);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task RunAsync_GroupCreateBlankLocation_ThrowsInvalidInput(string location)
+    {
+        CommandInvocation invocation = CreateInvocation(
+            ExtensionName,
+            ["group", "create", "--name", "rg", "--location", location]);
+        OutputStreams streams = CreateOutput(_output);
+        using ISession session = _engine.OpenExecutionSession(invocation, streams);
+
+        Exception? exception = await Record.ExceptionAsync(session.RunAsync);
+
+        Assert.Equal(LocationRequiredMessage, Assert.IsType<InvalidInputException>(exception).Message);
+    }
 
     // ── group delete ───────────────────────────────────────────────────────────────────────────
     // Current behaviour: the message mentions a resource group id, which the CLI command does not accept.

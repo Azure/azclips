@@ -21,6 +21,8 @@ namespace Cmdlets.Tests.Commands.Resources;
 [Collection("Azclips Service Provider Tests")]
 public sealed class GroupCommandTests : IDisposable
 {
+    private const string NameRequiredMessage = "Resource group name is required.";
+    private const string LocationRequiredMessage = "Location is required.";
     private const string NameOrIdMessage = "Specify exactly one of resource group name or resource group id.";
     private const string InvalidIdMessage = "Invalid resource group id '/subscriptions/sub'. Expected /subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}.";
 
@@ -37,6 +39,37 @@ public sealed class GroupCommandTests : IDisposable
     {
         AzclipsServiceProvider.Dispose();
         _engine.Dispose();
+    }
+
+    // ── New-AzResourceGroup ────────────────────────────────────────────────────────────────────
+    // PowerShell rejects an empty value for a mandatory string while binding, so only whitespace reaches the extension.
+
+    [Fact]
+    public void Invoke_NewResourceGroupWhitespaceName_ThrowsInvalidInput()
+    {
+        using PowerShell shell = CreateShell<NewResourceGroupCmdlet>();
+        shell.AddParameter("Name", "   ")
+            .AddParameter("Location", "westus");
+
+        Exception? exception = Record.Exception(() => shell.Invoke());
+
+        Assert.Equal(
+            NameRequiredMessage,
+            Assert.IsType<InvalidInputException>(Assert.IsType<CmdletInvocationException>(exception).InnerException).Message);
+    }
+
+    [Fact]
+    public void Invoke_NewResourceGroupWhitespaceLocation_ThrowsInvalidInput()
+    {
+        using PowerShell shell = CreateShell<NewResourceGroupCmdlet>();
+        shell.AddParameter("Name", "rg")
+            .AddParameter("Location", "   ");
+
+        Exception? exception = Record.Exception(() => shell.Invoke());
+
+        Assert.Equal(
+            LocationRequiredMessage,
+            Assert.IsType<InvalidInputException>(Assert.IsType<CmdletInvocationException>(exception).InnerException).Message);
     }
 
     // ── Remove-AzResourceGroup ─────────────────────────────────────────────────────────────────
