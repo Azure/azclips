@@ -59,7 +59,7 @@ namespace Microsoft.Azure.Azclips.Extensions.Agent.Processors.Resource
             }
 
             var result = await tools.GetResourceDetails.InvokeAsync(args, Token);
-            await WriteOutput(result?.ToString() ?? "{}");
+            await WriteOutput(DocsProcessorBase.ParseJson(result?.ToString() ?? "{}"));
 
         }
     }

@@ -26,13 +26,18 @@ public abstract class DocsProcessorBase : AgentProcessorBase
         return provider;
     }
 
+    /// <summary>Parses JSON text into a detached element, so the CLI formatter indents it and applies --output and --query.</summary>
+    internal static JsonElement ParseJson(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        return document.RootElement.Clone();
+    }
+
     public override async Task ProcessAsync()
     {
         await Publisher.Publish(Events.ProcessorProcessAsyncStart);
         var provider = CreateHelpCatalogProvider();
-        // A JSON element, not a string, so the CLI formatter indents it and applies --output and --query.
-        using var document = JsonDocument.Parse(await ReadJsonAsync(provider));
-        await WriteOutput(document.RootElement.Clone());
+        await WriteOutput(ParseJson(await ReadJsonAsync(provider)));
         await Publisher.Publish(Events.ProcessorProcessAsyncEnd);
     }
 }
