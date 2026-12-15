@@ -2,7 +2,6 @@
 // Licensed under the MIT License.
 
 using Core.Cli.Version;
-using Core.Cli.Help;
 
 namespace Core.Cli.Parser;
 
@@ -76,7 +75,7 @@ internal sealed record HelpRequest(
     IReadOnlyList<string> Path,
     HelpRequestOrigin Origin = HelpRequestOrigin.Synthesized,
     HelpOutput? Output = null,
-    IReadOnlyList<HelpSection>? Sections = null);
+    IReadOnlyList<string>? Sections = null);
 
 internal enum HelpRequestOrigin
 {

@@ -93,6 +93,13 @@ Attached forms such as `--help=terminal` are not supported. The existing aliases
 `-h`, `-help`, `-?`, `--?`, and `az help <path>` remain bare-only:
 use long `--help` for assignments.
 
+The runtime renderer's root, group, and command section definitions pair each
+selector name with its rendering function. Those definitions determine topic
+applicability and document order, and supply the parser's supported selectors and
+global-help metadata. Add a section to the relevant definition rather than
+maintaining a separate enum or selector-name list. The `arguments` definition
+renders all command parameter groups, including their dynamic headings.
+
 ### Updating CLI online-help URLs
 
 The checked-in `online version:` field is the canonical online-help destination.

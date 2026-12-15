@@ -49,7 +49,7 @@ public sealed class RuntimeHelpDispatcher
     }
 
     public RuntimeHelpDispatcher(
-        IEngine engine, OutputStreams streams, TextWriter? output, IReadOnlyList<HelpSection>? sections)
+        IEngine engine, OutputStreams streams, TextWriter? output, IReadOnlyList<string>? sections)
         : this(
             engine,
             ExtensionHintTable.Default,

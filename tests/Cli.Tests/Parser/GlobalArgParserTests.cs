@@ -2,7 +2,6 @@
 // Licensed under the MIT License.
 
 using Core.Cli.Parser;
-using Core.Cli.Help;
 using Core.Cli.Version;
 using Core.Abstractions;
 using Core.Extensions;
@@ -45,7 +44,16 @@ public class GlobalArgParserTests
         Assert.Equal(OutputFormat.Json, result.Output);
         Assert.Equal("output=resource", result.Query);
         Assert.Equal(HelpOutput.Terminal, result.Help!.Output);
-        Assert.Equal([HelpSection.Examples], result.Help.Sections);
+        Assert.Equal(["examples"], result.Help.Sections);
+    }
+
+    [Fact]
+    public void Parse_SectionNamesFromRenderer_NormalizesCaseAndRetainsHyphens()
+    {
+        var result = GlobalArgParser.Parse(
+            ["group", "show", "--help", "sections=GLOBAL-ARGUMENTS,ARGUMENTS"]);
+
+        Assert.Equal(["global-arguments", "arguments"], result.Help!.Sections);
     }
 
     [Theory]
@@ -101,7 +109,7 @@ public class GlobalArgParserTests
         var result = GlobalArgParser.Parse(commandLine.Split(' '));
 
         Assert.Equal(["vm", "create"], result.Help!.Path);
-        Assert.Equal([HelpSection.Examples], result.Help.Sections);
+        Assert.Equal(["examples"], result.Help.Sections);
     }
 
     [Theory]

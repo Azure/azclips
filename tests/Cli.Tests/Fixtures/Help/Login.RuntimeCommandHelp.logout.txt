@@ -10,7 +10,7 @@ Sign out of the active profile.
 Increase logging verbosity to show all debug logs.
 
 --help -h -help -? --?:
-Show help for the command or group and exit. Long --help accepts output=terminal and sections=<comma-separated-list>. Sections (topic-dependent): command, group, groups, commands, subgroups, arguments, global-arguments, examples.
+Show help for the command or group and exit. Long --help accepts output=terminal and sections=<comma-separated-list>. Sections (topic-dependent): command, arguments, global-arguments, examples, group, subgroups, commands, groups.
 
 --no-cache:
 Bypass the extension discovery cache and reload extensions from disk.

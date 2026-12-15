@@ -448,7 +448,7 @@ public class RuntimeHelpRendererTests
     [Fact]
     public void SelectedCommandSections_IncludeAllParameterGroupsInDocumentOrder_WithoutIdentityOrGlobals()
     {
-        var renderer = new RuntimeHelpRenderer(sections: [HelpSection.Examples, HelpSection.Arguments]);
+        var renderer = new RuntimeHelpRenderer(sections: ["examples", "arguments"]);
         var command = Command(
             parameters:
             [
@@ -471,18 +471,19 @@ public class RuntimeHelpRendererTests
     }
 
     [Theory]
-    [InlineData(HelpSection.Command, "# COMMAND")]
-    [InlineData(HelpSection.Arguments, "# ARGUMENTS")]
-    [InlineData(HelpSection.Examples, "# EXAMPLES")]
-    [InlineData(HelpSection.GlobalArguments, "# GLOBAL ARGUMENTS")]
-    public void SelectedCommandSection_RendersOnlyItsHeading(HelpSection section, string heading)
+    [InlineData("command", "# COMMAND")]
+    [InlineData("arguments", "# ARGUMENTS")]
+    [InlineData("examples", "# EXAMPLES")]
+    [InlineData("global-arguments", "# GLOBAL ARGUMENTS")]
+    [InlineData("GLOBAL-ARGUMENTS", "# GLOBAL ARGUMENTS")]
+    public void SelectedCommandSection_RendersOnlyItsHeading(string section, string heading)
     {
         var renderer = new RuntimeHelpRenderer(sections: [section]);
 
         var lines = renderer.RenderCommand(Command([], []), null);
 
         Assert.Equal([heading], lines.Where(line => line.StartsWith("# ")));
-        if (section is HelpSection.Arguments or HelpSection.Examples)
+        if (section is "arguments" or "examples")
         {
             Assert.Equal([heading, "(none)"], lines);
         }
@@ -491,7 +492,7 @@ public class RuntimeHelpRendererTests
     [Fact]
     public void SelectedGroupSections_RenderInCanonicalOrder_AndExplainEmptySubgroups()
     {
-        var renderer = new RuntimeHelpRenderer(sections: [HelpSection.Commands, HelpSection.Subgroups]);
+        var renderer = new RuntimeHelpRenderer(sections: ["commands", "subgroups"]);
         var group = new RuntimeHelpGroup("vm", "Manage VMs.", [], [new("create", "Create a VM.", [])]);
 
         var lines = renderer.RenderGroup(group, null);
@@ -502,7 +503,7 @@ public class RuntimeHelpRendererTests
     [Fact]
     public void SelectedRootSection_RendersOnlyGroups_AndExplainsEmptyListing()
     {
-        var renderer = new RuntimeHelpRenderer(sections: [HelpSection.Groups]);
+        var renderer = new RuntimeHelpRenderer(sections: ["groups"]);
 
         Assert.Equal(["# GROUPS", "vm:", "Manage VMs."],
             renderer.RenderRoot([new("vm", "Manage VMs.", [], [])], null));
@@ -510,13 +511,13 @@ public class RuntimeHelpRendererTests
     }
 
     [Theory]
-    [InlineData("root", HelpSection.Command, "groups")]
-    [InlineData("root", HelpSection.GlobalArguments, "groups")]
-    [InlineData("group", HelpSection.Arguments, "group, subgroups, commands, global-arguments")]
-    [InlineData("group", HelpSection.Examples, "group, subgroups, commands, global-arguments")]
-    [InlineData("command", HelpSection.Commands, "command, arguments, global-arguments, examples")]
+    [InlineData("root", "command", "groups")]
+    [InlineData("root", "global-arguments", "groups")]
+    [InlineData("group", "arguments", "group, subgroups, commands, global-arguments")]
+    [InlineData("group", "examples", "group, subgroups, commands, global-arguments")]
+    [InlineData("command", "commands", "command, arguments, global-arguments, examples")]
     public void InapplicableSections_AreUsageErrorsListingApplicableSections(
-        string topic, HelpSection section, string applicable)
+        string topic, string section, string applicable)
     {
         var renderer = new RuntimeHelpRenderer(sections: [section]);
 

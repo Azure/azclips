@@ -140,12 +140,12 @@ internal static class HelpAssignmentParser
         }
     }
 
-    private static (HelpOutput? Output, IReadOnlyList<HelpSection>? Sections) ParseAssignments(
+    private static (HelpOutput? Output, IReadOnlyList<string>? Sections) ParseAssignments(
         IReadOnlyList<KeyValuePair<string, string>> assignments)
     {
         var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         HelpOutput? output = null;
-        IReadOnlyList<HelpSection>? sections = null;
+        IReadOnlyList<string>? sections = null;
         foreach (var (key, value) in assignments)
         {
             if (!keys.Add(key))
@@ -181,15 +181,17 @@ internal static class HelpAssignmentParser
         return HelpOutput.Terminal;
     }
 
-    private static IReadOnlyList<HelpSection> ParseSections(string value)
+    private static IReadOnlyList<string> ParseSections(string value)
     {
-        var selected = new HashSet<HelpSection>();
+        var selected = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var name in value.Split(','))
         {
-            if (!HelpSections.Names.TryGetValue(name, out var section))
+            var section = RuntimeHelpRenderer.SectionNames.FirstOrDefault(
+                candidate => candidate.Equals(name, StringComparison.OrdinalIgnoreCase));
+            if (section is null)
             {
                 throw AzclipsErrorException.UsageError(
-                    $"Unknown help section '{name}'. Expected: {string.Join(", ", HelpSections.Names.Keys)}.");
+                    $"Unknown help section '{name}'. Expected: {string.Join(", ", RuntimeHelpRenderer.SectionNames)}.");
             }
             if (!selected.Add(section))
             {
