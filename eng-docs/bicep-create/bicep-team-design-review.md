@@ -176,19 +176,31 @@ Missing or unproven coverage blocks eligibility. Compiler warnings and errors
 also block qualification, even when ARM JSON is emitted successfully. Please
 challenge whether these checks miss important failure classes.
 
-### 3. Runtime Bicep composition as the construction strategy
+### 3. Bicep versus ARM templates as the construction layer
 
 **Decision:** Generate reusable resource building blocks at build time, then
 compose and compile Bicep for the invocation's selected graph.
 
-We choose this over direct ARM JSON generation, precompiled complete-template
-variants, or runtime linking of compiled fragments. The intended benefit is to
-reuse symbolic references, dependency inference, scope/name handling, and
-expression lowering instead of implementing those mechanisms ourselves.
+Existing modules using reusable, prewritten ARM templates are an important
+comparison point. We want to challenge why Bicep is the better construction
+layer, not merely confirm that runtime Bicep generation is possible.
 
-> Is runtime-generated Bicep a sound, intended use of the language and compiler?
-> Are there fundamental limitations or a more appropriate supported approach
-> that should change this architecture?
+> For our dynamically selected resource graphs, should we compose Bicep rather
+> than author, generate, or compose parameterized ARM templates directly? Which
+> concrete benefits justify shipping and running the Bicep compiler, and when
+> would you recommend ARM templates instead?
+
+Compare:
+
+- How much symbolic references, dependency inference, scope/name handling, type
+  checking, and expression lowering reduce our implementation work compared
+  with reusable ARM templates, and what logic we still need in either approach.
+- Why existing modules choose prewritten ARM templates, and whether those
+  reasons also apply to our resource graphs, reuse, and maintenance needs.
+  Distinguish directly authored ARM templates from ARM JSON published after
+  Bicep compilation when reviewing examples.
+- Whether those benefits outweigh compiler packaging, host integration,
+  compatibility, runtime latency/memory, and diagnostic obligations.
 
 The deployed artifact remains an ARM template. This choice adds compiler
 packaging and runtime compilation costs; it does not change ARM execution
