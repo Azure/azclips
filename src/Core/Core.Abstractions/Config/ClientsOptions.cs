@@ -17,6 +17,14 @@ public sealed class ClientsOptions
 public sealed class CliClientOptions
 {
     public CliOutputOptions Output { get; set; } = new() { Format = "json" };
+
+    public CliHelpOptions Help { get; set; } = new();
+}
+
+public sealed class CliHelpOptions
+{
+    [ConfigurationKey("output", Description = "Default destination for explicitly requested CLI help. Automatic help always stays in the terminal.", AllowedValues = ["terminal", "online"])]
+    public string Output { get; set; } = "terminal";
 }
 
 public sealed class PowerShellClientOptions

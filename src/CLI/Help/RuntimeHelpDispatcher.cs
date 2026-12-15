@@ -5,6 +5,7 @@ using Core.Abstractions;
 using Core.Abstractions.Runtime;
 using Core.Cli.Exceptions;
 using Core.Cli.Output;
+using Core.Cli.Parser;
 using Core.Extensions;
 using Core.Runtime;
 
@@ -72,6 +73,27 @@ public sealed class RuntimeHelpDispatcher
         }
 
         return false;
+    }
+
+    internal RuntimeHelpDispatcher(
+        IEngine engine, OutputStreams streams, TextWriter? output, IReadOnlyList<string>? sections,
+        HelpOutput destination, IHelpBrowserLauncher browser)
+        : this(
+            engine,
+            ExtensionHintTable.Default,
+            CreateRenderer(output, sections, destination, browser),
+            output ?? Console.Out,
+            streams)
+    {
+    }
+
+    private static IHelpRenderer CreateRenderer(
+        TextWriter? output, IReadOnlyList<string>? sections, HelpOutput destination, IHelpBrowserLauncher browser)
+    {
+        var terminal = new RuntimeHelpRenderer(sections, ShouldBoldHeaders(output));
+        return destination == HelpOutput.Online
+            ? new OnlineHelpRenderer(terminal, browser, sections is not null)
+            : terminal;
     }
 
     internal RuntimeHelpDispatcher(

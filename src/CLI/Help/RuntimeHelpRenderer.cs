@@ -82,7 +82,13 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
     public string[] RenderCommand(RuntimeHelpCommand command, uint? terminalWidth)
         => RenderSelected(command, terminalWidth, CommandSections);
 
-    private string[] RenderSelected<T>(T topic, uint? terminalWidth, SectionDefinition<T>[] available)
+    internal void ValidateRootSelection() => ValidateSelection(RootSections);
+
+    internal void ValidateGroupSelection() => ValidateSelection(GroupSections);
+
+    internal void ValidateCommandSelection() => ValidateSelection(CommandSections);
+
+    private void ValidateSelection<T>(SectionDefinition<T>[] available)
     {
         if (_sections is not null)
         {
@@ -96,6 +102,11 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
             }
         }
 
+    }
+
+    private string[] RenderSelected<T>(T topic, uint? terminalWidth, SectionDefinition<T>[] available)
+    {
+        ValidateSelection(available);
         var sections = new List<string[]>();
         foreach (var section in available)
         {

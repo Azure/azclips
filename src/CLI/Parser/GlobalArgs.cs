@@ -86,6 +86,7 @@ internal enum HelpRequestOrigin
 internal enum HelpOutput
 {
     Terminal,
+    Online,
 }
 
 /// <summary>

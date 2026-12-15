@@ -590,6 +590,21 @@ public class ConfigCliTests
     }
 
     [Fact]
+    public void CliHelpPreference_SetGetAndDeleteRestoreTheDefault()
+    {
+        using var fixture = new ConfigCommandFixture();
+
+        AssertConfigEntry(fixture.ExecuteCli(["config", "get", "clients.cli.help.output"]),
+            "clients.cli.help.output", "terminal", "default");
+        fixture.ExecuteCli(["config", "set", "clients.cli.help.output", "online"]);
+        AssertConfigEntry(fixture.ExecuteCli(["config", "get", "clients.cli.help.output"]),
+            "clients.cli.help.output", "online", "global config");
+        fixture.ExecuteCli(["config", "delete", "clients.cli.help.output"]);
+        AssertConfigEntry(fixture.ExecuteCli(["config", "get", "clients.cli.help.output"]),
+            "clients.cli.help.output", "terminal", "default");
+    }
+
+    [Fact]
     public void CliInvocation_ShouldResolveDefaultsNamespace()
     {
         using var fixture = new ConfigCommandFixture();
@@ -610,6 +625,7 @@ public class ConfigCliTests
     [Theory]
     [InlineData("core.output.color", "auto", "adsf", "auto, always, never")]
     [InlineData("core.logging.level", "warn", "verbose", "debug, info, warn, error")]
+    [InlineData("clients.cli.help.output", "terminal", "browser", "terminal, online")]
     public void CliInvocation_ShouldRejectInvalidValue_WithAllowedValues_WithoutChangingConfiguration(
         string key, string validValue, string invalidValue, string allowedValues)
     {

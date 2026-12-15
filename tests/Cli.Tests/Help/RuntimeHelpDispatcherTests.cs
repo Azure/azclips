@@ -14,6 +14,47 @@ namespace Cli.Tests;
 public class RuntimeHelpDispatcherTests
 {
     [Theory]
+    [InlineData("vm", "https://learn.microsoft.com/cli/azure/vm?view=azure-cli-preview")]
+    [InlineData("vm list", "https://learn.microsoft.com/cli/azure/vm?view=azure-cli-preview#az-vm-list")]
+    [InlineData("vm create", "https://learn.microsoft.com/cli/azure/vm?view=azure-cli-preview#az-vm-create")]
+    [InlineData("login", "https://learn.microsoft.com/cli/azure/reference-index?view=azure-cli-preview#az-login")]
+    [InlineData("deployment group", "https://learn.microsoft.com/cli/azure/deployment/group?view=azure-cli-preview")]
+    public void OnlineHelp_UsesResolvedAuthoredUrl(string path, string expectedUrl)
+    {
+        var info = MakeInfo("Test.Online", ["vm list", "vm create", "login", "deployment group create"]);
+        using var output = new StringWriter();
+        var handle = new Mock<IDisposable>();
+        var launches = 0;
+        var browser = new StubHelpBrowserLauncher(uri =>
+        {
+            Assert.Equal(expectedUrl, uri.AbsoluteUri);
+            launches++;
+            return handle.Object;
+        });
+        var renderer = new OnlineHelpRenderer(new RuntimeHelpRenderer(), browser, false);
+        var dispatcher = CreateDispatcher([info], output, renderer: renderer);
+
+        Assert.Equal(0, dispatcher.RenderExtensionHelp(path.Split(' ')));
+        Assert.Contains(expectedUrl, output.ToString());
+        Assert.DoesNotContain("# COMMAND", output.ToString());
+        Assert.Equal(1, launches);
+        handle.Verify(handle => handle.Dispose(), Times.Once);
+    }
+
+    [Fact]
+    public void OnlineIntrinsicWithoutUrl_FallsBackThroughTheSameRenderer()
+    {
+        using var output = new StringWriter();
+        var browser = new StubHelpBrowserLauncher(_ => throw new InvalidOperationException("Unexpected browser launch."));
+        var renderer = new OnlineHelpRenderer(new RuntimeHelpRenderer(), browser, false);
+        var dispatcher = CreateDispatcher([], output, renderer: renderer);
+
+        Assert.Equal(0, dispatcher.RenderExtensionHelp(["version"]));
+        Assert.Contains("unavailable", output.ToString());
+        Assert.Contains("az version:", output.ToString());
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData("timing")]
     [InlineData("timing group")]

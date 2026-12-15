@@ -46,7 +46,7 @@ Use `az --help` to list installed command groups, or append `--help` to a group 
 command to read its full help. Help doesn't execute the resource command or require
 its mandatory parameters.
 
-To print only selected sections, add separate assignments immediately after long
+To print only selected terminal sections, add separate assignments immediately after long
 `--help`. These examples work in PowerShell and Bash:
 
 ```powershell
@@ -71,11 +71,42 @@ the available sections. A runnable group root resolves as a command first.
 
 Keys and values are case-insensitive. Don't put spaces around `=` or commas, repeat
 keys or sections, or leave values empty. Another option ends the assignment block;
-assignments can't resume after it. Only `output=terminal` is currently supported,
-and it is optional. Global `--output` formats command results, not help.
+assignments can't resume after it. Help accepts `output=terminal` or `output=online`;
+the output assignment is optional. Global `--output` formats command results, not help.
 
-Bare aliases such as `-h` and `az help <path>` still display full help, but don't
-accept assignments. Use long `--help`, not `--help=terminal`, for composable help.
+Bare aliases such as `-h` and `az help <path>` request full help and follow your
+destination preference, but don't accept assignments. Use long `--help`, not
+`--help=terminal` or `--help=online`, for composable help.
+
+### Open online help
+
+```powershell
+az vm create --help output=online
+az config set --key clients.cli.help.output --value online
+az vm create --help
+az vm create --help output=terminal sections=examples
+```
+
+An explicit help output overrides `clients.cli.help.output`, which defaults to
+`terminal`. The preference also applies to explicit aliases such as `-h`. Bare
+invocation (`az`), bare-group help (`az vm`), and automatic error help remain in
+the terminal regardless of the preference.
+
+Online help opens the resolved topic's authored HTTPS URL with the operating
+system's default URL handler. The success message confirms only the handoff,
+not that the page loaded. Redirecting stdout doesn't suppress an online request.
+If sections are supplied with an effective online destination, the CLI explains
+that section selection isn't supported online and opens the full topic. Use
+`output=terminal` to select terminal sections instead.
+
+Topics without an online URL explain the absence and fall back to terminal help.
+An invalid URL or failed browser handoff produces an error with a terminal-help
+hint. Invalid preference values surface only when explicit help needs the
+preference; `--help output=terminal` bypasses it. Reset the preference with:
+
+```powershell
+az config delete --key clients.cli.help.output
+```
 
 ## Authentication
 

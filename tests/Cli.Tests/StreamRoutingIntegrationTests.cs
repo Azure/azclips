@@ -420,7 +420,7 @@ public class StreamRoutingIntegrationTests
     [InlineData("vm create --help sections=examples,commands", "Applicable sections")]
     [InlineData("--help sections=arguments", "Applicable sections")]
     [InlineData("vm create --help sections=examples --debug sections=arguments", "contiguous")]
-    [InlineData("vm create --help output=online", "Expected: terminal")]
+    [InlineData("vm create --help output=browser", "Expected: terminal, online")]
     [InlineData("--help output = terminal", "key=value")]
     public async Task InvalidComposableHelp_IsUsageError_WithoutPartialOutput(string args, string diagnostic)
     {
@@ -429,6 +429,57 @@ public class StreamRoutingIntegrationTests
         Assert.Equal(2, exit);
         Assert.Empty(stdout);
         Assert.Contains(diagnostic, stderr);
+    }
+
+    [Fact]
+    public async Task InvalidHelpPreference_OnlyFailsWhenExplicitHelpNeedsIt()
+    {
+        const string configuration =
+            """{"clients":{"cli":{"help":{"output":"browser"}}},"agent":{"recovery":{"trigger":"off"}},"telemetry":{"enabled":false}}""";
+
+        var (exit, stdout, stderr) = await RunCliWithConfigurationAsync(configuration, "vm", "--help");
+
+        Assert.Equal(2, exit);
+        Assert.Empty(stdout);
+        Assert.Contains("clients.cli.help.output", stderr);
+        Assert.Contains("--help output=terminal", stderr);
+    }
+
+    [Theory]
+    [InlineData("vm create --help output=terminal", 0, "az vm create:", false)]
+    [InlineData("vm", 0, "az vm:", false)]
+    [InlineData("vm create", 2, "--name", true)]
+    [InlineData("version", 0, "", false)]
+    public async Task InvalidHelpPreference_DoesNotAffectOverridesAutomaticHelpOrCommands(
+        string args, int expectedExit, string expected, bool helpOnStderr)
+    {
+        const string configuration =
+            """{"clients":{"cli":{"help":{"output":"browser"}}},"agent":{"recovery":{"trigger":"off"}},"telemetry":{"enabled":false}}""";
+
+        var (exit, stdout, stderr) = await RunCliWithConfigurationAsync(configuration, args.Split(' '));
+
+        Assert.Equal(expectedExit, exit);
+        Assert.Contains(expected, helpOnStderr ? stderr : stdout);
+        Assert.DoesNotContain("Invalid value 'browser'", stderr);
+        Assert.DoesNotContain("OS URL handler", stdout + stderr);
+    }
+
+    [Theory]
+    [InlineData("--help", "# GROUPS")]
+    [InlineData("-h", "# GROUPS")]
+    [InlineData("help", "# GROUPS")]
+    [InlineData("version --help", "az version:")]
+    public async Task OnlinePreference_MissingUrlExplainsFallbackEvenWithRedirectedOutput(string args, string expected)
+    {
+        const string configuration =
+            """{"clients":{"cli":{"help":{"output":"online"}}},"agent":{"recovery":{"trigger":"off"}},"telemetry":{"enabled":false}}""";
+
+        var (exit, stdout, stderr) = await RunCliWithConfigurationAsync(configuration, args.Split(' '));
+
+        Assert.Equal(0, exit);
+        Assert.Contains("Online help is unavailable", stdout);
+        Assert.Contains(expected, stdout);
+        Assert.DoesNotContain("ERROR:", stderr);
     }
 
     [Fact]
