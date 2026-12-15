@@ -20,15 +20,16 @@ jobs:
     clean: true
     fetchDepth: 1
 
-  # Proof of concept: linux-x64 Core (Lean) and Full only.
+  # Every Distribution_* artifact: Linux (glibc and musl), Windows and macOS, x64 and arm64,
+  # Core and Full. The patterns skip the unpacked publish trees that share these artifacts.
   - task: DownloadPipelineArtifact@2
     displayName: Download CLI Archives
     continueOnError: true
     inputs:
       buildType: current
       itemPattern: |
-        Distribution_Linux_Lean/**/*.tar.gz
-        Distribution_Linux_Full/**/*.tar.gz
+        Distribution_*/**/azcli*.tar.gz
+        Distribution_*/**/azcli*.zip
       targetPath: $(Agent.TempDirectory)/build-size-archives
 
   - bash: |

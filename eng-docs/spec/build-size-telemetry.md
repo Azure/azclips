@@ -30,7 +30,7 @@ Each is reported at two levels:
 | PowerShell | `azps-cmdlets-*.tar.gz`, `artifacts/PSGallery/modules` (per module) |
 Docker images (CLI and PowerShell, `build-docker.yml`) are deferred and will be specified separately. The JSON schema leaves room for them.
 
-POC scope: Linux (`linux-x64` Lean and Full) first, then the other platforms.
+POC scope: started with Linux `linux-x64` Lean and Full; D9 extends it to every CLI archive.
 
 Out of scope: signed-artifact sizes (a later follow-up could measure after ESRP signing), runtime memory, installed-size of third-party dependencies beyond attributing them to the assembly folder they ship in.
 
@@ -143,6 +143,30 @@ Validation performed:
 - Unit tests pass locally (Python 3.12, installed via winget for this POC).
 - Run against the real `linux-x64` tarballs from beta build 383942: the script reproduces the earlier measurements exactly (Lean 162,652,888 B download / 404,449,144 B on disk; Full 163,287,196 B / 406,697,066 B).
 - YAML parses. The stage itself has not been run in ADO yet.
+
+### D9. All CLI archives (extends D8)
+
+The `BuildSize` stage now measures every CLI archive: Linux glibc and musl, Windows and macOS, x64 and arm64, Core and Full (16 archives).
+
+1. **Patterns are `Distribution_*/**/azcli*.tar.gz` and `Distribution_*/**/azcli*.zip`.** The `azcli` prefix avoids downloading other archives that share the artifacts. This replaces D8.3's x64-only patterns.
+2. **The stage depends on `Init`, `BuildLinux`, `BuildWindows` and `BuildMacOS`.** `Finalize` still does not depend on it (D8.2).
+3. **No script change was needed.** The Windows `.zip` and macOS `.tar.gz` layouts parse, and extension attribution matches Linux. This answers open question 6 for these samples.
+4. **PowerShell modules and Docker are still not measured.**
+
+Cross-platform baseline (beta build 386542 on `main`, 0.1.10-beta.20261214.386542, measured locally with the script). MiB; Full adds about 0.6 MiB download and 2.2 MiB on disk everywhere.
+
+| RID | Core download | Core disk | Full download | Full disk | Files (Core/Full) |
+| --- | ---: | ---: | ---: | ---: | --- |
+| macos-arm64 | 135.8 | 321.4 | 136.4 | 323.6 | 668 / 689 |
+| win-arm64 | 145.6 | 337.7 | 146.3 | 339.9 | 669 / 690 |
+| macos-x86_64 | 153.8 | 364.0 | 154.4 | 366.2 | 670 / 691 |
+| linux-arm64 | 151.3 | 367.3 | 151.9 | 369.4 | 660 / 681 |
+| linux-musl-arm64 | 151.2 | 366.9 | 151.8 | 369.1 | 660 / 681 |
+| win-x64 | 138.8 | 354.8 | 139.4 | 356.9 | 667 / 688 |
+| linux-x64 | 154.7 | 384.5 | 155.3 | 386.7 | 658 / 679 |
+| linux-musl-x64 | 159.6 | 397.2 | 160.2 | 399.4 | 660 / 681 |
+
+The core runtime is 86–93 MiB on every platform; the Agent extension (228–308 MiB on disk) accounts for the spread.
 
 ## Open questions
 

@@ -206,6 +206,8 @@ stages:
   dependsOn:
   - Init
   - BuildLinux
+  - BuildWindows
+  - BuildMacOS
   condition: succeeded()
   jobs:
   - template: ../jobs/build-size.yml
