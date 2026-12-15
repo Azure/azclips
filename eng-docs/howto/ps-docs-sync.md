@@ -31,6 +31,11 @@ Docs sync, module packaging, and release changelogs share the naming rule in [bu
 ```json
 {
     "moniker": "azps-preview",
+    "promotionPaths": [
+        "azps-preview",
+        "docs-conceptual/azps-preview",
+        "mapping/az-groupMapping-preview.json"
+    ],
     "targetRepoPath": "../azure-docs-powershell",
     "sourcePsRoot": "src/PS",
     "sourceRepoUrl": "https://github.com/Azure/azclips",
@@ -46,6 +51,12 @@ Docs sync, module packaging, and release changelogs share the naming rule in [bu
 ```
 
 **Precedence** — for the moniker specifically: CLI param (`-Moniker`) → env var (`$env:AZCLIPS_PS_MONIKER`) → config file. The default `azps-preview` is the registered PowerShell preview moniker (a single rolling moniker with version `Preview`, refreshed in place).
+
+`promotionPaths` is the complete list of docs-repository paths used for promotion
+from `main` to `live`, including the individual preview mapping file. It is read
+from the pipeline checkout, independently of moniker overrides. Paths must be
+literal repo-relative paths. Review config changes carefully: they define
+promotion scope.
 
 `serviceGroupNames` maps source module names to the service-group display names written to the service map. Modules not listed use their source name (for example, `Compute`).
 

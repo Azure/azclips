@@ -78,6 +78,10 @@ double-dash aliases in command syntax. Global parameters continue to use
 {
     "moniker": "azure-cli-preview",
     "versionFolder": "preview-version",
+    "promotionPaths": [
+        "docs-ref-autogen/preview-version",
+        "docs-ref-conceptual/preview-version"
+    ],
     "targetRepoPath": "../azure-docs-cli",
     "sourceRepoUrl": "https://github.com/Azure/azclips",
     "sourceBranch": "main",
@@ -90,6 +94,11 @@ double-dash aliases in command syntax. Global parameters continue to use
 ```
 
 **Precedence** — for each overrideable field: CLI param (`-Moniker`, `-VersionFolder`, `-TargetRepoPath`, `-SourceRepoUrl`, `-SourceBranch`) → env var (`AZCLIPS_CLI_MONIKER`, `AZCLIPS_CLI_VERSION_FOLDER`) → config file.
+
+`promotionPaths` is the complete list of docs-repository paths used for promotion
+from `main` to `live`. It is read from the pipeline checkout, independently of
+sync parameter or environment overrides. Paths must be literal repo-relative
+paths. Review any config changes carefully: these paths define promotion scope.
 
 **CI-oriented parameters** (all optional, no effect on interactive use):
 
