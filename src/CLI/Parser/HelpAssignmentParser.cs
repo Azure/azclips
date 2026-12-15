@@ -8,6 +8,13 @@ namespace Core.Cli.Parser;
 
 internal static class HelpAssignmentParser
 {
+    private enum HelpTailKind
+    {
+        BareHelp,
+        BareAlias,
+        Assignments,
+    }
+
     internal static HelpRequest? Parse(
         ReadOnlySpan<string> args,
         IReadOnlyList<string> positional,
@@ -20,25 +27,22 @@ internal static class HelpAssignmentParser
         {
             var token = positional[helpIndex];
             var sourceIndex = sourceIndices[helpIndex];
+            var resourceOption = HasResourceOptionBeforeHelp(positional, helpIndex);
             if (!token.Equals("--help", StringComparison.OrdinalIgnoreCase))
             {
-                ValidateBareAlias(args, positional, helpIndex, sourceIndex, globalLengths);
+                ValidateRemainder(args, sourceIndex + 1, globalLengths, HelpTailKind.BareAlias, resourceOption);
                 continue;
             }
 
             var tail = args[(sourceIndex + 1)..];
-            if (IsLegacyRootHelpTopic(helpIndex, tail))
-            {
-                continue;
-            }
             if (!HasAssignments(tail))
             {
-                ValidateRemainder(args, sourceIndex + 1, globalLengths, allowTopicPath: true);
+                ValidateRemainder(args, sourceIndex + 1, globalLengths, HelpTailKind.BareHelp, resourceOption);
                 continue;
             }
 
             var assignments = FlatAssignmentReader.ReadBlock(tail, out var consumed);
-            ValidateRemainder(args, sourceIndex + 1 + consumed, globalLengths);
+            ValidateRemainder(args, sourceIndex + 1 + consumed, globalLengths, HelpTailKind.Assignments, resourceOption);
             if (helpIndices.Count > 1)
             {
                 throw AzclipsErrorException.UsageError(
@@ -75,26 +79,16 @@ internal static class HelpAssignmentParser
         return helpIndices;
     }
 
-    private static void ValidateBareAlias(
-        ReadOnlySpan<string> args,
-        IReadOnlyList<string> positional,
-        int helpIndex,
-        int sourceIndex,
-        IReadOnlyList<int> globalLengths)
+    private static bool HasResourceOptionBeforeHelp(IReadOnlyList<string> positional, int helpIndex)
     {
-        // Bare help may contain topic words, but assignments require long --help.
-        for (var i = helpIndex + 1; i < positional.Count && !positional[i].StartsWith('-'); i++)
+        for (var i = 1; i < helpIndex; i++)
         {
-            if (positional[i].Contains('='))
+            if (positional[i].StartsWith('-') && !GlobalArgParser.IsHelpFlag(positional[i]))
             {
-                throw AzclipsErrorException.UsageError(
-                    "Help assignments require long '--help', for example 'az vm list --help sections=examples'.");
+                return true;
             }
         }
-        if (!positional[helpIndex].Equals("help", StringComparison.OrdinalIgnoreCase))
-        {
-            ValidateRemainder(args, sourceIndex + 1, globalLengths, allowTopicPath: true);
-        }
+        return false;
     }
 
     private static bool HasAssignments(ReadOnlySpan<string> tokens)
@@ -113,10 +107,6 @@ internal static class HelpAssignmentParser
         return false;
     }
 
-    // Preserve the existing `az --help <path>` fall-through, not a new topic syntax.
-    private static bool IsLegacyRootHelpTopic(int helpIndex, ReadOnlySpan<string> tail)
-        => helpIndex == 0 && tail.Length > 0 && !tail[0].StartsWith('-') && !tail[0].Contains('=');
-
     private static IReadOnlyList<string> ResolveTopicPath(IReadOnlyList<string> positional, int helpIndex)
     {
         var path = new List<string>();
@@ -134,9 +124,9 @@ internal static class HelpAssignmentParser
     }
 
     private static void ValidateRemainder(
-        ReadOnlySpan<string> args, int start, IReadOnlyList<int> globalLengths, bool allowTopicPath = false)
+        ReadOnlySpan<string> args, int start, IReadOnlyList<int> globalLengths,
+        HelpTailKind kind, bool resourceOption)
     {
-        var resourceOption = false;
         for (var i = start; i < args.Length; i++)
         {
             if (globalLengths[i] > 0)
@@ -147,8 +137,17 @@ internal static class HelpAssignmentParser
             {
                 resourceOption = true;
             }
-            else if (!resourceOption && (!allowTopicPath || args[i].Contains('=')))
+            else if (!resourceOption)
             {
+                if (kind != HelpTailKind.Assignments && !args[i].Contains('='))
+                {
+                    continue;
+                }
+                if (kind == HelpTailKind.BareAlias)
+                {
+                    throw AzclipsErrorException.UsageError(
+                        "Help assignments require long '--help', for example 'az vm list --help sections=examples'.");
+                }
                 throw AzclipsErrorException.UsageError(
                     $"Unexpected token '{args[i]}'. Help assignments must form one contiguous key=value block immediately after '--help'.");
             }

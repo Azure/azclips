@@ -70,6 +70,9 @@ public class GlobalArgParserTests
     [InlineData("vm create --help output=terminal OUTPUT=terminal", "Duplicate help key")]
     [InlineData("vm create --help sections=examples sections=arguments", "Duplicate help key")]
     [InlineData("vm create --help output = terminal", "key=value")]
+    [InlineData("--help output = terminal", "key=value")]
+    [InlineData("--help output =terminal", "key=value")]
+    [InlineData("--help sections =groups", "key=value")]
     [InlineData("vm create --help output= terminal", "key=value")]
     [InlineData("vm create --help sections=examples unexpected", "key=value")]
     [InlineData("vm --help create sections=examples", "key=value")]
@@ -104,6 +107,7 @@ public class GlobalArgParserTests
     [InlineData("vm create --help sections=examples --query=sections=resource")]
     [InlineData("vm create --help sections=examples --tags output=resource sections=data")]
     [InlineData("vm create --tags output=resource sections=data --help sections=examples")]
+    [InlineData("vm create --tags team=dev --help sections=examples --debug sections=data")]
     public void Parse_HelpDoesNotInterpretOptionValuesAsAssignments(string commandLine)
     {
         var result = GlobalArgParser.Parse(commandLine.Split(' '));
@@ -133,6 +137,24 @@ public class GlobalArgParserTests
             Assert.Null(result.Help.Sections);
         }
         Assert.Equal(["--tags", "team=dev", "owner=ops"], result.Positional.TakeLast(3));
+    }
+
+    [Theory]
+    [InlineData("--help")]
+    [InlineData("-h")]
+    [InlineData("-help")]
+    [InlineData("-?")]
+    [InlineData("--?")]
+    public void Parse_BareHelpPreservesPrecedingResourceOwnership(string helpToken)
+    {
+        var result = GlobalArgParser.Parse(
+            ["vm", "create", "--tags", "team=dev", helpToken, "--debug", "owner=ops"]);
+
+        Assert.NotNull(result.Help);
+        Assert.Equal(["vm", "create"], result.Help.Path);
+        Assert.Null(result.Help.Sections);
+        Assert.Contains("owner=ops", result.Positional);
+        Assert.True(result.Debug);
     }
 
     [Theory]
@@ -338,16 +360,19 @@ public class GlobalArgParserTests
         Assert.Equal(new[] { "config", "get", "--key", "?" }, result.Positional);
     }
 
-    [Fact]
-    public void Parse_HelpFlagAtArgsZeroWithTrailingTokens_DoesNotYieldHelp()
+    [Theory]
+    [InlineData("--help group")]
+    [InlineData("--debug --help group")]
+    [InlineData("--help group --query=output=resource")]
+    public void Parse_HelpFlagAtArgsZeroWithTrailingTokens_DoesNotYieldHelp(string commandLine)
     {
         // Pre-refactor behavior: `az --help group` was NOT recognized as help (the dispatcher's
         // TryCreateHelpRequest required either args[0]=="help" or a help flag at index >= 1). It
         // fell through and errored as an unknown verb '--help'. Preserve.
-        var result = GlobalArgParser.Parse(new[] { "--help", "group" });
+        var result = GlobalArgParser.Parse(commandLine.Split(' '));
 
         Assert.Null(result.Help);
-        Assert.Equal(new[] { "--help", "group" }, result.Positional);
+        Assert.Equal(["--help", "group"], result.Positional);
     }
 
     [Fact]

@@ -377,6 +377,9 @@ public class StreamRoutingIntegrationTests
     [Theory]
     [InlineData("vm create --help --tags team=dev --debug owner=ops", false)]
     [InlineData("vm create --help sections=examples --tags team=dev --debug owner=ops", true)]
+    [InlineData("vm create --tags team=dev --help --debug owner=ops", false)]
+    [InlineData("vm create --tags team=dev -h --debug owner=ops", false)]
+    [InlineData("vm create --tags team=dev --help sections=examples --debug owner=ops", true)]
     public async Task HelpWithGlobalOptionBetweenResourceValues_RendersHelp(string args, bool selectedSections)
     {
         var (exit, stdout, stderr) = await RunCliAsync(args.Split(' '));
@@ -418,6 +421,7 @@ public class StreamRoutingIntegrationTests
     [InlineData("--help sections=arguments", "Applicable sections")]
     [InlineData("vm create --help sections=examples --debug sections=arguments", "contiguous")]
     [InlineData("vm create --help output=online", "Expected: terminal")]
+    [InlineData("--help output = terminal", "key=value")]
     public async Task InvalidComposableHelp_IsUsageError_WithoutPartialOutput(string args, string diagnostic)
     {
         var (exit, stdout, stderr) = await RunCliAsync(args.Split(' '));

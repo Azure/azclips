@@ -88,6 +88,10 @@ Resource options may appear before or after help without executing or validating
 the resource operation. Their values are not interpreted as help assignments.
 Global options between resource-option values do not interrupt that ownership;
 for example, `--tags team=dev --debug owner=ops` retains both tag values.
+Bare help flags also preserve ownership established before them, as in
+`--tags team=dev --help --debug owner=ops` (or `-h` instead of `--help`).
+An assignment block immediately after long `--help` takes precedence over that
+ownership: `--tags team=dev --help sections=examples` selects examples.
 Global `--output json|table|...` controls command results, not help rendering.
 
 `output=terminal` is currently the only help output value. It is optional.
