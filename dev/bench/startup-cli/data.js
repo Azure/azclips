@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797375641325,
+  "lastUpdate": 1797378000749,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips CLI Startup (warm)": [
@@ -8150,6 +8150,48 @@ window.BENCHMARK_DATA = {
             "range": "± 3669595.5716475174"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "721060a8cff9ec1db348ea929d07636e69c1da80",
+          "message": "{Docs} Configure preview promotion paths (#1596)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\nCLI and PowerShell preview documentation promotion.\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\nCloses Azure/CLIPS#1224.\n\n- Move the existing promotion paths into each product's sync config,\nincluding the PowerShell preview mapping file.\n- Read and validate nonempty, literal repo-relative paths before\ncontacting GitHub; use literal Git pathspecs when restoring content.\n- Preserve the current preview scope and document that config changes\ndefine promotion scope and require review.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n- `$r=Invoke-Pester -Path\n'.\\tests\\Cli.DocsSync.Tests\\CliDocsPromotion.Tests.ps1' -Output Normal\n-PassThru; if ($r.FailedCount -gt 0) { exit 1 }` — passed, 20 tests\nusing local Git fixtures and mocked GitHub calls.\n- `$r=Invoke-Pester -Path\n'.\\tests\\Cli.DocsSync.Tests\\Sync-AzClipsCliDocs.Tests.ps1','..\\azclips-backup\\tests\\Ps.DocsSync.Tests\\Sync-AzclipsPowerShellDocs.Tests.ps1'\n-Output Normal -PassThru; if ($r.FailedCount -gt 0) { exit 1 }` —\npassed, 106 tests.\n- `git diff --check` — passed.\n- No ADO promotion run was performed. A `dry-run` does not exercise\npromotion; a `create-pr` run can create real sync and promotion PRs and\nneeds coordinated review.\n- Full solution build was not run; changes are limited to PowerShell\nscripts, JSON configuration, tests, and documentation.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-15T22:22:36Z",
+          "tree_id": "19b28a3effea40db1e0a41580830417256830553",
+          "url": "https://github.com/Azure/azclips/commit/721060a8cff9ec1db348ea929d07636e69c1da80"
+        },
+        "date": 1797378000749,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.CliWarmStartupBenchmarks.Config",
+            "value": 253749834.41,
+            "unit": "ns",
+            "range": "± 6567424.001617362"
+          },
+          {
+            "name": "Benchmark.Startup.CliWarmStartupBenchmarks.Login",
+            "value": 268370062.61,
+            "unit": "ns",
+            "range": "± 4606278.3773974255"
+          },
+          {
+            "name": "Benchmark.Startup.CliWarmStartupBenchmarks.Extension",
+            "value": 252206059.78,
+            "unit": "ns",
+            "range": "± 3377864.164584879"
+          }
+        ]
       }
     ],
     "Azclips CLI Startup (cold)": [
@@ -16298,6 +16340,48 @@ window.BENCHMARK_DATA = {
             "value": 333221029.94,
             "unit": "ns",
             "range": "± 14314572.576429505"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "721060a8cff9ec1db348ea929d07636e69c1da80",
+          "message": "{Docs} Configure preview promotion paths (#1596)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\nCLI and PowerShell preview documentation promotion.\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\nCloses Azure/CLIPS#1224.\n\n- Move the existing promotion paths into each product's sync config,\nincluding the PowerShell preview mapping file.\n- Read and validate nonempty, literal repo-relative paths before\ncontacting GitHub; use literal Git pathspecs when restoring content.\n- Preserve the current preview scope and document that config changes\ndefine promotion scope and require review.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n- `$r=Invoke-Pester -Path\n'.\\tests\\Cli.DocsSync.Tests\\CliDocsPromotion.Tests.ps1' -Output Normal\n-PassThru; if ($r.FailedCount -gt 0) { exit 1 }` — passed, 20 tests\nusing local Git fixtures and mocked GitHub calls.\n- `$r=Invoke-Pester -Path\n'.\\tests\\Cli.DocsSync.Tests\\Sync-AzClipsCliDocs.Tests.ps1','..\\azclips-backup\\tests\\Ps.DocsSync.Tests\\Sync-AzclipsPowerShellDocs.Tests.ps1'\n-Output Normal -PassThru; if ($r.FailedCount -gt 0) { exit 1 }` —\npassed, 106 tests.\n- `git diff --check` — passed.\n- No ADO promotion run was performed. A `dry-run` does not exercise\npromotion; a `create-pr` run can create real sync and promotion PRs and\nneeds coordinated review.\n- Full solution build was not run; changes are limited to PowerShell\nscripts, JSON configuration, tests, and documentation.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-15T22:22:36Z",
+          "tree_id": "19b28a3effea40db1e0a41580830417256830553",
+          "url": "https://github.com/Azure/azclips/commit/721060a8cff9ec1db348ea929d07636e69c1da80"
+        },
+        "date": 1797378000749,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.CliColdStartupBenchmarks.Config",
+            "value": 336209814.95,
+            "unit": "ns",
+            "range": "± 11013858.243546948"
+          },
+          {
+            "name": "Benchmark.Startup.CliColdStartupBenchmarks.Login",
+            "value": 349548767.2,
+            "unit": "ns",
+            "range": "± 4767782.131157972"
+          },
+          {
+            "name": "Benchmark.Startup.CliColdStartupBenchmarks.Extension",
+            "value": 330386324.85,
+            "unit": "ns",
+            "range": "± 3904859.916816539"
           }
         ]
       }
