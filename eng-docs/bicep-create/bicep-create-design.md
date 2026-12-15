@@ -299,12 +299,61 @@ write Bicep.
 | Strategy | Advantages | Costs and limitations |
 | --- | --- | --- |
 | Generate ARM JSON directly | No runtime Bicep compiler dependency or compilation overhead; full control over the submitted template. | JSON serialization is straightforward, but AzClips must also implement and test the generation of ARM expressions, references, names/scopes, and dependency declarations. A typed customization API is possible here too; typing alone is not the reason to choose Bicep. |
-| Precompile complete templates at build time | No runtime compilation; fixed artifacts are easy to inspect and package. Parameters, conditions, and loops can cover many invocation variations. | Requires maintaining variants or a conditional template that encodes the supported resource/property combinations. This is viable for bounded workflows, but shifts evolving composition policy into those assets. |
+| Reuse prewritten ARM JSON or precompile complete Bicep templates at build time | No runtime compilation; fixed artifacts are easy to inspect and package. Parameters, conditions, and loops can cover many invocation variations. | Requires maintaining variants or a conditional template that encodes the supported resource/property combinations. This is viable for bounded workflows, but shifts evolving composition policy into those assets. |
 | Assemble precompiled ARM fragments at runtime | Reuses compiled resource fragments without runtime Bicep compilation. | Fragments are not independently composable JSON objects: parameter/output names, expression references, scopes, and dependencies must remain consistent after assembly. AzClips owns that linking logic. |
 | Compose and compile Bicep at runtime | Expresses the selected graph with symbolic resource references and reuses compiler symbol resolution, dependency inference, scope/name translation, and expression lowering. | Adds compiler/catalogue packaging, host compatibility, upgrade, diagnostic, latency, and memory obligations. Compilation does not prove complete API coverage or service acceptance. |
 
 These are engineering trade-offs, not a claim that ARM JSON or precompiled
 templates cannot express the same deployment.
+
+### Comparison with reusable ARM templates
+
+The comparison belongs to AzClips' design analysis. The Bicep-team review asks
+whether dynamic Bicep composition should work and what restrictions apply, not
+the team to select our construction strategy.
+
+Prewritten, parameterized ARM templates used by existing modules are a valid
+baseline, not merely an example of manually concatenating JSON. Conditions and
+loops can express many graph variations without a separate template per
+invocation. A bounded workflow can therefore favor a fixed ARM artifact with
+no runtime compiler. A published ARM JSON artifact may also have been generated
+from Bicep; inspect its source before inferring the author's choice or reasons.
+
+ARM JSON is not inherently untyped or incapable of symbolic relationships.
+`languageVersion 2.0` supports symbolic resource names and type definitions,
+and ARM supports implicit dependencies through appropriate `reference` and
+`list*` expressions as well as explicit dependencies. Bicep's benefit is
+compiler-assisted construction and checking, not exclusive access to those
+deployment capabilities.
+
+For generated source, Bicep's shorter syntax and editor ergonomics are
+secondary benefits. The decision rests on whether its compiler removes enough
+framework-owned expression, reference, scope/name, and dependency-generation
+logic to justify its operational cost:
+
+- **Reusable ARM templates:** Avoid runtime compiler/catalogue packaging,
+  host dependency conflicts, and compilation overhead. AzClips still owns
+  contract generation and binding, template selection, and maintenance of
+  supported conditions, expressions, and relationships. Programmatic ARM
+  generation is also possible, but adds its own construction logic.
+- **Dynamic Bicep:** Delegates supported language-level processing and resource
+  schema checks to the compiler while expressing the selected graph directly.
+  AzClips still owns contract fidelity, command policy, composition and
+  bindings, shared input validation, and reference preflight. It additionally
+  owns active-catalogue compatibility, compiler hosting, diagnostics, offline
+  packaging, and measured compilation costs.
+- **Both:** Produce ARM deployments with the same service-side execution and
+  failure semantics. Neither removes the complete-contract gate or guarantees
+  service acceptance, transactional updates, or rollback.
+
+Before production acceptance, compare equivalent Public IP and representative
+VM graphs, including new networking, a reused subnet, and a reused NIC. Check
+resource/property coverage and equivalent ARM semantics, identify the
+construction and variant-maintenance logic each approach requires, and measure
+offline package size, host dependencies, cold/warm latency, and memory. Reference
+ARM templates are comparative evidence, not a commitment to implement a second
+production backend or an automatic fallback. These comparative results remain
+pending; the POC alone does not establish a lower total cost for Bicep.
 
 ### Why it fits create commands
 
@@ -890,6 +939,9 @@ All checklist items below are pending production work, not completed POC claims.
   dependency compatibility and packaged offline assets.
 - [ ] Compare ARM semantics and diagnostics with the pinned CLI for Public IP
   and representative VM compositions, including invalid source/diagnostic cases.
+- [ ] Compare dynamic Bicep with equivalent reusable ARM templates for the
+  selected Public IP/VM graphs, recording construction/maintenance complexity,
+  package and host dependencies, and cold/warm latency and memory.
 - [ ] Exercise repeated/concurrent compilation and cancellation; establish
   cold/warm latency and memory baselines, then define and verify budgets.
 
@@ -986,6 +1038,9 @@ boundaries:
 
 ### Bicep compilation and resource semantics
 
+- [Bicep compilation and comparison with ARM JSON](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/overview#how-bicep-works)
+- [ARM template structure and languageVersion 2.0](https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/syntax)
+- [ARM explicit and implicit resource dependencies](https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/resource-dependency)
 - [Inspected compiler release catalogue dependencies](https://github.com/Azure/bicep/blob/v0.49.2/src/Directory.Packages.props)
 - [Inspected Azure.Bicep.Types.Az 0.2.972 source snapshot](https://github.com/Azure/bicep-types-az/tree/e899dc9a90c3e22771577f4eb295bce3b95102dc)
 - [Official catalogue generation and resource update workflow](https://github.com/Azure/bicep-types-az/blob/51f2b3c91102d8294481435f6b8d1575fad3bee6/.github/workflows/update-types.yml)

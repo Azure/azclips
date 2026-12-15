@@ -176,35 +176,21 @@ Missing or unproven coverage blocks eligibility. Compiler warnings and errors
 also block qualification, even when ARM JSON is emitted successfully. Please
 challenge whether these checks miss important failure classes.
 
-### 3. Bicep versus ARM templates as the construction layer
+### 3. Dynamic Bicep composition
 
 **Decision:** Generate reusable resource building blocks at build time, then
 compose and compile Bicep for the invocation's selected graph.
 
-Existing modules using reusable, prewritten ARM templates are an important
-comparison point. We want to challenge why Bicep is the better construction
-layer, not merely confirm that runtime Bicep generation is possible.
-
-> For our dynamically selected resource graphs, should we compose Bicep rather
-> than author, generate, or compose parameterized ARM templates directly? Which
-> concrete benefits justify shipping and running the Bicep compiler, and when
-> would you recommend ARM templates instead?
-
-Compare:
-
-- How much symbolic references, dependency inference, scope/name handling, type
-  checking, and expression lowering reduce our implementation work compared
-  with reusable ARM templates, and what logic we still need in either approach.
-- Why existing modules choose prewritten ARM templates, and whether those
-  reasons also apply to our resource graphs, reuse, and maintenance needs.
-  Distinguish directly authored ARM templates from ARM JSON published after
-  Bicep compilation when reviewing examples.
-- Whether those benefits outweigh compiler packaging, host integration,
-  compatibility, runtime latency/memory, and diagnostic obligations.
+> Can you confirm that dynamically composing parameterized Bicep for an
+> invocation's selected resource graph, then compiling it at runtime, should
+> work as intended? Are there language/compiler restrictions or unsupported
+> cases that would invalidate this approach?
 
 The deployed artifact remains an ARM template. This choice adds compiler
 packaging and runtime compilation costs; it does not change ARM execution
-semantics or provide transactional guarantees.
+semantics or provide transactional guarantees. We assess the
+[Bicep-versus-ARM construction trade-offs](bicep-create-design.md#comparison-with-reusable-arm-templates)
+separately in our production design.
 
 ### 4. Typed resources and explicit relationships for composition
 
