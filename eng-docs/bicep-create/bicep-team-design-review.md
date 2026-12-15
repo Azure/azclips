@@ -87,9 +87,12 @@ flowchart LR
 ```
 
 Generated Bicep types do not automatically populate the compiler catalogue.
+Our preferred direction, pending team endorsement, is to supply a catalogue
+generated from the selected TypeSpec contracts. A qualified stock catalogue is
+the explicit build/release fallback, not an automatic runtime substitution.
 Qualification must establish contract alignment, and runtime compilation uses
-the same qualified compiler/catalogue pins. Source correspondence and compiler
-hosting remain the review topics in sections 6 and 7.
+the same qualified compiler/catalogue lock manifest. Source correspondence and
+compiler hosting remain the review topics in sections 6 and 7.
 
 Concrete resource values, including secrets, remain separate deployment
 parameters rather than being interpolated into Bicep source. Incremental
@@ -130,21 +133,48 @@ rather than assuming every HTTP input maps to a Bicep field.
 for the selected resource API version. Do not silently downgrade versions or
 treat missing/untyped definitions as demonstrated contract support.
 
-Our understanding is that emitting type files does not automatically make the
-Bicep compiler consume them; its resource catalogue is a separate concern.
+The compiler's bundled Azure catalogue comes from the official
+`Azure/bicep-types-az` repository, which supports both TypeSpec and
+Swagger/AutoRest generation. Emitting our own types through its TypeSpec
+emitter does not automatically make the compiler consume them.
 
-> Is that understanding correct? Can the compilation path faithfully support
-> the generated contract at the selected API version, without additional
-> narrowing, undocumented transformations, or untyped gaps?
+**Preferred direction, subject to review:** Supply our generated Azure resource
+catalogue to the compiler, preserving ordinary ARM resource emission and
+resource-derived typing such as `resourceInput<>`. The fallback is a qualified
+stock compiler/bundled catalogue combination selected at build/release time.
+Neither route permits silent runtime switching or unproven contract coverage.
 
-Confirm the intended relationship between TypeSpec-derived definitions and the
-compiler catalogue. Identify architectural restrictions before discussing the
-specific mechanism for supplying or aligning definitions.
+Use one Bicep release as the root compilation baseline and resolve a lock
+manifest containing compiler/catalogue identities and hashes, upstream source
+revisions, selected resource contracts, and actual generation dependencies.
+This simplifies version selection without assuming every catalogue entry was
+generated from one TypeSpec or specification revision.
+
+> Is supplying our own catalogue a sound, supported production choice? Can the
+> compilation path faithfully support the generated contract at the selected
+> API version, without additional narrowing, undocumented transformations, or
+> untyped gaps?
+
+Confirmations:
+
+- Which supported integration loads a supplied Azure catalogue offline while
+  retaining normal ARM output and resource-derived types? What compatibility
+  commitments apply to its package format and compiler transformations?
+- Can a compiler release be the root of a reliably resolvable provenance chain
+  to its bundled catalogue, generation dependencies, and specification inputs?
+  Which metadata is guaranteed, including for partial catalogue updates?
+- Is per-resource contract qualification the right boundary rather than a rule
+  that our TypeSpec compiler cannot be newer than the catalogue's generation
+  toolchain? New API fields do not inherently require new TypeSpec syntax, and
+  newer TypeSpec processing does not inherently change an existing contract.
 
 Eligibility requires complete writable-contract evidence for the pinned
-combination. Missing or unproven coverage blocks eligibility. Compiler warnings
-and errors also block qualification, even when ARM JSON is emitted successfully.
-Please challenge whether these checks miss important failure classes.
+resource/API/source/toolchain and active catalogue combination. Check complete
+field semantics, required source features, catalogue loading/format, and ARM
+lowering; matching version labels or a few compiling examples are insufficient.
+Missing or unproven coverage blocks eligibility. Compiler warnings and errors
+also block qualification, even when ARM JSON is emitted successfully. Please
+challenge whether these checks miss important failure classes.
 
 ### 3. Runtime Bicep composition as the construction strategy
 
@@ -286,6 +316,9 @@ themselves provide the TypeSpec-source correspondence requested above.
 - [Compiler/catalogue association and diagnostic probes](../../toolkit/tools/typespec-bicep/compiler.mjs)
 - [Inspected upstream emitter entry point](https://github.com/Azure/bicep-types-az/blob/51f2b3c91102d8294481435f6b8d1575fad3bee6/src/typespec-bicep/src/index.ts)
 - [Inspected upstream type generator](https://github.com/Azure/bicep-types-az/blob/51f2b3c91102d8294481435f6b8d1575fad3bee6/src/typespec-bicep/src/type-generator.ts)
+- [Inspected compiler release catalogue dependencies](https://github.com/Azure/bicep/blob/v0.49.2/src/Directory.Packages.props)
+- [Inspected Azure.Bicep.Types.Az 0.2.972 source snapshot](https://github.com/Azure/bicep-types-az/tree/e899dc9a90c3e22771577f4eb295bce3b95102dc)
+- [TypeSpec compatibility policy and emitter caveats](https://typespec.io/docs/handbook/breaking-change-policy/)
 - [Programmatic Bicep usage with JSON-RPC](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/bicep-cli-jsonrpc)
 - [Core NuGet package support warning](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/install#install-the-nuget-package)
 

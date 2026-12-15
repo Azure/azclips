@@ -185,6 +185,77 @@ create or change the shared selection to obtain a pass. Matching versions
 prevents contract drift; it does not replace output and behavioral compatibility
 tests.
 
+### Compiler-rooted baseline and catalogue selection
+
+Use one Bicep compiler release as the root of the compilation baseline, rather
+than independently selecting every upstream package version. Resolve its
+bundled Azure resource catalogue and upstream source identity where available,
+then record the complete qualified combination in a generated lock manifest.
+One root pin simplifies baseline selection; it does not eliminate dependency
+pins, choose every resource API version, or prove compatibility.
+
+The manifest must identify:
+
+- The compiler release, packaged executable or libraries, and artifact hashes.
+- The bundled catalogue and the active catalogue actually used for compilation,
+  including their versions, source revisions, and artifact hashes.
+- Selected resource/API versions, specification revisions, entrypoints,
+  imported dependencies, and version projections.
+- Resolved TypeSpec compiler/library and emitter dependencies, emitter patches
+  and options, shared IR/transformation configuration, and qualification
+  evidence associated with those exact inputs.
+
+Resolve provenance automatically where upstream metadata permits; do not guess
+missing revisions or treat a compiler release as a complete upstream generation
+manifest. Catalogues can combine TypeSpec and Swagger generation and partial
+resource updates. Their source snapshot contains generated types and build
+lockfiles, but does not imply one TypeSpec or specification revision generated
+every entry. Unproven provenance remains UNKNOWN.
+
+The preferred direction, subject to Bicep-team endorsement and production
+qualification, is to supply an Azure resource catalogue generated from our
+selected TypeSpec contracts using the official `typespec-bicep` emitter. The
+compiler must consume that catalogue through a supported integration, preserve
+ordinary ARM resource emission and resource-derived typing such as
+`resourceInput<>`, and use packaged offline assets. Generated type files alone
+do not establish that the compiler loaded them.
+
+The fallback is an explicitly selected, qualified stock compiler/bundled
+catalogue combination. Catalogue selection is a build/release decision, not a
+silent runtime switch after compilation or deployment fails. Both routes
+require complete-contract qualification. Unsupported resources remain outside
+template eligibility; existing API-backed implementations are unaffected.
+
+### TypeSpec compatibility is not a version ceiling
+
+Keep the following independent compatibility dimensions explicit:
+
+| Dimension | Required check |
+| --- | --- |
+| TypeSpec compiler, libraries, and emitter | The actual resolved dependency graph and language/library features used by the source must work together. Package version ordering alone is insufficient. |
+| Resource API version | Select the intended version projection and versioned library dependencies; the active catalogue must support that resource contract. |
+| Specification revision | Pin the exact source and imports. The same API version can receive corrected definitions or additional fields. |
+| Bicep compiler and active catalogue | Qualify catalogue format, represented types and semantics, compilation, and ARM lowering for the selected contract. |
+
+Do not require our TypeSpec version to be less than or equal to the version used
+to generate the bundled catalogue. Adding an API field does not require a new
+TypeSpec language version; an older toolchain can still describe fields absent
+from an older catalogue. Conversely, a newer TypeSpec compiler can process an
+unchanged contract without introducing unsupported resource fields.
+
+For packages at version 1.0 or above, TypeSpec's compatibility policy preserves
+existing language syntax and semantics within a major version. New features
+can still require emitter updates, and bug fixes can change behavior. Do not
+extend that guarantee to pre-1.0 packages, experimental features, or AST/internal
+APIs.
+
+Start from catalogue-derived source/toolchain provenance where practical to
+reduce drift, while retaining the authoritative shared contract selection.
+Newer inputs may qualify if the complete resource gate passes; older inputs are
+not automatically compatible. A supplied catalogue can describe new fields
+without requiring a newer Bicep compiler when their representation and lowering
+are already supported.
+
 ### Responsibilities
 
 These are logical boundaries, not prescribed project names or public C# APIs.
@@ -271,9 +342,9 @@ that cannot be derived; neither generation nor composition should guess them.
 
 `typespec-bicep` resource schemas are derived tooling artifacts, not an
 independent source of truth. Generating them does not install them into the
-Bicep compiler's resource catalogue. The generation and compilation toolchains
-must be qualified together. Azure remains the runtime authority for service
-acceptance.
+Bicep compiler's active resource catalogue. Whether supplied or bundled, that
+catalogue and the generation and compilation toolchains must be qualified
+together. Azure remains the runtime authority for service acceptance.
 
 ### Logical data contracts
 
@@ -330,10 +401,14 @@ combination, not merely for a TypeSpec file that compiles.
 
 As a prerequisite, verify that participating HTTP and template artifacts match
 the [shared generation baseline](#shared-generation-baseline). Mismatched or
-stale artifacts fail qualification; unproven provenance yields UNKNOWN.
+stale artifacts fail qualification; unproven provenance yields UNKNOWN. Associate
+the evidence with the resolved compiler-rooted manifest, including the active
+catalogue identity and actual generation dependencies.
 
 1. Resolve the ARM resource registration, create operation, request model,
-   resource identity, and scope unambiguously.
+   resource identity, scope, and selected version projection unambiguously.
+   Check the source's required features against the resolved TypeSpec
+   compiler/library/emitter combination.
 2. Audit the complete writable source contract through IR and generated
    projections, schemas, and bindings. Exclude response-only attributes.
 3. Traverse nested objects, arrays, dictionaries, unions, nullability,
@@ -341,8 +416,13 @@ stale artifacts fail qualification; unproven provenance yields UNKNOWN.
    explicitly even when they are not request-body fields.
 4. Verify that generated mappings and compiled ARM preserve those semantics and
    that the pinned compiler supports the representation without diagnostics.
-5. Cross-check the pinned compiler catalogue, investigating disagreements rather
-   than treating catalogue equality as proof of source preservation.
+   Include positive and negative compiler probes and structural ARM checks, not
+   only successful sample compilations.
+5. Verify the compiler actually consumes the selected supplied or bundled
+   catalogue and supports its format and selected resource/API definitions.
+   Investigate contract disagreements rather than treating catalogue equality,
+   matching API-version labels, or TypeSpec version ordering as proof of source
+   preservation.
 
 This is a coverage/superset check, not a byte-identical-schema requirement.
 The template path must not narrow supported API inputs. Unknown or silently
@@ -485,9 +565,10 @@ than being interpolated into Bicep source. Successful compilation does not
 validate every runtime parameter value or prove API/template compatibility.
 
 Prefer a pinned in-process `Azure.Bicep.Core` integration behind a narrow
-internal compiler adapter. Pin the compiler and resource catalogue together,
-inspect diagnostics, and qualify upgrades. Do not depend on runtime remote
-module restoration or implicit downloads.
+internal compiler adapter. Package the compiler and active resource catalogue
+from the qualified compiler-rooted manifest together, inspect diagnostics, and
+qualify upgrades. Do not depend on runtime remote module restoration or implicit
+downloads.
 
 `Azure.Bicep.Core` is public but explicitly unsupported as a stable SDK. The
 evaluated `0.49.2` package targets .NET 10; actual CLI and supported PowerShell
@@ -791,6 +872,10 @@ All checklist items below are pending production work, not completed POC claims.
 - [ ] Enforce a shared pinned source/version/toolchain baseline for HTTP and
   template generation; test rejection of mismatched, stale, and unproven
   artifacts without requiring one global resource API version.
+- [ ] Resolve a compiler-rooted lock manifest and qualify explicit supplied or
+  bundled catalogue selection, including actual catalogue loading, format
+  support, and offline packaging. Do not substitute TypeSpec version ceilings
+  for per-resource contract evidence.
 - [ ] Generate HTTP/template input projections and typed bindings from that
   contract, preserving omitted/null semantics and supporting symbolic values
   without a parallel hand-maintained schema or universal orchestration planner.
@@ -864,7 +949,7 @@ cross-cutting choices are summarized below.
 | Risk | Mitigation or release condition |
 | --- | --- |
 | Lost or incorrect source semantics | Complete-contract gate, explicit source correspondence, regression cases, and UNKNOWN blocking eligibility. |
-| Compiler/catalogue drift or unstable SDK behavior | Pin and qualify toolchains, isolate the compiler boundary, and refresh evidence on relevant changes. |
+| Compiler/catalogue drift or unstable SDK behavior | Resolve a compiler-rooted manifest, qualify the active catalogue and complete resource contracts rather than version ordering, isolate the compiler boundary, and refresh evidence on relevant changes. |
 | Host dependency conflicts or compilation overhead | Actual-host qualification and measured cold/warm latency/memory budgets. |
 | Late service validation or state races | Mandatory read preflight reduces avoidable failures; preserve explicit partial-failure and retry-identity behavior. |
 | Legacy behavior differs from generic resource output | Inspect and test each selected command, surface, parameter set, and execution mode. |
@@ -878,6 +963,8 @@ boundaries:
   including tests for API-visible validation changes.
 - Qualified host/dependency matrix, compiler packaging details, and measured
   performance budgets.
+- Bicep-team-endorsed supplied-catalogue integration, upstream provenance
+  guarantees, and exact lock-manifest resolution and packaging mechanism.
 - Per-workflow capability evidence and output/mode baselines. Resource
   qualification alone does not establish that every legacy workflow is
   expressible in one deployment.
@@ -899,6 +986,11 @@ boundaries:
 
 ### Bicep compilation and resource semantics
 
+- [Inspected compiler release catalogue dependencies](https://github.com/Azure/bicep/blob/v0.49.2/src/Directory.Packages.props)
+- [Inspected Azure.Bicep.Types.Az 0.2.972 source snapshot](https://github.com/Azure/bicep-types-az/tree/e899dc9a90c3e22771577f4eb295bce3b95102dc)
+- [Official catalogue generation and resource update workflow](https://github.com/Azure/bicep-types-az/blob/51f2b3c91102d8294481435f6b8d1575fad3bee6/.github/workflows/update-types.yml)
+- [TypeSpec breaking-change and compatibility policy](https://typespec.io/docs/handbook/breaking-change-policy/)
+- [TypeSpec service and versioned-library projections](https://azure.github.io/typespec-azure/docs/getstarted/azure-core/step09/)
 - [Resource dependencies](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/resource-dependencies)
 - [NuGet compiler support warning](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/install#install-the-nuget-package)
 - [Evaluated Azure.Bicep.Core 0.49.2 package](https://www.nuget.org/packages/Azure.Bicep.Core/0.49.2)
