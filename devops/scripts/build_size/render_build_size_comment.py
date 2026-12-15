@@ -42,23 +42,21 @@ def change_cell(report: dict | None, old: dict | None, key: str) -> str:
 
 
 def render_comparison(reports: list[dict], baseline: list[dict]) -> str:
-    """One row per RID: each Core (lean) and Full size is followed by its change from the baseline."""
+    """A table per install (Core, then Full), one row per RID, each size followed by its change."""
     current = {(item["rid"], item["variant"]): item for item in reports}
     base = {(item["rid"], item["variant"]): item for item in baseline}
-    columns = [(key, variant) for key in ("package_size", "disk_size") for variant in ("lean", "full")]
-    names = {"package_size": "Download", "disk_size": "On disk"}
-    labels = {"lean": "Core", "full": "Full"}
-    header = ["RID"]
-    for key, variant in columns:
-        header += [f"{names[key]} ({labels[variant]})", f"Δ {labels[variant]}"]
-    lines = ["| " + " | ".join(header) + " |", "| --- |" + " ---: | ---: |" * len(columns)]
-    for rid in sorted({item["rid"] for item in reports}):
-        cells = [rid]
-        for key, variant in columns:
-            report, old = current.get((rid, variant)), base.get((rid, variant))
-            cells += [mib(report[key]) if report else "-", change_cell(report, old, key)]
-        lines.append("| " + " | ".join(cells) + " |")
-    return "\n".join(lines)
+    sections = []
+    for variant, label in (("lean", "Core"), ("full", "Full")):
+        rids = sorted({item["rid"] for item in reports if item["variant"] == variant})
+        if not rids:
+            continue
+        lines = [f"### {label}", "", "| RID | Download | Δ | On disk | Δ |", "| --- | ---: | ---: | ---: | ---: |"]
+        for rid in rids:
+            report, old = current[(rid, variant)], base.get((rid, variant))
+            lines.append(f"| {rid} | {mib(report['package_size'])} | {change_cell(report, old, 'package_size')} | "
+                         f"{mib(report['disk_size'])} | {change_cell(report, old, 'disk_size')} |")
+        sections.append("\n".join(lines))
+    return "\n\n".join(sections)
 
 
 def render_comment(reports: list[dict], baseline: list[dict], build: dict) -> str:
