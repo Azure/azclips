@@ -395,6 +395,38 @@ Bicep compiler's active resource catalogue. Whether supplied or bundled, that
 catalogue and the generation and compilation toolchains must be qualified
 together. Azure remains the runtime authority for service acceptance.
 
+### Official type equivalence and parity boundaries
+
+The official `Azure/bicep-types-az` catalogue supports TypeSpec and
+Swagger/AutoRest generation. Reusing its `typespec-bicep` emitter is intended
+to share the official TypeSpec-generated definitions and their upstream
+capabilities and limitations, rather than create a separate resource type
+system.
+
+The equivalence expectation is subject to Bicep-team confirmation and matching
+resource/API selections, source revisions, dependencies, options, and any
+official post-processing or resource-specific corrections. It is not an
+unconditional guarantee for arbitrary emitter runs, local patches, or official
+entries generated from Swagger.
+
+Keep three parity boundaries separate:
+
+| Boundary | Confirmation or evidence needed |
+| --- | --- |
+| Our emitted definitions versus official TypeSpec-generated definitions | Conditions for equivalent generation, including any official corrections beyond the emitter. Our bindings and composition still require independent qualification. |
+| Official Bicep types/compiler versus ARM template support | Known catalogue, emitter, type-representation, or compiler gaps that omit, narrow, or leave untyped inputs otherwise supported by ARM. |
+| ARM template support versus service create APIs | Resource/create operations, fields, request context, identity, or scopes that direct service APIs support but ARM resource deployments cannot faithfully represent or execute. |
+
+Ask the Bicep team to identify known gaps and their upstream issues or guidance,
+distinguishing current defects from fundamental boundaries and questions that
+need ARM/resource-provider confirmation. Official-type equivalence narrows the
+upstream-generation question; it does not prove complete API parity or excuse
+gaps introduced by our projections, bindings, or runtime composition.
+
+Shared upstream gaps still yield FAIL or UNKNOWN when required by the selected
+create contract. Preserve complete-contract qualification rather than treating
+official catalogue parity as sufficient evidence of template eligibility.
+
 ### Logical data contracts
 
 | Artifact | Required information or invariant |
