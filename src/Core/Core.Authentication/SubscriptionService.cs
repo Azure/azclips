@@ -4,13 +4,17 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Core.Abstractions;
-using Core.Abstractions.Runtime.Handler;
 
 namespace Core.Authentication;
 
 /// <summary>Lists subscriptions with the supplied ARM token, outside the normal auth pipeline.</summary>
-public class SubscriptionService(HttpClient httpClient, ILoggingService logger, IUserAgentHandler userAgentHandler) : ISubscriptionService
+public class SubscriptionService(HttpClient httpClient, ILoggingService logger, RequestUserAgent? userAgent) : ISubscriptionService
 {
+    public SubscriptionService(HttpClient httpClient, ILoggingService logger)
+        : this(httpClient, logger, null)
+    {
+    }
+
     private const string ArmBaseUrl = "https://management.azure.com";
     private const string ApiVersion = "2022-12-01";
 
@@ -165,7 +169,7 @@ public class SubscriptionService(HttpClient httpClient, ILoggingService logger, 
         var request = new HttpRequestMessage(method, uri);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         RequestCorrelation.EnsureClientRequestId(request);
-        userAgentHandler.Apply(request);
+        userAgent?.EnsureUserAgent(request);
         return request;
     }
 

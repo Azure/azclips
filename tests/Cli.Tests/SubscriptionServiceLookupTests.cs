@@ -4,10 +4,7 @@
 using System.Net;
 using System.Text;
 using Core.Abstractions;
-using Core.Abstractions.Runtime;
-using Core.Abstractions.Runtime.Handler;
 using Core.Authentication;
-using Core.Runtime.Handler;
 using Moq;
 
 namespace Cli.Tests;
@@ -35,7 +32,7 @@ public class SubscriptionServiceLookupTests
                 {"subscriptionId":"{{SubscriptionId}}","displayName":"Test subscription","state":"Enabled"}
                 """);
         }));
-        var service = new SubscriptionService(http, Mock.Of<ILoggingService>(), new TestUserAgentHandler());
+        var service = new SubscriptionService(http, Mock.Of<ILoggingService>(), TestUserAgent.Header);
 
         var result = await service.GetSubscriptionByIdAsync("unit-test-token", SubscriptionId);
 
@@ -66,7 +63,7 @@ public class SubscriptionServiceLookupTests
                 ? $$"""{"value":[{"subscriptionId":"{{SubscriptionId}}","displayName":"First","state":"Enabled"}],"nextLink":"{{nextLink}}"}"""
                 : """{"value":[{"subscriptionId":"bbbbbbbb-2222-2222-2222-222222222222","displayName":"Second","state":"Enabled"}]}""");
         }));
-        var service = new SubscriptionService(http, Mock.Of<ILoggingService>(), new TestUserAgentHandler());
+        var service = new SubscriptionService(http, Mock.Of<ILoggingService>(), TestUserAgent.Header);
 
         var result = await service.ListSubscriptionsAsync("unit-test-token");
 
@@ -85,7 +82,7 @@ public class SubscriptionServiceLookupTests
     {
         using var http = new HttpClient(new StubHandler(_ =>
             JsonResponse($$"""{"subscriptionId":"{{SubscriptionId}}"}""")));
-        var service = new SubscriptionService(http, Mock.Of<ILoggingService>(), new TestUserAgentHandler());
+        var service = new SubscriptionService(http, Mock.Of<ILoggingService>());
 
         var result = await service.GetSubscriptionByIdAsync("unit-test-token", SubscriptionId);
 
@@ -99,7 +96,7 @@ public class SubscriptionServiceLookupTests
     {
         using var http = new HttpClient(new StubHandler(_ =>
             throw new InvalidOperationException("No request expected.")));
-        var service = new SubscriptionService(http, Mock.Of<ILoggingService>(), new TestUserAgentHandler());
+        var service = new SubscriptionService(http, Mock.Of<ILoggingService>());
 
         var error = await Assert.ThrowsAsync<ArgumentException>(() =>
             service.GetSubscriptionByIdAsync("unit-test-token", subscriptionId!));
@@ -115,7 +112,7 @@ public class SubscriptionServiceLookupTests
     public async Task GetSubscriptionByIdAsync_HttpFailure_PropagatesStatus(HttpStatusCode status)
     {
         using var http = new HttpClient(new StubHandler(_ => new HttpResponseMessage(status)));
-        var service = new SubscriptionService(http, Mock.Of<ILoggingService>(), new TestUserAgentHandler());
+        var service = new SubscriptionService(http, Mock.Of<ILoggingService>());
 
         var error = await Assert.ThrowsAsync<HttpRequestException>(() =>
             service.GetSubscriptionByIdAsync("unit-test-token", SubscriptionId));
@@ -129,7 +126,7 @@ public class SubscriptionServiceLookupTests
     public async Task GetSubscriptionByIdAsync_IncompleteResponse_ReportsError(string body, string expectedMessage)
     {
         using var http = new HttpClient(new StubHandler(_ => JsonResponse(body)));
-        var service = new SubscriptionService(http, Mock.Of<ILoggingService>(), new TestUserAgentHandler());
+        var service = new SubscriptionService(http, Mock.Of<ILoggingService>());
 
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             service.GetSubscriptionByIdAsync("unit-test-token", SubscriptionId));
@@ -143,7 +140,7 @@ public class SubscriptionServiceLookupTests
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         using var http = new HttpClient(new StubHandler(_ => JsonResponse("{}")));
-        var service = new SubscriptionService(http, Mock.Of<ILoggingService>(), new TestUserAgentHandler());
+        var service = new SubscriptionService(http, Mock.Of<ILoggingService>());
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             service.GetSubscriptionByIdAsync("unit-test-token", SubscriptionId, cancellation.Token));
@@ -158,11 +155,11 @@ public class SubscriptionServiceLookupTests
             capturedUserAgent = request.Headers.UserAgent.ToString();
             return JsonResponse("""{"value":[]}""");
         }));
-        var service = new SubscriptionService(http, Mock.Of<ILoggingService>(), new TestUserAgentHandler());
+        var service = new SubscriptionService(http, Mock.Of<ILoggingService>(), TestUserAgent.Header);
 
         await service.ListSubscriptionsAsync("unit-test-token");
 
-        Assert.Equal(TestUserAgentHandler.UserAgent, capturedUserAgent);
+        Assert.Equal(TestUserAgent.Expected, capturedUserAgent);
     }
 
     [Fact]
@@ -183,11 +180,11 @@ public class SubscriptionServiceLookupTests
                 ? $$"""{"value":[{"subscriptionId":"{{SubscriptionId}}","displayName":"First","state":"Enabled"}],"nextLink":"{{nextLink}}"}"""
                 : """{"value":[]}""");
         }));
-        var service = new SubscriptionService(http, Mock.Of<ILoggingService>(), new TestUserAgentHandler());
+        var service = new SubscriptionService(http, Mock.Of<ILoggingService>(), TestUserAgent.Header);
 
         await service.ListSubscriptionsAsync("unit-test-token");
 
-        Assert.Equal(TestUserAgentHandler.UserAgent, secondPageUserAgent);
+        Assert.Equal(TestUserAgent.Expected, secondPageUserAgent);
     }
 
     [Fact]
@@ -201,15 +198,15 @@ public class SubscriptionServiceLookupTests
                 {"subscriptionId":"{{SubscriptionId}}","displayName":"Test subscription","state":"Enabled"}
                 """);
         }));
-        var service = new SubscriptionService(http, Mock.Of<ILoggingService>(), new TestUserAgentHandler());
+        var service = new SubscriptionService(http, Mock.Of<ILoggingService>(), TestUserAgent.Header);
 
         await service.GetSubscriptionByIdAsync("unit-test-token", SubscriptionId);
 
-        Assert.Equal(TestUserAgentHandler.UserAgent, capturedUserAgent);
+        Assert.Equal(TestUserAgent.Expected, capturedUserAgent);
     }
 
     [Fact]
-    public async Task ListSubscriptionsAsync_DefaultUserAgentHandler_LeavesUserAgentEmpty()
+    public async Task ListSubscriptionsAsync_NoUserAgent_LeavesHeaderEmpty()
     {
         string? capturedUserAgent = null;
         using var http = new HttpClient(new StubHandler(request =>
@@ -217,7 +214,7 @@ public class SubscriptionServiceLookupTests
             capturedUserAgent = request.Headers.UserAgent.ToString();
             return JsonResponse("""{"value":[]}""");
         }));
-        var service = new SubscriptionService(http, Mock.Of<ILoggingService>(), new DefaultUserAgentHandler());
+        var service = new SubscriptionService(http, Mock.Of<ILoggingService>());
 
         await service.ListSubscriptionsAsync("unit-test-token");
 
@@ -239,18 +236,10 @@ public class SubscriptionServiceLookupTests
     }
 }
 
-internal sealed class TestUserAgentHandler : IUserAgentHandler
+internal static class TestUserAgent
 {
-    public const string UserAgent = "AZURECLI/0.0.0-test azclips/public-preview";
-
-    public void Apply(HttpRequestMessage request)
-    {
-        request.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
-    }
-
-    public SendAsyncStep SendAsync => (request, callback, next) =>
-    {
-        Apply(request);
-        return next.SendAsync(request, callback);
-    };
+    public const string Expected = "AZURECLI/0.0.0-test azclips/public-preview";
+    public static readonly RequestUserAgent Header = new(
+        new ClientMetadata(ClientType.CLI, "test-app-id"),
+        Mock.Of<IProductVersionProvider>(p => p.ProductVersion == "0.0.0-test"));
 }

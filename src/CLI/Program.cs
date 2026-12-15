@@ -4,7 +4,6 @@
 using System.Diagnostics;
 using Core.Abstractions;
 using Core.Abstractions.Recovery;
-using Core.Abstractions.Runtime.Handler;
 using Core.Cli.Completions;
 using Core.Cli.Exceptions;
 using Core.Cli.Help;
@@ -99,7 +98,6 @@ public class Program
                 services.AddSingleton<ITelemetryProvider, CLITelemetryProvider>();
                 services.AddSingleton<ITelemetryLayerScopeFactory, TelemetryLayerScopeFactory>();
                 services.AddSingleton<ICommandTelemetryContext, CommandTelemetryContext>();
-                services.AddSingleton<IUserAgentHandler, CLIUserAgentHandler>();
             });
             AzclipsServiceProvider.Initialize(new ClientMetadata(_clientType, FirstPartyApplicationId));
         }

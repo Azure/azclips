@@ -11,7 +11,8 @@ namespace Scenario.Tests;
 /// <summary>
 /// <c>az group create</c> and <c>New-AzResourceGroup</c> resolve to the same
 /// <c>NewResourceGroupProcessor</c>, so for one recording to serve both surfaces the HTTP
-/// they emit must be identical. These tests drive both surfaces subcutaneously (the real
+/// they emit must match apart from request IDs and host-specific User-Agents.
+/// These tests drive both surfaces subcutaneously (the real
 /// dispatcher/binder for the CLI, the real cmdlet invocation shape and PS binder for
 /// PowerShell), capture the traffic at the pipeline's tracing seam, and diff it.
 /// No Azure or OpenAI credentials are used.
@@ -115,23 +116,24 @@ public class GroupCreateParityTests
         AssertGroupCreatePut(cliRequest);
         AssertGroupCreatePut(psRequest);
         Assert.NotEqual(ClientRequestId(cliRequest), ClientRequestId(psRequest));
+        Assert.Matches(@"^AZURECLI/\S+ azclips/public-preview$", string.Join(" ", cliRequest.Headers["User-Agent"]));
+        Assert.Matches(@"^AzurePowershell/\S+ azclips/public-preview$", string.Join(" ", psRequest.Headers["User-Agent"]));
 
-        var cliHeaders = cliRequest.Headers
-            .Where(header => !header.Key.Equals("x-ms-client-request-id", StringComparison.OrdinalIgnoreCase))
-            .OrderBy(header => header.Key, StringComparer.OrdinalIgnoreCase)
-            .Select(header => $"{header.Key}: {string.Join(", ", header.Value)}");
-        var psHeaders = psRequest.Headers
-            .Where(header => !header.Key.Equals("x-ms-client-request-id", StringComparison.OrdinalIgnoreCase))
-            .OrderBy(header => header.Key, StringComparer.OrdinalIgnoreCase)
-            .Select(header => $"{header.Key}: {string.Join(", ", header.Value)}");
         Assert.Equal(cliRequest.Method, psRequest.Method);
         Assert.Equal(cliRequest.Uri, psRequest.Uri);
-        Assert.Equal(cliHeaders, psHeaders);
+        Assert.Equal(SharedHeaders(cliRequest), SharedHeaders(psRequest));
         Assert.Equal(cliRequest.Body, psRequest.Body);
 
         // Same request + same recording must also yield the same object on both surfaces.
         Assert.Equal(JsonSerializer.Serialize(cliOutput), JsonSerializer.Serialize(psOutput));
     }
+
+    private static IEnumerable<string> SharedHeaders(CapturedHttpRequest request) =>
+        request.Headers
+            .Where(header => !header.Key.Equals("x-ms-client-request-id", StringComparison.OrdinalIgnoreCase)
+                && !header.Key.Equals("User-Agent", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(header => header.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(header => $"{header.Key}: {string.Join(", ", header.Value)}");
 
     private static void AssertGroupCreatePut(CapturedHttpRequest request)
     {
