@@ -37,7 +37,7 @@ ALLOWED_FILES = (
     re.compile(r"^metadata\.json\Z"),
     re.compile(r"^summary\.md\Z"),
     re.compile(r"^reports/[A-Z0-9]+/(?:CLI|PS|STARTUP)/results/[A-Za-z0-9._-]+-report-full-compressed\.json\Z"),
-    re.compile(r"^reports/[A-Za-z]+/[A-Za-z0-9-]+/(?:lean|full)\.json\Z"),
+    re.compile(r"^reports/[A-Za-z]+/[A-Za-z0-9_-]+/(?:lean|full)\.json\Z"),
     re.compile(r"^sidecars/[A-Z0-9]+/(?:CLI|PS|STARTUP)/[A-Za-z0-9._-]+\.json\Z"),
 )
 
