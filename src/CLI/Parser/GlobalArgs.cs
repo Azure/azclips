@@ -71,7 +71,22 @@ public enum OutputFormat
 /// (<c>az group [cmd] --help</c>, <c>az help group [cmd]</c>). Group-vs-command semantics
 /// are decided by the help renderer against the extension leaf index, not by the parser.
 /// </summary>
-internal sealed record HelpRequest(IReadOnlyList<string> Path);
+internal sealed record HelpRequest(
+    IReadOnlyList<string> Path,
+    HelpRequestOrigin Origin = HelpRequestOrigin.Synthesized,
+    HelpOutput? Output = null,
+    IReadOnlyList<string>? Sections = null);
+
+internal enum HelpRequestOrigin
+{
+    Synthesized,
+    Explicit,
+}
+
+internal enum HelpOutput
+{
+    Terminal,
+}
 
 /// <summary>
 /// A recognized version request. <see cref="Format"/> is <see cref="VersionOutputFormat.Text"/>

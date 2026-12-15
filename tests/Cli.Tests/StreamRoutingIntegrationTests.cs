@@ -343,6 +343,94 @@ public class StreamRoutingIntegrationTests
         Assert.Contains("CommandNotFound", stderr);
     }
 
+    [Theory]
+    [InlineData("--help")]
+    [InlineData("-h")]
+    public async Task InterspersedBareHelp_RendersCommandHelpToStdout(string helpToken)
+    {
+        var (exit, stdout, stderr) = await RunCliAsync("vm", helpToken, "create");
+
+        Assert.Equal(0, exit);
+        Assert.Contains("# COMMAND", stdout);
+        Assert.Contains("az vm create:", stdout);
+        Assert.DoesNotContain("ERROR:", stderr);
+    }
+
+    [Fact]
+    public async Task ComposableHelp_RendersOnlySelectedSections_WithoutValidatingOrRunningCommand()
+    {
+        var (exit, stdout, stderr) = await RunCliAsync(
+            "vm", "create", "--name", "output=resource", "--help",
+            "output=terminal", "sections=examples,arguments", "--output", "json", "--unknown-resource-option", "sections=data");
+
+        Assert.Equal(0, exit);
+        var headings = stdout.Split('\n').Select(line => line.TrimEnd('\r'))
+            .Where(line => line.StartsWith("# ")).ToArray();
+        Assert.Contains("# EXAMPLES", headings);
+        Assert.Contains("--name", stdout);
+        Assert.DoesNotContain("# COMMAND", headings);
+        Assert.DoesNotContain("# GLOBAL ARGUMENTS", headings);
+        Assert.EndsWith("# EXAMPLES", headings[^1]);
+        Assert.DoesNotContain("ERROR:", stderr);
+    }
+
+    [Theory]
+    [InlineData("vm create --help --tags team=dev --debug owner=ops", false)]
+    [InlineData("vm create --help sections=examples --tags team=dev --debug owner=ops", true)]
+    [InlineData("vm create --tags team=dev --help --debug owner=ops", false)]
+    [InlineData("vm create --tags team=dev -h --debug owner=ops", false)]
+    [InlineData("vm create --tags team=dev --help sections=examples --debug owner=ops", true)]
+    public async Task HelpWithGlobalOptionBetweenResourceValues_RendersHelp(string args, bool selectedSections)
+    {
+        var (exit, stdout, stderr) = await RunCliAsync(args.Split(' '));
+
+        Assert.Equal(0, exit);
+        var headings = stdout.Split('\n').Select(line => line.TrimEnd('\r'))
+            .Where(line => line.StartsWith("# ")).ToArray();
+        if (selectedSections)
+        {
+            Assert.Equal(["# EXAMPLES"], headings);
+        }
+        else
+        {
+            Assert.Contains("# COMMAND", headings);
+            Assert.Contains("az vm create:", stdout);
+        }
+        Assert.DoesNotContain("ERROR:", stderr);
+    }
+
+    [Theory]
+    [InlineData("--help sections=groups", "# GROUPS")]
+    [InlineData("vm --help sections=commands,subgroups", "# COMMANDS")]
+    [InlineData("deployment group --help sections=commands", "# COMMANDS")]
+    [InlineData("version --help sections=examples", "# EXAMPLES")]
+    [InlineData("--version --help sections=command", "# COMMAND")]
+    [InlineData("logout --help sections=examples", "# EXAMPLES")]
+    public async Task ComposableHelp_UsesExistingRootGroupAndCommandResolution(string args, string heading)
+    {
+        var (exit, stdout, stderr) = await RunCliAsync(args.Split(' '));
+
+        Assert.Equal(0, exit);
+        Assert.Contains(heading, stdout);
+        Assert.DoesNotContain("# GLOBAL ARGUMENTS", stdout);
+        Assert.DoesNotContain("ERROR:", stderr);
+    }
+
+    [Theory]
+    [InlineData("vm create --help sections=examples,commands", "Applicable sections")]
+    [InlineData("--help sections=arguments", "Applicable sections")]
+    [InlineData("vm create --help sections=examples --debug sections=arguments", "contiguous")]
+    [InlineData("vm create --help output=online", "Expected: terminal")]
+    [InlineData("--help output = terminal", "key=value")]
+    public async Task InvalidComposableHelp_IsUsageError_WithoutPartialOutput(string args, string diagnostic)
+    {
+        var (exit, stdout, stderr) = await RunCliAsync(args.Split(' '));
+
+        Assert.Equal(2, exit);
+        Assert.Empty(stdout);
+        Assert.Contains(diagnostic, stderr);
+    }
+
     [Fact]
     public async Task MissingRequiredParameters_EmitsTextError_WhenJsonOutputIsRequested()
     {

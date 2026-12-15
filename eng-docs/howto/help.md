@@ -55,6 +55,61 @@ This means:
     dotnet .\artifacts\Debug\Core.Cli\az.dll <group> <command> --help
     ```
 
+### Reading selected CLI help sections
+
+Long `--help` accepts a contiguous block of separate `key=value` tokens:
+
+```powershell
+az vm create --help output=terminal sections=examples,arguments
+az vm create --help sections=examples
+az vm --help sections=commands,subgroups
+az --help sections=groups
+```
+
+Only the selected sections are printed, with their headings, in normal document order
+(not the order in the list). `arguments` includes all command parameter groups and
+preserves their labels; `global-arguments` is separate.
+
+| Resolved topic | Applicable selectors |
+| --- | --- |
+| Root | `groups` |
+| Group | `group`, `subgroups`, `commands`, `global-arguments` |
+| Command | `command`, `arguments`, `global-arguments`, `examples` |
+
+Runnable group roots resolve as commands first, just as ordinary full help does.
+An inapplicable selector is a usage error listing the topic's applicable selectors.
+An applicable section with no content prints its heading and `(none)` and succeeds.
+Plain help still prints the full document.
+
+Keys and values are case-insensitive. Do not put spaces around `=` or commas.
+Unknown keys or values, duplicate keys or sections, and empty values are usage errors.
+Another option ends the assignment block; assignments cannot resume after it.
+Resource options may appear before or after help without executing or validating
+the resource operation. Their values are not interpreted as help assignments.
+Global options between resource-option values do not interrupt that ownership;
+for example, `--tags team=dev --debug owner=ops` retains both tag values.
+Bare help flags also preserve ownership established before them, as in
+`--tags team=dev --help --debug owner=ops` (or `-h` instead of `--help`).
+An assignment block immediately after long `--help` takes precedence over that
+ownership: `--tags team=dev --help sections=examples` selects examples.
+Global `--output json|table|...` controls command results, not help rendering.
+
+`output=terminal` is currently the only help output value. It is optional.
+Attached forms such as `--help=terminal` are not supported. The existing aliases
+`-h`, `-help`, `-?`, `--?`, and `az help <path>` remain bare-only:
+use long `--help` for assignments.
+
+Without assignments, existing interspersed help forms such as `az vm --help create`
+and `az vm -h create` still resolve the `vm create` topic. Once an assignment
+block is present, all topic words must precede `--help`.
+
+The runtime renderer's root, group, and command section definitions pair each
+selector name with its rendering function. Those definitions determine topic
+applicability and document order, and supply the parser's supported selectors and
+global-help metadata. Add a section to the relevant definition rather than
+maintaining a separate enum or selector-name list. The `arguments` definition
+renders all command parameter groups, including their dynamic headings.
+
 ### Updating CLI online-help URLs
 
 The checked-in `online version:` field is the canonical online-help destination.
