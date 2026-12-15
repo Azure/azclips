@@ -93,6 +93,10 @@ Attached forms such as `--help=terminal` are not supported. The existing aliases
 `-h`, `-help`, `-?`, `--?`, and `az help <path>` remain bare-only:
 use long `--help` for assignments.
 
+Without assignments, existing interspersed help forms such as `az vm --help create`
+and `az vm -h create` still resolve the `vm create` topic. Once an assignment
+block is present, all topic words must precede `--help`.
+
 The runtime renderer's root, group, and command section definitions pair each
 selector name with its rendering function. Those definitions determine topic
 applicability and document order, and supply the parser's supported selectors and

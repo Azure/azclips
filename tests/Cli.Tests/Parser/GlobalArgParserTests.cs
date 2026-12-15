@@ -72,7 +72,7 @@ public class GlobalArgParserTests
     [InlineData("vm create --help output = terminal", "key=value")]
     [InlineData("vm create --help output= terminal", "key=value")]
     [InlineData("vm create --help sections=examples unexpected", "key=value")]
-    [InlineData("vm create --help unexpected", "key=value")]
+    [InlineData("vm --help create sections=examples", "key=value")]
     [InlineData("vm create --help=terminal", "Attached help values")]
     [InlineData("--help=terminal", "Attached help values")]
     [InlineData("vm create -h=terminal", "Attached help values")]
@@ -258,6 +258,28 @@ public class GlobalArgParserTests
 
         Assert.NotNull(result.Help);
         Assert.Equal(new[] { "group", "cmd" }, result.Help!.Path);
+    }
+
+    [Theory]
+    [InlineData("vm --help create", "vm create")]
+    [InlineData("vm -h create", "vm create")]
+    [InlineData("vm -help create", "vm create")]
+    [InlineData("vm -? create", "vm create")]
+    [InlineData("vm --? create", "vm create")]
+    [InlineData("vm --help --debug create", "vm create")]
+    [InlineData("vm -h --debug create", "vm create")]
+    [InlineData("vm --help create --output json", "vm create")]
+    [InlineData("vm --help create --help", "vm create")]
+    [InlineData("vm create --help unexpected", "vm create unexpected")]
+    public void Parse_BareHelpWithTrailingTopic_PreservesLegacyClassification(string commandLine, string path)
+    {
+        var result = GlobalArgParser.Parse(commandLine.Split(' '));
+
+        Assert.NotNull(result.Help);
+        Assert.Equal(path, string.Join(" ", result.Help.Path));
+        Assert.Equal(HelpRequestOrigin.Explicit, result.Help.Origin);
+        Assert.Null(result.Help.Output);
+        Assert.Null(result.Help.Sections);
     }
 
     [Theory]

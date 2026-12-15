@@ -31,13 +31,14 @@ internal static class HelpAssignmentParser
             {
                 continue;
             }
+            if (!HasAssignments(tail))
+            {
+                ValidateRemainder(args, sourceIndex + 1, globalLengths, allowTopicPath: true);
+                continue;
+            }
 
             var assignments = FlatAssignmentReader.ReadBlock(tail, out var consumed);
             ValidateRemainder(args, sourceIndex + 1 + consumed, globalLengths);
-            if (assignments.Count == 0)
-            {
-                continue;
-            }
             if (helpIndices.Count > 1)
             {
                 throw AzclipsErrorException.UsageError(
@@ -81,7 +82,7 @@ internal static class HelpAssignmentParser
         int sourceIndex,
         IReadOnlyList<int> globalLengths)
     {
-        // Plain `help` owns a topic path, not assignments; flag aliases own neither.
+        // Bare help may contain topic words, but assignments require long --help.
         for (var i = helpIndex + 1; i < positional.Count && !positional[i].StartsWith('-'); i++)
         {
             if (positional[i].Contains('='))
@@ -92,8 +93,24 @@ internal static class HelpAssignmentParser
         }
         if (!positional[helpIndex].Equals("help", StringComparison.OrdinalIgnoreCase))
         {
-            ValidateRemainder(args, sourceIndex + 1, globalLengths);
+            ValidateRemainder(args, sourceIndex + 1, globalLengths, allowTopicPath: true);
         }
+    }
+
+    private static bool HasAssignments(ReadOnlySpan<string> tokens)
+    {
+        foreach (var token in tokens)
+        {
+            if (token.StartsWith('-'))
+            {
+                break;
+            }
+            if (token.Contains('='))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     // Preserve the existing `az --help <path>` fall-through, not a new topic syntax.
@@ -117,7 +134,7 @@ internal static class HelpAssignmentParser
     }
 
     private static void ValidateRemainder(
-        ReadOnlySpan<string> args, int start, IReadOnlyList<int> globalLengths)
+        ReadOnlySpan<string> args, int start, IReadOnlyList<int> globalLengths, bool allowTopicPath = false)
     {
         var resourceOption = false;
         for (var i = start; i < args.Length; i++)
@@ -131,7 +148,7 @@ internal static class HelpAssignmentParser
             {
                 resourceOption = true;
             }
-            else if (!resourceOption)
+            else if (!resourceOption && (!allowTopicPath || args[i].Contains('=')))
             {
                 throw AzclipsErrorException.UsageError(
                     $"Unexpected token '{args[i]}'. Help assignments must form one contiguous key=value block immediately after '--help'.");

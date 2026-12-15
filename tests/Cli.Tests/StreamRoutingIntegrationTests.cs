@@ -343,6 +343,19 @@ public class StreamRoutingIntegrationTests
         Assert.Contains("CommandNotFound", stderr);
     }
 
+    [Theory]
+    [InlineData("--help")]
+    [InlineData("-h")]
+    public async Task InterspersedBareHelp_RendersCommandHelpToStdout(string helpToken)
+    {
+        var (exit, stdout, stderr) = await RunCliAsync("vm", helpToken, "create");
+
+        Assert.Equal(0, exit);
+        Assert.Contains("# COMMAND", stdout);
+        Assert.Contains("az vm create:", stdout);
+        Assert.DoesNotContain("ERROR:", stderr);
+    }
+
     [Fact]
     public async Task ComposableHelp_RendersOnlySelectedSections_WithoutValidatingOrRunningCommand()
     {
