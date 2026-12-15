@@ -33,18 +33,27 @@ def percent(change: int, base: int) -> str:
     return f"{change / base * 100:+.2f}%" if base else "n/a"
 
 
+def cell(report: dict | None, old: dict | None, key: str) -> str:
+    """A size, followed by its change from the baseline when there is one."""
+    if report is None:
+        return "-"
+    size = mib(report[key])
+    if old is None:
+        return size
+    change = report[key] - old[key]
+    return f"{size} ({signed_mib(change)}, {percent(change, old[key])})"
+
+
 def render_comparison(reports: list[dict], baseline: list[dict]) -> str:
+    """One row per RID, with Core (lean) and Full columns for the download and on-disk sizes."""
+    current = {(item["rid"], item["variant"]): item for item in reports}
     base = {(item["rid"], item["variant"]): item for item in baseline}
-    lines = ["| RID | Install | Download | Δ | On disk | Δ |", "| --- | --- | ---: | ---: | ---: | ---: |"]
-    for report in sorted(reports, key=lambda item: (item["rid"], item["variant"] != "lean")):
-        old = base.get((report["rid"], report["variant"]))
-        deltas = ["-", "-"]
-        if old:
-            deltas = [f"{signed_mib(report[key] - old[key])} ({percent(report[key] - old[key], old[key])})"
-                      for key in ("package_size", "disk_size")]
-        label = "Core" if report["variant"] == "lean" else "Full"
-        lines.append(f"| {report['rid']} | {label} | {mib(report['package_size'])} | {deltas[0]} | "
-                     f"{mib(report['disk_size'])} | {deltas[1]} |")
+    lines = ["| RID | Download (Core) | Download (Full) | On disk (Core) | On disk (Full) |",
+             "| --- | ---: | ---: | ---: | ---: |"]
+    for rid in sorted({item["rid"] for item in reports}):
+        cells = [cell(current.get((rid, variant)), base.get((rid, variant)), key)
+                 for key in ("package_size", "disk_size") for variant in ("lean", "full")]
+        lines.append(f"| {rid} | " + " | ".join(cells) + " |")
     return "\n".join(lines)
 
 

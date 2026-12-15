@@ -17,12 +17,19 @@ class RenderCommentTests(unittest.TestCase):
         text = comment.render_comment([report("lean", 1048576, 2097152)], [], {})
         self.assertTrue(text.startswith(comment.MARKER))
         self.assertIn("No baseline", text)
-        self.assertIn("| linux-x64 | Core | 1.00 MiB | - | 2.00 MiB | - |", text)
+        self.assertIn("| linux-x64 | 1.00 MiB | - | 2.00 MiB | - |", text)
+
+    def test_one_row_per_rid_with_core_and_full_columns(self):
+        reports = [report("lean", 1048576, 2097152, "win-x64"), report("full", 2097152, 3145728, "win-x64"),
+                   report("lean", 1048576, 2097152, "linux-x64")]
+        text = comment.render_comparison(reports, [])
+        self.assertEqual(text.count("| win-x64 |"), 1)
+        self.assertIn("| win-x64 | 1.00 MiB | 2.00 MiB | 2.00 MiB | 3.00 MiB |", text)
 
     def test_deltas_against_baseline(self):
         text = comment.render_comment([report("lean", 1048576, 3145728)],
                                       [report("lean", 1048576, 2097152)], {})
-        self.assertIn("| 0 (+0.00%) | 3.00 MiB | +1.00 MiB (+50.00%) |", text)
+        self.assertIn("| 1.00 MiB (0, +0.00%) | - | 3.00 MiB (+1.00 MiB, +50.00%) | - |", text)
 
     def test_empty_and_footer(self):
         build = {"commit": "a" * 40, "buildUrl": "https://dev.azure.com/o/p/_build/results?buildId=1"}
