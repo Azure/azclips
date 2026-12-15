@@ -33,27 +33,31 @@ def percent(change: int, base: int) -> str:
     return f"{change / base * 100:+.2f}%" if base else "n/a"
 
 
-def cell(report: dict | None, old: dict | None, key: str) -> str:
-    """A size, followed by its change from the baseline when there is one."""
-    if report is None:
+def change_cell(report: dict | None, old: dict | None, key: str) -> str:
+    """The change from the baseline, or - when either side is missing."""
+    if report is None or old is None:
         return "-"
-    size = mib(report[key])
-    if old is None:
-        return size
     change = report[key] - old[key]
-    return f"{size} ({signed_mib(change)}, {percent(change, old[key])})"
+    return f"{signed_mib(change)} ({percent(change, old[key])})"
 
 
 def render_comparison(reports: list[dict], baseline: list[dict]) -> str:
-    """One row per RID, with Core (lean) and Full columns for the download and on-disk sizes."""
+    """One row per RID: each Core (lean) and Full size is followed by its change from the baseline."""
     current = {(item["rid"], item["variant"]): item for item in reports}
     base = {(item["rid"], item["variant"]): item for item in baseline}
-    lines = ["| RID | Download (Core) | Download (Full) | On disk (Core) | On disk (Full) |",
-             "| --- | ---: | ---: | ---: | ---: |"]
+    columns = [(key, variant) for key in ("package_size", "disk_size") for variant in ("lean", "full")]
+    names = {"package_size": "Download", "disk_size": "On disk"}
+    labels = {"lean": "Core", "full": "Full"}
+    header = ["RID"]
+    for key, variant in columns:
+        header += [f"{names[key]} ({labels[variant]})", f"Δ {labels[variant]}"]
+    lines = ["| " + " | ".join(header) + " |", "| --- |" + " ---: | ---: |" * len(columns)]
     for rid in sorted({item["rid"] for item in reports}):
-        cells = [cell(current.get((rid, variant)), base.get((rid, variant)), key)
-                 for key in ("package_size", "disk_size") for variant in ("lean", "full")]
-        lines.append(f"| {rid} | " + " | ".join(cells) + " |")
+        cells = [rid]
+        for key, variant in columns:
+            report, old = current.get((rid, variant)), base.get((rid, variant))
+            cells += [mib(report[key]) if report else "-", change_cell(report, old, key)]
+        lines.append("| " + " | ".join(cells) + " |")
     return "\n".join(lines)
 
 
