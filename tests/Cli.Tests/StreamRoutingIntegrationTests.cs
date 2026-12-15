@@ -375,6 +375,28 @@ public class StreamRoutingIntegrationTests
     }
 
     [Theory]
+    [InlineData("vm create --help --tags team=dev --debug owner=ops", false)]
+    [InlineData("vm create --help sections=examples --tags team=dev --debug owner=ops", true)]
+    public async Task HelpWithGlobalOptionBetweenResourceValues_RendersHelp(string args, bool selectedSections)
+    {
+        var (exit, stdout, stderr) = await RunCliAsync(args.Split(' '));
+
+        Assert.Equal(0, exit);
+        var headings = stdout.Split('\n').Select(line => line.TrimEnd('\r'))
+            .Where(line => line.StartsWith("# ")).ToArray();
+        if (selectedSections)
+        {
+            Assert.Equal(["# EXAMPLES"], headings);
+        }
+        else
+        {
+            Assert.Contains("# COMMAND", headings);
+            Assert.Contains("az vm create:", stdout);
+        }
+        Assert.DoesNotContain("ERROR:", stderr);
+    }
+
+    [Theory]
     [InlineData("--help sections=groups", "# GROUPS")]
     [InlineData("vm --help sections=commands,subgroups", "# COMMANDS")]
     [InlineData("deployment group --help sections=commands", "# COMMANDS")]

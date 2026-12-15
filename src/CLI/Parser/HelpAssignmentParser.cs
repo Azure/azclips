@@ -141,7 +141,6 @@ internal static class HelpAssignmentParser
         {
             if (globalLengths[i] > 0)
             {
-                resourceOption = false;
                 i += globalLengths[i] - 1;
             }
             else if (args[i].StartsWith('-'))

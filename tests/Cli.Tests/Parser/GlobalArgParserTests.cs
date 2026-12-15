@@ -113,6 +113,29 @@ public class GlobalArgParserTests
     }
 
     [Theory]
+    [InlineData("vm create --help --tags team=dev --debug owner=ops", false)]
+    [InlineData("vm create -h --tags team=dev --debug owner=ops", false)]
+    [InlineData("vm create --help sections=examples --tags team=dev --debug owner=ops", true)]
+    [InlineData("vm create --help sections=examples --tags team=dev --output json owner=ops", true)]
+    [InlineData("vm create --help sections=examples --tags team=dev --query=sections=resource owner=ops", true)]
+    public void Parse_HelpPreservesResourceValuesAcrossGlobalOptions(string commandLine, bool selectedSections)
+    {
+        var result = GlobalArgParser.Parse(commandLine.Split(' '));
+
+        Assert.NotNull(result.Help);
+        Assert.Equal(["vm", "create"], result.Help.Path);
+        if (selectedSections)
+        {
+            Assert.Equal(["examples"], result.Help.Sections);
+        }
+        else
+        {
+            Assert.Null(result.Help.Sections);
+        }
+        Assert.Equal(["--tags", "team=dev", "owner=ops"], result.Positional.TakeLast(3));
+    }
+
+    [Theory]
     [InlineData("--query --help")]
     [InlineData("--query --help=terminal")]
     [InlineData("vm create --query --help sections=resource")]

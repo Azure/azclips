@@ -86,6 +86,8 @@ Unknown keys or values, duplicate keys or sections, and empty values are usage e
 Another option ends the assignment block; assignments cannot resume after it.
 Resource options may appear before or after help without executing or validating
 the resource operation. Their values are not interpreted as help assignments.
+Global options between resource-option values do not interrupt that ownership;
+for example, `--tags team=dev --debug owner=ops` retains both tag values.
 Global `--output json|table|...` controls command results, not help rendering.
 
 `output=terminal` is currently the only help output value. It is optional.
