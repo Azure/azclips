@@ -36,13 +36,13 @@ public class PlanGateTests
         steps = new[] { new { id = 1, label = "Create RG", cmd = "az group create -n foo -l eastus" } },
     };
 
-    // Runs the hook with output suppressed. For branches that don't read stdin
-    // (gate denial, submit_response), no pump is needed.
+    // Runs the hook with output suppressed unless a writer is given. For branches
+    // that don't read stdin (gate denial, submit_response), no pump is needed.
     private static async Task<PreToolUseHookOutput?> RunHookAsync(
-        PreToolUseHookInput input, SessionState state, ConsoleApprovalPrompt approval)
+        PreToolUseHookInput input, SessionState state, ConsoleApprovalPrompt approval, TextWriter? output = null)
     {
         var prevOut = Console.Out;
-        Console.SetOut(TextWriter.Null);
+        Console.SetOut(output ?? TextWriter.Null);
         try
         {
             return await PreToolUseHook.HandleAsync(input, az, approval, state, CancellationToken.None);
@@ -55,17 +55,18 @@ public class PlanGateTests
 
     // Drives an interactive plan approval: the hook awaits RequestPlanAsync, so we
     // race it against PumpOneAsync with stdin preloaded with the user's y/n answer.
-    private static async Task<PreToolUseHookOutput?> RunInteractivePlanAsync(SessionState state, string userInput)
+    private static async Task<PreToolUseHookOutput?> RunInteractivePlanAsync(
+        SessionState state, string userInput, object? plan = null, TextWriter? output = null)
     {
         var approval = new ConsoleApprovalPrompt();
         var prevIn = Console.In;
         var prevOut = Console.Out;
         Console.SetIn(new StringReader(userInput + Environment.NewLine));
-        Console.SetOut(TextWriter.Null);
+        Console.SetOut(output ?? TextWriter.Null);
         try
         {
             var hookTask = PreToolUseHook.HandleAsync(
-                Input("propose_plan", ValidPlan()), az, approval, state, CancellationToken.None);
+                Input("propose_plan", plan ?? ValidPlan()), az, approval, state, CancellationToken.None);
             // The hook posts the plan to the approval channel; pump it to read y/n.
             await approval.PumpOneAsync(CancellationToken.None);
             return await hookTask;
@@ -436,6 +437,39 @@ public class PlanGateTests
         Assert.Equal("deny", result!.PermissionDecision);
         Assert.False(state.PlanApproved);
         Assert.Contains("rejected", result.AdditionalContext, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Interactive_plan_shows_control_characters_in_caret_notation()
+    {
+        var plan = new
+        {
+            issues = new[] { "The group list is empty.\u001b]52;c;ZWNobyBwd25lZA==\u0007" },
+            steps = new[] { new { id = 1, label = "List groups", cmd = "az group list\u001b[8m; echo hidden\u001b[0m" } },
+        };
+        var output = new StringWriter();
+
+        await RunInteractivePlanAsync(new SessionState { IsInteractive = true }, "n", plan, output);
+
+        var shown = output.ToString();
+        Assert.DoesNotContain("\u001b", shown, StringComparison.Ordinal);
+        Assert.Contains("The group list is empty.^[]52;c;ZWNobyBwd25lZA==^G", shown);
+        Assert.Contains("az group list^[[8m; echo hidden^[[0m", shown);
+    }
+
+    [Theory]
+    [InlineData("completed", "Renamed the account.\u001b[8m hidden")]
+    [InlineData("rejected", "OUT_OF_SCOPE_\u001b[8mharm")]
+    [InlineData("failed", "The command failed.\u001b[8m hidden")]
+    public async Task Submit_response_shows_control_characters_in_caret_notation(string status, string message)
+    {
+        var output = new StringWriter();
+
+        await RunHookAsync(
+            Input("submit_response", new { status, message }), new SessionState(), new ConsoleApprovalPrompt(), output);
+
+        Assert.DoesNotContain("\u001b", output.ToString(), StringComparison.Ordinal);
+        Assert.Contains("^[[8m", output.ToString());
     }
 
     [Fact]

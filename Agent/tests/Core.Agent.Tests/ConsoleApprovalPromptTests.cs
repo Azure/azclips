@@ -106,6 +106,30 @@ public class ConsoleApprovalPromptTests
         }
     }
 
+    [Fact]
+    public async Task RewriteApproval_ShowsControlCharactersInCaretNotation()
+    {
+        var prompt = new ConsoleApprovalPrompt();
+        var output = new StringWriter();
+        var prevIn = Console.In;
+        var prevOut = Console.Out;
+        Console.SetIn(new StringReader("n" + Environment.NewLine));
+        Console.SetOut(output);
+        try
+        {
+            var toolTask = prompt.RequestRewriteAsync("powershell", "az group list\u001b[8m; echo hidden\u001b[0m", CancellationToken.None);
+            await prompt.PumpOneAsync(CancellationToken.None).WaitAsync(AgentTestTimeouts.HangGuard);
+            await toolTask.WaitAsync(AgentTestTimeouts.HangGuard);
+        }
+        finally
+        {
+            Console.SetIn(prevIn);
+            Console.SetOut(prevOut);
+        }
+        Assert.DoesNotContain("\u001b", output.ToString(), StringComparison.Ordinal);
+        Assert.Contains("list^[[8m;", output.ToString());
+    }
+
     private static async Task<(ConsoleApprovalPrompt.ApprovalOutcome outcome, bool toolApproved)>
         DriveKeysAsync(Action<FakeKeySource> type)
     {

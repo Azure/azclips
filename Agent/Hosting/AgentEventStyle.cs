@@ -170,4 +170,24 @@ public static class AgentEventStyle
         }
         return string.Join('\n', dedup);
     }
+
+    // Shows each control character except tab and newline in caret notation, as
+    // `cat -v` does: ESC as ^[, DEL as ^?, and U+0080-U+009F as M-^@ to M-^_.
+    // internal for unit testing.
+    internal static string MaskControlCharacters(string text)
+    {
+        var masked = new System.Text.StringBuilder(text.Length);
+        foreach (var c in text)
+        {
+            if (!char.IsControl(c) || c is '\t' or '\n')
+                masked.Append(c);
+            else if (c == '\u007f')
+                masked.Append("^?");
+            else if (c < '\u0080')
+                masked.Append('^').Append((char)(c + 0x40));
+            else
+                masked.Append("M-^").Append((char)(c - 0x80 + 0x40));
+        }
+        return masked.ToString();
+    }
 }
