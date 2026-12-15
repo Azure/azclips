@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797219414382,
+  "lastUpdate": 1797375641325,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips PS Startup (warm)": [
@@ -6950,6 +6950,42 @@ window.BENCHMARK_DATA = {
             "range": "± 5605899.012569702"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "b3f05767b909012ebaa4dd04f395347337255aca",
+          "message": "[CLI] Add composable terminal help and section selection (#1595)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n`az --help`, `az <group> --help`, and `az <command> --help`\n\n```powershell\naz vm create --help output=terminal sections=examples,arguments\naz vm --help sections=commands,subgroups\naz --help sections=groups\n```\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\nFixes Azure/CLIPS#1302\n\nDeliver the first working composable-help slice: terminal output and\nsection selection.\n\n- Add a reusable flat `key=value` block reader in the CLI parsing layer;\nkeep help keys, values, duplicates, and placement rules in help-specific\nvalidation.\n- Carry typed help output, sections, and explicit/synthesized origin.\n- Preserve original token boundaries and global-option value ownership.\nAssignments require long `--help`; bare aliases remain available.\n- Render only requested applicable sections in canonical document order,\nretaining every command parameter group's heading. Report inapplicable\nsections as usage errors and applicable-but-empty sections with\n`(none)`.\n- Reuse existing command-first/group-fallback topic resolution, scoped\ndiscovery, shared contributors, and missing-extension hints.\n- Preserve ordinary full help and synthesized/error-help behavior. Keep\nglobal result `--output` independent of help `output=terminal`.\n- Update shared help metadata, renderer fixtures, and user/engineering\ndocumentation.\n\nOnline output and its preference are intentionally deferred to\nAzure/CLIPS#1303. This does not add full classic shorthand parsing, a\nfirst-class help command, or PowerShell help changes.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\nUsing the repository-pinned .NET SDK on Windows:\n\n- `dotnet build azclips.slnx --no-restore --verbosity quiet` - passed, 0\nerrors; existing warnings outside changed code\n- `dotnet test tests\\Cli.Tests\\Cli.Tests.csproj --no-build --filter\n\"FullyQualifiedName~GlobalArgParserTests|FullyQualifiedName~KnownGlobalFlagsTests|FullyQualifiedName~RuntimeHelpRendererTests|FullyQualifiedName~RuntimeHelpDispatcherTests|FullyQualifiedName~ErrorHelpPolicyTests|FullyQualifiedName~StreamRoutingIntegrationTests|FullyQualifiedName~CompletionGeneratorTests\"\n--verbosity quiet` - passed, 274 tests\n- `dotnet run --project tools\\Help\\Azclips.Help.Tool --no-build --\n--artifacts-root artifacts\\Debug` - passed; the existing\nintrinsic-version online-URL exception remains a warning\n- `git diff --check` - passed\n- PowerShell and Git Bash manual checks against the built CLI, using the\nexact unquoted arguments `vm create --help output=terminal\nsections=examples,arguments` - both passed with exit 0; output contained\nonly all command parameter groups followed by examples\n\nTests cover assignment boundaries, consumed global values, resource\nvalues containing `=`, malformed/unknown/duplicate assignments, bare\naliases and repetition, root and intrinsic-version help, selected-only\noutput, canonical ordering, grouped parameters, empty/inapplicable\nsections, full-help fixtures, and existing routing behavior.\n\nNot run: the full repository test suite, Linux/macOS shell execution, or\nZsh.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n[CLI] Add composable terminal output and topic-specific section\nselection with `output=terminal` and `sections=<list>`\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-15T22:13:56Z",
+          "tree_id": "234b9362fb77f021df011e5a77e08a05aecdf071",
+          "url": "https://github.com/Azure/azclips/commit/b3f05767b909012ebaa4dd04f395347337255aca"
+        },
+        "date": 1797375641325,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.PsWarmStartupBenchmarks.Config",
+            "value": 238384495.24,
+            "unit": "ns",
+            "range": "± 5607387.852976755"
+          },
+          {
+            "name": "Benchmark.Startup.PsWarmStartupBenchmarks.Login",
+            "value": 240466706.53,
+            "unit": "ns",
+            "range": "± 8397189.439575557"
+          }
+        ]
       }
     ],
     "Azclips PS Startup (cold)": [
@@ -13898,6 +13934,42 @@ window.BENCHMARK_DATA = {
             "value": 399971691.82,
             "unit": "ns",
             "range": "± 9149585.955008026"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "b3f05767b909012ebaa4dd04f395347337255aca",
+          "message": "[CLI] Add composable terminal help and section selection (#1595)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n`az --help`, `az <group> --help`, and `az <command> --help`\n\n```powershell\naz vm create --help output=terminal sections=examples,arguments\naz vm --help sections=commands,subgroups\naz --help sections=groups\n```\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\nFixes Azure/CLIPS#1302\n\nDeliver the first working composable-help slice: terminal output and\nsection selection.\n\n- Add a reusable flat `key=value` block reader in the CLI parsing layer;\nkeep help keys, values, duplicates, and placement rules in help-specific\nvalidation.\n- Carry typed help output, sections, and explicit/synthesized origin.\n- Preserve original token boundaries and global-option value ownership.\nAssignments require long `--help`; bare aliases remain available.\n- Render only requested applicable sections in canonical document order,\nretaining every command parameter group's heading. Report inapplicable\nsections as usage errors and applicable-but-empty sections with\n`(none)`.\n- Reuse existing command-first/group-fallback topic resolution, scoped\ndiscovery, shared contributors, and missing-extension hints.\n- Preserve ordinary full help and synthesized/error-help behavior. Keep\nglobal result `--output` independent of help `output=terminal`.\n- Update shared help metadata, renderer fixtures, and user/engineering\ndocumentation.\n\nOnline output and its preference are intentionally deferred to\nAzure/CLIPS#1303. This does not add full classic shorthand parsing, a\nfirst-class help command, or PowerShell help changes.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\nUsing the repository-pinned .NET SDK on Windows:\n\n- `dotnet build azclips.slnx --no-restore --verbosity quiet` - passed, 0\nerrors; existing warnings outside changed code\n- `dotnet test tests\\Cli.Tests\\Cli.Tests.csproj --no-build --filter\n\"FullyQualifiedName~GlobalArgParserTests|FullyQualifiedName~KnownGlobalFlagsTests|FullyQualifiedName~RuntimeHelpRendererTests|FullyQualifiedName~RuntimeHelpDispatcherTests|FullyQualifiedName~ErrorHelpPolicyTests|FullyQualifiedName~StreamRoutingIntegrationTests|FullyQualifiedName~CompletionGeneratorTests\"\n--verbosity quiet` - passed, 274 tests\n- `dotnet run --project tools\\Help\\Azclips.Help.Tool --no-build --\n--artifacts-root artifacts\\Debug` - passed; the existing\nintrinsic-version online-URL exception remains a warning\n- `git diff --check` - passed\n- PowerShell and Git Bash manual checks against the built CLI, using the\nexact unquoted arguments `vm create --help output=terminal\nsections=examples,arguments` - both passed with exit 0; output contained\nonly all command parameter groups followed by examples\n\nTests cover assignment boundaries, consumed global values, resource\nvalues containing `=`, malformed/unknown/duplicate assignments, bare\naliases and repetition, root and intrinsic-version help, selected-only\noutput, canonical ordering, grouped parameters, empty/inapplicable\nsections, full-help fixtures, and existing routing behavior.\n\nNot run: the full repository test suite, Linux/macOS shell execution, or\nZsh.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n[CLI] Add composable terminal output and topic-specific section\nselection with `output=terminal` and `sections=<list>`\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-15T22:13:56Z",
+          "tree_id": "234b9362fb77f021df011e5a77e08a05aecdf071",
+          "url": "https://github.com/Azure/azclips/commit/b3f05767b909012ebaa4dd04f395347337255aca"
+        },
+        "date": 1797375641325,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.PsColdStartupBenchmarks.Config",
+            "value": 408770034.13,
+            "unit": "ns",
+            "range": "± 9013092.028119465"
+          },
+          {
+            "name": "Benchmark.Startup.PsColdStartupBenchmarks.Login",
+            "value": 408423333.51,
+            "unit": "ns",
+            "range": "± 11291977.980020933"
           }
         ]
       }

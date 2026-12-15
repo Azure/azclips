@@ -4,10 +4,10 @@
   "extension": "KEYVAULT",
   "product": "PS",
   "source": {
-    "commit": "390d426c323df2fed2a52dc4ac6441224e50ef25",
+    "commit": "b3f05767b909012ebaa4dd04f395347337255aca",
     "ref": "refs/heads/main",
-    "run_id": "386542",
-    "generated": "2026-12-15T00:29:02Z"
+    "run_id": "386963",
+    "generated": "2026-12-15T22:58:48Z"
   },
   "traces": 100,
   "diagnostics": {
@@ -23,7 +23,7 @@
           0
         ]
       ],
-      "avg_ms": 3.374545,
+      "avg_ms": 3.4238990000000005,
       "occurrences": 100,
       "offset_ms": 0.0
     },
@@ -38,9 +38,9 @@
           0
         ]
       ],
-      "avg_ms": 3.1358359999999994,
+      "avg_ms": 3.1893630000000015,
       "occurrences": 100,
-      "offset_ms": 0.23627999999999985
+      "offset_ms": 0.23202999999999996
     },
     {
       "path": [
@@ -53,9 +53,9 @@
           0
         ]
       ],
-      "avg_ms": 1.6812850000000006,
+      "avg_ms": 1.7198119999999997,
       "occurrences": 100,
-      "offset_ms": 1.6523299999999999
+      "offset_ms": 1.6611700000000003
     },
     {
       "path": [
@@ -68,9 +68,9 @@
           0
         ]
       ],
-      "avg_ms": 0.315465,
+      "avg_ms": 0.31962599999999997,
       "occurrences": 100,
-      "offset_ms": 1.7040800000000003
+      "offset_ms": 1.7129899999999998
     },
     {
       "path": [
@@ -83,9 +83,9 @@
           0
         ]
       ],
-      "avg_ms": 0.289332,
+      "avg_ms": 0.29432499999999995,
       "occurrences": 100,
-      "offset_ms": 1.7251999999999987
+      "offset_ms": 1.73306
     }
   ]
 }
