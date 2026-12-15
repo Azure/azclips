@@ -5,6 +5,12 @@ name: Post Build Size Comment
 on:
   check_suite:
     types: [completed]
+  # TEMPORARY: lets this run from the PR branch before the workflow is on main.
+  # Re-run it once Azure Pipelines has finished. Remove before merging.
+  pull_request:
+    paths:
+      - .github/workflows/build-size-comment.yml
+      - devops/scripts/build_size/**
   workflow_dispatch:
     inputs:
       ado_build_id:
@@ -23,13 +29,13 @@ env:
   ADO_PIPELINE: azclips-alpha-build
 
 concurrency:
-  group: build-size-comment-${{ github.event.check_suite.app.slug }}-${{ github.event.check_suite.head_sha || inputs.ado_build_id }}
+  group: build-size-comment-${{ github.event.check_suite.app.slug }}-${{ github.event.check_suite.head_sha || github.event.pull_request.head.sha || inputs.ado_build_id }}
   cancel-in-progress: false
 
 jobs:
   comment:
     name: Post build size on PR
-    if: github.event_name == 'workflow_dispatch' || github.event.check_suite.app.slug == 'azure-pipelines'
+    if: github.event_name != 'check_suite' || github.event.check_suite.app.slug == 'azure-pipelines'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -46,11 +52,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SUITE_ID: ${{ github.event.check_suite.id }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           DISPATCH_BUILD_ID: ${{ inputs.ado_build_id }}
         run: |
           set -euo pipefail
           build_id="${DISPATCH_BUILD_ID}"
-          if [[ -z "$build_id" ]]; then
+          if [[ -n "$PR_HEAD_SHA" ]]; then
+            SUITE_ID="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${PR_HEAD_SHA}/check-suites" \
+              --jq '[.check_suites[] | select(.app.slug == "azure-pipelines" and .status == "completed") | .id] | max // empty')"
+          fi
+          if [[ -z "$build_id" && -n "$SUITE_ID" ]]; then
             build_id="$(gh api "repos/${GITHUB_REPOSITORY}/check-suites/${SUITE_ID}/check-runs?check_name=${ADO_PIPELINE}&per_page=100" \
               --jq '[.check_runs[] | (.external_id // "") | split("|") | (.[1] // "") | select(test("^[0-9]+$")) | tonumber] | max // empty')"
           fi
@@ -78,7 +89,7 @@ jobs:
         if: steps.run.outputs.build_id != ''
         env:
           BUILD_ID: ${{ steps.run.outputs.build_id }}
-          HEAD_SHA: ${{ github.event.check_suite.head_sha }}
+          HEAD_SHA: ${{ github.event.check_suite.head_sha || github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           arguments=(--organization-url "$ADO_ORGANIZATION_URL" --project "$ADO_PROJECT"
