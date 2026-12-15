@@ -518,12 +518,16 @@ function buildRequest(
   // The API version is pinned, not supplied: the IR was emitted *at* a version, so
   // the models correspond to it and a caller override would mismatch model and wire.
   const stamp = operation.apiVersion;
-  const stampEntry: IRCommandWireEntry = {
-    wireName: stamp.parameterName,
-    value: { kind: "literal", text: stamp.value },
-  };
-  if (stamp.location === "query") query.push(stampEntry);
-  else headers.push(stampEntry);
+  // Unversioned specs retain this metadata sentinel for IR schema compatibility.
+  // It is not a wire value and must never become an executable request entry.
+  if (stamp.value !== "unknown") {
+    const stampEntry: IRCommandWireEntry = {
+      wireName: stamp.parameterName,
+      value: { kind: "literal", text: stamp.value },
+    };
+    if (stamp.location === "query") query.push(stampEntry);
+    else headers.push(stampEntry);
+  }
 
   for (const parameter of operation.queryParameters) {
     const name = byId.get(serializeId(parameter.id));
