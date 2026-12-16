@@ -137,7 +137,7 @@
             };
           });
           const marks = releaseMarks(commits);
-          new Chart(canvas, {
+          return new Chart(canvas, {
             type: 'line',
             plugins: [releasePlugin],
             data: { labels: commits.map(commit => commit.id.slice(0, 7)), datasets },
@@ -211,9 +211,11 @@
             const charts = document.createElement('div');
             charts.className = 'charts';
             main.append(controls, charts);
+            let componentChart;
             const draw = () => {
+              if (componentChart) componentChart.destroy();
               charts.textContent = '';
-              renderChart(charts, select.value, groups.get(select.value), name => name, (_name, index) => PALETTE[index % PALETTE.length]);
+              componentChart = renderChart(charts, select.value, groups.get(select.value), name => name, (_name, index) => PALETTE[index % PALETTE.length]);
             };
             select.onchange = draw;
             draw();

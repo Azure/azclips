@@ -97,6 +97,18 @@ class MeasureArchiveTests(unittest.TestCase):
 
 
 class MainTests(unittest.TestCase):
+    def test_truncated_gzip_does_not_prevent_later_measurements(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            broken = root / "azcli-1.0-linux-arm64.tar.gz"
+            broken.write_bytes(b"\x1f\x8b")
+            make_tarball(root / "azcli-1.0-linux-x64.tar.gz")
+            out = root / "out"
+            self.assertEqual(measure.main(["--archives", str(root), "--out", str(out)]), 0)
+            self.assertIn("| linux-x64 | Full |", (out / "summary.md").read_text(encoding="utf-8"))
+            self.assertTrue((out / "metadata.json").is_file())
+            self.assertFalse((out / "reports/CLI/linux-arm64/full.json").exists())
+
     def test_writes_reports_and_summary_for_nested_artifacts(self):
         with tempfile.TemporaryDirectory() as root:
             root = Path(root)

@@ -48,6 +48,8 @@ class RenderCommentTests(unittest.TestCase):
             folder.joinpath("lean.json").write_text('{"rid": "linux-x64", "variant": "lean", '
                                                     '"package_size": 1, "disk_size": 2, "file_count": 1}')
             folder.joinpath("full.json").write_text("not json")
+            folder.joinpath("invalid-components.json").write_text(
+                '{"rid":"linux-x64","variant":"full","package_size":1,"disk_size":2,"file_count":1,"components":1}')
             self.assertEqual(len(comment.load_reports(Path(root))), 1)
             self.assertEqual(comment.load_reports(Path(root, "missing")), [])
 

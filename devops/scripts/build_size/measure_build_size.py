@@ -201,7 +201,7 @@ def main(argv=None) -> int:
     for archive in archives:
         try:
             report = measure_archive(archive)
-        except (OSError, ValueError, tarfile.TarError, zipfile.BadZipFile) as error:
+        except (EOFError, OSError, ValueError, tarfile.TarError, zipfile.BadZipFile) as error:
             warn(f"Could not measure {archive.name}: {error}")
             continue
         target = report_path(args.out, report)

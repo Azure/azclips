@@ -38,8 +38,12 @@ def sanitize_report(report) -> dict | None:
         return None
     if not all(_size(report.get(key)) for key in ("package_size", "disk_size", "file_count")):
         return None
+    items = report.get("components", [])
+    if not isinstance(items, list):
+        warn(f"Ignoring {rid} {variant} report: components must be a list.")
+        return None
     components = []
-    for item in report.get("components") or []:
+    for item in items:
         name = item.get("name") if isinstance(item, dict) else None
         if isinstance(name, str) and (name == CORE_NAME or COMPONENT_NAME.fullmatch(name)) and _size(item.get("disk_size")) \
                 and item.get("kind") in ("core", "extension") and _size(item.get("file_count")):
