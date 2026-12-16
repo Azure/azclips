@@ -117,6 +117,18 @@ def load_baseline(data_js: Path) -> list[dict]:
     return [item for item in latest.values() if {"package_size", "disk_size"} <= item.keys()]
 
 
+def install_dashboard(gh_pages: Path) -> bool:
+    """Copy the dashboard page next to data.js. Returns whether it changed."""
+    source = Path(__file__).resolve().parent / "dashboard" / "index.html"
+    target = gh_pages / DATA_PATH.parent / "index.html"
+    content = source.read_bytes()
+    if target.is_file() and target.read_bytes() == content:
+        return False
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(content)
+    return True
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Publish one commit's build sizes to gh-pages.")
     parser.add_argument("--results", required=True, type=Path, help="extracted BuildSize_Results/reports directory")
@@ -131,6 +143,8 @@ def main(argv=None) -> int:
         print("No size reports to publish.")
         return 0
     changed = publish(reports, args.gh_pages, commit, int(time.time() * 1000), args.repo_url)
+    if install_dashboard(args.gh_pages):
+        print(f"Updated {(DATA_PATH.parent / 'index.html').as_posix()}.")
     print(f"{'Updated' if changed else 'Nothing to change in'} {DATA_PATH.as_posix()} for {commit['id'][:7]}.")
     return 0
 

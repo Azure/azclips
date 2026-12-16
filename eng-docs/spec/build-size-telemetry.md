@@ -176,6 +176,10 @@ ADO only reads `gh-pages` and publishes `BuildSize_Results`. The PR comment and 
 
 `build-size-publish.yml` runs on the `azclips-beta-build` check suite for `main` and appends one entry per commit to `dev/bench/size/data.js` on `gh-pages`, in the benchmark dashboards' format with sizes in bytes (`customSmallerIsBetter`). Series: `Download size` and `Size on disk` (one bench per `Core|Full <rid>`) and `Component size on disk` (one bench per `Core|Full <rid> / <component>`). `build-size-comment.yml` reads the latest entry as the baseline. A rolling average is still open, and the dashboard page is not built yet.
 
+### D12. Releases are linked to commits in `dev/bench/size/releases.js`
+
+`build-size-releases.yml` runs on GitHub release events and rewrites `releases.js` with every non-draft release's tag, the commit the tag points to, and its commit and publish times. The dashboard marks each release on the charts at the build of that exact commit, or at the latest earlier build when that commit has no size entry (beta builds on `main` are batched), and lists the releases with links. Release builds themselves are not measured yet (see the open questions).
+
 ## Open questions
 
 1. **Growth threshold.** Benchmarks flag more than 15% slower. Size needs a tighter default (proposal: flag a total growing more than 1% or 1 MB, and any single component more than 5%). Confirm.
