@@ -8,38 +8,41 @@ integration points below.
 ## Design
 
 1. **Generate at build time.** Process selected TypeSpec create contracts through
-   our existing intermediate representation (IR). Use `typespec-bicep` for
-   derived schemas and generate reusable typed resource inputs and bindings.
+   our existing intermediate representation (IR). Use `typespec-bicep` to emit
+   resource-type definitions; our codegen consumes them with IR correspondence
+   to generate reusable Bicep source types, typed resource inputs, and bindings.
 2. **Qualify before packaging.** Check complete writable-contract coverage
    against the selected create contract in the existing IR. Exercise valid
-   variants through the generated composition path, derive compiler-negative
-   controls, and run
-   public `build` / `build-params` probes. Require zero diagnostics for positive
-   cases, expected diagnostics for negative controls, and correct ARM/parameter
-   bindings. Only PASS assets are eligible; FAIL / UNKNOWN blocks use.
+   variants using our generated Bicep types, derive compiler-negative controls,
+   and run public `build` / `build-params` probes. Require zero diagnostics for
+   positive cases, expected diagnostics for negative controls, and correct
+   ARM/parameter bindings. Only PASS assets are eligible; FAIL / UNKNOWN blocks use.
 3. **Compose and deploy at runtime.** Command customization selects resources,
    properties, create/reference choices, and relationships through typed inputs.
-   Validate concrete inputs and read-check existing references, compose
-   parameterized Bicep, compile with the same qualified compiler/configuration,
-   and submit one incremental ARM deployment. TypeSpec does not run at runtime.
+   Validate concrete inputs and read-check existing references. Compose Bicep
+   source using the required generated types and parameter/resource declarations,
+   then pass it to the opaque compiler using its own catalogue and the qualified
+   configuration. Submit the resulting ARM template as one incremental
+   deployment. TypeSpec does not run at runtime.
 
 ```mermaid
 flowchart TB
     accTitle: TypeSpec-derived Bicep resource creation
-    accDescr: The create contract already captured in the existing IR supplies expected coverage for compiler probes and ARM/parameter checks. Only passing assets enter runtime composition, which uses the same pinned compiler and separate deployment parameters.
+    accDescr: Our TypeSpec-derived types drive Bicep source generation and IR-based qualification. Runtime composition uses those generated types, then passes finished source to an opaque compiler with its own Azure catalogue. Concrete deployment parameters remain separate.
     subgraph build["Build time"]
-        source["Selected TypeSpec contract<br/>Captured in existing IR"] --> generate["Typed inputs + bindings<br/>typespec-bicep + AzClips<br/>IR/codegen"]
-        generate --> qualify["Qualify composition<br/>Pinned stock Bicep + catalogue<br/>Source coverage + valid/negative probes<br/>Diagnostics + ARM/parameters"]
+        source["Selected TypeSpec contract<br/>Captured in existing IR"] --> generate["Generate our Bicep types<br/>Typed inputs + bindings<br/>typespec-bicep + AzClips"]
+        generate --> qualify["Qualify generated Bicep<br/>Valid + negative probes<br/>Opaque compiler checks<br/>IR + ARM/parameter coverage"]
         source -->|"Create contract<br/>from existing IR"| qualify
         qualify -->|PASS| assets["Qualified assets"]
         qualify -->|FAIL / UNKNOWN| blocked["Not eligible"]
     end
     subgraph runtime["Runtime"]
         prepare["Prepare typed graph<br/>Validate inputs<br/>Check existing references"]
-        compose["Compose + compile Bicep<br/>Same compiler + config"]
+        compose["Compose Bicep source<br/>Use our generated types"]
+        compile["Opaque Bicep compiler<br/>Own Azure catalogue<br/>Same pin + config"]
         parameters["Separate parameter values"]
         deploy["Incremental ARM deployment"]
-        prepare --> compose -->|ARM JSON| deploy
+        prepare --> compose --> compile -->|ARM JSON| deploy
         prepare --> parameters --> deploy
     end
     assets --> prepare
@@ -51,9 +54,10 @@ flowchart TB
   semantics must be accounted for. Unsupported or unproven contracts are not
   eligible; we do not silently drop fields, downgrade API versions, or change
   provisioning strategies.
-- **Use the stock compiler as an opaque unit.** Pin the compiler distribution,
-  bundled Azure catalogue, and configuration. Our emitted schemas support
-  generation; they do not replace the compiler's resource definitions.
+- **Keep generation separate from compilation.** Our generated types define
+  the Bicep parameter/input contract. The pinned stock compiler checks the
+  finished source using its own Azure catalogue. We neither derive our input
+  types from that catalogue nor install our types into it.
 - **Verify more than compilation success.** Compare generated inputs, bindings,
   and ARM/parameters against the existing IR create contract, not expectations
   inferred from those generated bindings. Catch omissions and same-typed swaps;
@@ -84,7 +88,8 @@ negative controls, and ARM/parameter binding checks adequately qualify our
 artifacts against the stock compiler? What additional evidence would you require?
 
 - Which public commands, configuration, and analyzer rules provide the strongest
-  applicable checks, including `resourceInput<>` and nested parameter types?
+  checks for generated/imported types, nested parameters, and their assignments
+  to catalogue-typed Azure resource declarations?
 - Which blind spots lack diagnostics, such as open/untyped definitions, inferred
   widening, or incomplete union, nullability, constraint, and sensitivity checks?
   Which checks must remain in our validator, ARM, or the resource provider?

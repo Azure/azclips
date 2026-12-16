@@ -11,9 +11,10 @@ with a pinned Bicep compiler, and submit one incremental ARM deployment.
 
 The selected TypeSpec API create contract remains authoritative. Build-time
 generation enriches the existing codegen IR and produces reusable resource
-metadata, input projections, and bindings. A resource capability gate verifies
-complete writable-create coverage for the selected resource/API/toolchain
-combination before it is eligible for template execution.
+metadata, Bicep source types, input projections, and bindings. Our generated
+types drive Bicep source generation; the compiler's catalogue is not an input
+to that generation. A resource capability gate verifies complete writable-create
+coverage before the selected resource/API/toolchain is eligible for execution.
 
 The proposed compatibility boundary is a pinned stock Bicep distribution with
 its bundled Azure catalogue. Qualify our generated artifacts through public
@@ -86,24 +87,24 @@ for the detailed checks and limits.
 ```mermaid
 flowchart TB
     accTitle: Shared generation and resource qualification
-    accDescr: One TypeSpec and IR pipeline generates HTTP and template artifacts. The create contract already captured in that IR supplies expected coverage for variant fixtures, compiler diagnostics and ARM/parameter checks before qualified assets are released.
+    accDescr: One TypeSpec and IR pipeline generates HTTP artifacts and our own Bicep source types and bindings. Compositions using those types are checked through an opaque stock compiler with its own catalogue, then compared with the IR contract before qualified assets are released.
     subgraph baseline["Shared, pinned generation baseline"]
         direction LR
         source["TypeSpec sources<br/>Pinned resource API selections"]
         ir["Shared IR pipeline<br/>Transformed projections"]
-        generate["HTTP + template generation<br/>Models, schemas and bindings"]
+        generate["HTTP + template generation<br/>Models, Bicep types + bindings"]
         source --> ir --> generate
     end
 
     baseline --> http["HTTP command artifacts<br/>Create / read / update"]
-    baseline --> template["Template input artifacts<br/>Typed resources and bindings"]
+    baseline --> template["Our Bicep source types<br/>Typed inputs + bindings"]
     subgraph qualification["Build-time qualification protocol"]
         direction TB
         expected["Verify source-to-IR coverage<br/>Create contract from existing IR<br/>Writable paths + semantics"]
-        cases["Build valid variant fixtures<br/>Actual typed inputs + composer<br/>Exercise validator + serializer"]
+        cases["Compose fixtures using our types<br/>Actual typed inputs + composer<br/>Exercise validator + serializer"]
         negatives["Derive compiler-negative controls<br/>Mutate Bicep or parameter fixtures"]
-        compiler["Pinned stock Bicep distribution<br/>Bundled Azure catalogue"]
-        probes["Compile typed fixtures<br/>Public build + build-params<br/>Pinned config; no restore"]
+        compiler["Opaque stock Bicep compiler<br/>Own Azure catalogue"]
+        probes["Compile our Bicep source<br/>Public build + build-params<br/>Pinned config; no restore"]
         diagnostics["Check diagnostics<br/>Positive: zero diagnostics<br/>Negative: expected diagnostics"]
         outputs["Check ARM + separate parameters<br/>Expected wire paths + marker values<br/>Reject dropped or swapped values"]
         gate{"Complete source + case coverage<br/>and all checks pass?"}
@@ -147,11 +148,12 @@ separate compiler-host production-readiness gate.
 ```mermaid
 sequenceDiagram
     accTitle: Normal waited template command execution
-    accDescr: A command prepares and validates inputs without writes, composes and compiles Bicep, submits one incremental ARM deployment, waits, and returns a legacy-compatible result.
+    accDescr: A command prepares and validates inputs without writes, composes source using our generated Bicep types, passes it to an opaque compiler, submits one incremental ARM deployment, waits, and returns a legacy-compatible result.
     autonumber
     participant S as CLI / PowerShell
     participant C as Template command
-    participant B as Composer / compiler
+    participant B as Bicep composer
+    participant K as Opaque Bicep compiler
     participant A as ARM deployment
     participant R as Resource APIs
 
@@ -162,8 +164,9 @@ sequenceDiagram
     C->>C: Finalize inputs, identities<br/>and resource references
     C->>C: Shared validation<br/>and invocation capability checks
     C->>B: Compose from typed inputs<br/>and references
-    B->>B: Compile parameterized Bicep<br/>with pinned toolchain
-    B-->>C: ARM JSON<br/>and compiler diagnostics
+    B-->>C: Bicep source using<br/>our generated types
+    C->>K: Compile with pinned distribution<br/>and its own Azure catalogue
+    K-->>C: ARM JSON<br/>and compiler diagnostics
     C->>C: Complete template-specific<br/>checks
     Note over C,A: Provisioning begins only after required checks pass
     C->>A: Submit one incremental deployment<br/>ARM JSON + separate parameter values
@@ -237,6 +240,8 @@ The manifest must identify:
   the bundled catalogue is part of that unit, not independently upgraded.
 - The explicit compilation configuration and packaged module assets, where
   applicable; compilation must not depend on ambient configuration or downloads.
+- Generated Bicep source type assets and dependencies, including hashes and
+  correspondence to the selected source/IR contract.
 - Selected resource/API versions, specification revisions, entrypoints,
   imported dependencies, and version projections.
 - Resolved TypeSpec compiler/library and emitter dependencies, emitter patches
@@ -299,12 +304,12 @@ These are logical boundaries, not prescribed project names or public C# APIs.
 
 | Component | Responsibility |
 | --- | --- |
-| Codegen and resource qualification | Extract the selected contract into the existing IR; generate projections, metadata, and bindings; prove resource capability. |
+| Codegen and resource qualification | Extract the selected contract into the existing IR; consume emitted resource types to generate Bicep source types, projections, and bindings; prove resource capability. |
 | Template-native customization | Apply command policy, defaults, normalization, create/reuse choices, resource selection, and intended relationships. |
 | Shared contract validator | Validate finalized concrete values against the same machine-readable contract rules on API and template paths. |
 | Read-only preparation helpers | Retrieve required metadata and verify known existing dependencies without provisioning. |
-| Composition layer | Translate typed inputs and references into parameterized Bicep without inventing command policy. |
-| Compiler adapter | Isolate the pinned Bicep compiler, packaged assets, and diagnostics behind a narrow internal boundary. |
+| Composition layer | Include/import the required generated types and translate typed inputs and references into parameterized Bicep without inventing command policy. |
+| Compiler adapter | Pass finished source to the pinned compiler through a narrow public interface; keep its catalogue and implementation opaque to generation. |
 | Deployment execution | Submit and track ARM operations using applicable existing runtime facilities; distinguish provisioning from result retrieval. |
 | Command and host adapters | Preserve CLI/PowerShell output shaping, waiting, jobs, validation, and preview semantics. |
 
@@ -433,6 +438,44 @@ against the opaque stock compiler distribution through public behavior, not an
 assumption that their type graphs match. Azure remains the runtime authority
 for service acceptance.
 
+### Generated Bicep source and compiler boundary
+
+Keep two stages separate:
+
+1. **Our generation:** The official `typespec-bicep` emitter produces structured
+   resource-type definitions from the selected TypeSpec program. Our codegen
+   consumes them with verified IR correspondence to emit reusable Bicep source
+   types, typed resource inputs, and bindings.
+2. **Opaque compilation:** The stock compiler accepts the finished Bicep source,
+   checks Azure resource declarations using its own bundled catalogue, and
+   produces ARM JSON. Its catalogue is not a schema source for our generator.
+
+Rendering Bicep `type`, `param`, and `resource` declarations from the emitted
+definitions is ordinary source generation. It does not require installing our
+definitions into the compiler. These are derived projections of the same
+TypeSpec/IR create contract, not another authoritative API model.
+
+At build time, generate the reusable type declarations and their dependencies.
+At runtime, include or import the types needed by the selected graph and
+reference them in parameter declarations. Resolve shared dependencies and
+type-name collisions across resources/API versions without changing bindings.
+TypeSpec and the emitter do not run during invocation.
+
+This changes type emission, not resource-selection policy, relationships,
+property assignments, conditional omission, or symbolic references. Parameter
+names, granularity, and separate value payloads can remain unchanged; generated
+types do not require replacing per-field parameters with one large input object.
+
+Do not use `resourceInput<>` or copy the compiler catalogue to define our input
+contract. Our generated types define it; the compiler's resource checks provide
+an additional, separate compatibility check. Complete IR coverage and binding
+checks remain necessary on both sides of that boundary.
+
+Explicit source types can change compiled ARM parameter definitions and
+metadata. Qualify preserved resource intent, constraints, and bindings rather
+than assuming byte-identical output or relying on private resource-derived-type
+metadata.
+
 ### Observable compatibility and parity boundaries
 
 The official `Azure/bicep-types-az` catalogue supports TypeSpec and
@@ -466,6 +509,7 @@ official catalogue parity as sufficient evidence of template eligibility.
 | Resource contract | Resource registration, selected create operation/API version, writable members, source identity, wire paths, types, constraints, identity, and scope metadata. |
 | Generated bindings | Explicit correspondence between contract members and HTTP/template representations, including resource identity and scope inputs outside the request body. |
 | Typed resource input | Writable values with omission/null semantics preserved; supported members can hold concrete values or typed deployment-time expressions. |
+| Generated Bicep source types | Writable type declarations derived from our emitted resource types and verified IR contract, with reusable dependency closure and unambiguous symbols; not compiler-catalogue aliases. |
 | Prepared deployment input | Invocation-selected resources, create/reference choices, resolved identities, values, and explicit relationships. This is template-specific intent, not a universal API/template planner. |
 | Compiled deployment | ARM template and separate parameter values for the qualified composition. Actual values are not interpolated into Bicep source. |
 | Qualification evidence | Resource/API/source/toolchain pins, coverage outcome, affected property paths, and stage-specific diagnostics. |
@@ -560,15 +604,18 @@ add reusable metadata to the existing IR only for confirmed gaps.
    and omission/null. Mutually exclusive variants require separate cases;
    supplying every declared top-level parameter is not complete source coverage.
 2. Use the pinned public CLI `build` and `build-params` commands with an explicit
-   qualification configuration, `--no-restore`, and SARIF diagnostics. Build
-   typed resource declarations and `.bicepparam` fixtures. Require successful
-   ARM/parameter output and zero diagnostics, including warnings. Enable
-   appropriate linter rules, but do not substitute linting for type checking.
+   qualification configuration, `--no-restore`, and SARIF diagnostics. Compile
+   our generated types, parameter declarations, and Azure resource declarations,
+   plus matching `.bicepparam` fixtures. Require successful ARM/parameter output
+   and zero diagnostics, including warnings. Enable appropriate linter rules,
+   but do not substitute linting for type checking.
 3. Add negative controls for compiler-visible wrong types, missing required
    members, invalid branches, unknown properties where closed shapes are
    expected, and missing schemas. Confirm expected diagnostics even when the
    process exits zero. Constraints not checked by Bicep need explicit shared
-   validator evidence; do not claim the compiler enforced them.
+   validator evidence; do not claim the compiler enforced them. Exercise both
+   parameter and resource-assignment boundaries, so checking only our own type
+   declarations cannot masquerade as resource compatibility.
 4. Use distinguishable parameter references/values and independently expected
    source/wire paths to inspect compiled resource properties and separate
    parameters. Catch omissions, same-typed swaps, unwanted defaults, and
@@ -579,6 +626,11 @@ add reusable metadata to the existing IR only for confirmed gaps.
    compiling Bicep alone does not validate arbitrary ARM JSON parameter values.
    Parse both serialized JSON strings in the `build-params --stdout` envelope
    when using that output to compare the template and parameters.
+
+Include compositions with shared/imported type dependencies and overlapping
+model names across selected resources/API versions. Check symbol resolution and
+preserved bindings. Compiled parameter definitions/metadata may differ from
+resource-derived POC output; compare public semantics, not private type markers.
 
 No `any()` escape hatches, diagnostic suppressions, or untyped fallbacks may be
 used to obtain a pass. Open/untyped definitions and unvalidated constraints
@@ -721,9 +773,11 @@ the invocation appear supported.
 ### 3. Compose and compile
 
 Compose parameterized Bicep from the selected typed resource inputs and
-references. Bicep provides symbol resolution, ARM expression generation,
-parent/name translation, dependency inference from symbolic references, type
-checking against available schemas, and lowering of conditions and loops.
+references, including/importing the required generated source types. Parameter
+type declarations come from our generation artifacts, not `resourceInput<>`.
+Pass the completed source to the opaque compiler. It provides symbol resolution,
+ARM expression generation, parent/name translation, dependency inference,
+checking against its own Azure catalogue, and lowering of conditions and loops.
 ARM, not the compiler, executes the resulting resource dependency graph.
 
 Actual values, especially secrets, remain separate deployment parameters rather
@@ -1016,6 +1070,11 @@ framework work. The POC invokes the Bicep CLI through Node.js; it does not
 qualify in-process hosting. Relevant implementation evidence is linked under
 [References](#references).
 
+The POC currently emits `resourceInput<>` parameter types. Rendering our own
+Bicep source type declarations from the emitted resource definitions, composing
+their imports/dependencies, and updating the catalogue-derived test expectations
+are pending work; the production boundary above is not already implemented.
+
 The HTTP recorder already captures request/response bodies, and the Public IP
 pilot exercises body-matched deployment playback. Structural deployment-payload
 matching and the production generation-test coverage described above remain
@@ -1047,11 +1106,18 @@ All checklist items below are pending production work, not completed POC claims.
 - [ ] Generate HTTP/template input projections and typed bindings from that
   contract, preserving omitted/null semantics and supporting symbolic values
   without a parallel hand-maintained schema or universal orchestration planner.
+- [ ] Render reusable Bicep source type declarations from our emitted resource
+  types and verified IR contract; use them instead of `resourceInput<>` for
+  generated parameter types.
+- [ ] Compose required type definitions/imports with shared dependencies and
+  collision-free names across resource/API selections, preserving existing
+  parameter granularity, resource relationships, and value bindings.
 - [ ] Implement the build-time PASS/FAIL/UNKNOWN gate with property/stage
   diagnostics and invalidation on relevant source/toolchain changes.
-- [ ] Implement coverage checks against existing IR create contracts, valid variant fixtures,
-  zero-diagnostic public builds, negative controls, and ARM/parameter binding
-  checks through the actual generated/composition path and runtime serializer.
+- [ ] Implement coverage checks against existing IR create contracts, valid
+  variant fixtures, zero-diagnostic public builds, negative controls, and
+  ARM/parameter binding checks through the actual generated/composition path
+  and runtime serializer, without private resource-derived metadata assertions.
 - [ ] Exercise legacy/generic declarations, nested naming metadata, nullable
   numeric bounds, collections, dictionaries, and fixed/extensible enums.
 
