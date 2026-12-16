@@ -68,10 +68,10 @@ public class OnlineHelpTests
         var lines = renderer.RenderCommand(Command(url), null);
 
         Assert.Equal(sections is null
-            ? [$"Opening your web browser at {url}."]
+            ? [$"A web browser has been opened for 'az vm create' at {url}."]
             : new[] {
-                "Section selection isn't supported for online help; opening all help for 'az vm create'.",
-                $"Opening your web browser at {url}."
+                "Section filtering is not supported for online help.",
+                $"A web browser has been opened for 'az vm create' at {url}."
             }, lines);
         Assert.Equal(1, launches);
         handle.Verify(handle => handle.Dispose(), Times.Once);
@@ -87,8 +87,8 @@ public class OnlineHelpTests
         var renderer = new OnlineHelpRenderer(new RuntimeHelpRenderer(["subgroups"]), browser, true);
 
         Assert.Equal(
-            [$"Section selection isn't supported for online help; opening all help for 'az {path}'.",
-             $"Opening your web browser at {url}."],
+            ["Section filtering is not supported for online help.",
+             $"A web browser has been opened for 'az {path}' at {url}."],
             renderer.RenderGroup(new(path, "", [], []) { OnlineVersion = url }, null));
     }
 

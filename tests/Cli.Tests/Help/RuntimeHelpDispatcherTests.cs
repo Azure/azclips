@@ -35,7 +35,7 @@ public class RuntimeHelpDispatcherTests
         var dispatcher = CreateDispatcher([info], output, renderer: renderer);
 
         Assert.Equal(0, dispatcher.RenderExtensionHelp(path.Split(' ')));
-        Assert.Equal($"Opening your web browser at {expectedUrl}.{Environment.NewLine}", output.ToString());
+        Assert.Equal($"A web browser has been opened for 'az {path}' at {expectedUrl}.{Environment.NewLine}", output.ToString());
         Assert.DoesNotContain("# COMMAND", output.ToString());
         Assert.Equal(1, launches);
         handle.Verify(handle => handle.Dispose(), Times.Once);

@@ -97,11 +97,11 @@ the terminal regardless of the preference.
 
 Online help opens the resolved topic's authored HTTPS URL with the operating
 system's default URL handler. After a successful handoff, the CLI prints
-`Opening your web browser at <URL>.` in plain text. This doesn't confirm that the
+`A web browser has been opened for '<invocation>' at <URL>.` in plain text. This doesn't confirm that the
 page loaded or identify the browser chosen by the OS.
 Redirecting stdout doesn't suppress an online request.
 If sections are supplied with an effective online destination, the CLI explains
-that section selection isn't supported online and opens the full topic. Use
+that section filtering is not supported online and opens the full topic. Use
 `output=terminal` to select terminal sections instead.
 
 Commands or groups without an online URL are named in an explanation and fall

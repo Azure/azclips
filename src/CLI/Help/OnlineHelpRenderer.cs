@@ -63,8 +63,8 @@ internal sealed class OnlineHelpRenderer(
         }
 
         return hasSections
-            ? [$"Section selection isn't supported for online help; opening all help for '{invocation}'.",
-               $"Opening your web browser at {onlineVersion}."]
-            : [$"Opening your web browser at {onlineVersion}."];
+            ? ["Section filtering is not supported for online help.",
+               $"A web browser has been opened for '{invocation}' at {onlineVersion}."]
+            : [$"A web browser has been opened for '{invocation}' at {onlineVersion}."];
     }
 }

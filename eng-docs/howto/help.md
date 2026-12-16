@@ -144,7 +144,7 @@ section anchors or claim to filter the online document.
 
 Fallback and section-selection notices name the actual invocation rather than
 "this topic". A successful browser handoff prints the plain-text message
-`Opening your web browser at <URL>.` without identifying the browser or claiming
+`A web browser has been opened for '<invocation>' at <URL>.` without identifying the browser or claiming
 the page has loaded.
 
 `IHelpBrowserLauncher` isolates OS handoff for tests. The production launcher uses
