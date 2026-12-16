@@ -119,7 +119,7 @@ namespace Core.Extensions
         /// pairs across extensions fail fast — duplicate leaves are a hard error
         /// (classic-Azure-CLI shadowing-gap protection).
         /// </summary>
-        /// <param name="registry">Discovery-built registry (post v1→v2 normalization).</param>
+        /// <param name="registry">Discovery-built registry with runtime contributions.</param>
         /// <exception cref="InvalidOperationException">A <c>(verb, path)</c> leaf is claimed by more than one extension.</exception>
         public static LeafIndex Build(ExtensionRegistry registry)
         {

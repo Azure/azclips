@@ -63,10 +63,9 @@ namespace Core.Extensions.Tests
         }
 
         [Fact]
-        public void Build_ShouldAcceptV1Entry_AfterRegistryNormalization()
+        public void Build_ShouldAcceptDiscoveredRootContribution()
         {
-            // Simulate what FileExtensionRegistryStore.Load() does to v1 entries: synthesize a
-            // single (verb, "") contribution. LeafIndex.Build itself does not normalize.
+            // Discovery represents a namespace without leaf commands as a root contribution.
             var entry = new ExtensionRegistryEntry
             {
                 Verb = "vm",
