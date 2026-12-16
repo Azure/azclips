@@ -81,36 +81,18 @@ provide additional context.
 
 ## Questions
 
-### 1. Is this a sound qualification approach?
+### 1. Is our design and qualification approach sound?
 
-Would coverage against the existing IR create contract, public compilation,
-negative controls, and ARM/parameter binding checks adequately qualify our
-artifacts against the stock compiler? What additional evidence would you require?
+Are there known Bicep, ARM, or provider limitations, unsupported compositions,
+or validation blind spots we should account for? What additional checks or
+restrictions would you recommend?
 
-- Which public commands, configuration, and analyzer rules provide the strongest
-  checks for generated/imported types, nested parameters, and their assignments
-  to catalogue-typed Azure resource declarations?
-- Which blind spots lack diagnostics, such as open/untyped definitions, inferred
-  widening, or incomplete union, nullability, constraint, and sensitivity checks?
-  Which checks must remain in our validator, ARM, or the resource provider?
+In particular, please flag risks around children under existing parents,
+cross-scope relationships, and deployment-time references such as a new
+identity's `principalId`. Relevant issues or guidance would help us define
+the supported boundary.
 
-### 2. Which compositions or create semantics do not fit?
-
-Does dynamically composing and compiling parameterized Bicep at runtime fit its
-intended usage? Which language, ARM, or provider restrictions invalidate a
-workflow even when its resources compile? In particular:
-
-- New children under existing parents without redeploying the parents, such as
-  a subnet under an existing VNet; new NIC/VM graphs using existing dependencies.
-- Child/extension resources, repeated resources, cross-scope relationships, and
-  deployment-time references such as a new identity's `principalId`.
-- Required request context, HTTP preconditions, or imperative actions supported
-  by create APIs but not representable in an ARM deployment.
-
-Known gaps, examples requiring separate stages, and relevant issues or guidance
-would help us define the supported boundary.
-
-### 3. Can the emitter provide supported source correspondence?
+### 2. Can the emitter provide supported source correspondence?
 
 Can `typespec-bicep` expose supported resource-discovery/generation APIs and a
 callback or mapping file associating emitted properties with TypeSpec sources,
@@ -122,7 +104,7 @@ projections and shared/recursive collection/union shapes. How should synthesized
 members be represented, and what compatibility guarantees could this API offer?
 This concerns our emitter run, not recovery of the compiler catalogue's sources.
 
-### 4. Which compiler integration should we ship?
+### 3. Which compiler integration should we ship?
 
 For repeated compilation from .NET CLI and PowerShell hosts, which integration
 do you recommend?
