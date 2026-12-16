@@ -150,7 +150,7 @@ describe("orchestration: the stage sequence", () => {
   });
 
   it("requires commands only when PowerShell derivation is opted in", async () => {
-    for (const enabled of [false, true]) {
+    for (const enabled of [false, true, null]) {
       const result = await compile({
         entrypoint: ENTRYPOINT,
         config: {

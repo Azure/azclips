@@ -113,4 +113,39 @@ describe("PowerShell semantic validation", () => {
 
     expect(codes([input])).toEqual(["duplicate-parameter-name"]);
   });
+
+  it("groups defaults by resolved cmdlet identity rather than canonical action", () => {
+    const get = command();
+    const list = command("ById");
+    list.id.action = "List";
+    list.dialect!.ps!.verb = "get";
+    list.dialect!.ps!.subject = "azwidget";
+    list.dialect!.ps!.defaultParameterSet = "ById";
+
+    expect(codes([get, list])).toEqual(["inconsistent-default-parameter-set"]);
+
+    list.id.action = get.id.action;
+    list.dialect!.ps!.subject = "AzOtherWidget";
+    expect(codes([get, list])).toEqual([]);
+  });
+
+  it("allows repeated public parameters but rejects family-wide name and alias collisions", () => {
+    const get = command();
+    const list = command("ById");
+    list.id.action = "List";
+    get.parameters[0]!.dialect!.ps!.aliases = ["WidgetName"];
+    list.parameters[0]!.name = "OtherCanonicalName";
+    list.parameters[0]!.dialect!.ps!.name = "name";
+    list.parameters[0]!.dialect!.ps!.aliases = ["widgetname"];
+    expect(codes([get, list])).toEqual([]);
+
+    list.parameters[0]!.dialect!.ps!.name = "Filter";
+    expect(codes([get, list])).toEqual(["duplicate-parameter-name"]);
+
+    list.parameters[0]!.dialect!.ps!.aliases = ["NAME"];
+    expect(codes([get, list])).toEqual(["duplicate-parameter-name"]);
+
+    list.parameters[0]!.dialect!.ps!.hidden = true;
+    expect(codes([get, list])).toEqual([]);
+  });
 });

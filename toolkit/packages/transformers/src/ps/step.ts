@@ -6,7 +6,12 @@ import { validatePsDialect } from "./validation.js";
 
 export const PS_DERIVE_STEP_ID = "ps.derive";
 
-const KNOWN_OPTIONS: ReadonlySet<string> = new Set([
+export interface PsDeriveOptions extends DeriveDialectOptions {
+  /** Derive PowerShell metadata. False when absent or null. */
+  enabled?: boolean;
+}
+
+const OPTION_KEYS: ReadonlySet<string> = new Set<keyof PsDeriveOptions>([
   "enabled",
   "modulePrefix",
   "subjectPrefix",
@@ -24,16 +29,16 @@ export const psDeriveStep: TransformStep = {
         message,
       });
     };
-    warnUnknownKeys(context.config, KNOWN_OPTIONS, "option", report);
+    warnUnknownKeys(context.config, OPTION_KEYS, "option", report);
 
     const enabled = context.config["enabled"];
-    if (enabled !== undefined && typeof enabled !== "boolean") {
+    if (enabled !== undefined && enabled !== null && typeof enabled !== "boolean") {
       report("error", "invalid-option", `'enabled' must be a boolean, not ${describeValue(enabled)}.`);
     }
     const options: DeriveDialectOptions = {};
     for (const key of ["modulePrefix", "subjectPrefix"] as const) {
       const value = context.config[key];
-      if (value === undefined) continue;
+      if (value === undefined || value === null) continue;
       if (typeof value !== "string" || value.length === 0) {
         report("error", "invalid-option", `'${key}' must be a non-empty string, not ${describeValue(value)}.`);
       } else {

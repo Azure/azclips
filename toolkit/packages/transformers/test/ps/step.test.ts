@@ -32,13 +32,21 @@ function run(config: Record<string, unknown>, input = transformed()) {
 
 describe("ps.derive step", () => {
   it("leaves unconfigured and disabled runs unchanged, including emit-only IR", () => {
-    for (const config of [{}, { enabled: false }]) {
+    for (const config of [{}, { enabled: false }, { enabled: null }]) {
       const input = emptyIR();
       const diagnostics: unknown[] = [];
       expect(psDeriveStep.run(input, { config, reportDiagnostic: (d) => diagnostics.push(d) })).toBe(input);
       expect(input).toEqual(emptyIR());
       expect(diagnostics).toEqual([]);
     }
+  });
+
+  it("treats null prefixes as absent options", () => {
+    const { out, diagnostics } = run({ modulePrefix: null, subjectPrefix: null });
+    expect(diagnostics).toEqual([]);
+    expect(out.commands[0]!.dialect?.ps?.subject).toBe("Thing");
+    expect(out.target.dialect?.ps).toEqual({ name: "Microsoft.Test" });
+    expect(parseTransformedIR(out)).toEqual(out);
   });
 
   it("reports missing command projection only when derivation is enabled", () => {

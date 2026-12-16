@@ -1,7 +1,8 @@
 /**
  * Verb inference: an operation's action word selects the verb outright. The HTTP method is
- * deliberately not consulted, matching autorest.powershell — `ResourceGroups.createOrUpdate` is
- * a PUT, yet the real cmdlet is `New-AzResourceGroup`, not `Set-AzResourceGroup`.
+ * not consulted by this table — `ResourceGroups.createOrUpdate` is a PUT, yet the
+ * real cmdlet is `New-AzResourceGroup`. Derivation separately normalizes an atomic
+ * PUT's inferred Update verb to Set, matching AutoRest.
  */
 
 /**

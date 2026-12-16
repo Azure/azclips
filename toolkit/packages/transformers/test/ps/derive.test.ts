@@ -10,23 +10,22 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { IR_SCHEMA_VERSION, parseIR, parseTransformedIR, type IR, type TransformedIR } from "@azure-client-engine/ir";
-import { createCommandStep, type TransformContext } from "../../src/index.js";
+import { IR_SCHEMA_VERSION, parseIR, parseTransformedIR, type IR, type IRId, type IROperation, type IRParameter, type TransformedIR } from "@azure-client-engine/ir";
+import { createCommandStep, psDeriveStep, validatePsDialect, type TransformContext } from "../../src/index.js";
 import { deriveDialect } from "../../src/ps/derive.js";
 
 const MODULE = "M";
 const SERVER = { module: MODULE, namespace: ["N"], name: "server" };
 const API_VERSION = { value: "2026-01-01", location: "query" as const, parameterName: "api-version" };
-const context: TransformContext = { reportDiagnostic: () => {}, config: {} };
 
-const id = (name: string, iface?: string): Record<string, unknown> => ({
+const id = (name: string, iface?: string): IRId => ({
   module: MODULE,
   namespace: ["N"],
   ...(iface !== undefined ? { interface: iface } : {}),
   name,
 });
 
-const pathParam = (name: string, over: Record<string, unknown> = {}): Record<string, unknown> => ({
+const pathParam = (name: string, over: Partial<IRParameter> = {}): IRParameter => ({
   id: id(`p.${name}`),
   name,
   wireName: name,
@@ -36,7 +35,7 @@ const pathParam = (name: string, over: Record<string, unknown> = {}): Record<str
   ...over,
 });
 
-const operation = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
+const operation = (over: Partial<IROperation> = {}): IROperation => ({
   id: id("get", "Widgets"),
   name: "get",
   source: MODULE,
@@ -51,7 +50,7 @@ const operation = (over: Record<string, unknown> = {}): Record<string, unknown> 
   ...over,
 });
 
-function document(operations: Record<string, unknown>[]): IR {
+function document(operations: IROperation[]): IR {
   return parseIR({
     schemaVersion: IR_SCHEMA_VERSION,
     sources: [
@@ -71,8 +70,13 @@ function document(operations: Record<string, unknown>[]): IR {
   });
 }
 
-function transform(operations: Record<string, unknown>[]): TransformedIR {
-  return createCommandStep.run(document(operations), context) as TransformedIR;
+function transform(operations: IROperation[]): TransformedIR {
+  const diagnostics: Parameters<TransformContext["reportDiagnostic"]>[0][] = [];
+  const out = createCommandStep.run(document(operations), {
+    config: {}, reportDiagnostic: (diagnostic) => diagnostics.push(diagnostic),
+  });
+  expect(diagnostics).toEqual([]);
+  return parseTransformedIR(out);
 }
 
 describe("deriveDialect", () => {
@@ -105,7 +109,7 @@ describe("deriveDialect", () => {
   });
 
   it("names one family default on every sibling", () => {
-    const top = { id: id("list.top"), name: "top", wireName: "top", type: { kind: "primitive", name: "int32" }, optional: true, nullable: false };
+    const top: IRParameter = { id: id("list.top"), name: "top", wireName: "top", type: { kind: "primitive", name: "int32" }, optional: true, nullable: false };
     const list = operation({ id: id("list", "Widgets"), name: "list", queryParameters: [top] });
     const listByResourceGroup = operation({
       id: id("listByResourceGroup", "Widgets"),
@@ -171,7 +175,7 @@ describe("deriveDialect", () => {
     expect(parameter.dialect?.ps?.aliases).toEqual(["WidgetsName"]);
   });
 
-  it("uses production naming on real ElasticSan commands without changing canonical identities", () => {
+  it("derives and validates complete public cmdlet families on real ElasticSan commands", async () => {
     const path = join(
       dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "generator", "test",
       "Ace.Generator.Tests", "TestData", "elasticsan.ir.json",
@@ -179,7 +183,11 @@ describe("deriveDialect", () => {
     const input = parseTransformedIR(JSON.parse(readFileSync(path, "utf8")));
     const identities = input.commands.map((command) => structuredClone(command.id));
 
-    const out = deriveDialect(input, { modulePrefix: "Az" });
+    const diagnostics: Parameters<TransformContext["reportDiagnostic"]>[0][] = [];
+    const out = parseTransformedIR(await psDeriveStep.run(input, {
+      config: { enabled: true, modulePrefix: "Az" },
+      reportDiagnostic: (diagnostic) => diagnostics.push(diagnostic),
+    }));
     const names = new Map(out.commands.map((command) => [
       `${command.id.subject}.${command.id.action}`,
       `${command.dialect?.ps?.verb}-${command.dialect?.ps?.subject}`,
@@ -190,7 +198,28 @@ describe("deriveDialect", () => {
     expect(names.get("Volumes.PreBackup")).toBe("Backup-AzVolumePre");
     expect(names.get("Volumes.PreRestore")).toBe("Restore-AzVolumePre");
     expect(out.commands.map((command) => command.id)).toEqual(identities);
-    expect(() => parseTransformedIR(out)).not.toThrow();
+    expect(diagnostics).toEqual([]);
+
+    const family = out.commands.filter((command) =>
+      command.dialect?.ps?.verb === "Get" && command.dialect.ps.subject === "AzElasticSan");
+    expect(family.map((command) => command.id.action).sort()).toEqual(["Get", "List", "List"]);
+    expect(family.every((command) => command.dialect?.ps?.defaultParameterSet === "BySubscription")).toBe(true);
+    for (const command of family) {
+      for (const parameter of command.parameters) {
+        expect(parameter.dialect?.ps?.parameterSets).toEqual([
+          { set: command.id.variant, mandatory: parameter.required },
+        ]);
+      }
+    }
+    const get = family.find((command) => command.id.action === "Get")!;
+    expect(get.parameters.find((parameter) => parameter.dialect?.ps?.name === "Name")?.dialect?.ps?.parameterSets)
+      .toEqual([{ set: "Get", mandatory: true }]);
+
+    const reversed = structuredClone(input);
+    reversed.commands.reverse();
+    deriveDialect(reversed, { modulePrefix: "Az" });
+    expect(reversed.commands.map((command) => command.dialect?.ps?.defaultParameterSet).reverse())
+      .toEqual(out.commands.map((command) => command.dialect?.ps?.defaultParameterSet));
   });
 
   it("keeps a compound create action as one canonical command", () => {
@@ -256,6 +285,64 @@ describe("deriveDialect", () => {
     }
   });
 
+  it("checks shortening against names and aliases across Get and List siblings", () => {
+    for (const alias of [false, true]) {
+      const input = transform([
+        operation({ pathParameters: [pathParam("widgetsName")] }),
+        operation({
+          id: id("list", "Widgets"), name: "list",
+          queryParameters: [pathParam(alias ? "filter" : "name", { optional: true })],
+        }),
+      ]);
+      if (alias) input.commands[1]!.parameters[0]!.dialect = { ps: { aliases: ["NAME"] } };
+
+      const diagnostics: unknown[] = [];
+      deriveDialect(input);
+      validatePsDialect(input, (diagnostic) => diagnostics.push(diagnostic));
+
+      expect(input.commands[0]!.parameters[0]!.dialect?.ps?.name).toBeUndefined();
+      expect(diagnostics).toEqual([]);
+      parseTransformedIR(input);
+    }
+  });
+
+  it("shortens repeated public parameters consistently and rejects competing shortening proposals independent of order", () => {
+    for (const competing of [false, true]) {
+      const input = transform([
+        operation({ pathParameters: [pathParam("widgetsName")] }),
+        operation({
+          id: id("list", "Widgets"), name: "list",
+          pathParameters: [pathParam(competing ? "widgetName" : "widgetsName")],
+        }),
+      ]);
+      const reversed = structuredClone(input);
+      reversed.commands.reverse();
+
+      for (const ir of [input, reversed]) {
+        deriveDialect(ir);
+        const diagnostics: unknown[] = [];
+        validatePsDialect(ir, (diagnostic) => diagnostics.push(diagnostic));
+        expect(ir.commands.every((command) =>
+          command.parameters[0]!.dialect?.ps?.name === (competing ? undefined : "Name"))).toBe(true);
+        expect(diagnostics).toEqual([]);
+        parseTransformedIR(ir);
+      }
+    }
+  });
+
+  it("normalizes atomic PUT updates without renaming PATCH siblings", () => {
+    const input = transform([
+      operation({ id: id("updateByName", "Widgets"), name: "updateByName", method: "PUT" }),
+      operation({ id: id("updateById", "Widgets"), name: "updateById", method: "PATCH" }),
+    ]);
+
+    deriveDialect(input);
+
+    expect(input.commands.map((command) => command.dialect?.ps?.verb)).toEqual(["Set", "Update"]);
+    expect(input.commands.every((command) => command.dialect?.ps?.defaultParameterSet === undefined)).toBe(true);
+    parseTransformedIR(input);
+  });
+
   it("derives module metadata without adding models or parameters", () => {
     const get = operation({
       pathParameters: [pathParam("resourceGroupName"), pathParam("widgetsName")],
@@ -317,7 +404,7 @@ describe("deriveDialect", () => {
 
     deriveDialect(input);
 
-    expect(write!.dialect?.ps).toMatchObject({ supportsShouldProcess: true, confirmImpact: "Medium" });
+    expect(write!.dialect?.ps).toMatchObject({ verb: "Update", supportsShouldProcess: true, confirmImpact: "Medium" });
   });
 
   it("leaves a non-mutating command without SupportsShouldProcess", () => {

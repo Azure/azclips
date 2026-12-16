@@ -1,13 +1,9 @@
 import {
-  commandActionKey,
   type IRCommand,
   type IRCommandParameter,
 } from "@azure-client-engine/ir";
 import type { TransformContext } from "../transform.js";
-
-export function isVisiblePsParameter(parameter: IRCommandParameter): boolean {
-  return parameter.access !== "internal" && parameter.dialect?.ps?.hidden !== true;
-}
+import { isVisiblePsParameter, psCommandFamilies, psParameterName, psParameterNames } from "./surface.js";
 
 /** Reusable after derivation or directives; generic IR parsing stays client-neutral. */
 export function validatePsDialect(
@@ -16,17 +12,8 @@ export function validatePsDialect(
 ): void {
   const error = (code: string, message: string): void =>
     report({ severity: "error", code: `@azure-client-engine/transformers/ps/${code}`, message });
-  const families = new Map<string, IRCommand[]>();
 
   for (const command of ir.commands) {
-    if (command.dialect?.ps !== undefined) {
-      const key = commandActionKey(command.id);
-      const family = families.get(key);
-      if (family === undefined) families.set(key, [command]);
-      else family.push(command);
-    }
-
-    const names = new Map<string, IRCommandParameter>();
     for (const parameter of command.parameters) {
       const ps = parameter.dialect?.ps;
       const location = `'${command.name}.${parameter.name}'`;
@@ -55,19 +42,26 @@ export function validatePsDialect(
         error("duplicate-parameter-set-fallback", `${location} declares more than one all-set fallback.`);
       }
 
-      if (!isVisiblePsParameter(parameter)) continue;
-      for (const name of [ps?.name ?? parameter.name, ...(ps?.aliases ?? [])]) {
-        const key = name.toLowerCase();
-        const previous = names.get(key);
-        if (previous !== undefined && previous !== parameter) {
-          error("duplicate-parameter-name", `${location} uses PowerShell name or alias '${name}', already used by '${previous.name}'.`);
-        }
-        names.set(key, parameter);
-      }
     }
   }
 
-  for (const family of families.values()) {
+  for (const family of psCommandFamilies(ir.commands)) {
+    const names = new Map<string, { command: IRCommand; parameter: IRCommandParameter; effectiveName: string }>();
+    for (const command of family) {
+      for (const parameter of command.parameters) {
+        if (!isVisiblePsParameter(parameter)) continue;
+        const effectiveName = psParameterName(parameter).toLowerCase();
+        for (const name of psParameterNames(parameter)) {
+          const key = name.toLowerCase();
+          const previous = names.get(key);
+          if (previous !== undefined && previous.parameter !== parameter &&
+            (previous.command === command || previous.effectiveName !== effectiveName)) {
+            error("duplicate-parameter-name", `'${command.name}.${parameter.name}' uses PowerShell name or alias '${name}', already used by '${previous.command.name}.${previous.parameter.name}'.`);
+          }
+          names.set(key, { command, parameter, effectiveName });
+        }
+      }
+    }
     const defaults = family.map((command) => command.dialect?.ps?.defaultParameterSet);
     const defaultSet = defaults.find((value) => value !== undefined);
     if (defaultSet === undefined) continue;
