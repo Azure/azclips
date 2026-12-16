@@ -40,10 +40,9 @@ public sealed class EnvironmentProber
         var os = Safe(() => RuntimeInformation.OSDescription, "unknown");
         var shell = Safe(EnvironmentProbes.DetectShell, "unknown");
         // The CLI launches this agent process with its working directory set to
-        // the agent install dir (so relative additionalProbingPaths resolve), and
-        // forwards the directory the user actually ran `az` from via
-        // AZCLIPS_CALLER_CWD. Prefer that; fall back to the process cwd for the
-        // dev-loop / direct-launch case where the env var isn't set.
+        // the agent install dir, and forwards the directory the user actually ran
+        // `az` from via AZCLIPS_CALLER_CWD. Prefer that; fall back to the process
+        // cwd for the dev-loop / direct-launch case where the env var isn't set.
         var cwd = Safe(() =>
         {
             // Name must match AgentLauncher.CallerCwdEnvVar on the CLI side (kept as a

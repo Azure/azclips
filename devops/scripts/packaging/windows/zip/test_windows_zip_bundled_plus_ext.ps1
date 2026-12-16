@@ -500,6 +500,83 @@ if ($missingAgentDlls.Count -gt 0) {
 }
 Write-Host 'PASS: every Agent extension runtime dependency is resolvable by the CLI extension loader'
 
+# The azclips-agent subprocess resolves its package assemblies from the
+# localPath entries in azclips-agent.deps.json, relative to the install root.
+$agentExe = Join-Path $installRoot 'azclips-agent.exe'
+$agentHostDeps = Get-Content -Raw -Path (Join-Path $installRoot 'azclips-agent.deps.json') | ConvertFrom-Json
+$agentLocalPathCount = 0
+$missingAgentLocalPaths = @()
+foreach ($target in $agentHostDeps.targets.PSObject.Properties) {
+    foreach ($lib in $target.Value.PSObject.Properties) {
+        foreach ($section in $lib.Value.PSObject.Properties) {
+            if ($section.Value -isnot [pscustomobject]) { continue }
+            foreach ($asset in $section.Value.PSObject.Properties) {
+                if ($asset.Value -isnot [pscustomobject] -or $asset.Value.PSObject.Properties.Match('localPath').Count -eq 0) { continue }
+                $agentLocalPathCount++
+                if (-not (Test-Path -Path (Join-Path $installRoot $asset.Value.localPath) -PathType Leaf)) {
+                    $missingAgentLocalPaths += "$($asset.Value.localPath) ($($lib.Name))"
+                }
+            }
+        }
+    }
+}
+if ($agentLocalPathCount -eq 0) {
+    throw 'FAIL: azclips-agent.deps.json has no localPath entries for the agent package assemblies.'
+}
+if ($missingAgentLocalPaths.Count -gt 0) {
+    throw "FAIL: azclips-agent.deps.json localPath files are missing: $($missingAgentLocalPaths -join ', ')"
+}
+Write-Host "PASS: all $agentLocalPathCount localPath entries in azclips-agent.deps.json exist"
+
+# The .NET host must not resolve agent assemblies from the working directory.
+# Run azclips-agent.exe with host tracing from an empty directory and from a
+# directory that holds a copy of the Agent deps/ folder (without the native
+# runtimes/ folder), and require every trusted platform assembly to be an
+# existing file under the install root.
+$agentProbeRoot = Join-Path $SimRoot 'agent-cwd'
+$agentEmptyCwd = Join-Path $agentProbeRoot 'empty'
+$agentDecoyCwd = Join-Path $agentProbeRoot 'decoy'
+$agentDecoyDeps = Join-Path $agentDecoyCwd 'Extensions/Microsoft.Azure.Azclips.Extensions.Agent/deps'
+$null = New-Item -Path $agentEmptyCwd, $agentDecoyDeps -ItemType Directory -Force
+Get-ChildItem -Path (Join-Path $agentExtDir 'deps') | Where-Object { $_.Name -ne 'runtimes' } |
+    Copy-Item -Destination $agentDecoyDeps -Recurse
+$installRootPrefix = [System.IO.Path]::GetFullPath($installRoot).TrimEnd('\') + '\'
+foreach ($agentCwd in @($agentEmptyCwd, $agentDecoyCwd)) {
+    $agentTrace = Join-Path $agentProbeRoot "$(Split-Path -Leaf $agentCwd).corehost.trace"
+    $agentStartInfo = [System.Diagnostics.ProcessStartInfo]::new($agentExe)
+    $agentStartInfo.WorkingDirectory = $agentCwd
+    $agentStartInfo.UseShellExecute = $false
+    $agentStartInfo.Environment['COREHOST_TRACE'] = '1'
+    $agentStartInfo.Environment['COREHOST_TRACEFILE'] = $agentTrace
+    $agentProcess = [System.Diagnostics.Process]::Start($agentStartInfo)
+    try {
+        if (-not $agentProcess.WaitForExit(60000)) {
+            $agentProcess.Kill($true)
+            $agentProcess.WaitForExit()
+            throw "FAIL: azclips-agent.exe did not exit within 60 seconds (cwd: $agentCwd)."
+        }
+        if ($agentProcess.ExitCode -ne 0) {
+            throw "FAIL: azclips-agent.exe exited with code $($agentProcess.ExitCode) (cwd: $agentCwd)."
+        }
+    }
+    finally {
+        $agentProcess.Dispose()
+    }
+    $tpaLine = Select-String -Path $agentTrace -Pattern 'Property TRUSTED_PLATFORM_ASSEMBLIES = ' -SimpleMatch | Select-Object -First 1
+    if ($null -eq $tpaLine) {
+        throw "FAIL: host trace has no TRUSTED_PLATFORM_ASSEMBLIES (cwd: $agentCwd): $agentTrace"
+    }
+    $tpaValue = $tpaLine.Line.Substring($tpaLine.Line.IndexOf(' = ') + 3)
+    $badTpa = @($tpaValue.Split(';') | Where-Object { $_ } | Where-Object {
+        -not $_.StartsWith($installRootPrefix, [System.StringComparison]::OrdinalIgnoreCase) -or
+        -not (Test-Path -LiteralPath $_ -PathType Leaf)
+    })
+    if ($badTpa.Count -gt 0) {
+        throw "FAIL: azclips-agent.exe resolved assemblies outside the install root or missing (cwd: $agentCwd): $($badTpa -join ', ')"
+    }
+}
+Write-Host 'PASS: azclips-agent.exe resolves every assembly from the install root, independent of the working directory'
+
 foreach ($legalFile in @('NOTICE', 'LICENSE')) {
     $legalPath = Join-Path $installRoot $legalFile
     if (-not (Test-Path -Path $legalPath -PathType Leaf)) {
