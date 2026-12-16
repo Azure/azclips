@@ -72,14 +72,13 @@ public static class TelemetryRoutingResolver
             var subscriptionId = profile?.SubscriptionId;
             var authType = profile?.AuthMethod.ToString();
 
-            var tenantId = profile?.TenantId;
-            if (string.IsNullOrWhiteSpace(tenantId))
-                return (null, new(null, DataBoundaryOutcome.TenantUnavailable), subscriptionId, authType);
+            // Managed identity profiles store no tenant; the resolver keys their boundary on the identity.
+            var tenantId = string.IsNullOrWhiteSpace(profile?.TenantId) ? null : profile.TenantId;
 
             // Do not export discovery calls before their routing outcome is known.
             using var _ = SuppressInstrumentationScope.Begin();
             var resolution = await boundaryResolver.ResolveAsync(
-                tenantId,
+                profile,
                 async tokenCancellationToken =>
                 {
                     var result = await authService.AcquireTokenSilentlyAsync(
