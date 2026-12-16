@@ -1,38 +1,53 @@
 # Bicep-backed create commands: Bicep team design review
 
-**Status:** Discussion brief; assumptions and integration choices are subject to
-review. Production implementation and qualification are pending.
+**Status:** Proposed architecture for Bicep-team confirmation. Production
+implementation and qualification are pending.
 
 **Audience:** Bicep and TypeSpec-to-Bicep maintainers.
 
 **Prepared:** 2026-12-15.
 
-## Purpose
+**Updated:** 2026-12-16.
 
-Ask the Bicep team to challenge the critical choices below, identify
-counterexamples, and distinguish fundamental limitations from current tooling
-gaps. Confirm the architecture before discussing specific extension APIs.
+## Review request
+
+Please confirm or challenge this proposal: generate typed resource inputs and
+bindings from our selected TypeSpec create contracts, qualify them against a
+pinned stock Bicep compiler through public compilation interfaces, and compose
+parameterized Bicep at runtime.
+
+Treat the compiler and its bundled Azure catalogue as one opaque, qualified
+distribution. We want to establish observable compatibility without depending
+on catalogue internals, reconstructing its generation history, or replacing its
+resource definitions. Identify unsound assumptions, missing qualification
+evidence, and supported integration boundaries.
 
 The [production design](bicep-create-design.md) provides the broader context.
 The [POC evidence](bicep-create-poc-design.md) demonstrates selected cases, not
 complete resource coverage or production readiness.
 
-## Design overview
+## Proposed architecture
 
 AzClips is building resource-create commands using dynamically composed Bicep.
 
 1. **Build time:** Process selected TypeSpec resource-create contracts and
-   generate Bicep types, reusable typed resource inputs, and explicit bindings
-   between their representations. Qualify the selected resource/API version
-   against the pinned generation and compilation toolchain.
-2. **Runtime composition:** Command customization selects resources, supplied
+   enrich the existing codegen IR. Reuse the official `typespec-bicep` emitter
+   for derived schemas/source correspondence and generate reusable typed
+   resource inputs and explicit bindings. Our emitted type files are generation
+   inputs; they do not replace the compiler's bundled catalogue.
+2. **Qualification:** Audit complete source-contract coverage and exercise the
+   actual generated artifacts with the pinned compiler. Check diagnostics,
+   compiled ARM, and parameter bindings as described below.
+3. **Runtime composition:** Command customization selects resources, supplied
    properties, create/reference choices, and relationships through typed inputs.
    The composition layer generates parameterized Bicep; customization authors
    do not construct Bicep strings or ARM expressions manually. TypeSpec does not
    run during command execution.
-3. **Compilation and execution:** Compile the selected graph to ARM JSON and
-   submit one incremental ARM deployment after read-only preparation. Bicep
-   handles language-level processing; ARM executes the graph.
+4. **Compilation and execution:** Use the same qualified compiler distribution
+   and configuration to compile the selected graph to ARM JSON. Submit one
+   incremental ARM deployment after shared input validation and mandatory
+   read-only existing-reference preflight. Bicep processes the language; ARM
+   executes the graph.
 
 The graph shows the proposed process, not completed implementation. Each step
 names its task and tool/dependency. Dashed amber boxes mark integration choices
@@ -41,14 +56,14 @@ for Bicep team review.
 ```mermaid
 flowchart LR
     accTitle: Resource-create process and critical tool dependencies
-    accDescr: Build-time TypeSpec processing generates Bicep types and typed inputs. A pinned compiler and catalogue qualify the resource contract. Runtime customization composes and compiles Bicep, while separate parameter values join ARM JSON only at deployment submission.
+    accDescr: Build-time TypeSpec processing generates typed inputs and bindings. Source coverage, public compiler probes and ARM output checks qualify them against an opaque stock compiler distribution. Runtime composition uses the same compiler, with separate deployment parameter values.
     subgraph build["Build time - generate, qualify and package"]
         direction TB
         contract["Compile TypeSpec<br/>Tool: compiler + ARM libraries<br/>Pinned sources + API version"]
         emit["Emit types + source map<br/>Tool: typespec-bicep<br/>POC patch; official hook open"]
         generate["Generate typed inputs + bindings<br/>Tool: AzClips codegen<br/>Preserve create semantics"]
-        toolchain["Pin compiler + catalogue<br/>Dependency: compatible versions<br/>Open: type alignment"]
-        audit["Audit full writable contract<br/>Tool: AzClips gate + compiler probes<br/>FAIL / UNKNOWN blocks use"]
+        toolchain["Pin stock compiler distribution<br/>Bundled Azure catalogue<br/>No custom catalogue injection"]
+        audit["Qualify full writable contract<br/>Source audit + public compiler probes<br/>ARM checks; FAIL / UNKNOWN blocks use"]
         assets["Package qualified assets<br/>Inputs, bindings + provenance<br/>Include offline compiler assets"]
         contract --> emit --> generate --> audit
         toolchain --> audit
@@ -59,7 +74,7 @@ flowchart LR
         direction TB
         prepare["Prepare typed resource graph<br/>Tool: AzClips customization<br/>Read-check existing references"]
         compose["Compose parameterized Bicep<br/>Tool: AzClips composer<br/>Symbols, scopes + references"]
-        compile["Compile + inspect diagnostics<br/>Tool: pinned Bicep compiler<br/>Core vs JSON-RPC: open"]
+        compile["Compile + inspect diagnostics<br/>Tool: same pinned compiler<br/>Shipping interface: open"]
         parameters["Bind concrete parameter values<br/>Tool: generated bindings<br/>No secrets in Bicep source"]
         deploy["Submit incremental deployment<br/>Tool: ARM deployments<br/>Execute resource graph"]
         prepare --> compose --> compile
@@ -86,233 +101,206 @@ flowchart LR
     style runtime fill:#f8fafc,stroke:#64748b,color:#0f172a
 ```
 
-Generated Bicep types do not automatically populate the compiler catalogue.
-Our preferred direction, pending team endorsement, is to supply a catalogue
-generated from the selected TypeSpec contracts. A qualified stock catalogue is
-the explicit build/release fallback, not an automatic runtime substitution.
-Qualification must establish contract alignment, and runtime compilation uses
-the same qualified compiler/catalogue lock manifest. Source correspondence and
-compiler hosting remain the review topics in sections 6 and 7.
+Pin the compiler release, distribution/dependency hashes, explicit configuration,
+our source/API selections, and our resolved generation dependencies. The bundled
+catalogue is part of that compiler distribution, not an independently upgraded
+dependency. We do not require its per-entry TypeSpec/Swagger provenance to
+qualify our artifacts. Our own generation provenance must remain reproducible.
+
+If the stock compiler does not support a selected contract, qualification fails
+or remains UNKNOWN. Do not silently downgrade API versions, inject another
+catalogue, drop inputs, or switch provisioning strategies to obtain a pass.
+Source correspondence and shipping compiler hosting remain open below.
 
 Concrete resource values, including secrets, remain separate deployment
 parameters rather than being interpolated into Bicep source. Incremental
 deployment is not a property-level patch, transaction, or rollback mechanism.
 The design does not assume that every resource or workflow must use this path.
 
-## Architecture confirmations
+## Proposed qualification protocol
 
-### 1. Equivalence with official Azure Bicep resource types
+The coverage oracle is the selected TypeSpec contract and its verified IR
+inventory, not the generated bindings being tested. Preserve source/IR
+structural checks and shared contract validation; compilation is additional
+evidence, not a replacement for them.
 
-**Decision:** Reuse the official `typespec-bicep` emitter rather than maintain
-an independent resource-type generator. The selected TypeSpec create contract
-remains authoritative.
+| Gate | Required evidence |
+| --- | --- |
+| Complete source coverage | Account for every writable member, type/constraint, identity, scope, and relevant create input outside the body. Exclude response-only fields. Detect omissions before generating test expectations from bindings. |
+| Valid variant coverage | Exercise the actual generated inputs/composer with every writable field represented in valid cases. Cover nested objects, arrays/maps, union/discriminator branches, and omission/null. One all-parameters fixture cannot represent mutually exclusive cases. |
+| Strict public compilation | Compile typed resource declarations and `.bicepparam` fixtures with a pinned, explicit configuration. Require successful output and zero diagnostics, including warnings. Enable appropriate linter rules, but do not mistake linting for schema/type validation. |
+| Binding and ARM output preservation | Use distinguishable parameter references/values and independently expected wire paths. Inspect resource properties and separate parameters for drops, swaps, unwanted defaults, and changed structure. Do not depend on private compiler metadata. |
+| Negative controls | Require expected diagnostics for compiler-visible wrong types, missing required values, invalid branches, and unknown properties where a closed shape is expected. Test constraints outside compiler enforcement through the shared validator. Unexpected acceptance needs investigation, not an automatic pass. |
 
-The compiler's Azure catalogue comes from the official `Azure/bicep-types-az`
-repository, which supports both TypeSpec and Swagger/AutoRest generation. For
-its TypeSpec-generated entries, our expectation is that using the same emitter,
-specification revision, resource API version, dependencies, options, and
-surrounding generation steps produces equivalent resource definitions with the
-same upstream parity limitations.
+Illustrative build-time invocations, using a proposed qualification configuration:
 
-> Can you confirm that our `typespec-bicep`-generated definitions should be
-> equivalent to the official TypeSpec-generated Azure Bicep resource types
-> under that matching baseline, inheriting the same upstream capabilities and
-> gaps rather than introducing a separate type system?
+```powershell
+bicep build .\probe.bicep --stdout --no-restore --config .\qualification.bicepconfig.json --diagnostics-format sarif
+bicep build-params .\probe.bicepparam --stdout --no-restore --config .\qualification.bicepconfig.json --diagnostics-format sarif
+```
 
-Please identify any official post-processing, handwritten corrections, or
-resource-specific overrides beyond invoking the emitter that we must reproduce.
-Clarify any additional conditions needed to make this equivalence reliable.
+Inspect structured diagnostics rather than only the exit code: missing-schema,
+wrong-type, and unknown-property diagnostics can be warning-only. Do not use
+`any()`, diagnostic suppressions, or untyped escape hatches to obtain acceptance.
+The policy is explicit checks plus zero diagnostics, not an assumed universal
+"strictest mode" switch.
 
-This expectation does not automatically cover Swagger-generated entries or
-prove our own patches, bindings, and composition preserve those definitions.
-Those remain qualification responsibilities.
+`build-params --stdout` returns an envelope containing serialized `templateJson`
+and `parametersJson`; parse and inspect both. These parameter files are
+qualification fixtures, not a requirement to use `.bicepparam` at runtime.
+Compiling Bicep does not validate arbitrary external ARM JSON parameter values.
+Also test the actual runtime parameter serializer and shared value validator.
 
-### 2. Known gaps between official types, ARM templates, and create APIs
+Resource outcomes remain PASS / FAIL / UNKNOWN; missing or unproven coverage
+blocks eligibility. Requalify relevant changes to our contract, generator,
+bindings, compiler distribution, or configuration.
 
-**Decision:** Treat official-type equivalence and complete service-create parity
-as separate questions. Shared upstream limitations still matter to whether a
-resource is eligible for our template path.
+### Limits and separate release conditions
 
-> What known gaps exist between the official Azure Bicep resource types, what
-> ARM templates can deploy, and what the corresponding service create APIs
-> support? Which limitations would prevent complete create-contract parity
-> even when we reproduce the official types correctly?
+- Finite fixtures are not a proof over all values, recursive structures, or
+  workflows. PASS requires complete source-contract accounting and explicit
+  evidence for each claimed guarantee, not merely passing examples.
+- A compiler may accept same-typed swapped fields or omitted optional fields.
+  Binding/output checks must catch these; source coverage must detect fields
+  missing from both generation and its fixtures.
+- Untyped/open definitions and constraints not enforced by Bicep need explicit
+  treatment. Do not call them compiler-validated or silently waive missing
+  evidence. Known metadata loss remains a defect.
+- Resource qualification does not qualify every graph. Test claimed
+  create/reference, parent/scope, dependency, and symbolic-value combinations.
+- Shared concrete-value validation, read-only reference preflight, focused ARM/
+  live deployment evidence, legacy command compatibility, and the compiler-host
+  readiness gate remain separate responsibilities. Neither compilation nor this
+  proposal guarantees service acceptance, transactional execution, or rollback.
 
-Please distinguish:
+The existing [compiler probes](../../toolkit/tools/typespec-bicep/compiler.mjs)
+and [template tests](../../toolkit/tools/typespec-bicep/test/template.test.mjs)
+demonstrate selected mechanics, not this full protocol. The
+[POC configuration](../../toolkit/tools/typespec-bicep/compiler-config.json)
+currently disables the core linter, and some POC checks use catalogue/private
+metadata; the production gate must not inherit those as required interfaces.
 
-- **Type/emitter/catalogue gaps:** Missing or stale resource/API definitions,
-  omitted or incorrectly typed properties, and lost constraints or metadata
-  for properties that ARM templates and the service support.
-- **Compiler/type-representation gaps:** Definitions that narrow valid ARM
-  inputs, are untyped, or cannot faithfully express relevant nested structures,
-  unions, requiredness, visibility, nullability, or sensitivity.
-- **ARM-versus-service gaps:** Create inputs, request context, operations, or
-  resource/scope combinations supported by direct service APIs but not
-  representable or supported through an ARM resource deployment.
+## Alternatives considered
 
-Include resource identity, parent/scope, and required create context outside
-the request body; not every API input necessarily maps to a resource property.
-Point us to known issues, documented exceptions, or qualification guidance.
-Separate current defects from fundamental boundaries, and flag questions that
-need ARM or resource-provider confirmation.
+These are not selected as the proposal's compatibility foundation. They are
+not claims that the alternatives are technically impossible.
 
-We do not require universal ARM coverage. Eligibility still requires complete
-writable-contract evidence for each selected resource/API/source/toolchain and
-active catalogue combination, not merely official-type equality, TypeSpec
-version ordering, or a few compiling examples. Missing or unproven coverage and
-compiler warnings/errors block qualification; do not silently downgrade API
-versions or treat upstream gaps as supported behavior.
+| Alternative | Why not selected |
+| --- | --- |
+| Supply our own TypeSpec-generated Azure catalogue to the compiler | Adds catalogue-format/loading/support obligations and requires proving ordinary ARM emission and resource-derived typing still work. Unnecessary if the stock distribution qualifies. Deferred; reconsider only through an explicit design change, not automatic fallback. |
+| Recover exact catalogue sources/dependencies and replay official generation | Couples qualification to mixed TypeSpec/Swagger pipelines, partial updates, and historical metadata availability. Useful for investigation, but not required to test the compiler we actually ship. Retain provenance for our own generation and packaged compiler assets. |
+| Infer compatibility from using the same official emitter, or exact equality with official types | Shared machinery is useful but does not prove our bindings, compiler behavior, or ARM/API parity. Keep emitter reuse; remove upstream equivalence as an acceptance assumption. |
+| Require our TypeSpec version to be no newer than the catalogue's | Language/tool versions do not order resource contract contents. New fields can use old syntax; newer tooling can describe an unchanged contract. Qualify actual selected contracts instead. |
+| Use internal catalogue graph comparison as the primary compatibility oracle | Requires understanding upstream serialization and compiler transformations. Prefer public behavior and ARM output; retain our own source/IR structural audits, which answer a different question. |
+| Compile one all-parameters sample and accept exit code zero | Misses omitted source fields, mutually exclusive variants, warning-only diagnostics, and same-typed binding errors. Use the layered protocol above. |
 
-### 3. Dynamic Bicep composition
+Direct construction of reusable ARM templates remains a legitimate comparison,
+not a disproved option. The [production design comparison](bicep-create-design.md#comparison-with-reusable-arm-templates)
+keeps the Public IP/VM evidence requirement: Bicep must justify its compiler
+costs by removing enough framework-owned construction logic. We are not
+committing to a second production backend.
 
-**Decision:** Generate reusable resource building blocks at build time, then
-compose and compile Bicep for the invocation's selected graph.
+The shipping compiler host is also still open. Public CLI compilation is the
+qualification reference, not a decision to spawn a fresh process for every
+runtime invocation or to adopt an unsupported in-process SDK.
 
-> Can you confirm that dynamically composing parameterized Bicep for an
-> invocation's selected resource graph, then compiling it at runtime, should
-> work as intended? Are there language/compiler restrictions or unsupported
-> cases that would invalidate this approach?
+## Questions for the Bicep team
 
-The deployed artifact remains an ARM template. This choice adds compiler
-packaging and runtime compilation costs; it does not change ARM execution
-semantics or provide transactional guarantees. We assess the
-[Bicep-versus-ARM construction trade-offs](bicep-create-design.md#comparison-with-reusable-arm-templates)
-separately in our production design.
+### 1. Is this qualification boundary sound, and what public checks are missing?
 
-### 4. Typed resources and explicit relationships for composition
+> Is source-derived coverage plus strict public compilation, negative controls,
+> and ARM/parameter binding checks a sound way to qualify our generated
+> artifacts against your stock compiler without reproducing catalogue internals?
 
-**Decision:** Customization supplies command policy, resource selection, and
-explicit relationships. The composition layer translates those choices without
-guessing policy or inferring relationships from arbitrary ID strings.
+- What additional evidence would you require, or which guarantees would you
+  explicitly say this cannot establish?
+- Which supported commands, configuration, and analyzer rules provide the
+  strongest applicable checks? Does `.bicepparam` validation exercise all
+  relevant nested/resource-derived types, unions, nullability, and constraints?
+- Where do open/untyped definitions, inferred widening, missing schemas,
+  parameter boundaries, or compiler transformations permit acceptance without
+  meaningful validation? Which blind spots have no diagnostic?
+- Are there recommended public tests for sensitivity and constraint propagation
+  without relying on compiler-generated metadata? Identify known catalogue/
+  compiler defects and checks that belong in our validator, ARM, or the provider.
 
-Existing parents and dependencies remain references unless an update is
-explicitly intended. Deployment-time values, such as a newly created identity's
-`principalId`, use typed references or expressions rather than invented
-concrete values.
+We are not asking finite samples to prove universal equivalence or asking the
+compiler to guarantee service acceptance.
 
-> Are these abstractions sufficient, or are there important resource-specific
-> composition rules that generated types do not describe?
+### 2. Which dynamic compositions or create semantics do not fit this approach?
 
-Review representative cases:
+> Should runtime composition of parameterized Bicep for a selected resource
+> graph work as proposed? Which language, ARM, or resource-provider restrictions
+> require us to reject a workflow even if individual resources compile?
+
+Please challenge these representative cases:
 
 - A new subnet under an existing VNet without redeploying the VNet.
 - An existing subnet with a new NIC and VM, or an existing NIC with a new VM.
-- Child and extension resources, cross-scope relationships, and repeated
-  resources.
-- Dependencies on values available only during deployment.
+- Child/extension resources, repeated resources, cross-scope relationships, and
+  dependencies on deployment-time values such as a new identity's `principalId`.
+- Required create context outside the body, HTTP preconditions, or imperative
+  actions that cannot be represented faithfully by an ARM resource deployment.
 
-Identify cases that inherently require separate provisioning stages or
-imperative operations rather than assuming every workflow fits one deployment.
+Customization supplies policy and explicit relationships; it does not infer
+them from arbitrary ID strings. Existing dependencies remain references unless
+an update is intended. Identify fundamental limitations versus current defects,
+known ARM-versus-service API gaps, and cases needing separate stages. Point to
+issues/guidance and ARM or provider owners where appropriate.
 
-### 5. Parameterization and validation boundaries
+### 3. Can we obtain supported source correspondence from the emitter?
 
-**Decision:** Keep concrete resource values separate from generated source.
-Preserve omission/null semantics, nested structures, and sensitivity through
-binding and compilation.
+> Can `typespec-bicep` provide or endorse public resource-discovery/generation
+> entry points and a mechanism mapping emitted properties to their originating
+> TypeSpec declarations, without our patching the emitter?
 
-Concrete inputs receive contract validation. Deployment-time expressions
-receive type/binding checks; compilation alone does not establish that their
-future values or service-side conditions are valid.
-
-> Are there meaningful create inputs or constraints that this parameterized
-> approach cannot preserve correctly? Are there additional validation blind
-> spots that undermine the design?
-
-Confirm our understanding of what Bicep checks versus what remains for ARM or
-the resource provider. We are not asking Bicep to guarantee service acceptance
-or detect every failure before provisioning.
-
-## Integration and support
-
-Discuss these after the architectural assumptions above.
-
-### 6. Supported source-correspondence hooks
-
-> Can you provide or endorse a supported mechanism to associate generated Bicep
-> resource/type properties with their originating TypeSpec declarations,
-> without patching the emitter?
+The gates verify mappings; they do not supply the correspondence needed to
+generate them. This request concerns our own pinned emitter run, not recovery of
+the compiler catalogue's sources.
 
 The POC's [integration patch](../../toolkit/tools/typespec-bicep/integration.patch)
-exports resource discovery and generation functions and adds a property-source
-observer. It patches the TypeSpec-to-Bicep emitter, not the Bicep compiler.
+adds a property-source observer and exports generation/discovery functions. We
+need containing-type/property identity, merged PUT/GET sources, inherited
+members, resource-name/identity/discriminator roles, and correspondence across
+version projections and shared/recursive collection/union shapes. Some
+synthesized members have no direct source property.
 
-The correspondence needs to identify:
+Would you recommend a callback, emitted mapping file, or another API? What
+source-identity and compatibility guarantees can it offer? We are open to your
+preferred mechanism; separate resource-discovery fixes in the patch need
+independent triage.
 
-- The emitted property and its containing type, not merely its name.
-- Corresponding PUT/GET source properties, including merged or inherited
-  properties.
-- Resource-name, synthesized-identity, and discriminator properties, including
-  cases with no direct source property.
-- Source correspondence across API-version projections and shared/recursive
-  models, with collection and union context preserved where needed.
+### 4. What supported compiler integration should we ship?
 
-Questions:
+> For repeated runtime compilation from our CLI and PowerShell hosts, should we
+> use the documented JSON-RPC interface and `Azure.Bicep.RpcClient`, or another
+> supported interface?
 
-- Would you recommend a callback, public programmatic generation API, or emitted
-  mapping file?
-- Can resource discovery and type generation expose supported public entry
-  points?
-- What source-identity and compatibility guarantees could the mechanism
-  provide, including across version projections?
+The documentation describes stable JSON-RPC request/result contracts and reuse
+of a compiler process. `Azure.Bicep.Core` is public but unsupported as a stable
+SDK; we no longer presume in-process Core is the preferred shipping boundary.
 
-We are open to the team's preferred design, not asking for adoption of the exact
-patch. Resource-discovery correctness fixes in that patch need separate
-upstream triage.
-
-### 7. Recommended compiler integration
-
-> What compilation interface do you recommend for a shipping application that
-> repeatedly composes and compiles Bicep at runtime?
-
-Our provisional preference was a pinned in-process `Azure.Bicep.Core` adapter.
-The official documentation describes Core as unsupported as a stable SDK,
-whereas the documented JSON-RPC interface offers protocol compatibility
-guarantees. Hosting remains open to review; public availability alone is not a
-support commitment.
-
-**Preferred catalogue direction, subject to review:** Supply our generated
-Azure resource catalogue while preserving ordinary ARM resource emission and
-resource-derived typing such as `resourceInput<>`. A qualified stock
-compiler/bundled catalogue combination is the explicit build/release fallback,
-not a silent runtime switch. Emitting type files alone does not make the
-compiler consume them.
-
-Use one Bicep release as the root compilation baseline and resolve a lock
-manifest containing compiler/catalogue identities and hashes, upstream source
-revisions, selected resource contracts, and actual generation dependencies.
-This does not assume every catalogue entry shares one TypeSpec or specification
-revision.
-
-Questions:
-
-- Should we use JSON-RPC and `Azure.Bicep.RpcClient` instead? Is a stable
-  in-process interface available or planned?
-- Is supplying our generated Azure catalogue a sound, supported production
-  choice? Which integration loads it offline while retaining ordinary ARM output
-  and resource-derived types, and what compatibility commitments apply to its
-  format and compiler transformations?
-- Can a compiler release be the root of a reliably resolvable provenance chain
-  to its bundled catalogue, generation dependencies, and specification inputs?
-  Which metadata is guaranteed, including for partial catalogue updates?
-- Can the recommended approach use packaged, pinned local compiler/catalogue
-  assets with no automatic downloads or remote restoration?
-- What lifecycle, concurrency, cancellation, and failure-recovery guarantees
-  apply?
-- What compatibility commitments apply to structured diagnostics and
-  configuration? We must inspect diagnostics rather than only process success.
-- Are there host-isolation, dependency, or cold/warm performance considerations
+- Can the recommended integration use only pinned, packaged offline assets,
+  with explicit configuration and no automatic downloads/restoration? How
+  should we preserve parity with the CLI qualification reference?
+- What lifecycle, concurrent-request, cancellation, recovery, and process/
+  dependency-isolation practices do you recommend?
+- What compatibility guarantees apply to configuration and complete structured
+  diagnostics? Success alone is insufficient; we must see warnings as well.
+- Are there caching, cold/warm latency, memory, or host-platform considerations
   that should change the architecture?
 
-The documented RPC metadata/graph methods describe Bicep files; they do not
-themselves provide the TypeSpec-source correspondence requested above.
+The host remains subject to actual CLI/PowerShell compatibility, offline,
+reliability, and measured performance gates. RPC metadata/graph methods do not
+replace the TypeSpec source-correspondence hook requested above.
 
 ## Desired meeting outcomes
 
-- Confirmed or corrected architectural assumptions, with concrete exceptions.
-- Confirmed conditions for official-type equivalence and known parity gaps
-  across official types, ARM deployments, and service create APIs.
-- A distinction between fundamental limitations and actionable tooling defects.
-- An endorsed direction for source correspondence and compiler integration.
+- Confirmation or correction of the proposal and qualification protocol, with
+  concrete counterexamples, required evidence, and limits on resulting claims.
+- Recommended strict public validation configuration and known blind spots.
+- Known composition and ARM/API parity boundaries, separated from tooling bugs.
+- Supported directions for emitter source correspondence and compiler hosting.
 - Named owners and follow-up work for extension proposals, defects, and any
   questions requiring ARM or resource-provider confirmation.
 - Clear compatibility expectations for the selected integration boundaries.
@@ -320,15 +308,11 @@ themselves provide the TypeSpec-source correspondence requested above.
 ## Supporting references
 
 - [POC source-correspondence bridge](../../toolkit/tools/typespec-bicep/create-bindings.mjs)
-- [Compiler/catalogue association and diagnostic probes](../../toolkit/tools/typespec-bicep/compiler.mjs)
-- [Inspected upstream emitter entry point](https://github.com/Azure/bicep-types-az/blob/51f2b3c91102d8294481435f6b8d1575fad3bee6/src/typespec-bicep/src/index.ts)
-- [Inspected upstream type generator](https://github.com/Azure/bicep-types-az/blob/51f2b3c91102d8294481435f6b8d1575fad3bee6/src/typespec-bicep/src/type-generator.ts)
-- [Inspected compiler release catalogue dependencies](https://github.com/Azure/bicep/blob/v0.49.2/src/Directory.Packages.props)
-- [Inspected Azure.Bicep.Types.Az 0.2.972 source snapshot](https://github.com/Azure/bicep-types-az/tree/e899dc9a90c3e22771577f4eb295bce3b95102dc)
+- [Public Bicep CLI compilation, configuration, and diagnostic options](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/bicep-cli)
 - [TypeSpec compatibility policy and emitter caveats](https://typespec.io/docs/handbook/breaking-change-policy/)
 - [Programmatic Bicep usage with JSON-RPC](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/bicep-cli-jsonrpc)
 - [Core NuGet package support warning](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/install#install-the-nuget-package)
 
-The upstream links pin the source inspected during preparation. They are
-evidence of that revision, not a claim that every limitation persists in a
-future release or that the team has endorsed this design.
+The POC is selected feasibility evidence, not implementation of all proposed
+gates. Documentation and public availability do not imply that the Bicep team
+has endorsed this architecture or committed to a new support surface.
