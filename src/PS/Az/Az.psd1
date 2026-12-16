@@ -1,6 +1,6 @@
 @{
 RootModule = ''
-ModuleVersion = '0.1.9'
+ModuleVersion = '0.1.10'
 CompatiblePSEditions = @('Core')
 GUID = '7c7b69d5-7b18-4e6c-9c1c-22d0a14e86c5'
 Author = 'Microsoft'
@@ -9,15 +9,15 @@ Copyright = '(c) Microsoft. All rights reserved.'
 Description = 'Rollup module for Azure PowerShell cmdlets'
 PowerShellVersion = '7.6'
 RequiredModules = @(
-    @{ ModuleName = '../Accounts/Accounts.psd1'; ModuleVersion = '0.1.6' },
-    @{ ModuleName = '../Network/Network.psd1'; ModuleVersion = '0.1.5' },
-    @{ ModuleName = '../KeyVault/KeyVault.psd1'; ModuleVersion = '0.1.4' },
-    @{ ModuleName = '../Compute/Compute.psd1'; ModuleVersion = '0.1.7' },
-    @{ ModuleName = '../Resources/Resources.psd1'; ModuleVersion = '0.1.7' },
-    @{ ModuleName = '../ManagedServiceIdentity/ManagedServiceIdentity.psd1'; ModuleVersion = '0.1.5' },
-    @{ ModuleName = '../Config/Config.psd1'; ModuleVersion = '0.1.7' },
-    @{ ModuleName = '../MsGraph/MsGraph.psd1'; ModuleVersion = '0.1.7' },
-    @{ ModuleName = '../Storage/Storage.psd1'; ModuleVersion = '0.1.3' }
+    @{ ModuleName = '../Accounts/Accounts.psd1'; ModuleVersion = '0.1.7' },
+    @{ ModuleName = '../Network/Network.psd1'; ModuleVersion = '0.1.6' },
+    @{ ModuleName = '../KeyVault/KeyVault.psd1'; ModuleVersion = '0.1.5' },
+    @{ ModuleName = '../Compute/Compute.psd1'; ModuleVersion = '0.1.8' },
+    @{ ModuleName = '../Resources/Resources.psd1'; ModuleVersion = '0.1.8' },
+    @{ ModuleName = '../ManagedServiceIdentity/ManagedServiceIdentity.psd1'; ModuleVersion = '0.1.6' },
+    @{ ModuleName = '../Config/Config.psd1'; ModuleVersion = '0.1.8' },
+    @{ ModuleName = '../MsGraph/MsGraph.psd1'; ModuleVersion = '0.1.8' },
+    @{ ModuleName = '../Storage/Storage.psd1'; ModuleVersion = '0.1.4' }
 )
 FunctionsToExport = @()
 CmdletsToExport = @()

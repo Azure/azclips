@@ -1,3 +1,46 @@
+## v0.1.10 - 2026-12-16 01:40 UTC
+
+#### Agent
+- `az troubleshoot recover`: List every placeholder in the proposed commands under Values to review (#1530)
+- `az troubleshoot recover`: One-shot recovery no longer waits on an approval prompt; a request that would prompt is denied (#1529)
+
+#### CLI
+- Add composable terminal output and topic-specific section selection with `output=terminal` and `sections=<list>` (#1595)
+- `az extension add`: Retain installed versions side by side, preserve existing pins by default, and treat repeated versions as no-ops (#1569)
+- [BREAKING CHANGE] `az extension add`: Remove `--force` and use `--pin` when adding a new version to move the pin explicitly (#1569)
+- Preserve canonical Learn URLs in CLI help metadata and add authoring validation (#1547)
+- TUI: Navigate native suggestions above command input and accept completions with Right Arrow (#1522)
+
+#### Extension
+- `az extension update`: Resolve current state through discovery and retain previous installed versions for rollback (#1593)
+- [BREAKING CHANGE] `az extension update`: Move an existing pin to a successfully installed new version when forced instead of clearing it (#1593)
+- `az extension update`: Leave already available targets and preferences unchanged without reinstalling them (#1593)
+- [BREAKING CHANGE] `az extension remove`: Require either `--version` to remove one installed version or `--all` to remove every installed version (#1585)
+- [BREAKING CHANGE] `az extension remove`: Require `--force` to remove a pinned target and clear only preferences targeting removed versions (#1585)
+- `az extension pin`: Add `--version` to select an already available version and make plain pin capture the discovery-selected version (#1578)
+- [BREAKING CHANGE] `az extension unpin`: Remove the package preference instead of retaining an unpinned registry entry (#1578)
+
+#### Identity
+- `az identity create`: Reject empty or whitespace-only resource group and identity name inputs before sending requests (#1563)
+- `az identity federated-credential list`: Reject empty or whitespace-only resource group and identity name inputs before sending requests (#1563)
+- `New-AzUserAssignedIdentity`: Reject empty or whitespace-only resource group and identity name inputs before sending requests (#1563)
+- `Get-AzFederatedIdentityCredential`: Reject empty or whitespace-only resource group and identity name inputs before sending requests (#1563)
+
+#### MsGraph
+- `az msgraph app delete`: Reject empty or whitespace-only ID inputs before sending requests (#1573)
+- `az msgraph app show`: Reject empty or whitespace-only ID inputs before sending requests (#1573)
+- `az msgraph user show`: Reject empty or whitespace-only ID inputs before sending requests (#1573)
+- `Remove-AzMsGraphApplication`: Reject empty or whitespace-only ID inputs before sending requests (#1573)
+- `Get-AzMsGraphApplication`: Reject empty or whitespace-only ID inputs before sending requests (#1573)
+- `Get-AzMsGraphUser`: Reject empty or whitespace-only ID inputs before sending requests (#1573)
+
+#### PowerShell
+- Restore online reference help for Azclips cmdlets and scaffold preview help URLs automatically (#1540)
+
+#### Resources
+- `az group create`: Reject empty or whitespace-only name and location inputs before sending requests (#1589)
+- `New-AzResourceGroup`: Reject empty or whitespace-only name and location inputs before sending requests (#1589)
+
 ## v0.1.9 - 2026-11-29 22:24 UTC
 
 #### Agent
