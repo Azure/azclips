@@ -119,11 +119,18 @@ This concerns our emitter run, not recovery of the compiler catalogue's sources.
 
 ### 4. Which compiler integration should we ship?
 
-For repeated compilation from .NET CLI and PowerShell hosts, do you recommend
-JSON-RPC with `Azure.Bicep.RpcClient`, or another supported interface? Is a stable
-in-process interface available or planned?
+For repeated compilation from .NET CLI and PowerShell hosts, which integration
+do you recommend?
 
-We need pinned offline assets, explicit configuration, complete structured
-diagnostics, and reliable concurrency, cancellation, and recovery. What
+- Invoke a standalone Bicep CLI as a child process for each compilation.
+- Reuse a compiler process through JSON-RPC with `Azure.Bicep.RpcClient`.
+- Embed the compiler through a supported in-process API, if available or planned.
+
+For CLI-based options, would you recommend a separately installed compiler or a
+pinned distribution packaged with AzClips? In either case, we would verify the
+executable against our qualified baseline and use explicit configuration.
+
+We need offline operation, complete structured diagnostics, and reliable
+concurrency, cancellation, and recovery. What
 process/dependency-isolation and caching practices do you recommend, and are
 there cold/warm latency, memory, or host-platform constraints we should plan for?
