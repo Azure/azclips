@@ -23,27 +23,25 @@ integration points below.
    and submit one incremental ARM deployment. TypeSpec does not run at runtime.
 
 ```mermaid
-flowchart LR
+flowchart TB
     accTitle: TypeSpec-derived Bicep resource creation
     accDescr: Independent source coverage, compiler probes and ARM/parameter checks qualify generated assets at build time. Only passing assets enter runtime composition, which uses the same pinned compiler and separate deployment parameters.
     subgraph build["Build time"]
-        source["Selected TypeSpec contract"] --> generate["Typed inputs + bindings<br/>typespec-bicep + AzClips IR/codegen"]
-        generate --> qualify["Qualify generated composition<br/>Coverage + valid/negative probes<br/>Diagnostics + ARM/parameter checks"]
-        source -->|Independent source/IR inventory| qualify
-        compiler["Pinned stock Bicep<br/>Bundled Azure catalogue"] --> qualify
+        source["Selected TypeSpec contract"] --> generate["Typed inputs + bindings<br/>typespec-bicep + AzClips<br/>IR/codegen"]
+        generate --> qualify["Qualify composition<br/>Pinned stock Bicep + catalogue<br/>Source coverage + valid/negative probes<br/>Diagnostics + ARM/parameters"]
+        source -->|"Independent<br/>source/IR inventory"| qualify
         qualify -->|PASS| assets["Qualified assets"]
         qualify -->|FAIL / UNKNOWN| blocked["Not eligible"]
     end
     subgraph runtime["Runtime"]
-        prepare["Prepare typed graph<br/>Validate inputs + existing references"]
-        compose["Compose + compile Bicep"]
+        prepare["Prepare typed graph<br/>Validate inputs<br/>Check existing references"]
+        compose["Compose + compile Bicep<br/>Same compiler + config"]
         parameters["Separate parameter values"]
         deploy["Incremental ARM deployment"]
         prepare --> compose -->|ARM JSON| deploy
         prepare --> parameters --> deploy
     end
     assets --> prepare
-    compiler -.->|Same distribution + config| compose
 ```
 
 ## Critical decisions
