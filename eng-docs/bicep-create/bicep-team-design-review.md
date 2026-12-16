@@ -92,17 +92,20 @@ cross-scope relationships, and deployment-time references such as a new
 identity's `principalId`. Relevant issues or guidance would help us define
 the supported boundary.
 
-### 2. Can the emitter provide supported source correspondence?
+### 2. Are there blockers to broader direct TypeSpec generation?
 
-Can `typespec-bicep` expose supported resource-discovery/generation APIs and a
-callback or mapping file associating emitted properties with TypeSpec sources,
-without requiring a patch?
+In the [audited configuration](https://github.com/Azure/bicep-types-az/blob/c66d045ebfceb1188d3831f5b3cf49b58bc3c787/src/generator/src/config.ts),
+direct `typespec-bicep` generation is enabled only for `dns` and `cosmos-db`.
+Other resources reach the catalogue through Swagger/AutoRest, even when their
+[Swagger is TypeSpec-generated](https://github.com/Azure/azure-rest-api-specs/blob/7008c2cc8b5b77327e48462429d2091e4ce22425/specification/network/resource-manager/Microsoft.Network/Network/stable/2026-03-01/virtualNetwork.json).
 
-We need containing-type/property identity, merged PUT/GET and inherited sources,
-resource-name/identity/discriminator roles, and correspondence across version
-projections and shared/recursive collection/union shapes. How should synthesized
-members be represented, and what compatibility guarantees could this API offer?
-This concerns our emitter run, not recovery of the compiler catalogue's sources.
+Is this primarily a migration/prioritization choice, or are there technical,
+modeling, or compatibility blockers? Can we rely on `typespec-bicep` for
+resource/API versions beyond those two groups, and how should we establish
+its supported coverage?
+
+In particular, are there behaviors supplied by Swagger/AutoRest transformations
+or directives that direct generation does not yet cover?
 
 ### 3. Which compiler integration should we ship?
 
