@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Render the pull request comment for a run's BuildSize_Results.
 
-Reads <results>/reports/<product>/<rid>/<variant>.json. With --baseline, a directory of the
-same layout, the totals table also shows the change from the baseline.
+Reads <results>/reports/<product>/<rid>/<variant>.json. With --baseline, main's published
+dev/bench/size/data.js, the totals tables also show the change from the latest main build.
 """
 
 from __future__ import annotations
@@ -81,7 +81,7 @@ def render_comment(reports: list[dict], baseline: list[dict], build: dict) -> st
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Render the build size pull request comment.")
     parser.add_argument("--results", required=True, type=Path, help="extracted BuildSize_Results/reports directory")
-    parser.add_argument("--baseline", type=Path, help="reports directory of the baseline build")
+    parser.add_argument("--baseline", type=Path, help="gh-pages dev/bench/size/data.js with main's published sizes")
     parser.add_argument("--build-info", type=Path, help="build.json written by the fetch script")
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args(argv)
@@ -89,7 +89,11 @@ def main(argv=None) -> int:
     build = {}
     if args.build_info and args.build_info.is_file():
         build = json.loads(args.build_info.read_text(encoding="utf-8"))
-    baseline = load_reports(args.baseline) if args.baseline else []
+    baseline = []
+    if args.baseline:
+        from publish_build_size import load_baseline  # imported here because it imports this module
+
+        baseline = load_baseline(args.baseline)
     args.output.write_text(render_comment(load_reports(args.results), baseline, build), encoding="utf-8")
     return 0
 

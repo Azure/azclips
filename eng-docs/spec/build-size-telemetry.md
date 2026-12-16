@@ -168,6 +168,14 @@ Cross-platform baseline (beta build 386542 on `main`, 0.1.10-beta.20261214.38654
 
 The core runtime is 86–93 MiB on every platform; the Agent extension (228–308 MiB on disk) accounts for the spread.
 
+### D10. GitHub Actions own all GitHub writes
+
+ADO only reads `gh-pages` and publishes `BuildSize_Results`. The PR comment and the `gh-pages` publish are GitHub Actions workflows that run when the Azure Pipelines check suite completes, the same as benchmarks. No ADO pipeline posts PR comments or pushes `gh-pages`. Only the release-project pipelines hold a GitHub PAT (from Key Vault), and a PAT must not be added to public-project pipelines such as alpha and beta.
+
+### D11. Baseline is main's latest published entry in `dev/bench/size/data.js`
+
+`build-size-publish.yml` runs on the `azclips-beta-build` check suite for `main` and appends one entry per commit to `dev/bench/size/data.js` on `gh-pages`, in the benchmark dashboards' format with sizes in bytes (`customSmallerIsBetter`). Series: `Download size` and `Size on disk` (one bench per `Core|Full <rid>`) and `Component size on disk` (one bench per `Core|Full <rid> / <component>`). `build-size-comment.yml` reads the latest entry as the baseline. A rolling average is still open, and the dashboard page is not built yet.
+
 ## Open questions
 
 1. **Growth threshold.** Benchmarks flag more than 15% slower. Size needs a tighter default (proposal: flag a total growing more than 1% or 1 MB, and any single component more than 5%). Confirm.
