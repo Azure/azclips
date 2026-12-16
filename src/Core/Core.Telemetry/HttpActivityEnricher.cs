@@ -8,7 +8,6 @@ namespace Core.Telemetry;
 
 public static class HttpActivityEnricher
 {
-    private const string ArmClientRequestIdHeader = "x-ms-client-request-id";
     private const string MsalClientRequestIdHeader = "client-request-id";
     private static readonly ActivityListener s_exceptionSanitizer = CreateExceptionSanitizer();
 
@@ -38,7 +37,7 @@ public static class HttpActivityEnricher
 
     public static void Enrich(Activity activity, HttpRequestMessage request)
     {
-        if (request.Headers.TryGetValues(ArmClientRequestIdHeader, out var values) ||
+        if (request.Headers.TryGetValues(RequestHeaders.ClientRequestIdHeaderName, out var values) ||
             request.Headers.TryGetValues(MsalClientRequestIdHeader, out values))
         {
             if (Guid.TryParse(values.FirstOrDefault(), out var clientRequestId))

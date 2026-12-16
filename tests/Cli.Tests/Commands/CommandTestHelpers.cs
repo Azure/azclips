@@ -57,8 +57,7 @@ internal static class CommandTestHelpers
 
         SendAsyncStep passThrough = (request, callback, next) => next.SendAsync(request, callback);
         var mockPipelineSteps = new Mock<IHttpPipelineService>();
-        mockPipelineSteps.SetupGet(s => s.HttpAddUserAgentStep).Returns(passThrough);
-        mockPipelineSteps.SetupGet(s => s.HttpAddClientRequestIdStep).Returns(passThrough);
+        mockPipelineSteps.SetupGet(s => s.HttpAddRequestHeadersStep).Returns(passThrough);
         mockPipelineSteps.SetupGet(s => s.HttpRequestMessageTracingStep).Returns(passThrough);
         mockPipelineSteps.SetupGet(s => s.HttpPipelineTerminatingStep).Returns(passThrough);
 

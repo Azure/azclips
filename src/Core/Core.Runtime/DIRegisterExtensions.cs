@@ -27,8 +27,7 @@ public static class DIRegisterExtensions
         services.AddSingleton<ILoggingService, ScopedLoggingService>();
         services.AddSingleton<IHttpTerminateHandler, DefaultHttpTerminateHandler>();
         services.AddSingleton<ITracingInterceptor, DefaultTracingInterceptor>();
-        services.AddSingleton<RequestUserAgent>();
-        services.AddSingleton<IClientRequestIdHandler, ClientRequestIdHandler>();
+        services.AddSingleton<IRequestHeadersHandler, RequestHeadersHandler>();
         services.AddSingleton<IHttpPipelineService, HttpPipelineService>();
         services.AddSingleton<IProfileService, ProfileService>();
         services.AddSingleton<IFailureHistoryStore>(provider =>

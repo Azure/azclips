@@ -2,7 +2,6 @@ using System.Net;
 using System.Text;
 using Core.Abstractions;
 using Core.Authentication;
-using Moq;
 using Xunit;
 
 namespace Cli.Tests;
@@ -18,10 +17,8 @@ public class SubscriptionServiceTenantResolutionTests
     private const string HomeTenantId = "72f988bf-86f1-41af-91ab-2d7cd011db47";
     private const string OwningTenantId = "11111111-2222-3333-4444-555555555555";
 
-    private static readonly ILoggingService Logger = Mock.Of<ILoggingService>();
-
     private static SubscriptionService CreateService(Func<HttpRequestMessage, HttpResponseMessage> responder)
-        => new(new HttpClient(new StubHandler(responder)), Logger, TestUserAgent.Header);
+        => TestUserAgent.CreateService(new HttpClient(new StubHandler(responder)));
 
     [Fact]
     public async Task ResolveSubscriptionTenant_CrossTenant_UsesAuthorizationUriFromChallenge()
@@ -36,7 +33,7 @@ public class SubscriptionServiceTenantResolutionTests
             Assert.Equal("Bearer", request.Headers.Authorization?.Scheme);
             Assert.Equal("home-token", request.Headers.Authorization?.Parameter);
             Assert.True(Guid.TryParse(
-                Assert.Single(request.Headers.GetValues(RequestCorrelation.ClientRequestIdHeaderName)), out _));
+                Assert.Single(request.Headers.GetValues(RequestHeaders.ClientRequestIdHeaderName)), out _));
             var response = new HttpResponseMessage(HttpStatusCode.Unauthorized);
             response.Headers.TryAddWithoutValidation(
                 "WWW-Authenticate",
@@ -58,7 +55,7 @@ public class SubscriptionServiceTenantResolutionTests
             Assert.Equal("Bearer", request.Headers.Authorization?.Scheme);
             Assert.Equal("home-token", request.Headers.Authorization?.Parameter);
             Assert.True(Guid.TryParse(
-                Assert.Single(request.Headers.GetValues(RequestCorrelation.ClientRequestIdHeaderName)), out _));
+                Assert.Single(request.Headers.GetValues(RequestHeaders.ClientRequestIdHeaderName)), out _));
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent(

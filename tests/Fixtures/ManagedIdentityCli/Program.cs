@@ -4,6 +4,7 @@
 using System.Net;
 using System.Text;
 using Core.Abstractions;
+using Core.Abstractions.Runtime.Handler;
 using Core.Authentication;
 using Core.Cli;
 using Core.DependencyInjection;
@@ -18,7 +19,8 @@ using var httpClient = new HttpClient(new SubscriptionHandler());
 AzclipsServiceProvider.OverrideRegistration(services =>
 {
     services.AddSingleton<ISubscriptionService>(sp =>
-        new SubscriptionService(httpClient, sp.GetRequiredService<ILoggingService>(), sp.GetRequiredService<RequestUserAgent>()));
+        new SubscriptionService(httpClient, sp.GetRequiredService<ILoggingService>(),
+            sp.GetRequiredService<IRequestHeadersHandler>()));
     services.AddSingleton<IExtensionLoader>(sp => new BundledExtensionLoader(
         sp.GetRequiredService<ILoggingService>(),
         sp.GetRequiredService<IConfigurationService>(),
