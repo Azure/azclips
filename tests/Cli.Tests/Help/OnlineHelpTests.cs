@@ -67,11 +67,29 @@ public class OnlineHelpTests
 
         var lines = renderer.RenderCommand(Command(url), null);
 
-        Assert.Contains(lines, line => line.Contains(url, StringComparison.Ordinal));
-        Assert.DoesNotContain(lines, line => line.StartsWith("# ", StringComparison.Ordinal));
-        Assert.Equal(sections is not null, lines.Any(line => line.Contains("Section selection", StringComparison.Ordinal)));
+        Assert.Equal(sections is null
+            ? [$"Opening your web browser at {url}."]
+            : new[] {
+                "Section selection isn't supported for online help; opening all help for 'az vm create'.",
+                $"Opening your web browser at {url}."
+            }, lines);
         Assert.Equal(1, launches);
         handle.Verify(handle => handle.Dispose(), Times.Once);
+    }
+
+    [Theory]
+    [InlineData("vm")]
+    [InlineData("deployment group")]
+    public void OnlineGroupWithSections_NamesResolvedGroup(string path)
+    {
+        const string url = "https://example.test/help";
+        var browser = new StubHelpBrowserLauncher(_ => new Mock<IDisposable>().Object);
+        var renderer = new OnlineHelpRenderer(new RuntimeHelpRenderer(["subgroups"]), browser, true);
+
+        Assert.Equal(
+            [$"Section selection isn't supported for online help; opening all help for 'az {path}'.",
+             $"Opening your web browser at {url}."],
+            renderer.RenderGroup(new(path, "", [], []) { OnlineVersion = url }, null));
     }
 
     [Theory]
@@ -104,9 +122,11 @@ public class OnlineHelpTests
                 .RenderGroup(new RuntimeHelpGroup("unpublished", "Group", [], []), null)
             : renderer.RenderCommand(Command(null), null);
 
-        Assert.Contains("unavailable", lines[0]);
-        Assert.Equal(group ? "# COMMANDS" : "# EXAMPLES", lines[1]);
-        Assert.Equal("(none)", lines[2]);
+        var invocation = group ? "az unpublished" : "az vm create";
+        Assert.Equal(
+            [$"Online help is unavailable for '{invocation}'; showing terminal help instead.",
+             $"No {(group ? "commands" : "examples")} are available for '{invocation}'.",
+             $"Run '{invocation} --help output=terminal' to view all help."], lines);
     }
 
     [Fact]
@@ -117,8 +137,10 @@ public class OnlineHelpTests
 
         var lines = renderer.RenderRoot([], null);
 
-        Assert.Contains("unavailable", lines[0]);
-        Assert.Contains("# GROUPS", lines);
+        Assert.Equal(
+            ["Online help is unavailable for 'az'; showing terminal help instead.",
+             "No groups are available for 'az'.",
+             "Run 'az --help output=terminal' to view all help."], lines);
     }
 
     [Fact]
@@ -127,8 +149,12 @@ public class OnlineHelpTests
         var browser = UnexpectedBrowser();
         var renderer = new OnlineHelpRenderer(new RuntimeHelpRenderer(["commands"]), browser, true);
 
-        Assert.Throws<UsageErrorException>(() =>
+        var error = Assert.Throws<UsageErrorException>(() =>
             renderer.RenderCommand(Command("https://example.test/help"), null));
+
+        Assert.Equal(2, error.ExitCode);
+        Assert.Contains("Help section 'commands' is not available for 'az vm create'.", error.Message);
+        Assert.Contains("Run 'az vm create --help output=terminal' to view all help.", error.Message);
     }
 
     [Theory]

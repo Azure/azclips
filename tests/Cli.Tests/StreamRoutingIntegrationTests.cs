@@ -417,8 +417,24 @@ public class StreamRoutingIntegrationTests
     }
 
     [Theory]
-    [InlineData("vm create --help sections=examples,commands", "Applicable sections")]
-    [InlineData("--help sections=arguments", "Applicable sections")]
+    [InlineData("vm --help output=terminal sections=subgroups", "subgroups", "az vm")]
+    [InlineData("version --help output=terminal sections=arguments", "arguments", "az version")]
+    public async Task SelectedEmptySection_SucceedsWithFullTerminalHelpHint(
+        string args, string section, string invocation)
+    {
+        var (exit, stdout, stderr) = await RunCliAsync(args.Split(' '));
+
+        Assert.Equal(0, exit);
+        Assert.Equal(
+            $"No {section} are available for '{invocation}'.{Environment.NewLine}" +
+            $"Run '{invocation} --help output=terminal' to view all help.",
+            stdout.TrimEnd());
+        Assert.DoesNotContain("ERROR:", stderr);
+    }
+
+    [Theory]
+    [InlineData("vm create --help sections=examples,commands", "Available sections")]
+    [InlineData("--help sections=arguments", "Available sections")]
     [InlineData("vm create --help sections=examples --debug sections=arguments", "contiguous")]
     [InlineData("vm create --help output=browser", "Expected: terminal, online")]
     [InlineData("--help output = terminal", "key=value")]
@@ -428,6 +444,7 @@ public class StreamRoutingIntegrationTests
 
         Assert.Equal(2, exit);
         Assert.Empty(stdout);
+        Assert.Contains("ERROR: [UsageError]", stderr);
         Assert.Contains(diagnostic, stderr);
     }
 

@@ -66,7 +66,7 @@ az vm --help sections=commands,subgroups
 az --help sections=groups
 ```
 
-For terminal output, only the selected sections are printed, with their headings, in normal document order
+For terminal output, only the selected sections are printed in normal document order
 (not the order in the list). `arguments` includes all command parameter groups and
 preserves their labels; `global-arguments` is separate.
 
@@ -77,9 +77,13 @@ preserves their labels; `global-arguments` is separate.
 | Command | `command`, `arguments`, `global-arguments`, `examples` |
 
 Runnable group roots resolve as commands first, just as ordinary full help does.
-An inapplicable selector is a usage error listing the topic's applicable selectors.
-An applicable section with no content prints its heading and `(none)` and succeeds.
-Plain terminal help still prints the full document.
+An inapplicable selector is a usage error (exit 2) naming the command or group
+and listing its available selectors. A selected applicable section with no
+content prints a section-specific explanation naming the invocation and succeeds
+(exit 0). Both include a full-help hint with `output=terminal` so an online
+preference does not redirect the user to a browser. Nonempty selected sections
+retain their headings. Plain terminal help still prints the full document with
+its existing empty markers.
 
 Keys and values are case-insensitive. Do not put spaces around `=` or commas.
 Unknown keys or values, duplicate keys or sections, and empty values are usage errors.
@@ -104,7 +108,8 @@ and `az vm -h create` still resolve the `vm create` topic. Once an assignment
 block is present, all topic words must precede `--help`.
 
 The runtime renderer's root, group, and command section definitions pair each
-selector name with its rendering function. Those definitions determine topic
+selector name with its rendering function and, where needed, an emptiness predicate.
+Those definitions determine topic
 applicability and document order, and supply the parser's supported selectors and
 global-help metadata. Add a section to the relevant definition rather than
 maintaining a separate enum or selector-name list. The `arguments` definition
@@ -136,6 +141,11 @@ With an effective online destination, valid section selections do not change the
 destination: print an explanation and open the full topic. Section names and topic
 applicability are still validated before launch. The CLI does not invent Learn
 section anchors or claim to filter the online document.
+
+Fallback and section-selection notices name the actual invocation rather than
+"this topic". A successful browser handoff prints the plain-text message
+`Opening your web browser at <URL>.` without identifying the browser or claiming
+the page has loaded.
 
 `IHelpBrowserLauncher` isolates OS handoff for tests. The production launcher uses
 `Process.Start` with `UseShellExecute`, accepts only prevalidated absolute HTTPS

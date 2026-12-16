@@ -64,10 +64,13 @@ az --help sections=groups
 
 `command` and `group` select the topic's name and summary. `arguments` includes all
 command parameter groups; `global-arguments` selects shared flags separately.
-Selected sections retain their headings and appear in normal document order,
-regardless of list order. No other sections are added. An empty section shows
-`(none)`; a section that doesn't apply to the topic produces a usage error listing
-the available sections. A runnable group root resolves as a command first.
+Selected sections with content retain their headings and appear in normal document
+order, regardless of list order. No other sections are added. A supported but empty
+section prints an explanation naming the command or group and succeeds. A section
+that doesn't apply produces a usage error listing the available sections. Both
+messages include a command to view full terminal help, overriding any online
+preference. Full, unfiltered help keeps its existing layout and empty markers.
+A runnable group root resolves as a command first.
 
 Keys and values are case-insensitive. Don't put spaces around `=` or commas, repeat
 keys or sections, or leave values empty. Another option ends the assignment block;
@@ -93,13 +96,16 @@ invocation (`az`), bare-group help (`az vm`), and automatic error help remain in
 the terminal regardless of the preference.
 
 Online help opens the resolved topic's authored HTTPS URL with the operating
-system's default URL handler. The success message confirms only the handoff,
-not that the page loaded. Redirecting stdout doesn't suppress an online request.
+system's default URL handler. After a successful handoff, the CLI prints
+`Opening your web browser at <URL>.` in plain text. This doesn't confirm that the
+page loaded or identify the browser chosen by the OS.
+Redirecting stdout doesn't suppress an online request.
 If sections are supplied with an effective online destination, the CLI explains
 that section selection isn't supported online and opens the full topic. Use
 `output=terminal` to select terminal sections instead.
 
-Topics without an online URL explain the absence and fall back to terminal help.
+Commands or groups without an online URL are named in an explanation and fall
+back to terminal help, as does root help.
 An invalid URL or failed browser handoff produces an error with a terminal-help
 hint. Invalid preference values surface only when explicit help needs the
 preference; `--help output=terminal` bypasses it. Reset the preference with:

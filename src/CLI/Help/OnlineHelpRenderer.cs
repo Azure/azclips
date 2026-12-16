@@ -14,26 +14,26 @@ internal sealed class OnlineHelpRenderer(
     public string[] RenderRoot(IEnumerable<RuntimeHelpGroup> groups, uint? terminalWidth)
     {
         terminal.ValidateRootSelection();
-        return Render(null, () => terminal.RenderRoot(groups, terminalWidth));
+        return Render(null, "az", () => terminal.RenderRoot(groups, terminalWidth));
     }
 
     public string[] RenderGroup(RuntimeHelpGroup group, uint? terminalWidth)
     {
-        terminal.ValidateGroupSelection();
-        return Render(group.OnlineVersion, () => terminal.RenderGroup(group, terminalWidth));
+        terminal.ValidateGroupSelection(group);
+        return Render(group.OnlineVersion, $"az {group.GroupPath}", () => terminal.RenderGroup(group, terminalWidth));
     }
 
     public string[] RenderCommand(RuntimeHelpCommand command, uint? terminalWidth)
     {
-        terminal.ValidateCommandSelection();
-        return Render(command.OnlineVersion, () => terminal.RenderCommand(command, terminalWidth));
+        terminal.ValidateCommandSelection(command);
+        return Render(command.OnlineVersion, $"az {command.CommandPath}", () => terminal.RenderCommand(command, terminalWidth));
     }
 
-    private string[] Render(string? onlineVersion, Func<string[]> renderTerminal)
+    private string[] Render(string? onlineVersion, string invocation, Func<string[]> renderTerminal)
     {
         if (string.IsNullOrWhiteSpace(onlineVersion))
         {
-            return ["Online help is unavailable for this topic; showing terminal help instead.", .. renderTerminal()];
+            return [$"Online help is unavailable for '{invocation}'; showing terminal help instead.", .. renderTerminal()];
         }
         if (!Uri.TryCreate(onlineVersion, UriKind.Absolute, out var destination) ||
             destination.Scheme != Uri.UriSchemeHttps || string.IsNullOrEmpty(destination.Host))
@@ -63,8 +63,8 @@ internal sealed class OnlineHelpRenderer(
         }
 
         return hasSections
-            ? ["Section selection isn't supported for online help; opening the full topic.",
-               $"Sent online help to the OS URL handler: {onlineVersion}"]
-            : [$"Sent online help to the OS URL handler: {onlineVersion}"];
+            ? [$"Section selection isn't supported for online help; opening all help for '{invocation}'.",
+               $"Opening your web browser at {onlineVersion}."]
+            : [$"Opening your web browser at {onlineVersion}."];
     }
 }
