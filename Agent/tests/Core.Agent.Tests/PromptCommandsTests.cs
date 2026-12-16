@@ -8,7 +8,7 @@ public class PromptCommandsTests
     [InlineData("oneshot")]
     [InlineData("inline")]
     public void LoadSystemPrompt_DescribesTheErrorOutputBlock(string entrypoint) =>
-        Assert.Contains($"`<{AgentModeEntry.ErrorOutputTag}>`", ChatAgent.LoadSystemPrompt(AgentFlavor.AzureCli, entrypoint));
+        Assert.Contains($"`<{AgentModeEntry.ErrorOutputTag} id=\"...\">`", ChatAgent.LoadSystemPrompt(AgentFlavor.AzureCli, entrypoint));
 
     [Theory]
     [InlineData("oneshot")]

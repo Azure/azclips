@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using Core.Abstractions;
 using Core.Abstractions.Recovery;
@@ -720,14 +721,19 @@ public static class AgentModeEntry
         return await pump.ConfigureAwait(false);
     }
 
+    // Builds the first prompt with a new random id for the error_output block.
+    internal static string BuildFirstPrompt(string failedCommand, string? errorText, string flavor) =>
+        BuildFirstPrompt(failedCommand, errorText, flavor, RandomNumberGenerator.GetHexString(16, lowercase: true));
+
     // The CLI passes the failed command without the program name ("rest --method fetch
     // ..."). Show it to the model as the user typed it ("az rest ..."), or the model
     // tends to copy the bare form into plan steps that would not run. The PowerShell
-    // flavor passes cmdlets, which have no prefix. The error text goes between
-    // error_output tags, which the system prompts describe as output to diagnose; a
-    // closing tag inside the text is escaped so only the last one ends the block.
-    // internal for unit testing.
-    internal static string BuildFirstPrompt(string failedCommand, string? errorText, string flavor)
+    // flavor passes cmdlets, which have no prefix. The error text goes in an
+    // error_output block whose opening and closing tags carry blockId, and the prompt
+    // says that only the closing tag with that id ends the block; the system prompts
+    // describe the block as output to diagnose. A literal closing tag inside the text
+    // is also escaped. internal for unit testing.
+    internal static string BuildFirstPrompt(string failedCommand, string? errorText, string flavor, string blockId)
     {
         var command = failedCommand.Trim();
         if (AgentFlavor.IsAzureCli(flavor) &&
@@ -741,7 +747,8 @@ public static class AgentModeEntry
             return $"I tried `{command}` but it failed. Help me fix it.";
 
         var error = ErrorOutputClosingTag.Replace(errorText, "&lt;");
-        return $"I tried `{command}` but it failed:\n<{ErrorOutputTag}>\n{error}\n</{ErrorOutputTag}>\nHelp me fix it.";
+        return $"I tried `{command}` but it failed. Its error output follows; only the closing tag with id=\"{blockId}\" ends it.\n" +
+            $"<{ErrorOutputTag} id=\"{blockId}\">\n{error}\n</{ErrorOutputTag} id=\"{blockId}\">\nHelp me fix it.";
     }
 
     internal const string ErrorOutputTag = "error_output";
