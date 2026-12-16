@@ -11,8 +11,9 @@ integration points below.
    our existing intermediate representation (IR). Use `typespec-bicep` for
    derived schemas and generate reusable typed resource inputs and bindings.
 2. **Qualify before packaging.** Check complete writable-contract coverage
-   against an independent source/IR inventory. Exercise valid variants through
-   the generated composition path, derive compiler-negative controls, and run
+   against the selected create contract in the existing IR. Exercise valid
+   variants through the generated composition path, derive compiler-negative
+   controls, and run
    public `build` / `build-params` probes. Require zero diagnostics for positive
    cases, expected diagnostics for negative controls, and correct ARM/parameter
    bindings. Only PASS assets are eligible; FAIL / UNKNOWN blocks use.
@@ -25,11 +26,11 @@ integration points below.
 ```mermaid
 flowchart TB
     accTitle: TypeSpec-derived Bicep resource creation
-    accDescr: Independent source coverage, compiler probes and ARM/parameter checks qualify generated assets at build time. Only passing assets enter runtime composition, which uses the same pinned compiler and separate deployment parameters.
+    accDescr: The create contract already captured in the existing IR supplies expected coverage for compiler probes and ARM/parameter checks. Only passing assets enter runtime composition, which uses the same pinned compiler and separate deployment parameters.
     subgraph build["Build time"]
-        source["Selected TypeSpec contract"] --> generate["Typed inputs + bindings<br/>typespec-bicep + AzClips<br/>IR/codegen"]
+        source["Selected TypeSpec contract<br/>Captured in existing IR"] --> generate["Typed inputs + bindings<br/>typespec-bicep + AzClips<br/>IR/codegen"]
         generate --> qualify["Qualify composition<br/>Pinned stock Bicep + catalogue<br/>Source coverage + valid/negative probes<br/>Diagnostics + ARM/parameters"]
-        source -->|"Independent<br/>source/IR inventory"| qualify
+        source -->|"Create contract<br/>from existing IR"| qualify
         qualify -->|PASS| assets["Qualified assets"]
         qualify -->|FAIL / UNKNOWN| blocked["Not eligible"]
     end
@@ -53,9 +54,10 @@ flowchart TB
 - **Use the stock compiler as an opaque unit.** Pin the compiler distribution,
   bundled Azure catalogue, and configuration. Our emitted schemas support
   generation; they do not replace the compiler's resource definitions.
-- **Verify more than compilation success.** Independent coverage and
-  ARM/parameter checks must catch omissions and same-typed binding swaps.
-  Finite fixtures alone do not prove complete semantic parity.
+- **Verify more than compilation success.** Compare generated inputs, bindings,
+  and ARM/parameters against the existing IR create contract, not expectations
+  inferred from those generated bindings. Catch omissions and same-typed swaps;
+  finite fixtures alone do not prove complete semantic parity.
 - **Keep values and execution responsibilities separate.** Concrete values,
   especially secrets, remain deployment parameters rather than Bicep source.
   Shared value validation and reference preflight remain necessary. Compilation
@@ -77,9 +79,9 @@ provide additional context.
 
 ### 1. Is this a sound qualification approach?
 
-Would source-derived coverage, public compilation, negative controls, and
-ARM/parameter binding checks adequately qualify our artifacts against the stock
-compiler? What additional evidence would you require?
+Would coverage against the existing IR create contract, public compilation,
+negative controls, and ARM/parameter binding checks adequately qualify our
+artifacts against the stock compiler? What additional evidence would you require?
 
 - Which public commands, configuration, and analyzer rules provide the strongest
   applicable checks, including `resourceInput<>` and nested parameter types?

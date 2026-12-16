@@ -75,8 +75,9 @@ Node.js toolchain.
 #### Build-time generation and qualification
 
 Qualification is an architectural build-time stage, not only a later test
-activity. An independent source/IR inventory drives valid variants through the
-actual generated composition path and supplies expected ARM/parameter paths.
+activity. The selected create contract already captured in the existing IR
+drives valid variants through the actual generated composition path and supplies
+expected ARM/parameter paths.
 Derive compiler-negative controls by mutating the valid Bicep/parameter fixtures.
 Only complete, passing coverage can release qualified assets.
 See the [public compiler qualification protocol](#public-compiler-qualification-protocol)
@@ -85,7 +86,7 @@ for the detailed checks and limits.
 ```mermaid
 flowchart TB
     accTitle: Shared generation and resource qualification
-    accDescr: One TypeSpec and IR pipeline generates HTTP and template artifacts. Independent source coverage drives variant and negative-control fixtures. Public compiler diagnostics and positive ARM/parameter outputs are checked before complete passing coverage releases qualified assets.
+    accDescr: One TypeSpec and IR pipeline generates HTTP and template artifacts. The create contract already captured in that IR supplies expected coverage for variant fixtures, compiler diagnostics and ARM/parameter checks before qualified assets are released.
     subgraph baseline["Shared, pinned generation baseline"]
         direction LR
         source["TypeSpec sources<br/>Pinned resource API selections"]
@@ -98,7 +99,7 @@ flowchart TB
     baseline --> template["Template input artifacts<br/>Typed resources and bindings"]
     subgraph qualification["Build-time qualification protocol"]
         direction TB
-        inventory["Audit TypeSpec + IR coverage<br/>Independent expected contract<br/>Writable paths + semantics"]
+        expected["Verify source-to-IR coverage<br/>Create contract from existing IR<br/>Writable paths + semantics"]
         cases["Build valid variant fixtures<br/>Actual typed inputs + composer<br/>Exercise validator + serializer"]
         negatives["Derive compiler-negative controls<br/>Mutate Bicep or parameter fixtures"]
         compiler["Pinned stock Bicep distribution<br/>Bundled Azure catalogue"]
@@ -106,18 +107,18 @@ flowchart TB
         diagnostics["Check diagnostics<br/>Positive: zero diagnostics<br/>Negative: expected diagnostics"]
         outputs["Check ARM + separate parameters<br/>Expected wire paths + marker values<br/>Reject dropped or swapped values"]
         gate{"Complete source + case coverage<br/>and all checks pass?"}
-        inventory --> cases
+        expected --> cases
         cases -->|Positive fixtures| probes
         cases --> negatives -->|Negative fixtures| probes
         compiler --> probes
         probes --> diagnostics --> gate
         probes -->|Positive outputs| outputs --> gate
-        inventory --> outputs
-        inventory --> gate
+        expected --> outputs
+        expected --> gate
         cases -->|Coverage evidence| gate
     end
-    source --> inventory
-    ir --> inventory
+    source --> expected
+    ir --> expected
     template --> cases
     http -.->|Same-baseline verification| gate
     gate -->|PASS| qualified["Resource-qualified template assets<br/>and qualification evidence"]
@@ -131,7 +132,7 @@ flowchart TB
     class source,compiler sourceNode
     class ir,generate,cases,negatives,probes processNode
     class http,template,qualified artifactNode
-    class inventory,diagnostics,outputs,gate gateNode
+    class expected,diagnostics,outputs,gate gateNode
     class blocked blockedNode
     style baseline fill:#f8fafc,stroke:#64748b,color:#0f172a
     style qualification fill:#f8fafc,stroke:#64748b,color:#0f172a
@@ -546,10 +547,12 @@ declaration syntax is neither a prerequisite nor proof of eligibility.
 
 ### Public compiler qualification protocol
 
-Keep the expected writable-contract inventory independent of the generated
-bindings under test. Derive it from the selected TypeSpec contract and verified
-IR coverage, not by enumerating the bindings and declaring those paths complete.
-Existing source/IR structural audits remain necessary.
+Use the selected create contract already captured in the existing IR as the
+expected coverage for generated inputs, bindings, and ARM/parameters. Traverse
+that metadata rather than introducing another inventory schema or API model.
+Do not derive expected coverage from the generated bindings being tested.
+Keep source-to-IR structural checks and verify that required metadata is present;
+add reusable metadata to the existing IR only for confirmed gaps.
 
 1. Generate valid cases through the actual generated input/composition path
    covering every writable member and relevant type/variant branch. Include
@@ -897,7 +900,7 @@ before production readiness is claimed; this design does not invent thresholds.
 | --- | --- |
 | Generation baseline | Reject mismatched source revisions, API-version selections, and stale artifacts; block unproven provenance while allowing different resources to use their selected versions. |
 | Contract preservation | Full writable paths, nested-name metadata, nullable numeric bounds, collections/dictionaries, unions, and fixed/extensible enums. |
-| Public compiler qualification | Independent source coverage, valid variants, warning-only negative controls, same-typed binding swaps/drops, emitted ARM/parameters, and actual parameter serialization without private metadata dependencies. |
+| Public compiler qualification | Coverage against the existing IR create contract, valid variants, warning-only negative controls, same-typed binding swaps/drops, emitted ARM/parameters, and actual parameter serialization without private metadata dependencies. |
 | Shared validation | Finalized API/template values, nested constraints, requiredness, omission/null, symbolic-value handling, and safe sensitive-input errors. |
 | Reference preflight | Existing/missing/unauthorized/failed reads, compatibility checks, no existence probe for same-deployment resources, and no writes on preflight failure. |
 | Composition | Create/reference combinations, new subnet in an existing VNet, and repeated resources where claimed; preserve parameter values and bindings. |
@@ -1046,7 +1049,7 @@ All checklist items below are pending production work, not completed POC claims.
   without a parallel hand-maintained schema or universal orchestration planner.
 - [ ] Implement the build-time PASS/FAIL/UNKNOWN gate with property/stage
   diagnostics and invalidation on relevant source/toolchain changes.
-- [ ] Implement independent source coverage, valid variant fixtures,
+- [ ] Implement coverage checks against existing IR create contracts, valid variant fixtures,
   zero-diagnostic public builds, negative controls, and ARM/parameter binding
   checks through the actual generated/composition path and runtime serializer.
 - [ ] Exercise legacy/generic declarations, nested naming metadata, nullable
