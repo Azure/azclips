@@ -64,10 +64,19 @@ def add_entries(data: dict, reports: list[dict], commit: dict, date_ms: int) -> 
         if not benches:
             continue
         entries = data["entries"].setdefault(name, [])
-        published = [entry.get("commit") or {} for entry in entries if isinstance(entry, dict)]
-        if any(item.get("id") == commit["id"] for item in published):
-            print(f"{name}: {commit['id'][:7]} is already published.")
+        existing = next((entry for entry in entries if isinstance(entry, dict)
+                         and (entry.get("commit") or {}).get("id") == commit["id"]), None)
+        if existing is not None:
+            # A rerun can recover distributions a partial build missed; published values stay as they were.
+            present = {bench.get("name") for bench in existing.get("benches") or []}
+            missing = [bench for bench in benches if bench["name"] not in present]
+            if missing:
+                existing["benches"] = (existing.get("benches") or []) + missing
+                changed = True
+            else:
+                print(f"{name}: {commit['id'][:7]} is already published.")
             continue
+        published = [entry.get("commit") or {} for entry in entries if isinstance(entry, dict)]
         later = [time for time in (_time(item.get("timestamp")) for item in published) if time]
         if commit_time and any(time > commit_time for time in later):
             warn(f"{name} already shows a later commit, so {commit['id'][:7]} is not inserted.")

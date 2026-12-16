@@ -46,10 +46,21 @@ class RenderCommentTests(unittest.TestCase):
             folder = Path(root, "CLI", "linux-x64")
             folder.mkdir(parents=True)
             folder.joinpath("lean.json").write_text('{"rid": "linux-x64", "variant": "lean", '
-                                                    '"package_size": 1, "disk_size": 2}')
+                                                    '"package_size": 1, "disk_size": 2, "file_count": 1}')
             folder.joinpath("full.json").write_text("not json")
             self.assertEqual(len(comment.load_reports(Path(root))), 1)
             self.assertEqual(comment.load_reports(Path(root, "missing")), [])
+
+    def test_untrusted_report_text_never_reaches_the_comment(self):
+        evil = "x\n# heading [click](http://evil) @someone"
+        self.assertIsNone(comment.sanitize_report({**report("lean", 1, 2), "rid": evil}))
+        self.assertIsNone(comment.sanitize_report({**report("lean", 1, 2), "variant": evil}))
+        self.assertIsNone(comment.sanitize_report({**report("lean", 1, 2), "package_size": "1"}))
+        components = [{"name": evil, "kind": "extension", "disk_size": 1, "file_count": 1},
+                      {"name": "Compute.Vm", "kind": "extension", "disk_size": 1, "file_count": 1},
+                      {"name": "(core runtime)", "kind": "core", "disk_size": 1, "file_count": 1}]
+        clean = comment.sanitize_report({**report("lean", 1, 2), "components": components})
+        self.assertEqual(["Compute.Vm", "(core runtime)"], [item["name"] for item in clean["components"]])
 
 
 if __name__ == "__main__":

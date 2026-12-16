@@ -45,6 +45,16 @@ class PublishBuildSizeTests(unittest.TestCase):
             self.assertFalse(self.publish(root, [report(package=50)], SHA, "2026-12-01T00:00:00Z", 3))
             self.assertEqual(100, publish.load_baseline(root / publish.DATA_PATH)[0]["package_size"])
 
+    def test_republishing_a_commit_adds_only_the_missing_distributions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertTrue(self.publish(root, [report(package=100)]))
+            both = [report(package=999), report("win-x64", package=90, disk=250)]
+            self.assertTrue(self.publish(root, both))
+            baseline = {(item["rid"], item["variant"]): item for item in publish.load_baseline(root / publish.DATA_PATH)}
+            self.assertEqual(100, baseline[("linux-x64", "lean")]["package_size"])
+            self.assertEqual(90, baseline[("win-x64", "lean")]["package_size"])
+
     def test_missing_or_bad_baseline_is_empty(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "data.js"

@@ -124,6 +124,9 @@
               if (!seen.has(point.commit.id)) { seen.add(point.commit.id); commits.push(point.commit); }
             }
           }
+          // Distributions can publish for different commits, so order the axis by commit time.
+          const when = commit => Date.parse(commit.timestamp) || 0;
+          commits.sort((a, b) => when(a) - when(b));
           const datasets = [...benches.entries()].map(([name, points], index) => {
             const byCommit = new Map(points.map(point => [point.commit.id, point.value]));
             const line = color(name, index);

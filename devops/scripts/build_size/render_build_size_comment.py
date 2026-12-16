@@ -9,22 +9,55 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
-from measure_build_size import mib, render_summary, signed_mib
+from measure_build_size import CORE_NAME, RIDS, mib, render_summary, signed_mib, warn
 
 MARKER = "<!-- build-size-results -->"
+
+
+COMPONENT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
+
+
+def _size(value) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def sanitize_report(report) -> dict | None:
+    """Keep only values this tool can have produced, since a fork's build writes the reports.
+
+    The comment is posted by the bot, so free text from a report must not reach it. Returns
+    None for a report that is not usable, and drops components with unrecognised names.
+    """
+    if not isinstance(report, dict):
+        return None
+    rid, variant = report.get("rid"), report.get("variant")
+    if rid not in RIDS or variant not in ("lean", "full"):
+        return None
+    if not all(_size(report.get(key)) for key in ("package_size", "disk_size", "file_count")):
+        return None
+    components = []
+    for item in report.get("components") or []:
+        name = item.get("name") if isinstance(item, dict) else None
+        if isinstance(name, str) and (name == CORE_NAME or COMPONENT_NAME.fullmatch(name)) and _size(item.get("disk_size")) \
+                and item.get("kind") in ("core", "extension") and _size(item.get("file_count")):
+            components.append({key: item[key] for key in ("name", "kind", "disk_size", "file_count")})
+        else:
+            warn(f"Ignoring a component with an unrecognised name or size in {rid} {variant}.")
+    return {"rid": rid, "variant": variant, "package_size": report["package_size"],
+            "disk_size": report["disk_size"], "file_count": report["file_count"], "components": components}
 
 
 def load_reports(root: Path) -> list[dict]:
     reports = []
     for path in sorted(root.glob("*/*/*.json")) if root.is_dir() else []:
         try:
-            report = json.loads(path.read_text(encoding="utf-8"))
+            report = sanitize_report(json.loads(path.read_text(encoding="utf-8")))
         except (OSError, ValueError):
             continue
-        if isinstance(report, dict) and {"rid", "variant", "package_size", "disk_size"} <= report.keys():
+        if report:
             reports.append(report)
     return reports
 
