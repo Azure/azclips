@@ -52,7 +52,7 @@ export function resolveOperationApiVersion(
   }
 
   const parameter = parameters[0];
-  if (!parameter) return { stamp: sourceDefault };
+  if (!parameter) return { stamp: { ...sourceDefault, value: "unknown" } };
 
   // The instantiated raw property retains generic-spread literals even when
   // TCGC normalizes a client-level parameter for version projection.

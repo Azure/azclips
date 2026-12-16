@@ -140,9 +140,11 @@ does not replace explicit fixed operation versions.
 A dynamic or multi-valued binding without a supported version projection is a
 generation error identifying the operation. Multiple version bindings on one
 operation are also an error, rather than choosing an arbitrary binding.
-Unversioned APIs do not need a version parameter. The IR retains `"unknown"`
-when no source default or operation version exists for schema compatibility,
-but command projection never sends this sentinel on the wire.
+Operations without a declared version binding do not inherit a wire version,
+even in a versioned service. The IR retains `"unknown"` for those operations
+and for unavailable source defaults for schema compatibility, but command
+projection never sends this sentinel on the wire. Paging reinjection retains
+the consumed version's wire metadata without referencing a removed input.
 
 ## Orchestration
 

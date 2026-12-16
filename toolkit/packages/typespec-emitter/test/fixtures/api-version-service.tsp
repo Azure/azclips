@@ -1,4 +1,5 @@
 import "@typespec/http";
+import "@azure-tools/typespec-azure-core";
 
 using TypeSpec.Http;
 
@@ -10,8 +11,26 @@ model FixedVersion<V extends string> {
   @query("api-version") selectedVersion: V;
 }
 
+model PagingOptions {
+  ...FixedVersion<"2020-01-01">;
+  @query filter?: string;
+}
+
+model WidgetPage {
+  @pageItems items: string[];
+  @nextLink next?: Azure.Core.Legacy.parameterizedNextLink<[
+    PagingOptions.selectedVersion,
+    PagingOptions.filter
+  ]>;
+}
+
 @route("/widgets")
 interface Widgets {
+  @list
+  @get
+  @route("/paged")
+  list(...PagingOptions): WidgetPage;
+
   @get
   read(
     ...FixedVersion<"2020-01-01">,

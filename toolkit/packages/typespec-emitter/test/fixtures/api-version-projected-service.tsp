@@ -17,6 +17,10 @@ enum Versions {
 @route("/widgets")
 interface Widgets {
   @get
+  @route("/health")
+  health(@query version?: string, @header("x-trace") trace?: string): string;
+
+  @get
   projected(@query("api-version") revision: Versions): string;
 
   @get

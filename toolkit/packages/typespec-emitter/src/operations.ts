@@ -112,7 +112,7 @@ function methodToOperation(
     });
   }
 
-  const semantics = semanticsFor(ctx, method, id);
+  const semantics = semanticsFor(ctx, method, id, version.parameter);
   const access = accessFrom(method.access);
 
   const op: IROperation = {

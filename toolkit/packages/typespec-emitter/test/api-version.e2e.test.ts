@@ -120,6 +120,32 @@ describe("operation-specific API versions through command projection", () => {
     const command = commands(fixed.ir).find((command) => command.name === "HealthWidgets")!;
     expect(command.steps[0]!.request.query.map((entry) => entry.wireName)).toEqual(["version"]);
   });
+
+  it("does not inherit a service version when the operation declares no version binding", () => {
+    for (const result of [projected, selected]) {
+      const health = result.ir.operations.find((operation) => operation.name === "health")!;
+      expect(health.apiVersion.value).toBe("unknown");
+      const command = commands(result.ir).find((command) => idEquals(command.steps[0]!.operation, health.id))!;
+      expect(command.steps[0]!.request.query.map((entry) => entry.wireName)).toEqual(["version"]);
+      const headers = command.steps[0]!.request.headers.map((entry) => entry.wireName);
+      expect(headers).toContain("x-trace");
+      expect(headers).not.toContain("api-version");
+      expect(headers).not.toContain("x-ms-version");
+    }
+  });
+
+  it("keeps reinjected fixed-version wire metadata without referencing a consumed parameter", () => {
+    const list = fixed.ir.operations.find((operation) => operation.name === "list")!;
+    const reinjected = list.semantics!.pageable!.sdk.nextLinkReinjectedParameters;
+    expect(reinjected).toHaveLength(2);
+    expect(reinjected[0]!.bindings).toEqual([{ location: "query", path: ["api-version"] }]);
+    const filter = list.queryParameters.find((parameter) => parameter.wireName === "filter")!;
+    expect(reinjected[1]!.bindings).toEqual([{ location: "query", path: ["filter"], parameter: filter.id }]);
+    const command = commands(fixed.ir).find((command) => idEquals(command.steps[0]!.operation, list.id))!;
+    expect(command.parameters.some((parameter) => parameter.name === "SelectedVersion")).toBe(false);
+    expect(command.steps[0]!.request.query.filter((entry) => entry.wireName === "api-version"))
+      .toEqual([{ wireName: "api-version", value: { kind: "literal", text: "2020-01-01" } }]);
+  });
 });
 
 it("reports unresolved or conflicting operation bindings without emitting executable placeholders", async () => {
