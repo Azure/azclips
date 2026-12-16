@@ -10,9 +10,14 @@ namespace Core.Runtime;
 public class HttpPipelineService(
     IHttpTerminateHandler httpTerminateHandler,
     ITracingInterceptor tracingInterceptor,
-    IRequestHeadersHandler requestHeadersHandler) : IHttpPipelineService
+    IUserAgentProvider userAgentProvider) : IHttpPipelineService
 {
     public SendAsyncStep HttpPipelineTerminatingStep => httpTerminateHandler.SendAsync;
     public SendAsyncStep HttpRequestMessageTracingStep => tracingInterceptor.SendAsync;
-    public SendAsyncStep HttpAddRequestHeadersStep => requestHeadersHandler.SendAsync;
+    public SendAsyncStep HttpAddRequestHeadersStep => (request, callback, next) =>
+    {
+        RequestHeaders.EnsureClientRequestId(request);
+        RequestHeaders.EnsureUserAgent(request, userAgentProvider.UserAgent);
+        return next.SendAsync(request, callback);
+    };
 }

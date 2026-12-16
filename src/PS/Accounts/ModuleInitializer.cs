@@ -14,6 +14,10 @@ public class ModuleInitializer : IModuleAssemblyInitializer, IModuleAssemblyClea
 {
     private const string FirstPartyApplicationId = "1950a258-227b-4e31-a9cf-717495945fc2";
 
+    public static void RegisterUserAgent(IServiceCollection services) =>
+        services.AddSingleton<IUserAgentProvider>(sp => new UserAgentProvider(
+            $"AzurePowershell/{sp.GetRequiredService<IProductVersionProvider>().ProductVersion} {RequestHeaders.PreviewProduct}"));
+
     public void OnImport()
     {
         var clock = TimeProvider.System;
@@ -30,6 +34,7 @@ public class ModuleInitializer : IModuleAssemblyInitializer, IModuleAssemblyClea
                 services.AddSingleton<IArgumentParsingProvider, PSArgumentParsingProvider>();
                 services.AddSingleton<ITelemetryProvider, PSTelemetryProvider>();
                 services.AddSingleton<IProductVersionProvider, PSVersionProvider>();
+                RegisterUserAgent(services);
             });
             AzclipsServiceProvider.Initialize(
                 new ClientMetadata(ClientType.PowerShell, FirstPartyApplicationId));

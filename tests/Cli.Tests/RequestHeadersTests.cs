@@ -11,33 +11,41 @@ namespace Cli.Tests;
 
 public class RequestHeadersTests
 {
+    [Fact]
+    public void EnsureClientRequestId_PreservesExistingId()
+    {
+        using var request = new HttpRequestMessage();
+        request.Headers.Add(RequestHeaders.ClientRequestIdHeaderName, "caller-id");
+
+        RequestHeaders.EnsureClientRequestId(request);
+
+        Assert.Equal("caller-id",
+            Assert.Single(request.Headers.GetValues(RequestHeaders.ClientRequestIdHeaderName)));
+    }
+
     [Theory]
     [InlineData("1.2.3")]
     [InlineData("1.2.3;bad")]
-    public void EnsureHeaders_PreservesCallerIdAndAppendsHostOnlyOnce(string version)
+    public void EnsureUserAgent_AppendsHostOnlyOnce(string version)
     {
-        var userAgent = RequestHeaders.CreateUserAgent(new ClientMetadata(ClientType.CLI, "test-app-id"),
-            Mock.Of<IProductVersionProvider>(p => p.ProductVersion == version));
+        var userAgent = $"AZURECLI/{version} {RequestHeaders.PreviewProduct}";
         using var request = new HttpRequestMessage();
         request.Headers.UserAgent.ParseAdd("MyTool/1");
-        request.Headers.Add(RequestHeaders.ClientRequestIdHeaderName, "caller-id");
 
-        RequestHeaders.EnsureHeaders(request, userAgent);
-        RequestHeaders.EnsureHeaders(request, userAgent);
+        RequestHeaders.EnsureUserAgent(request, userAgent);
+        RequestHeaders.EnsureUserAgent(request, userAgent);
 
-        Assert.Equal("caller-id", Assert.Single(request.Headers.GetValues(RequestHeaders.ClientRequestIdHeaderName)));
-        Assert.Equal($"MyTool/1 AZURECLI/{version} azclips/public-preview",
+        Assert.Equal($"MyTool/1 {userAgent}",
             string.Join(" ", request.Headers.GetValues("User-Agent")));
     }
 
     [Theory]
-    [InlineData(ClientType.CLI, "1.2.3", "MyTool/1 AZURECLI/1.2.3 azclips/public-preview")]
-    [InlineData(ClientType.PowerShell, "2.0", "MyTool/1 AzurePowershell/2.0 azclips/public-preview")]
-    [InlineData(ClientType.CLI, "1.2.3;bad", "MyTool/1 AZURECLI/1.2.3;bad azclips/public-preview")]
-    [InlineData(ClientType.TUI, "1.2.3", "MyTool/1")]
-    public async Task Pipeline_AppliesHeadersAndForwardsOnce(ClientType host, string version, string expected)
+    [InlineData("1.2.3", "MyTool/1 AZURECLI/1.2.3 azclips/public-preview")]
+    [InlineData("1.2.3;bad", "MyTool/1 AZURECLI/1.2.3;bad azclips/public-preview")]
+    [InlineData(null, "MyTool/1")]
+    public async Task Pipeline_AppliesHeadersAndForwardsOnce(string? cliVersion, string expected)
     {
-        using var provider = CreateProvider(host, version);
+        using var provider = CreateProvider(cliVersion);
         var step = provider.GetRequiredService<IHttpPipelineService>().HttpAddRequestHeadersStep;
         using var request = new HttpRequestMessage();
         request.Headers.UserAgent.ParseAdd("MyTool/1");
@@ -59,7 +67,7 @@ public class RequestHeadersTests
     [Fact]
     public async Task Pipeline_PreservesRequestIdAcrossRetries()
     {
-        using var provider = CreateProvider(ClientType.CLI, "0.0.0-test");
+        using var provider = CreateProvider("0.0.0-test");
         var observedIds = new List<string>();
         var observedUserAgents = new List<string>();
         var terminal = new SendAsyncTerminalFactory((request, _) =>
@@ -86,9 +94,15 @@ public class RequestHeadersTests
         Assert.Equal([TestUserAgent.Expected, string.Empty], observedUserAgents);
     }
 
-    private static ServiceProvider CreateProvider(ClientType host, string version) =>
-        new ServiceCollection().RegisterRuntimeServices()
-            .AddSingleton(new ClientMetadata(host, "test-app-id"))
-            .AddSingleton(Mock.Of<IProductVersionProvider>(p => p.ProductVersion == version))
-            .BuildServiceProvider();
+    private static ServiceProvider CreateProvider(string? cliVersion)
+    {
+        var services = new ServiceCollection().RegisterRuntimeServices();
+        if (cliVersion is not null)
+        {
+            services.AddSingleton(Mock.Of<IProductVersionProvider>(p => p.ProductVersion == cliVersion));
+            Core.Cli.Program.RegisterUserAgent(services);
+        }
+
+        return services.BuildServiceProvider();
+    }
 }

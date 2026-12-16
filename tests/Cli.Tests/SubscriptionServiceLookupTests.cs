@@ -6,7 +6,6 @@ using System.Text;
 using Core.Abstractions;
 using Core.Authentication;
 using Core.Runtime;
-using Core.Runtime.Handler;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 
@@ -160,13 +159,13 @@ public class SubscriptionServiceLookupTests
         }));
         var version = new Mock<IProductVersionProvider>();
         version.SetupGet(p => p.ProductVersion).Returns("0.0.0-test");
-        using var provider = new ServiceCollection().RegisterRuntimeServices()
+        var services = new ServiceCollection().RegisterRuntimeServices()
             .RegisterAuthenticationServices()
             .AddSingleton(http)
             .AddSingleton(Mock.Of<ILoggingService>())
-            .AddSingleton(new ClientMetadata(ClientType.CLI, "test-app-id"))
-            .AddSingleton(version.Object)
-            .BuildServiceProvider();
+            .AddSingleton(version.Object);
+        Core.Cli.Program.RegisterUserAgent(services);
+        using var provider = services.BuildServiceProvider();
         provider.GetRequiredService<IHttpPipelineService>();
         var service = provider.GetRequiredService<ISubscriptionService>();
 
@@ -255,6 +254,5 @@ internal static class TestUserAgent
 {
     public const string Expected = "AZURECLI/0.0.0-test azclips/public-preview";
     public static SubscriptionService CreateService(HttpClient http) => new(http, Mock.Of<ILoggingService>(),
-        new RequestHeadersHandler(new ClientMetadata(ClientType.CLI, "test-app-id"),
-            Mock.Of<IProductVersionProvider>(p => p.ProductVersion == "0.0.0-test")));
+        new UserAgentProvider(Expected));
 }

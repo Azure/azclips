@@ -35,6 +35,10 @@ public class Program
 
     private static OutputStreams streams = BuildStreams(LogLevel.Info, OutputFormat.Json, OutputFormat.Tsv);
 
+    public static void RegisterUserAgent(IServiceCollection services) =>
+        services.AddSingleton<IUserAgentProvider>(sp => new UserAgentProvider(
+            $"AZURECLI/{sp.GetRequiredService<IProductVersionProvider>().ProductVersion} {RequestHeaders.PreviewProduct}"));
+
     public static async Task<int> Main(string[] args)
     {
         var timing = new CommandTiming();
@@ -98,6 +102,7 @@ public class Program
                 services.AddSingleton<ITelemetryProvider, CLITelemetryProvider>();
                 services.AddSingleton<ITelemetryLayerScopeFactory, TelemetryLayerScopeFactory>();
                 services.AddSingleton<ICommandTelemetryContext, CommandTelemetryContext>();
+                RegisterUserAgent(services);
             });
             AzclipsServiceProvider.Initialize(new ClientMetadata(_clientType, FirstPartyApplicationId));
         }

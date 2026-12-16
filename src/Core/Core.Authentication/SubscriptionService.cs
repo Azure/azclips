@@ -4,16 +4,15 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Core.Abstractions;
-using Core.Abstractions.Runtime.Handler;
 
 namespace Core.Authentication;
 
 /// <summary>Lists subscriptions with the supplied ARM token, outside the normal auth pipeline.</summary>
-public class SubscriptionService(HttpClient httpClient, ILoggingService logger, IRequestHeadersHandler? requestHeadersHandler)
+public class SubscriptionService(HttpClient httpClient, ILoggingService logger, IUserAgentProvider userAgentProvider)
     : ISubscriptionService
 {
     public SubscriptionService(HttpClient httpClient, ILoggingService logger)
-        : this(httpClient, logger, null)
+        : this(httpClient, logger, UserAgentProvider.None)
     {
     }
 
@@ -170,15 +169,8 @@ public class SubscriptionService(HttpClient httpClient, ILoggingService logger, 
     {
         var request = new HttpRequestMessage(method, uri);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-        if (requestHeadersHandler is null)
-        {
-            RequestHeaders.EnsureClientRequestId(request);
-        }
-        else
-        {
-            requestHeadersHandler.EnsureHeaders(request);
-        }
-
+        RequestHeaders.EnsureClientRequestId(request);
+        RequestHeaders.EnsureUserAgent(request, userAgentProvider.UserAgent);
         return request;
     }
 

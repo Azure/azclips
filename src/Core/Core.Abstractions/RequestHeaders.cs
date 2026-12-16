@@ -6,13 +6,7 @@ namespace Core.Abstractions;
 public static class RequestHeaders
 {
     public const string ClientRequestIdHeaderName = "x-ms-client-request-id";
-    private const string PreviewProduct = "azclips/public-preview";
-
-    public static void EnsureHeaders(HttpRequestMessage request, string? userAgent)
-    {
-        EnsureClientRequestId(request);
-        EnsureUserAgent(request, userAgent);
-    }
+    public const string PreviewProduct = "azclips/public-preview";
 
     public static void EnsureClientRequestId(HttpRequestMessage request)
     {
@@ -22,14 +16,6 @@ public static class RequestHeaders
             request.Headers.TryAddWithoutValidation(ClientRequestIdHeaderName, Guid.NewGuid().ToString());
         }
     }
-
-    public static string? CreateUserAgent(ClientMetadata clientMetadata, IProductVersionProvider versionProvider) =>
-        clientMetadata.ClientType switch
-        {
-            ClientType.CLI => $"AZURECLI/{versionProvider.ProductVersion} {PreviewProduct}",
-            ClientType.PowerShell => $"AzurePowershell/{versionProvider.ProductVersion} {PreviewProduct}",
-            _ => null
-        };
 
     public static void EnsureUserAgent(HttpRequestMessage request, string? userAgent)
     {

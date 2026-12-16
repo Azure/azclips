@@ -193,10 +193,12 @@ internal sealed class ScenarioHost : IDisposable
             {
                 services.AddSingleton<PropertyParser>();
                 services.AddSingleton<IArgumentParsingProvider, CLIArgumentParsingProvider>();
+                Core.Cli.Program.RegisterUserAgent(services);
             }
             else
             {
                 services.AddSingleton<IArgumentParsingProvider, Microsoft.Azure.Azclips.Cmdlets.Accounts.PSArgumentParsingProvider>();
+                Microsoft.Azure.Azclips.Cmdlets.Accounts.ModuleInitializer.RegisterUserAgent(services);
             }
         });
         // MSAL scopes cached accounts by client id, so live auth must use the id the surface signs in with.
