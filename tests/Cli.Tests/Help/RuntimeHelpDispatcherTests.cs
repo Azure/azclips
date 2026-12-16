@@ -50,7 +50,7 @@ public class RuntimeHelpDispatcherTests
         var dispatcher = CreateDispatcher([], output, renderer: renderer);
 
         Assert.Equal(0, dispatcher.RenderExtensionHelp(["version"]));
-        Assert.Contains("unavailable", output.ToString());
+        Assert.Contains("Online help is not available for 'az version'. Showing terminal help.", output.ToString());
         Assert.Contains("az version:", output.ToString());
     }
 

@@ -33,7 +33,7 @@ internal sealed class OnlineHelpRenderer(
     {
         if (string.IsNullOrWhiteSpace(onlineVersion))
         {
-            return [$"Online help is unavailable for '{invocation}'; showing terminal help instead.", .. renderTerminal()];
+            return [$"Online help is not available for '{invocation}'. Showing terminal help.", .. renderTerminal()];
         }
         if (!Uri.TryCreate(onlineVersion, UriKind.Absolute, out var destination) ||
             destination.Scheme != Uri.UriSchemeHttps || string.IsNullOrEmpty(destination.Host))

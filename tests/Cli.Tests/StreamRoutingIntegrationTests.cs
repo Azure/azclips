@@ -494,7 +494,7 @@ public class StreamRoutingIntegrationTests
         var (exit, stdout, stderr) = await RunCliWithConfigurationAsync(configuration, args.Split(' '));
 
         Assert.Equal(0, exit);
-        Assert.Contains("Online help is unavailable", stdout);
+        Assert.Contains("Online help is not available", stdout);
         Assert.Contains(expected, stdout);
         Assert.DoesNotContain("ERROR:", stderr);
     }

@@ -124,7 +124,7 @@ public class OnlineHelpTests
 
         var invocation = group ? "az unpublished" : "az vm create";
         Assert.Equal(
-            [$"Online help is unavailable for '{invocation}'; showing terminal help instead.",
+            [$"Online help is not available for '{invocation}'. Showing terminal help.",
              $"No {(group ? "commands" : "examples")} are available for '{invocation}'.",
              $"Run '{invocation} --help output=terminal' to view all help."], lines);
     }
@@ -138,7 +138,7 @@ public class OnlineHelpTests
         var lines = renderer.RenderRoot([], null);
 
         Assert.Equal(
-            ["Online help is unavailable for 'az'; showing terminal help instead.",
+            ["Online help is not available for 'az'. Showing terminal help.",
              "No groups are available for 'az'.",
              "Run 'az --help output=terminal' to view all help."], lines);
     }
