@@ -66,10 +66,10 @@ public class TelemetryRoutingResolverTests
     {
         // Managed-identity profiles deliberately do not persist a TenantId (see
         // ManagedIdentityE2ETests.cs). The boundary lookup still runs, keyed on the identity,
-        // so a token is requested; the stub token is not a JWT, so ARM is never called.
+        // so a token is requested; the stub returns no token, so ARM is never called.
         // SubscriptionId/AuthMethod must be kept and TenantId stays unset.
         var profileService = new StubProfileService(seedDefault: false);
-        var authService = new StubAuthService();
+        var authService = new NoTokenAuthService();
         await profileService.SaveAndActivateProfileAsync(new Profile
         {
             Name = "default",
@@ -188,6 +188,19 @@ public class TelemetryRoutingResolverTests
         Assert.Null(boundary);
         Assert.Null(subscriptionId);
         Assert.Null(authType);
+    }
+
+    private sealed class NoTokenAuthService : StubAuthService
+    {
+        protected override Task<AuthResult> AcquireTokenAsync(
+            string[]? scopes, string? tenantId, CancellationToken cancellationToken) =>
+            Task.FromResult(new AuthResult
+            {
+                AccessToken = string.Empty,
+                ExpiresOn = DateTimeOffset.UtcNow.AddHours(1),
+                Scopes = [],
+                TenantId = string.Empty,
+            });
     }
 
     private sealed class ThrowingProfileService : StubProfileService

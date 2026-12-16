@@ -407,12 +407,26 @@ public class DataBoundaryResolverTests
         Assert.Equal("Global", await home.Cache.GetAsync("managed-identity:msiclient@other"));
     }
 
+    [Fact]
+    public async Task ResolveAsync_ManagedIdentityProfile_AcceptsAnOpaqueToken()
+    {
+        // Entra access tokens are opaque to clients, so the token's format is never checked.
+        using var home = new TestHome();
+        string? lookupToken = null;
+
+        var result = await home.Resolver.ResolveAsync(ManagedIdentityProfile("MSIClient@abc"),
+            _ => Task.FromResult<string?>("opaque-token"),
+            (t, _) => { lookupToken = t; return Task.FromResult<string?>("EU"); },
+            TimeSpan.FromSeconds(1));
+
+        Assert.Equal(new DataBoundaryResolution("EU", DataBoundaryOutcome.Confirmed), result);
+        Assert.Equal("opaque-token", lookupToken);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]
-    [InlineData("not-a-jwt")]
-    [InlineData("header.payload")]
-    public async Task ResolveAsync_ManagedIdentityProfile_UnusableToken_IsAuthenticationUnavailable(string? token)
+    public async Task ResolveAsync_ManagedIdentityProfile_MissingToken_IsAuthenticationUnavailable(string? token)
     {
         using var home = new TestHome();
 

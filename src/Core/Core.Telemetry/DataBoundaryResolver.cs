@@ -143,10 +143,9 @@ public sealed class DataBoundaryResolver(
             return new(null, DataBoundaryOutcome.AuthenticationUnavailable);
         }
 
-        // A managed identity token comes from the identity the key names, so only its shape is checked.
-        if (string.IsNullOrEmpty(token) || !(boundaryKey.TenantId is { } tenantId
-                ? TokenMatchesTenant(token, tenantId)
-                : IsJwtShaped(token)))
+        // A managed identity token comes from the identity the key names, so it has no tenant to match.
+        if (string.IsNullOrEmpty(token) ||
+            (boundaryKey.TenantId is { } tenantId && !TokenMatchesTenant(token, tenantId)))
         {
             ReportFailure(DataBoundaryOutcome.AuthenticationUnavailable, "Missing or non-matching token");
             return new(null, DataBoundaryOutcome.AuthenticationUnavailable);
@@ -200,10 +199,6 @@ public sealed class DataBoundaryResolver(
             DataBoundaryOutcome.BoundaryUnavailable;
         return (profile?.TenantId, DataBoundaryRoutingPolicy.Default.Resolve(confirmed ? boundary : null, outcome));
     }
-
-    /// <summary>True when the token has the header.payload.signature shape of a JWT; nothing is decoded.</summary>
-    private static bool IsJwtShaped(string token) =>
-        token.Split('.') is [{ Length: > 0 }, { Length: > 0 }, _];
 
     private static bool TokenMatchesTenant(string token, string tenantId)
     {
