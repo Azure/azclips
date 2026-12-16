@@ -44,7 +44,7 @@ This means:
     dotnet run --project tools/Help/Azclips.Help.Tool -- --scaffold vm
     ```
 
-    This walks `IExtensionIndex.GetCommandTable(ClientType.CLI)` for the extension that contributes the verb, strips the verb prefix from each routed key, and emits one `.md` stub per command into `src/CLI/Help/Docs/<verb>/`. Existing files are left untouched (idempotent).
+    This walks `IExtensionIndex.GetCommandTable(ClientType.CLI)` for the extension that contributes the verb, strips the verb prefix from each routed key, and emits one `.md` stub per command into `src/CLI/Help/Docs/<verb>/`. New files include their canonical preview Learn URL in `online version:`. Existing files are left untouched (idempotent).
 
 2. **Fill in `summary`, `Description`, and at least one bash example.** The scaffolder emits `TODO` markers in `summary` and `Description`, and an example pre-inlined with `--<name> <type>` shape placeholders. Both shapes fail CI on purpose — replace them with prose and a real, runnable invocation before merging. See [Placeholder rules](#placeholder-rules) below for what the validators accept inside example fences.
 
@@ -55,7 +55,109 @@ This means:
     dotnet .\artifacts\Debug\Core.Cli\az.dll <group> <command> --help
     ```
 
+### Reading selected CLI help sections
+
+Long `--help` accepts a contiguous block of separate `key=value` tokens:
+
+```powershell
+az vm create --help output=terminal sections=examples,arguments
+az vm create --help sections=examples
+az vm --help sections=commands,subgroups
+az --help sections=groups
+```
+
+Only the selected sections are printed, with their headings, in normal document order
+(not the order in the list). `arguments` includes all command parameter groups and
+preserves their labels; `global-arguments` is separate.
+
+| Resolved topic | Applicable selectors |
+| --- | --- |
+| Root | `groups` |
+| Group | `group`, `subgroups`, `commands`, `global-arguments` |
+| Command | `command`, `arguments`, `global-arguments`, `examples` |
+
+Runnable group roots resolve as commands first, just as ordinary full help does.
+An inapplicable selector is a usage error listing the topic's applicable selectors.
+An applicable section with no content prints its heading and `(none)` and succeeds.
+Plain help still prints the full document.
+
+Keys and values are case-insensitive. Do not put spaces around `=` or commas.
+Unknown keys or values, duplicate keys or sections, and empty values are usage errors.
+Another option ends the assignment block; assignments cannot resume after it.
+Resource options may appear before or after help without executing or validating
+the resource operation. Their values are not interpreted as help assignments.
+Global options between resource-option values do not interrupt that ownership;
+for example, `--tags team=dev --debug owner=ops` retains both tag values.
+Bare help flags also preserve ownership established before them, as in
+`--tags team=dev --help --debug owner=ops` (or `-h` instead of `--help`).
+An assignment block immediately after long `--help` takes precedence over that
+ownership: `--tags team=dev --help sections=examples` selects examples.
+Global `--output json|table|...` controls command results, not help rendering.
+
+`output=terminal` is currently the only help output value. It is optional.
+Attached forms such as `--help=terminal` are not supported. The existing aliases
+`-h`, `-help`, `-?`, `--?`, and `az help <path>` remain bare-only:
+use long `--help` for assignments.
+
+Without assignments, existing interspersed help forms such as `az vm --help create`
+and `az vm -h create` still resolve the `vm create` topic. Once an assignment
+block is present, all topic words must precede `--help`.
+
+The runtime renderer's root, group, and command section definitions pair each
+selector name with its rendering function. Those definitions determine topic
+applicability and document order, and supply the parser's supported selectors and
+global-help metadata. Add a section to the relevant definition rather than
+maintaining a separate enum or selector-name list. The `arguments` definition
+renders all command parameter groups, including their dynamic headings.
+
+### Updating CLI online-help URLs
+
+The checked-in `online version:` field is the canonical online-help destination.
+Generation uses `onlineHelpBaseUrl` and `moniker` from
+[`build/cli-docs-sync.config.json`](../../build/cli-docs-sync.config.json).
+Groups link to their reference page; leaf commands link to anchors on the parent
+group page. Root executables such as `az login` link to `reference-index#az-login`.
+Runtime reads the authored URL from packaged markdown; it does not read build configuration.
+
+To populate missing URLs or repair stale URLs for one verb without changing authored prose:
+
+```powershell
+dotnet run --project tools\Help\Azclips.Help.Tool -- --update-online-version vm
+```
+
+This operation is idempotent and preserves leading blank lines, the document's line endings, and all
+content outside the `online version:` field. Unlike scaffolding, it updates existing
+files and does not create missing documents. Missing frontmatter or duplicate URL
+fields are errors rather than silently repaired.
+
+The normal help validation command reports `CLI_InvalidOnlineVersion` for missing
+or incorrect URLs, including expected/actual values and the update command.
+Invalid topic filenames are reported per file without stopping validation of other documents:
+
+```powershell
+dotnet run --project tools\Help\Azclips.Help.Tool -- --artifacts-root artifacts\Debug
+```
+
+Validation never rewrites markdown and does not contact Learn. For a walkthrough,
+scaffold a document, fill its prose/examples, clear its URL and validate to see the
+error, then run `--update-online-version <verb>` and validate again. Other verbs
+with missing URLs continue to fail until updated.
+
+Commands without a published destination are listed with a reason in
+`onlineHelpExceptions` in the same configuration. Their field must stay empty;
+validation reports `CLI_OnlineVersionUnavailable` as a warning. Currently this
+applies to the intrinsic `version` command, which is not exported to reference docs.
+Its existing document can be maintained with `--update-online-version version`.
+
 ## Quick Start — PowerShell
+
+Build the cmdlet binaries and ensure the pinned PlatyPS dependency is available before
+scaffolding or refreshing help:
+
+```powershell
+.\build\build.ps1
+.\build\Install-BuildDependencies.ps1
+```
 
 1. **Scaffold per-cmdlet markdown** with PlatyPS:
 
@@ -66,15 +168,70 @@ This means:
 
     The script discovers modules from `src/PS/<Name>/<Name>.psd1` at runtime — add a new module folder with a manifest and the next run picks it up automatically (no script edits). Tab-completion on `-Module` enumerates the same set; an unknown name fails fast with the available list. The script imports the module's compiled cmdlet DLL in a child pwsh process and runs `New-MarkdownCommandHelp` against it, writing to `src/PS/<Module>/help/`. Existing files are not overwritten.
 
+    **For changed cmdlets with existing help, use `-Refresh` instead:**
+
+    ```powershell
+    .\build\New-PSHelpMarkdown.ps1 -Module Accounts -Refresh
+    ```
+
+    This runs `Update-MarkdownCommandHelp` against every existing help file in the
+    selected module. It synchronizes syntax and parameter metadata with the compiled
+    cmdlets; it doesn't infer descriptions for new parameters or write new examples.
+    Fill in any new `{{ Fill ... }}` placeholders and review the diff for unrelated
+    date, formatting, or PlatyPS-generated changes before committing.
+    Scaffold and refresh use invariant date formatting for PlatyPS regardless of the
+    contributor's culture. `ms.date`, when present, must be a valid `M/D/YYYY`
+    date; it represents the last substantial edit or freshness review. Both operations
+    write exactly one final newline, removing trailing blank lines.
+
+    Scaffold and refresh also populate the canonical `HelpUri` from the packaged
+    module name, cmdlet name, and preview view in `build/ps-docs-sync.config.json`.
+    For example, Config's `Get-AzConfig` links to
+    `https://learn.microsoft.com/powershell/module/az.config/get-azconfig?view=azps-preview`.
+    Refresh repairs missing or incorrect URLs; CI validates them without rewriting
+    source or contacting Learn. Do not copy classic URLs when a cmdlet belongs to
+    a different module in Azclips.
+
+    For generic `-WhatIf` help, retain PowerShell's generated wording:
+    "Runs the command in a mode that only reports what would happen without performing the actions."
+    PlatyPS 1.0.1 appends the runtime description whenever it differs from the
+    authored text, so alternative generic wording accumulates duplicates on refresh.
+    Preserve command-specific WhatIf guidance where needed and review its refresh diff.
+
+    Keep PlatyPS's internal `__AllParameterSets` headings in source help. Only the
+    [Learn docs sync](ps-docs-sync.md) relabels those headings as `Default (Default)` in published copies;
+    local help generation and metadata validation use the original source.
+
 2. **Hand-fill** SYNOPSIS, DESCRIPTION, and EXAMPLES. Our post-processor (`Convert-PlatyPSPlaceholders` in [build/New-PSHelpMarkdown.ps1](../../build/New-PSHelpMarkdown.ps1)) replaces PlatyPS's `{{ Fill in the Synopsis }}` placeholders with `TODO -` markers and seeds at least one fenced example using the cmdlet's mandatory parameters shaped as `-Param <typename>`. Both shapes fail CI on purpose — search for `TODO` and replace each marker plus every `<typename>` placeholder in the example fence with real content. See [Placeholder rules](#placeholder-rules) below for the documented escape hatches.
+
+    For optional sections such as NOTES, remove the `{{ Fill ... }}` placeholder if
+    no content applies; retain the heading and leave its body empty. Learn omits
+    empty Notes sections. Do not substitute boilerplate such as "Generated help for ...".
+
+    Use RELATED LINKS as a curated "see also" list: point readers to useful companion
+    commands or supporting guidance, such as getting a resource before updating it
+    or preparing inputs for a creation command. It need not list every sibling
+    command, and links do not have to be reciprocal.
+
+    RELATED LINKS is optional. Leave it empty if no links apply. If you include
+    a Markdown link, provide a destination, for example
+    `[Get-AzVM](./Get-AzVM.md)`, or remove the entry. Empty destinations such as
+    `[Online Version]()` fail validation; URLs are not checked over the network.
 
 3. **Validate + generate MAML:**
 
     ```powershell
+    .\build\Test-PSHelpMarkdown.ps1 -Module Compute
     .\build\build.ps1 -GenerateHelpArtifacts
     Import-Module .\artifacts\Debug\PS\Compute\Compute.psd1 -Force
     Get-Help New-AzVM -Full
     ```
+
+    Help generation also normalizes PlatyPS example code fences and blank-line
+    placeholders. Descriptions remain before their commands with a blank line
+    between the description and code, using real newlines
+    instead of U+0080 control characters that pagers can display as `?` or `<80>`.
+    After regenerating help, use a fresh PowerShell session to avoid cached help.
 
 ## File Structure
 
@@ -112,7 +269,7 @@ Every CLI help file opens with YAML frontmatter, then a `Description:` paragraph
 summary: Create a virtual machine and its networking stack in a single call.
 status: ga
 schema: 1.0.0
-online version:
+online version: https://learn.microsoft.com/cli/azure/vm?view=azure-cli-preview#az-vm-create
 ---
 
 Description: Provisions the full networking + VM stack as a single
@@ -133,20 +290,20 @@ az vm create --name myvm --location eastus --resource-group myrg --subscription-
 | `summary:`        | yes      | Max ~80 chars. Used in command listings.                |
 | `status:`         | no       | `ga` (default), `preview`, `deprecated`, or `internal`. |
 | `schema:`         | yes      | Always `1.0.0`.                                         |
-| `online version:` | no       | MSLearn URL or empty.                                   |
+| `online version:` | yes      | Canonical Learn URL; empty only for configured unpublished-topic exceptions. |
 | `relatedLinks:`   | no       | Flat list of related `az ...` invocations.              |
 
 **Example fences must use `bash` or `sh`.** PowerShell fences are not consumed from CLI markdown — author those in `src/PS/<Module>/help/` instead.
 
 ## PowerShell Markdown Format
 
-PowerShell help is authored against `Microsoft.PowerShell.PlatyPS` 1.0.1's current schema (`PlatyPS schema version: 2024-05-01`), which carries metadata as YAML frontmatter and per-parameter YAML blocks. PlatyPS rewrites `## SYNTAX` and `## PARAMETERS` from the cmdlet binary on every regeneration; only `## SYNOPSIS`, `## DESCRIPTION`, and `## EXAMPLES` are author-owned. Shape:
+PowerShell help is authored against `Microsoft.PowerShell.PlatyPS` 1.0.1's current schema (`PlatyPS schema version: 2024-05-01`), which carries metadata as YAML frontmatter and per-parameter YAML blocks. PlatyPS refreshes syntax and parameter metadata from the cmdlet binary. Synopsis, description, examples, and parameter descriptions are author-owned; fill in descriptions for newly added parameters after refreshing. Shape:
 
 ````markdown
 ---
 document type: cmdlet
 external help file: Microsoft.Azure.Azclips.Cmdlets.Compute.dll-Help.xml
-HelpUri: ""
+HelpUri: https://learn.microsoft.com/powershell/module/az.compute/new-azvm?view=azps-preview
 Locale: en-US
 Module Name: Compute
 ms.date: 06/04/2026
@@ -210,6 +367,23 @@ Legacy `schema: 2.0.0` markdown is still accepted as input by PlatyPS 1.0.1 (`Im
 
 ## Example Validation
 
+### Regression tests
+
+Help regression tests do not snapshot live documentation. Intentional edits to valid
+CLI summaries, descriptions, or examples do not require refreshing JSON fixtures.
+Fixed synthetic fixtures protect the help-artifact serialization contract; CLI
+export integration tests compare authored content with current Markdown and command
+membership, parameter metadata, and global arguments with the live extension index.
+
+Build the solution before running these tests, since the exporter loads built
+extension assemblies:
+
+```powershell
+dotnet build azclips.slnx
+dotnet test tools\Help\Azclips.Help.Tool.Tests\Azclips.Help.Tool.Tests.csproj --no-build --no-restore
+dotnet test tests\Cli.Tests\Cli.Tests.csproj --no-build --no-restore --filter "FullyQualifiedName~Cli.Tests.HelpArtifactWriterTests|FullyQualifiedName~Cli.Tests.ExtensionHelpManifestBuilderTests|FullyQualifiedName~Cli.Tests.MarkdownCommandHelpProviderTests"
+```
+
 `Azclips.Help.Tool` validates all examples at build time against the live extension assemblies and cmdlet binaries.
 
 ### Markdown structure (both surfaces)
@@ -246,6 +420,8 @@ Validation rules (full list, see Troubleshooting below for fixes):
 - **PSL10** — a module manifest declares `CmdletsToExport` but the module folder has no `help/` directory at all (supersedes the per-cmdlet PSL9 cascade).
 - **PSL11** — a `help/<File>.md` exists but no cmdlet of that name is exported from the manifest (warning, not error — may be in-progress work).
 - **PSL12** — a PlatyPS `{{ Fill ... }}` placeholder remains in the markdown (e.g. `{{ Fill in the Description }}`, `{{ Fill -Param Description }}`). The PlatyPS-evergreen `{{Insert list of aliases}}` boilerplate is exempt.
+- **PSL16** — a Markdown link has an empty destination. Supply a URL, relative path or fragment, or remove the entry. Optional sections can remain empty; inline code and fenced code are excluded.
+- **PSL17** — an `ms.date` in PowerShell help frontmatter is not a valid slash-separated `M/D/YYYY` date. The date is optional; no freshness-age limit is enforced locally.
 - **`PS_ExamplePlaceholder`** — an `<angle-bracket>` placeholder appears inside an example fence. PlatyPS-required `<string>`, `<CommonParameters>`, etc. inside `## SYNTAX` are not scanned. See [Placeholder rules](#placeholder-rules) below.
 
 Only fences inside `## EXAMPLES` are scanned, and only when the language tag is `powershell`, `pwsh`, `ps`, or empty. Fences in `## SYNTAX` / `## PARAMETERS` (PlatyPS pseudocode) are deliberately ignored. PSL9–PSL11 walk the manifest ↔ filesystem contract directly and don't depend on fence content.
@@ -294,7 +470,7 @@ This means help is always in sync with what's actually installed. If you drop a 
 2. It looks up which extension owns the requested verb from the discovered metadata.
 3. It loads the owning extension's help provider and renders the markdown for that verb + command.
 
-If the verb is not found in discovered extensions, a structured error lists the owning package (from the embedded hint table) and suggests `az extension add --name <Package>`.
+If the verb is not found in discovered extensions, a known error lists the owning package (from the embedded hint table) and suggests `az extension add --name <Package>`.
 
 Help markdown is stored in `src/CLI/Help/Docs/<verb>/<command>.md`. The build copies these files to `artifacts/<Config>/Core.Cli/help/`, and at runtime `MarkdownCommandHelpProvider` parses Summary/Description/examples on demand. If the packaged file is missing during development, the provider walks up to `azclips.slnx` and reads the markdown straight from `src/CLI/Help/Docs/<verb>/` — dev-loop fallback, no rebuild required.
 
@@ -304,6 +480,19 @@ Help markdown is stored in `src/CLI/Help/Docs/<verb>/<command>.md`. The build co
 
 1. Runs `Import-MarkdownCommandHelp` over `src/PS/<Module>/help/*.md` and pipes through `Export-MamlCommandHelp` to write MAML XML. The produced `<Module>-Help.xml` is then renamed to whatever the per-cmdlet `external help file:` frontmatter declares (e.g. `Microsoft.Azure.Azclips.Cmdlets.Accounts.dll-Help.xml`) and copied into both `src/PS/<Module>/en-US/` (gitignored local build output) and `artifacts/Debug/PS/<Module>/en-US/` (next to the staged `.psd1`).
 2. Copies that XML to `artifacts/<Config>/PS/<Module>/en-US/` so `Import-Module artifacts/<Config>/PS/<Module>/<Module>.psd1` resolves help next to the manifest.
+
+The checked-in `HelpUri` becomes the online link in MAML. No per-cmdlet C#
+`HelpUri` attribute is required. After generating help, verify in a fresh session:
+
+```powershell
+Import-Module .\src\PS\Accounts\Accounts.psd1 -ErrorAction Stop
+Import-Module .\src\PS\Resources\Resources.psd1 -ErrorAction Stop
+(Get-Command 'Resources\Get-AzResourceGroup').HelpUri
+Get-Help 'Resources\Get-AzResourceGroup' -Online
+```
+
+The `Get-Command` expression inspects the resolved URL without launching a browser.
+`-Online` opens the preview reference page; neither command executes the Azure cmdlet.
 
 ## Build Process
 
@@ -326,8 +515,9 @@ This:
 3. Runs `Azclips.Help.Tool`:
     - `MarkdownStructureValidator` — frontmatter shape.
     - `HelpCompletenessValidator` — every CLI command in `IExtensionIndex` has a markdown file.
+    - `CliOnlineVersionValidator` — canonical CLI Learn URL, or an explicit unpublished-topic exception.
     - `ExampleSyntaxValidator` — CLI fences resolve.
-    - `PowerShellExampleSyntaxValidator` — PS fences resolve against cmdlet binaries (PSL1–PSL8, PSL12, `PS_TodoPlaceholder`, `PS_ExamplePlaceholder`).
+    - `PowerShellExampleSyntaxValidator` — PS fences resolve against cmdlet binaries; checks catch placeholders, empty links and invalid dates (PSL1–PSL8, PSL12, PSL16–PSL17, `PS_TodoPlaceholder`, `PS_ExamplePlaceholder`).
     - `PsCompletenessValidator` — every cmdlet in `<Module>.psd1`'s `CmdletsToExport` has a `help/<Verb-Noun>.md` file (PSL9–PSL11).
     - Emits `artifacts/help/<extension>/HelpManifest.json` and `artifacts/help/HelpIndex.json`.
 4. Runs `Import-MarkdownCommandHelp | Export-MamlCommandHelp` per module → `src/PS/<Module>/en-US/<dll>-Help.xml` (renamed from PlatyPS's default `<Module>-Help.xml` to match the `external help file:` frontmatter), then copies into the staged `artifacts/Debug/PS/<Module>/en-US/`.
@@ -433,6 +623,16 @@ dotnet test tools/Help/Azclips.Help.Tool.Tests/Azclips.Help.Tool.Tests.csproj
 **Build fails with `PSL12_FillPlaceholder`:**
 
 - A PlatyPS `{{ Fill ... }}` placeholder remains in the markdown (e.g. `{{ Fill in the Description }}`, `{{ Fill -SubscriptionId Description }}`, `{{ Fill in the NOTES }}`). PlatyPS seeds these when the cmdlet binary lacks the corresponding metadata; replace each with real prose. The PlatyPS-evergreen `{{Insert list of aliases}}` line is exempt and may stay.
+
+**Help drift validation fails with `PSL18_InvalidHelpUri`:**
+
+- `HelpUri` is missing or does not match the canonical preview URL for the source
+  module and cmdlet filename. The diagnostic includes the expected URL and the
+  actual value, or a `<missing or empty>` marker. Run `.\build\New-PSHelpMarkdown.ps1 -Module <Module> -Refresh`,
+  review the changes, and rerun `.\build\Test-PSHelpMarkdown.ps1 -Module <Module>`.
+- The existing CI help-drift job enforces this rule. Its smoke fixtures also verify
+  that generated, staged MAML exposes the URI through native PowerShell, without
+  opening a browser or requiring network access.
 
 **Note on fence scanning:** the PowerShell validator only walks fences inside `## EXAMPLES` and only when the language tag is `powershell`, `pwsh`, `ps`, or empty (PlatyPS's default). Fences in `## SYNTAX`, `## PARAMETERS`, or any other section are deliberately ignored — those are PlatyPS pseudocode (`<String>` placeholders, YAML metadata) and are not real PowerShell.
 

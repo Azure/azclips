@@ -13,7 +13,6 @@ namespace Benchmark.PS;
 public class UserAssignedIdentityBenchmarks : PSBenchmarkBase
 {
     private const string ResourceGroup = "bench-rg";
-    private int _identityCounter = 0;
 
     [Benchmark(Description = "PS: List User Assigned Identity")]
     public object? ListUserAssignedIdentities()
@@ -26,11 +25,10 @@ public class UserAssignedIdentityBenchmarks : PSBenchmarkBase
     [Benchmark(Description = "PS: Create User Assigned Identity")]
     public object? CreateUserAssignedIdentity()
     {
-        var n = Interlocked.Increment(ref _identityCounter);
         return RunPowerShellCommand("New-AzUserAssignedIdentity",
             ("SubscriptionId", SubscriptionId),
             ("ResourceGroupName", ResourceGroup),
-            ("Name", $"bench-identity-{n}"),
+            ("Name", "bench-identity"),
             ("Location", "eastus"),
             ("Tag", new Hashtable { ["env"] = "benchmark" }),
             ("IsolationScope", "Regional"),
@@ -55,5 +53,15 @@ public class UserAssignedIdentityBenchmarks : PSBenchmarkBase
             ("Name", "bench-identity"),
             ("Tag", new Hashtable { ["env"] = "benchmark-updated" }),
             ("IsolationScope", "None"));
+    }
+
+    [Benchmark(Description = "PS: Delete User Assigned Identity")]
+    public object? DeleteUserAssignedIdentity()
+    {
+        return RunPowerShellCommand("Remove-AzUserAssignedIdentity",
+            ("SubscriptionId", SubscriptionId),
+            ("ResourceGroupName", ResourceGroup),
+            ("Name", "bench-identity"),
+            ("Confirm", false));
     }
 }

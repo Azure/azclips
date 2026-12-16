@@ -1,0 +1,9 @@
+{
+  "GET /resourcegroups": {
+    "value": [{ "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg", "name": "bench-rg", "location": "eastus" }],
+    "nextLink": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups?api-version=2025-04-01&skiptoken=benchmark-next"
+  },
+  "GET /resourcegroups?skiptoken=benchmark-next": {
+    "value": [{ "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg-two", "name": "bench-rg-two", "location": "eastus" }]
+  }
+}

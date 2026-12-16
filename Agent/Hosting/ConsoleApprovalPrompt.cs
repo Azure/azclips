@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using System.Threading.Channels;
+using Core.Agent.Hooks;
 using GitHub.Copilot;
 
 namespace Core.Agent.Hosting;
@@ -28,16 +29,26 @@ public sealed class ConsoleApprovalPrompt
 {
     private readonly SpinnerService? _spinner;
     private readonly IAgentRenderer? _renderer;
-    private readonly AbortKeyWatcher? _abortWatcher;
+    private readonly ConsoleKeyReader? _keys;
+    private readonly ConsoleAgentRenderer? _output;
 
+    /// <param name="keys">
+    /// Reads the answer key by key when set; otherwise the answer is one line from
+    /// <see cref="Console.In"/>.
+    /// </param>
+    /// <param name="output">
+    /// Console renderer that redraws the open approval line after its own output.
+    /// </param>
     public ConsoleApprovalPrompt(
         SpinnerService? spinner = null,
         IAgentRenderer? renderer = null,
-        AbortKeyWatcher? abortWatcher = null)
+        ConsoleKeyReader? keys = null,
+        ConsoleAgentRenderer? output = null)
     {
         _spinner = spinner;
         _renderer = renderer;
-        _abortWatcher = abortWatcher;
+        _keys = keys;
+        _output = output;
     }
 
     private readonly Channel<PendingApproval> _queue =
@@ -124,7 +135,6 @@ public sealed class ConsoleApprovalPrompt
     public void ShowPlan(PlanContent plan)
     {
         _spinner?.Pause();
-        _abortWatcher?.Pause();
         try
         {
             Action body = () =>
@@ -137,7 +147,6 @@ public sealed class ConsoleApprovalPrompt
         }
         finally
         {
-            _abortWatcher?.Resume();
             _spinner?.Resume();
         }
     }
@@ -155,33 +164,31 @@ public sealed class ConsoleApprovalPrompt
         IReadOnlyList<PlanStep>? planSteps,
         IReadOnlyList<UserInputNeed>? placeholders,
         IReadOnlyList<ChosenDefault>? defaults,
-        bool isOneShot)
+        bool isInteractive)
     {
         _spinner?.Pause();
-        _abortWatcher?.Pause();
         try
         {
             Action body = () =>
             {
                 Console.WriteLine();
                 RenderFinalOutcome(status, message,
-                    new PlanContent(issues, planSteps, placeholders, defaults), isOneShot);
+                    new PlanContent(issues, planSteps, placeholders, defaults), isInteractive);
             };
             if (_renderer is not null) _renderer.RunExclusive(body);
             else                       body();
         }
         finally
         {
-            _abortWatcher?.Resume();
             _spinner?.Resume();
         }
     }
 
-    private static void RenderFinalOutcome(string status, string? message, PlanContent plan, bool isOneShot)
+    private static void RenderFinalOutcome(string status, string? message, PlanContent plan, bool isInteractive)
     {
         if (string.Equals(status, "completed", StringComparison.OrdinalIgnoreCase))
         {
-            if (isOneShot)
+            if (!isInteractive)
             {
                 // one-shot: the plan IS the deliverable (the user runs it), so
                 // render it as the summary. RenderPlan ends with the disclaimer.
@@ -217,45 +224,106 @@ public sealed class ConsoleApprovalPrompt
 
     internal const string Disclaimer = "AI-generated content may be incorrect";
 
-    // The "⚠ Values to review before running" block (plan.review): the values the
-    // user should look at before running — both the ones the agent chose/derived
-    // (shown as the real value, plain) and the secrets the user must fill in
-    // (shown as <name> placeholders). Empty block is skipped.
+    internal const string UndeclaredNote = "Added by AI. Please check before running.";
+
     private static void RenderReviewValues(
         IReadOnlyList<PlanStep>? steps,
         IReadOnlyList<ChosenDefault>? defaults,
         IReadOnlyList<UserInputNeed>? placeholders)
     {
-        var hasDefaults = defaults is { Count: > 0 };
-        var hasPlaceholders = placeholders is { Count: > 0 };
-        if (!hasDefaults && !hasPlaceholders) return;
+        var lines = BuildReviewLines(steps, defaults, placeholders);
+        if (lines.Count == 0) return;
 
         Console.WriteLine();
         WriteColor(ConsoleColor.DarkYellow, "⚠ Values to review before running:");
-        if (hasDefaults)
-            foreach (var d in defaults!)
+        foreach (var line in lines)
+            Console.WriteLine($"• {line}");
+    }
+
+    // The lines of the "⚠ Values to review before running" block (plan.review), from
+    // the least settled value to the most:
+    //   1. Placeholders the plan describes. Each line is a placeholder found in a step
+    //      command, shown as the command has it, without its flag; the full command is
+    //      shown above. A placeholders entry describes the first placeholder not yet
+    //      shown that the entry names, or that follows the entry's flag in a step
+    //      command ("--flag <x>" or "--flag=<x>"). An entry that matches no placeholder
+    //      shows its flag as the command has it.
+    //   2. The values the agent chose or derived (defaults), read from the command.
+    //   3. Every other placeholder in the commands, with UndeclaredNote.
+    // A placeholder counts as shown when it, or a placeholder nested in it, is in the
+    // value part of an earlier line; the description or note after it does not count.
+    // Placeholders are found with PlaceholderDetector, the same rules that stop a
+    // command that still has one. internal for unit testing.
+    internal static List<string> BuildReviewLines(
+        IReadOnlyList<PlanStep>? steps,
+        IReadOnlyList<ChosenDefault>? defaults,
+        IReadOnlyList<UserInputNeed>? placeholders)
+    {
+        var commands = steps?.Select(s => s.Cmd).Where(c => !string.IsNullOrEmpty(c)).ToList() ?? [];
+        var tokens = commands.SelectMany(c => PlaceholderDetector.FindAll(c)).Select(m => m.Value)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+        var lines = new List<string>();
+        var shown = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (placeholders is not null)
+            foreach (var p in placeholders)
+            {
+                var name = p.Flag?.Trim() ?? string.Empty;
+                if (name.Length == 0) continue;
+                var flag = name.StartsWith('-') ? name : "--" + name;
+                var token = tokens.FirstOrDefault(t => !IsShown(t)
+                    && (string.Equals(t, name, StringComparison.OrdinalIgnoreCase) || Follows(flag, t)));
+                string display;
+                if (token is not null)
+                {
+                    display = token;
+                }
+                else
+                {
+                    // No placeholder in the commands fits the entry: show its flag as it
+                    // appears in the step command, or the bare flag with a <flag-derived>
+                    // placeholder when the commands do not have it.
+                    var found = FindFlagToken(steps, p.Flag!);
+                    display = found.Contains(' ') || found.Contains('<')
+                        ? found
+                        : $"{found} <{OneLine(found.TrimStart('-'))}>";
+                }
+                MarkShown(display);
+                lines.Add($"{OneLine(display)}: {OneLine(p.Description)}");
+            }
+        if (defaults is not null)
+            foreach (var d in defaults)
             {
                 // Show the flag exactly as it appears in the step command — with its
                 // real value if it takes one, bare if it's a switch — so the review
                 // line matches what runs. The value is never stored on ChosenDefault;
                 // it's read from the command here.
-                var token = FindFlagToken(steps, d.Flag);
+                var found = FindFlagToken(steps, d.Flag);
+                MarkShown(found);
                 var note = string.IsNullOrWhiteSpace(d.Note) ? "" : $": {OneLine(d.Note)}";
-                Console.WriteLine($"• {OneLine(token)}{note}");
+                lines.Add($"{OneLine(found)}{note}");
             }
-        if (hasPlaceholders)
-            foreach (var p in placeholders!)
-            {
-                // Show the flag with its value as it appears in the step command (e.g.
-                // "--admin-password <admin-password>"). If the step didn't include the flag,
-                // FindFlagToken returns the bare flag; append a <flag-derived> placeholder so
-                // the "you must fill this in" cue isn't lost.
-                var token = FindFlagToken(steps, p.Flag);
-                var display = token.Contains(' ') || token.Contains('<')
-                    ? token
-                    : $"{token} <{OneLine(token.TrimStart('-'))}>";
-                Console.WriteLine($"• {OneLine(display)}: {OneLine(p.Description)}");
-            }
+        foreach (var t in tokens)
+        {
+            if (IsShown(t)) continue;
+            MarkShown(t);
+            lines.Add($"{OneLine(t)}: {UndeclaredNote}");
+        }
+        return lines;
+
+        // The step commands have the flag directly followed by the placeholder.
+        bool Follows(string flag, string token) =>
+            commands.Any(c => c.Contains($"{flag} {token}", StringComparison.OrdinalIgnoreCase)
+                || c.Contains($"{flag}={token}", StringComparison.OrdinalIgnoreCase));
+
+        void MarkShown(string displayed)
+        {
+            foreach (var m in PlaceholderDetector.FindAll(OneLine(displayed)))
+                shown.Add(m.Value);
+        }
+
+        bool IsShown(string token) =>
+            shown.Contains(token) || PlaceholderDetector.FindAll(token).Any(m => shown.Contains(m.Value));
     }
 
     // Locate a flag in the plan's step commands and return the flag with its value
@@ -355,22 +423,32 @@ public sealed class ConsoleApprovalPrompt
         _                              => (req.Kind ?? "tool",                     string.Empty),
     };
 
+    /// <summary>Completes with true when a request is waiting to be pumped.</summary>
+    public Task<bool> WaitForRequestAsync(CancellationToken ct) =>
+        _queue.Reader.WaitToReadAsync(ct).AsTask();
+
+    /// <summary>Denies every queued request without prompting.</summary>
+    public void DenyPending()
+    {
+        while (_queue.Reader.TryRead(out var pending))
+        {
+            pending.Reg.Dispose();
+            pending.Result.TrySetResult(false);
+        }
+    }
+
     /// <summary>
-    /// Synchronously consumes one pending request (if any) on the calling
-    /// thread, writes the prompt + reads y/n from stdin. Designed to be raced
-    /// against <c>SendAndWaitAsync</c> via <see cref="Task.WhenAny(Task, Task)"/>
-    /// so the host's main thread can pump approvals during a busy turn without
-    /// spawning a second stdin reader.
+    /// Consumes one pending request on the calling thread, writes the prompt and
+    /// reads the answer. Only the host loop calls this, so the answer is read by the
+    /// single stdin owner.
     /// </summary>
     /// <returns>
-    /// <see cref="ApprovalOutcome.NotHandled"/> on cancellation; otherwise
-    /// <see cref="ApprovalOutcome.Yes"/> / <see cref="ApprovalOutcome.No"/>, or
-    /// <see cref="ApprovalOutcome.Redirect(string)"/> when the user typed free
-    /// text at the prompt instead of y/n. The SDK tool call is already settled
-    /// (true for Yes, false for No/Redirect) before this method returns; the
-    /// caller only needs to act on the FeedbackPrompt.
+    /// <see cref="ApprovalOutcome.NotHandled"/> on cancellation or when the request
+    /// was already cancelled; otherwise Yes / No / Redirect. The SDK tool call is
+    /// settled (true only for Yes) before this method returns.
     /// </returns>
-    public async Task<ApprovalOutcome> PumpOneAsync(CancellationToken ct)
+    /// <param name="turnEnded">A task that completes when the turn ends; an answer read after that is denied.</param>
+    public async Task<ApprovalOutcome> PumpOneAsync(CancellationToken ct, Task? turnEnded = null)
     {
         PendingApproval pending;
         try
@@ -382,49 +460,191 @@ public sealed class ConsoleApprovalPrompt
             return ApprovalOutcome.NotHandled;
         }
 
+        if (pending.Result.Task.IsCompleted)
+        {
+            pending.Reg.Dispose();
+            return ApprovalOutcome.NotHandled;
+        }
+
+        var prompt = pending.Plan is not null
+            ? "   approve plan? [y]es / [n]o, tell me what to do differently: "
+            : "   [y]es / [n]o, tell me what to do differently: ";
+
         _spinner?.Pause();
-        _abortWatcher?.Pause();
-        string? line = null;
+        LineRead answer;
         try
         {
+            var opened = false;
             Action body = () =>
             {
+                // A request cancelled while waiting for the renderer is not shown.
+                if (pending.Result.Task.IsCompleted || ct.IsCancellationRequested)
+                    return;
+                opened = true;
                 Console.WriteLine();
                 if (pending.Plan is not null)
                 {
                     RenderPlan(pending.Plan);
-                    Console.Write("   approve plan? [y]es / [n]o, tell me what to do differently: ");
                 }
                 else
                 {
                     WriteColor(ConsoleColor.DarkYellow, $"⚠ Approve '{pending.ToolName}'?");
                     WriteArgs(pending.ArgsPreview);
-                    Console.Write("   [y]es / [n]o, tell me what to do differently: ");
                 }
-                line = Console.ReadLine();
+                if (_keys is null)
+                    Console.Write(prompt);
             };
             if (_renderer is not null) _renderer.RunExclusive(body);
             else                       body();
+
+            // The request may also end while the header renders; then no read opens.
+            if (!opened || pending.Result.Task.IsCompleted || ct.IsCancellationRequested)
+            {
+                pending.Result.TrySetResult(false);
+                return ApprovalOutcome.NotHandled;
+            }
+
+            answer = await ReadAnswerAsync(prompt, pending.Result.Task, ct).ConfigureAwait(false);
+            // A read that completes after the request ended or the turn ended answers nothing.
+            if (pending.Result.Task.IsCompleted || ct.IsCancellationRequested || turnEnded?.IsCompleted == true)
+            {
+                pending.Result.TrySetResult(false);
+                return ApprovalOutcome.NotHandled;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            pending.Result.TrySetResult(false);
+            return ApprovalOutcome.NotHandled;
         }
         finally
         {
-            _abortWatcher?.Resume();
             _spinner?.Resume();
             pending.Reg.Dispose();
         }
 
-        var trimmed = line?.Trim() ?? string.Empty;
+        return Settle(pending.Result, answer);
+    }
+
+    private async Task<LineRead> ReadAnswerAsync(string prompt, Task requestDone, CancellationToken ct)
+    {
+        if (_keys is null)
+        {
+            var line = Console.ReadLine();
+            return line is null
+                ? new LineRead(LineReadKind.EndOfInput)
+                : new LineRead(LineReadKind.Submitted, line);
+        }
+
+        var editor = new LineEditor();
+        var output = Console.Out;
+        Action<Action> exclusive = _renderer is null ? draw => draw() : _renderer.RunExclusive;
+        _output?.SetInputLine(() => editor.Erase(output), () =>
+        {
+            editor.Detach();
+            editor.Render(output, prompt);
+        });
+        // Ends the line and unregisters the redraw in one renderer lock, so renderer
+        // output never redraws a closed approval.
+        Action finish = () =>
+        {
+            editor.Finish(output, prompt);
+            _output?.SetInputLine(null, null);
+        };
+        // The read stops when the request ends (the turn finished) or ct fires.
+        // readCts is cancelled only here, before it is disposed.
+        using var readCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        try
+        {
+            var read = ReadKeysAsync(editor, prompt, output, exclusive, finish, readCts.Token);
+            await Task.WhenAny(read, requestDone).ConfigureAwait(false);
+            if (!read.IsCompleted)
+                readCts.Cancel();
+            LineRead answer;
+            try
+            {
+                answer = await read.ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                // The turn ended while the approval was open: close its line.
+                exclusive(finish);
+                throw;
+            }
+            return answer;
+        }
+        finally
+        {
+            _output?.SetInputLine(null, null);
+        }
+    }
+
+    // Reads one line key by key. Each batch of queued keys is taken, applied and
+    // redrawn under the renderer lock, so a renderer redraw never sees a half-applied
+    // edit.
+    private async Task<LineRead> ReadKeysAsync(
+        LineEditor editor, string prompt, TextWriter output, Action<Action> exclusive, Action finish,
+        CancellationToken ct)
+    {
+        var keys = _keys!;
+        exclusive(() => editor.Render(output, prompt));
+        while (true)
+        {
+            if (!await keys.WaitToReadAsync(ct).ConfigureAwait(false))
+            {
+                exclusive(finish);
+                return new LineRead(LineReadKind.EndOfInput);
+            }
+
+            LineRead? done = null;
+            exclusive(() =>
+            {
+                while (keys.TryRead(out var key))
+                {
+                    // A long paste arrives as one batch; stop at the next key once ct is cancelled.
+                    if (ct.IsCancellationRequested)
+                        return;
+                    switch (editor.Apply(key))
+                    {
+                        case LineEditResult.Submit:
+                            finish();
+                            done = new LineRead(LineReadKind.Submitted, editor.Text);
+                            return;
+                        case LineEditResult.EndOfInput:
+                            finish();
+                            done = new LineRead(LineReadKind.EndOfInput);
+                            return;
+                    }
+                }
+                editor.Render(output, prompt);
+            });
+            if (done is { } result)
+                return result;
+            ct.ThrowIfCancellationRequested();
+        }
+    }
+
+    /// <summary>
+    /// Maps an answer to an outcome: y/yes approves; n/no/empty and end of input
+    /// deny; any other text denies and is returned as feedback for the next turn.
+    /// </summary>
+    internal static ApprovalOutcome Settle(TaskCompletionSource<bool> result, LineRead answer)
+    {
+        if (answer.Kind == LineReadKind.EndOfInput)
+        {
+            result.TrySetResult(false);
+            return ApprovalOutcome.No;
+        }
+
+        var trimmed = answer.Text.Trim();
         if (trimmed.Equals("y", StringComparison.OrdinalIgnoreCase) ||
             trimmed.Equals("yes", StringComparison.OrdinalIgnoreCase))
         {
-            pending.Result.TrySetResult(true);
+            result.TrySetResult(true);
             return ApprovalOutcome.Yes;
         }
 
-        // Inverse match: anything that isn't y/yes counts as No. Empty / n / no
-        // is a plain rejection; anything else is a rejection PLUS a feedback
-        // prompt the host should feed back into the next chat turn.
-        pending.Result.TrySetResult(false);
+        result.TrySetResult(false);
         if (trimmed.Length == 0 ||
             trimmed.Equals("n", StringComparison.OrdinalIgnoreCase) ||
             trimmed.Equals("no", StringComparison.OrdinalIgnoreCase))

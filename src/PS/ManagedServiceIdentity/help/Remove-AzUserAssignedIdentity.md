@@ -1,10 +1,10 @@
 ---
 document type: cmdlet
 external help file: Microsoft.Azure.Azclips.Cmdlets.ManagedServiceIdentity.dll-Help.xml
-HelpUri: ''
+HelpUri: https://learn.microsoft.com/powershell/module/az.managedserviceidentity/remove-azuserassignedidentity?view=azps-preview
 Locale: en-US
 Module Name: ManagedServiceIdentity
-ms.date: 09/04/2026
+ms.date: 10/29/2026
 PlatyPS schema version: 2024-05-01
 title: Remove-AzUserAssignedIdentity
 ---
@@ -195,3 +195,4 @@ None.
 ## RELATED LINKS
 
 https://learn.microsoft.com/azure/active-directory/managed-identities-azure-resources/overview
+

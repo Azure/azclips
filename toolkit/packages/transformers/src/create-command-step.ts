@@ -19,12 +19,15 @@
  * points back at the operation it projects, so a captured document can always be
  * traced to wire truth.
  *
- * The step returns a `TransformedIR` — `IR` plus `commands` and `target` — and says
- * so in its type, so a client transform that follows can read `ir.commands` without
- * a cast. Two things enforce that at runtime: the catalog's
- * `requires: ["create-command"]` on the generate stage makes skipping this step a
- * config error, and `parseTransformedIR` at the generate boundary rejects a document
- * this step never ran on.
+ * The step returns a `TransformedIR` — `IR` plus `commands`, with the `target` that
+ * `seed-ir` resolved now required — and says so in its type, so a client transform
+ * that follows can read `ir.commands` without a cast. Two things enforce that at
+ * runtime: the catalog's `requires: ["create-command"]` on the generate stage makes
+ * skipping this step a config error, and `parseTransformedIR` at the generate
+ * boundary rejects a document this step never ran on.
+ *
+ * It does not resolve the target. `seed-ir` writes it before this step runs, which
+ * the catalog states as `requires: ["seed-ir"]`; a document without one is an error.
  *
  * ## What this step does not do
  *
@@ -43,14 +46,17 @@
  */
 
 import type { TransformContext, TransformStep } from "./transform.js";
+import { NO_KEYS, warnUnknownKeys } from "./stage-config.js";
 import {
   commandKey,
+  idEquals,
   indexIR,
   serializeId,
   type IR,
   type IRCommand,
   type IRCommandId,
   type IRCommandPagination,
+  type IRCommandContinuationToken,
   type IRCommandParameter,
   type IRCommandResponse,
   type IRCommandStep,
@@ -63,18 +69,12 @@ import {
   type IRPagingProperty,
   type IRParameter,
   type IRPropertyRef,
-  type IRTarget,
   type IRTypeRef,
   type TransformedIR,
 } from "@azure-client-engine/ir";
 
 const STEP_NAME = "create-command";
 const DIAGNOSTIC_PREFIX = `@azure-client-engine/transformers/${STEP_NAME}`;
-
-/** Fallback when a document declares no source to take a namespace from. */
-const DEFAULT_ROOT_NAMESPACE = ["Generated"];
-
-const DEFAULT_DIRECTORIES = { models: "Models", processors: "Processors" } as const;
 
 /**
  * Headers the HTTP protocol owns, not the caller.
@@ -90,68 +90,12 @@ const DEFAULT_DIRECTORIES = { models: "Models", processors: "Processors" } as co
  */
 const PROTOCOL_HEADERS = new Set(["content-type", "accept"]);
 
-// ─── Options ────────────────────────────────────────────────────────────
-
-export interface CreateCommandOptions {
-  /**
-   * Root namespace of the generated project, dotted or segmented. Defaults to the
-   * primary source's `rootNamespace`, which is the spec's own namespace.
-   */
-  rootNamespace?: string | string[];
-  /** Generated project (and assembly) name. Defaults to the root namespace, dotted. */
-  projectName?: string;
-  /** Relative output directories. Defaults to `Models` / `Processors`. */
-  directories?: { models?: string; processors?: string };
-}
-
-interface ResolvedOptions {
-  rootNamespace: string[] | undefined;
-  projectName: string | undefined;
-  directories: { models: string; processors: string };
-}
-
-/** Options arrive from JSON config, so validate rather than trust the types. */
-function resolveOptions(raw: Record<string, unknown>): ResolvedOptions {
-  const rootNamespace = raw["rootNamespace"];
-  const projectName = raw["projectName"];
-  const directories = isRecord(raw["directories"]) ? raw["directories"] : {};
-
-  return {
-    rootNamespace: segments(rootNamespace),
-    projectName: typeof projectName === "string" && projectName.length > 0 ? projectName : undefined,
-    directories: {
-      models: stringOr(directories["models"], DEFAULT_DIRECTORIES.models),
-      processors: stringOr(directories["processors"], DEFAULT_DIRECTORIES.processors),
-    },
-  };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function stringOr(value: unknown, fallback: string): string {
-  return typeof value === "string" && value.length > 0 ? value : fallback;
-}
-
-function segments(value: unknown): string[] | undefined {
-  if (typeof value === "string" && value.length > 0) {
-    return value.split(".").filter((segment) => segment.length > 0);
-  }
-  if (Array.isArray(value)) {
-    const parts = value.filter((part): part is string => typeof part === "string" && part.length > 0);
-    return parts.length > 0 ? parts : undefined;
-  }
-  return undefined;
-}
-
 // ─── Pass plumbing ──────────────────────────────────────────────────────
 
 type Report = (severity: "error" | "warning", code: string, message: string) => void;
 
 interface PassContext {
   readonly ir: IR;
-  readonly options: ResolvedOptions;
   readonly report: Report;
   readonly index: IRIndex;
   /** Command names already taken, so a collision resolves instead of colliding. */
@@ -164,42 +108,41 @@ interface PassContext {
   readonly usedIdentities: Map<string, IROperation>;
 }
 
-export function createCommandStep(
-  options: Record<string, unknown> = {},
-): TransformStep<IR, TransformedIR> {
-  const resolvedOptions = resolveOptions(options);
-  return {
-    name: STEP_NAME,
-    run(ir: IR, context: TransformContext): TransformedIR {
-      const pass: PassContext = {
-        ir,
-        options: resolvedOptions,
-        report: (severity, code, message) =>
-          context.reportDiagnostic({ severity, code: `${DIAGNOSTIC_PREFIX}/${code}`, message }),
-        index: indexIR(ir),
-        usedNames: new Set<string>(),
-        usedIdentities: new Map<string, IROperation>(),
-      };
+/** The `create-command` stage. It takes no options; any key it is given is warned about and ignored. */
+export const createCommandStep: TransformStep<IR, TransformedIR> = {
+  name: STEP_NAME,
+  run(ir: IR, context: TransformContext): TransformedIR {
+    const target = ir.target;
+    if (target === undefined) {
+      throw new Error(
+        "The document has no target. The seed-ir stage writes it and must run before create-command.",
+      );
+    }
 
-      // Grouping is scratch, not shape: commands land flat, and downstream regroups
-      // by reading `id.subject` / `id.action` rather than relying on array order.
-      const commands: IRCommand[] = [];
-      for (const [, operations] of groupOperations(pass)) {
-        for (const operation of operations) {
-          const command = buildCommand(pass, operation);
-          if (command !== undefined) commands.push(command);
-        }
+    const pass: PassContext = {
+      ir,
+      report: (severity, code, message) =>
+        context.reportDiagnostic({ severity, code: `${DIAGNOSTIC_PREFIX}/${code}`, message }),
+      index: indexIR(ir),
+      usedNames: new Set<string>(),
+      usedIdentities: new Map<string, IROperation>(),
+    };
+    warnUnknownKeys(context.config, NO_KEYS, "option", pass.report);
+
+    // Grouping is scratch, not shape: commands land flat, and downstream regroups
+    // by reading `id.subject` / `id.action` rather than relying on array order.
+    const commands: IRCommand[] = [];
+    for (const [, operations] of groupOperations(pass)) {
+      for (const operation of operations) {
+        const command = buildCommand(pass, operation);
+        if (command !== undefined) commands.push(command);
       }
+    }
 
-      const transformed: TransformedIR = {
-        ...ir,
-        commands,
-        target: buildTarget(pass),
-      };
-      return transformed;
-    },
-  };
-}
+    const transformed: TransformedIR = { ...ir, commands, target };
+    return transformed;
+  },
+};
 
 // ─── Grouping ───────────────────────────────────────────────────────────
 
@@ -305,29 +248,6 @@ function splitAction(name: string): { action: string; variant: string } {
   };
 }
 
-// ─── Target ─────────────────────────────────────────────────────────────
-
-/**
- * Resolved placement for the generated project.
- *
- * Config wins; otherwise the primary source's own root namespace is used, so a
- * document generates somewhere sensible before generation-time configuration exists.
- */
-function buildTarget(pass: PassContext): IRTarget {
-  const source = pass.ir.sources[0];
-  const rootNamespace =
-    pass.options.rootNamespace ??
-    (source !== undefined && source.rootNamespace.length > 0
-      ? source.rootNamespace
-      : DEFAULT_ROOT_NAMESPACE);
-
-  return {
-    rootNamespace,
-    projectName: pass.options.projectName ?? rootNamespace.join("."),
-    directories: pass.options.directories,
-  };
-}
-
 // ─── One command ────────────────────────────────────────────────────────
 
 function buildCommand(pass: PassContext, operation: IROperation): IRCommand | undefined {
@@ -365,7 +285,7 @@ function buildCommand(pass: PassContext, operation: IROperation): IRCommand | un
   const parameters = buildParameters(pass, operation);
   const request = buildRequest(pass, operation, parameters);
   const responses = operation.responses.map(toCommandResponse);
-  const pagination = buildPagination(pass, operation);
+  const pagination = buildPagination(pass, operation, parameters);
 
   const step: IRCommandStep = {
     operation: operation.id,
@@ -513,6 +433,7 @@ function fromParameter(
       ? { collectionFormat: parameter.collectionFormat }
       : {}),
     ...(parameter.format !== undefined ? { format: parameter.format } : {}),
+    ...(parameter.allowReserved !== undefined ? { allowReserved: parameter.allowReserved } : {}),
     ...(protocolHeader ? { access: "internal" as const } : {}),
     ...(parameter.docs !== undefined ? { docs: parameter.docs } : {}),
     ...(parameter.summary !== undefined ? { summary: parameter.summary } : {}),
@@ -586,7 +507,7 @@ function buildRequest(
 ): IRCommandStep["request"] {
   const byId = new Map<string, string>();
   for (const parameter of parameters) {
-    if (parameter.source.kind === "path" || parameter.source.kind === "query" || parameter.source.kind === "header") {
+    if (parameter.source.kind !== "body") {
       byId.set(serializeId(parameter.source.parameter), parameter.name);
     }
   }
@@ -724,12 +645,17 @@ function toCommandResponse(response: IROperation["responses"][number]): IRComman
  * `IRPageableSemantics` records paths as *wire* segments, which leaves the generator
  * PascalCasing each one and hoping it matches an emitted member — explicitly a
  * heuristic, and a fragile one now that flattening renames members. Resolving here
- * against the response model makes the reference exact, the same way a
- * `FlattenedMember`'s is.
+ * through each role's `sourcePath` property ids makes the reference exact, the same
+ * way a `FlattenedMember`'s is.
+ *
+ * A declared next link wins. Otherwise a declared continuation token is resolved at
+ * both ends — the response property carrying it and the command parameter sending it
+ * back — so the generator only wires the two together.
  */
 function buildPagination(
   pass: PassContext,
   operation: IROperation,
+  parameters: readonly IRCommandParameter[],
 ): IRCommandPagination | undefined {
   const pageable = operation.semantics?.pageable;
   if (pageable === undefined) return undefined;
@@ -745,7 +671,7 @@ function buildPagination(
     return undefined;
   }
 
-  const items = resolveWirePath(pass, envelope, pageable.output.pageItems);
+  const items = resolveSourcePath(pass, envelope, pageable.output.pageItems);
   if (items === undefined) {
     pass.report(
       "warning",
@@ -758,7 +684,7 @@ function buildPagination(
 
   const nextLink =
     pageable.output.nextLink !== undefined
-      ? resolveWirePath(pass, envelope, pageable.output.nextLink)
+      ? resolveSourcePath(pass, envelope, pageable.output.nextLink)
       : undefined;
   if (pageable.output.nextLink !== undefined && nextLink === undefined) {
     pass.report(
@@ -770,12 +696,73 @@ function buildPagination(
     return undefined;
   }
 
+  const continuationToken =
+    nextLink === undefined ? buildContinuationToken(pass, operation, envelope, parameters) : undefined;
+
   return {
     itemType: pageable.itemType,
     items,
     ...(nextLink !== undefined ? { nextLink } : {}),
     nextLinkVerb: pageable.sdk.nextLinkVerb,
+    ...(continuationToken !== undefined ? { continuationToken } : {}),
   };
+}
+
+/**
+ * Pair the response's continuation token with the request parameter that sends it back.
+ *
+ * Either end failing keeps the pagination, items only: the command still writes the
+ * first page's items, as it did before tokens were followed, rather than degrading
+ * to the envelope. Only a body-bound token resolves; a header-bound one never reaches
+ * the processor's response model.
+ */
+function buildContinuationToken(
+  pass: PassContext,
+  operation: IROperation,
+  envelope: IRModel,
+  parameters: readonly IRCommandParameter[],
+): IRCommandContinuationToken | undefined {
+  const pageable = operation.semantics?.pageable;
+  const output = pageable?.output.continuationToken;
+  if (output === undefined) return undefined;
+
+  const response = resolveSourcePath(pass, envelope, output);
+  const parameter = continuationParameter(pageable?.input.continuationToken, parameters);
+  if (response === undefined || parameter === undefined) {
+    const unresolved =
+      response === undefined
+        ? `its response token does not resolve to a body property of '${envelope.name}'`
+        : "its request token does not resolve to a string query or header parameter";
+    pass.report(
+      "warning",
+      "paging-continuation-unresolved",
+      `Operation '${operation.name}' declares a continuation token, but ${unresolved}. ` +
+        "Only the first page is written; following the token requires customization.",
+    );
+    return undefined;
+  }
+  return { response, parameter: parameter.name };
+}
+
+/** The command parameter projected from the request token's query or header binding. */
+function continuationParameter(
+  input: IRPagingProperty | undefined,
+  parameters: readonly IRCommandParameter[],
+): IRCommandParameter | undefined {
+  for (const binding of input?.bindings ?? []) {
+    if (binding.parameter === undefined) continue;
+    if (binding.location !== "query" && binding.location !== "header") continue;
+    const match = parameters.find(
+      (candidate) =>
+        (candidate.source.kind === "query" || candidate.source.kind === "header") &&
+        idEquals(candidate.source.parameter, binding.parameter!),
+    );
+    // The generated setter assigns the token as text.
+    if (match !== undefined && match.type.kind === "primitive" && match.type.name === "string") {
+      return match;
+    }
+  }
+  return undefined;
 }
 
 /** The model behind an operation's first typed success response. */
@@ -793,13 +780,17 @@ function modelOf(pass: PassContext, type: IRTypeRef): IRModel | undefined {
 }
 
 /**
- * Walk a paging role's response-body wire path to the property it names, through
- * the containers on the way.
+ * Walk a paging role's declared source path to the property it names, through the
+ * containers on the way.
  *
- * Only an unambiguous body binding can be resolved: a header or query binding names
- * no model property, and bindings that disagree describe more than one shape.
+ * Resolved by property id, not by binding wire path: a wire path is spelled in its
+ * content type's names (`@Xml.name`, `@encodedName`), while a model property records
+ * only one `wireName`, so an XML page would never match. Only a role bound in the
+ * response body names a model property; a header-bound role resolves to nothing.
+ * Leading segments that are not properties of the envelope are the source wrappers
+ * around it (an `@body` property), which the response type has already unwrapped.
  */
-function resolveWirePath(
+function resolveSourcePath(
   pass: PassContext,
   envelope: IRModel,
   property: IRPagingProperty,
@@ -809,24 +800,18 @@ function resolveWirePath(
     return undefined;
   }
 
-  const wirePath = bindings[0]!.path;
-  if (
-    !bindings.every(
-      (binding) =>
-        binding.path.length === wirePath.length &&
-        binding.path.every((segment, index) => segment === wirePath[index]),
-    )
-  ) {
-    return undefined;
-  }
-  if (wirePath.length === 0) return undefined;
+  const segments = property.sourcePath.map((segment) => segment.id);
+  const start = segments.findIndex((segment) =>
+    envelope.properties.some((candidate) => idEquals(candidate.id, segment)),
+  );
+  if (start < 0) return undefined;
 
   const hops: IRId[] = [];
   let current: IRModel | undefined = envelope;
-  for (const segment of wirePath) {
+  for (const segment of segments.slice(start)) {
     if (current === undefined) return undefined;
     const match: IRModel["properties"][number] | undefined = current.properties.find(
-      (candidate) => candidate.wireName === segment,
+      (candidate) => idEquals(candidate.id, segment),
     );
     if (match === undefined) return undefined;
     hops.push(match.id);

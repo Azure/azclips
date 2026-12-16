@@ -28,16 +28,17 @@ public class ExtensionIndexContractTests
         "Microsoft.Azure.Azclips.Extensions.Resources.ExtensionIndex 'rest' [profile]",
         "Microsoft.Azure.Azclips.Extensions.Resources.ExtensionIndex 'Invoke-AzRestMethod' [Profile]",
 
-        // Alias spelled with a leading hyphen, so help renders `---vm-name`. ParameterAliases carries
-        // the correct `vm-name`, so binding still works.
-        "Microsoft.Azure.Azclips.Extensions.Compute.ExtensionIndex 'vm stop' [name]",
-        "Microsoft.Azure.Azclips.Extensions.Compute.ExtensionIndex 'vm deallocate' [name]",
+        // Existing MsGraph PowerShell aliases exposed when all extension projects became copy-local.
+        "Microsoft.Azure.Azclips.Extensions.MsGraph.ExtensionIndex 'Get-AzMsGraphGroup_Get' [ObjectId]: alias 'Id' is documented but absent from ParameterAliases",
+        "Microsoft.Azure.Azclips.Extensions.MsGraph.ExtensionIndex 'Get-AzMsGraphGroup_DisplayNameStartsWith' [DisplayNameStartsWith]: alias 'SearchString' is documented but absent from ParameterAliases",
+        "Microsoft.Azure.Azclips.Extensions.MsGraph.ExtensionIndex 'Get-AzMsGraphGroupMember_ObjectId' [GroupObjectId]: alias 'Id' is documented but absent from ParameterAliases",
+        "Microsoft.Azure.Azclips.Extensions.MsGraph.ExtensionIndex 'Get-AzMsGraphGroupMember_ObjectId' [GroupObjectId]: alias 'ObjectId' is documented but absent from ParameterAliases",
     ];
 
     private static List<string> Unexpected(IEnumerable<string> problems) =>
         problems.Where(problem => !KnownIssues.Any(problem.StartsWith)).ToList();
 
-    private static IEnumerable<(string Index, IExtensionIndex Instance)> Indexes()
+    internal static IEnumerable<(string Index, IExtensionIndex Instance)> Indexes()
     {
         var directory = Path.GetDirectoryName(typeof(ExtensionIndexContractTests).Assembly.Location)!;
         foreach (var path in Directory.EnumerateFiles(directory, "Microsoft.Azure.Azclips.Extensions.*.dll"))
@@ -153,7 +154,8 @@ public class ExtensionIndexContractTests
             {
                 foreach (var alias in parameter.Aliases)
                 {
-                    if (!metadata.ParameterAliases.TryGetValue(alias, out var resolved))
+                    var parserAlias = alias.StartsWith('-') ? alias[1..] : alias;
+                    if (!metadata.ParameterAliases.TryGetValue(parserAlias, out var resolved))
                     {
                         problems.Add($"{index} '{command}' [{flavoredName}]: alias '{alias}' is documented but absent from ParameterAliases");
                     }

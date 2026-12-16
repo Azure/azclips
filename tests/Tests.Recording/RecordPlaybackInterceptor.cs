@@ -5,13 +5,22 @@ using System.Net;
 using System.Text;
 using Core.Abstractions.Runtime;
 using Core.Abstractions.Runtime.Handler;
+using Microsoft.Azure.Azclips.ExtensionRuntime;
 
 namespace Tests.Recording;
 
 public enum RecorderMode
 {
-    Record,
-    Playback,
+    Record = 0,
+    Playback = 1,
+    Live = 2,
+}
+
+public static class RecorderModeExtensions
+{
+    /// <summary>Both modes execute real scenarios; only Record captures traffic.</summary>
+    public static bool UsesLiveServices(this RecorderMode mode)
+        => mode is RecorderMode.Record or RecorderMode.Live;
 }
 
 /// <summary>
@@ -22,6 +31,7 @@ public enum RecorderMode
 /// subscription, or tenant id reaches disk. Playback matches the request via <see cref="IRequestMatcher"/>
 /// (default: method + URI, each entry used once, duplicates in recorded order) and returns the stored
 /// response without hitting the network; an unmatched request throws, listing the unconsumed entries.
+/// Live forwards unchanged without snapshots, body buffering, sanitization, or recording callbacks.
 /// </para>
 /// </summary>
 public sealed class RecordPlaybackInterceptor(
@@ -39,7 +49,7 @@ public sealed class RecordPlaybackInterceptor(
 
     // Scripted scenarios run one process per command; the seed and callbacks let consumption
     // and captured entries persist across those processes (see RecordingHook).
-    private readonly HashSet<int> _consumed = [.. alreadyConsumed ?? []];
+    private readonly HashSet<int> _consumed = mode == RecorderMode.Live ? [] : [.. alreadyConsumed ?? []];
 
     // Orchestrators fan out requests concurrently (e.g. vm create fires vnet + nsg in parallel),
     // so every touch of the shared lists goes through this gate.
@@ -49,7 +59,7 @@ public sealed class RecordPlaybackInterceptor(
 
     public SessionRecord SessionRecord { get; } = sessionRecord;
 
-    /// <summary>Every request that reached this step, in send order (kept in memory only, unsanitized).</summary>
+    /// <summary>Record/playback requests in send order (in memory, unsanitized). Always empty in Live.</summary>
     public IReadOnlyList<CapturedHttpRequest> Sent
     {
         get
@@ -63,6 +73,12 @@ public sealed class RecordPlaybackInterceptor(
 
     public SendAsyncStep SendAsync => async (HttpRequestMessage request, IEventPublisher callback, ISendAsync next) =>
     {
+        // Live is not "record without saving": do not even read/capture the request or response body.
+        if (Mode == RecorderMode.Live)
+        {
+            return await next.SendAsync(request, callback);
+        }
+
         var snapshot = await CapturedHttpRequest.SnapshotAsync(request);
         lock (_gate)
         {
@@ -70,7 +86,7 @@ public sealed class RecordPlaybackInterceptor(
         }
         return Mode == RecorderMode.Record
             ? await RecordAsync(snapshot, request, callback, next)
-            : Playback(snapshot);
+            : Playback(snapshot, request.HasSensitiveDiagnostics());
     };
 
     private async Task<HttpResponseMessage> RecordAsync(CapturedHttpRequest snapshot, HttpRequestMessage request, IEventPublisher callback, ISendAsync next)
@@ -104,21 +120,23 @@ public sealed class RecordPlaybackInterceptor(
             responseHeaders[name] = [.. values];
         }
 
+        bool sensitive = request.HasSensitiveDiagnostics();
+        var bodySanitizer = new SensitiveJsonSanitizer();
         var entry = new SessionRecordEntry
         {
             Request = _sanitizers.Sanitize(new RecordedRequest
             {
                 Method = snapshot.Method,
                 Uri = snapshot.Uri,
-                Headers = WithoutDerivedHeaders(snapshot.Headers),
-                Body = snapshot.Body,
+                Headers = sensitive ? [] : WithoutDerivedHeaders(snapshot.Headers, snapshot.Body),
+                Body = sensitive && snapshot.Body is not null ? bodySanitizer.Sanitize(snapshot.Body) : snapshot.Body,
             }),
             Response = _sanitizers.Sanitize(new RecordedResponse
             {
                 StatusCode = (int)response.StatusCode,
-                Headers = responseHeaders,
-                ContentHeaders = WithoutDerivedHeaders(contentHeaders),
-                Body = responseBody,
+                Headers = sensitive ? [] : responseHeaders,
+                ContentHeaders = sensitive ? [] : WithoutDerivedHeaders(contentHeaders, responseBody),
+                Body = sensitive && responseBody is not null ? bodySanitizer.Sanitize(responseBody) : responseBody,
             }),
         };
 
@@ -131,15 +149,18 @@ public sealed class RecordPlaybackInterceptor(
         return response;
     }
 
-    // Content-Length is derived from the body, which sanitising rewrites, so drop it and let
-    // playback recompute it from the stored body.
-    private static Dictionary<string, string[]> WithoutDerivedHeaders(IReadOnlyDictionary<string, string[]> headers)
+    // With a body, Content-Length is derived from it and sanitising may rewrite the body, so drop it
+    // and let playback recompute it from the stored body. Without one (e.g. a HEAD response) it
+    // describes the resource, not the body, so it is kept.
+    private static Dictionary<string, string[]> WithoutDerivedHeaders(IReadOnlyDictionary<string, string[]> headers, string? body)
         => headers
-            .Where(header => !string.Equals(header.Key, "Content-Length", StringComparison.OrdinalIgnoreCase))
+            .Where(header => string.IsNullOrEmpty(body) || !string.Equals(header.Key, "Content-Length", StringComparison.OrdinalIgnoreCase))
             .ToDictionary(header => header.Key, header => header.Value);
 
-    private HttpResponseMessage Playback(CapturedHttpRequest snapshot)
+    private HttpResponseMessage Playback(CapturedHttpRequest snapshot, bool sensitive)
     {
+        if (sensitive && snapshot.Body is not null)
+            snapshot = snapshot with { Body = new SensitiveJsonSanitizer().Sanitize(snapshot.Body) };
         // Normalise the request the same way the recording was sanitised, so a live id still matches.
         snapshot = _sanitizers.Normalize(snapshot);
 

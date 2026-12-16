@@ -1,7 +1,7 @@
 ---
 document type: cmdlet
 external help file: Microsoft.Azure.Azclips.Cmdlets.Accounts.dll-Help.xml
-HelpUri: ''
+HelpUri: https://learn.microsoft.com/powershell/module/az.accounts/get-azprofile?view=azps-preview
 Locale: en-US
 Module Name: Accounts
 ms.date: 09/01/2026
@@ -122,11 +122,10 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-### Microsoft.Azure.Azclips.Extensions.Accounts.Processors.ProfileSummary
+### Microsoft.Azure.Azclips.Extensions.Accounts.Models.ProfileResult
 
-One `ProfileSummary` per configured profile: name, whether it is currently active, tenant ID, subscription ID, cloud, authentication method, and user principal name.
+One `ProfileResult` per configured profile: name, active-profile indicator, tenant ID, subscription ID, cloud, authentication method, default location, default resource group, user principal name, client ID, and managed identity ID.
 
 ## NOTES
 
 ## RELATED LINKS
-

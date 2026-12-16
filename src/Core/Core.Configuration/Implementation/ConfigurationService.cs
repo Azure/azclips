@@ -31,7 +31,7 @@ public sealed class ConfigurationService(
             var keyValidation = validator.ValidateKey(normalizedKey, force: true);
             if (!keyValidation.IsValid)
             {
-                throw new ArgumentException(keyValidation.ErrorMessage, nameof(key));
+                throw AzclipsErrorException.InvalidInput(keyValidation.ErrorMessage!);
             }
         }
 
@@ -60,9 +60,9 @@ public sealed class ConfigurationService(
         }
         catch (Exception ex) when (IsInvalidJsonConfigurationException(ex))
         {
-            throw new InvalidOperationException(
+            throw AzclipsErrorException.InvalidInput(
                 $"Configuration file '{configFilePath}' contains invalid JSON. Fix or remove the file and try again.",
-                ex);
+                innerException: ex);
         }
 
         if (!string.IsNullOrWhiteSpace(normalizedKey))
@@ -86,13 +86,13 @@ public sealed class ConfigurationService(
         var keyValidation = validator.ValidateKey(normalizedKey, force);
         if (!keyValidation.IsValid)
         {
-            throw new ArgumentException(keyValidation.ErrorMessage, nameof(key));
+            throw AzclipsErrorException.InvalidInput(keyValidation.ErrorMessage!);
         }
 
         var valueValidation = validator.ValidateValue(normalizedKey, value);
         if (!valueValidation.IsValid)
         {
-            throw new ArgumentException(valueValidation.ErrorMessage, nameof(value));
+            throw AzclipsErrorException.InvalidInput(valueValidation.ErrorMessage!);
         }
 
         await using var lockStream = await AcquireMutationLockAsync(cancellationToken).ConfigureAwait(false);
@@ -110,7 +110,7 @@ public sealed class ConfigurationService(
         var keyValidation = validator.ValidateKey(normalizedKey, force);
         if (!keyValidation.IsValid)
         {
-            throw new ArgumentException(keyValidation.ErrorMessage, nameof(key));
+            throw AzclipsErrorException.InvalidInput(keyValidation.ErrorMessage!);
         }
 
         await using var lockStream = await AcquireMutationLockAsync(cancellationToken).ConfigureAwait(false);
@@ -144,9 +144,10 @@ public sealed class ConfigurationService(
     {
         var root = await provider.ReadAsync(cancellationToken).ConfigureAwait(false);
         var configured = Flatten(root);
+        var defaults = BuildDefaultKeyValues();
         var result = new Dictionary<string, ConfigurationValue>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var entry in BuildDefaultKeyValues())
+        foreach (var entry in defaults)
         {
             result[entry.Key] = new ConfigurationValue(entry.Key, entry.Value, "default");
         }
@@ -165,7 +166,27 @@ public sealed class ConfigurationService(
             }
         }
 
+        ApplyDefaultMetadata(result, defaults);
         return result;
+    }
+
+    internal static void ApplyDefaultMetadata(
+        IDictionary<string, ConfigurationValue> values,
+        IReadOnlyDictionary<string, object?> defaults)
+    {
+        foreach (var entry in defaults)
+        {
+            if (values.TryGetValue(entry.Key, out var value))
+            {
+                values[entry.Key] = value with
+                {
+                    DefaultValue = entry.Value,
+                    IsDefaultValue = JsonNode.DeepEquals(
+                        JsonSerializer.SerializeToNode(value.Value),
+                        JsonSerializer.SerializeToNode(entry.Value))
+                };
+            }
+        }
     }
 
     private object? ParseEnvironmentValue(string value)
@@ -355,7 +376,7 @@ public sealed class ConfigurationService(
         return current.Count == 0;
     }
 
-    private Dictionary<string, object?> BuildDefaultKeyValues()
+    internal static Dictionary<string, object?> BuildDefaultKeyValues()
     {
         return ConfigurationSchemaBuilder.BuildDefaultValues(typeof(ConfigurationSectionAttribute).Assembly);
     }

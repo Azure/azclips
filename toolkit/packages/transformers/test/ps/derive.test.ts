@@ -7,6 +7,9 @@
  */
 
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { IR_SCHEMA_VERSION, parseIR, parseTransformedIR, type IR, type TransformedIR } from "@azure-client-engine/ir";
 import { createCommandStep, type TransformContext } from "../../src/index.js";
 import { deriveDialect } from "../../src/ps/derive.js";
@@ -14,7 +17,7 @@ import { deriveDialect } from "../../src/ps/derive.js";
 const MODULE = "M";
 const SERVER = { module: MODULE, namespace: ["N"], name: "server" };
 const API_VERSION = { value: "2026-01-01", location: "query" as const, parameterName: "api-version" };
-const context: TransformContext = { reportDiagnostic: () => {} };
+const context: TransformContext = { reportDiagnostic: () => {}, config: {} };
 
 const id = (name: string, iface?: string): Record<string, unknown> => ({
   module: MODULE,
@@ -64,11 +67,12 @@ function document(operations: Record<string, unknown>[]): IR {
     models: [],
     enums: [],
     operations,
+    target: { rootNamespace: ["Contoso", "Widgets"], projectName: "Contoso.Widgets" },
   });
 }
 
 function transform(operations: Record<string, unknown>[]): TransformedIR {
-  return createCommandStep().run(document(operations), context);
+  return createCommandStep.run(document(operations), context) as TransformedIR;
 }
 
 describe("deriveDialect", () => {
@@ -79,7 +83,7 @@ describe("deriveDialect", () => {
     const command = out.commands[0]!;
 
     expect(command.dialect?.ps?.verb).toBe("Get");
-    expect(command.dialect?.ps?.subject).toBe("AzWidgets");
+    expect(command.dialect?.ps?.subject).toBe("AzWidget");
     // One implicit set -- naming it would be noise nothing declares.
     expect(command.dialect?.ps?.defaultParameterSet).toBeUndefined();
   });
@@ -167,6 +171,91 @@ describe("deriveDialect", () => {
     expect(parameter.dialect?.ps?.aliases).toEqual(["WidgetsName"]);
   });
 
+  it("uses production naming on real ElasticSan commands without changing canonical identities", () => {
+    const path = join(
+      dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "generator", "test",
+      "Ace.Generator.Tests", "TestData", "elasticsan.ir.json",
+    );
+    const input = parseTransformedIR(JSON.parse(readFileSync(path, "utf8")));
+    const identities = input.commands.map((command) => structuredClone(command.id));
+
+    const out = deriveDialect(input, { modulePrefix: "Az" });
+    const names = new Map(out.commands.map((command) => [
+      `${command.id.subject}.${command.id.action}`,
+      `${command.dialect?.ps?.verb}-${command.dialect?.ps?.subject}`,
+    ]));
+
+    expect(names.get("ElasticSans.Get")).toBe("Get-AzElasticSan");
+    expect(names.get("ElasticSan.RestoreVolume")).toBe("Restore-AzElasticSanVolume");
+    expect(names.get("Volumes.PreBackup")).toBe("Backup-AzVolumePre");
+    expect(names.get("Volumes.PreRestore")).toBe("Restore-AzVolumePre");
+    expect(out.commands.map((command) => command.id)).toEqual(identities);
+    expect(() => parseTransformedIR(out)).not.toThrow();
+  });
+
+  it("keeps a compound create action as one canonical command", () => {
+    const input = transform([operation({ id: id("createOrUpdate", "Widgets"), name: "createOrUpdate", method: "PUT" })]);
+    const identity = structuredClone(input.commands[0]!.id);
+
+    const out = deriveDialect(input, { modulePrefix: "Az" });
+
+    expect(out.commands).toHaveLength(1);
+    expect(out.commands[0]!.id).toEqual(identity);
+    expect(out.commands[0]!.dialect?.ps).toMatchObject({ verb: "New", subject: "AzWidget" });
+  });
+
+  it("selects the same default when equally required siblings are reordered", () => {
+    const input = transform([
+      operation({
+        id: id("listBySubscription", "Widgets"), name: "listBySubscription",
+        pathParameters: [pathParam("subscriptionId")],
+      }),
+      operation({
+        id: id("listByResourceGroup", "Widgets"), name: "listByResourceGroup",
+        pathParameters: [pathParam("resourceGroupName")],
+      }),
+    ]);
+    const reversed = structuredClone(input);
+    reversed.commands.reverse();
+
+    for (const ir of [input, reversed]) {
+      deriveDialect(ir);
+      expect(ir.commands.every((command) => command.dialect?.ps?.defaultParameterSet === "ByResourceGroup")).toBe(true);
+    }
+  });
+
+  it("does not count transport-owned required headers when selecting a default", () => {
+    const input = transform([
+      operation({
+        id: id("listBySubscription", "Widgets"), name: "listBySubscription",
+        pathParameters: [pathParam("subscriptionId")],
+      }),
+      operation({
+        id: id("listByResourceGroup", "Widgets"), name: "listByResourceGroup",
+        pathParameters: [pathParam("resourceGroupName")],
+        headerParameters: [pathParam("accept", { wireName: "Accept" })],
+      }),
+    ]);
+
+    deriveDialect(input);
+
+    expect(input.commands.every((command) => command.dialect?.ps?.defaultParameterSet === "ByResourceGroup")).toBe(true);
+  });
+
+  it("avoids case-insensitive collisions with another parameter's name or alias", () => {
+    for (const alias of [false, true]) {
+      const input = transform([operation({
+        pathParameters: [pathParam("widgetsNAME")],
+        queryParameters: [pathParam(alias ? "other" : "name", { optional: true })],
+      })]);
+      if (alias) input.commands[0]!.parameters[1]!.dialect = { ps: { aliases: ["name"] } };
+
+      deriveDialect(input);
+
+      expect(input.commands[0]!.parameters[0]!.dialect?.ps?.name).toBeUndefined();
+    }
+  });
+
   it("derives module metadata without adding models or parameters", () => {
     const get = operation({
       pathParameters: [pathParam("resourceGroupName"), pathParam("widgetsName")],
@@ -213,6 +302,22 @@ describe("deriveDialect", () => {
 
     expect(out.commands[0]!.dialect?.ps?.supportsShouldProcess).toBe(true);
     expect(out.commands[0]!.dialect?.ps?.confirmImpact).toBe("Medium");
+  });
+
+  it("marks a read-before-write update with SupportsShouldProcess", () => {
+    const input = transform([
+      operation(),
+      operation({ id: id("update", "Widgets"), name: "update", method: "PUT" }),
+    ]);
+    const [read, write] = input.commands;
+    write!.template = "getPut";
+    write!.steps.unshift(read!.steps[0]!);
+    input.commands = [write!];
+    parseTransformedIR(input);
+
+    deriveDialect(input);
+
+    expect(write!.dialect?.ps).toMatchObject({ supportsShouldProcess: true, confirmImpact: "Medium" });
   });
 
   it("leaves a non-mutating command without SupportsShouldProcess", () => {

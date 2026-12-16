@@ -19,7 +19,6 @@ and examples.
 
 - [Get-AzConfig][04]
 - [Get-AzConfigInfo][05]
-- [Get-AzConfigList][06]
 - [Remove-AzConfig][07]
 - [Set-AzConfig][08]
 
@@ -35,10 +34,15 @@ and examples.
 ## Az.Resources
 
 - [Get-AzResourceGroup][15]
+- [Get-AzResourceGroupDeployment][20]
 - [Invoke-AzRestMethod][16]
 - [New-AzResourceGroup][17]
 - [New-AzResourceGroupDeployment][18]
 - [New-AzResourceGroupDeploymentWhatIf][19]
+- [Remove-AzResourceGroupDeployment][22]
+- [Save-AzResourceGroupDeploymentTemplate][24]
+- [Stop-AzResourceGroupDeployment][21]
+- [Test-AzResourceGroupDeployment][23]
 
 <!-- updated link references -->
 
@@ -47,7 +51,6 @@ and examples.
 [03]: ../../../src/PS/Compute/help/Remove-AzVM.md
 [04]: ../../../src/PS/Config/help/Get-AzConfig.md
 [05]: ../../../src/PS/Config/help/Get-AzConfigInfo.md
-[06]: ../../../src/PS/Config/help/Get-AzConfigList.md
 [07]: ../../../src/PS/Config/help/Remove-AzConfig.md
 [08]: ../../../src/PS/Config/help/Set-AzConfig.md
 [09]: ../../../src/PS/Accounts/help/Connect-AzAccount.md
@@ -61,3 +64,8 @@ and examples.
 [17]: ../../../src/PS/Resources/help/New-AzResourceGroup.md
 [18]: ../../../src/PS/Resources/help/New-AzResourceGroupDeployment.md
 [19]: ../../../src/PS/Resources/help/New-AzResourceGroupDeploymentWhatIf.md
+[20]: ../../../src/PS/Resources/help/Get-AzResourceGroupDeployment.md
+[21]: ../../../src/PS/Resources/help/Stop-AzResourceGroupDeployment.md
+[22]: ../../../src/PS/Resources/help/Remove-AzResourceGroupDeployment.md
+[23]: ../../../src/PS/Resources/help/Test-AzResourceGroupDeployment.md
+[24]: ../../../src/PS/Resources/help/Save-AzResourceGroupDeploymentTemplate.md

@@ -1,7 +1,7 @@
 ---
 document type: cmdlet
 external help file: Microsoft.Azure.Azclips.Cmdlets.Network.dll-Help.xml
-HelpUri: ''
+HelpUri: https://learn.microsoft.com/powershell/module/az.network/remove-azvirtualnetwork?view=azps-preview
 Locale: en-US
 Module Name: Network
 ms.date: 09/08/2026
@@ -94,7 +94,8 @@ The name of the virtual network.
 Type: System.String
 DefaultValue: ''
 SupportsWildcards: false
-Aliases: []
+Aliases:
+- ResourceName
 ParameterSets:
 - Name: (All)
   Position: Named
@@ -234,9 +235,4 @@ Returned only when `-PassThru` is specified: `$true` once the virtual network ha
 
 ## NOTES
 
-Generated help for network.
-
 ## RELATED LINKS
-
-
-- [Online Version]()

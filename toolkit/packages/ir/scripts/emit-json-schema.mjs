@@ -123,20 +123,27 @@ import {
   IRCommandStepSchema,
   IRCommandSurfaceSchema,
   IRCommandPaginationSchema,
+  IRCommandContinuationTokenSchema,
   IRCommandUriSegmentSchema,
   IRCommandValueSchema,
   IRCommandWireEntrySchema,
   IRCommandDialectSchema,
   IRCommandParameterDialectSchema,
   // Per-client dialects.
+  PsTargetDialectSchema,
   PsCommandDialectSchema,
   PsParameterDialectSchema,
   PsParameterSetMembershipSchema,
   CliCommandDialectSchema,
   CliParameterDialectSchema,
+  CliParameterSetMembershipSchema,
+  CliExampleSchema,
+  CliPreviewSchema,
+  CliDeprecatedSchema,
+  CliDeprecatedAliasSchema,
+  ApiReferenceSchema,
   // Resolved placement for the generated project.
   IRTargetSchema,
-  IRTargetDirectoriesSchema,
 } from "../dist/src/index.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -235,6 +242,7 @@ const definitions = {
   IRCommandStep: IRCommandStepSchema,
   IRCommandSurface: IRCommandSurfaceSchema,
   IRCommandPagination: IRCommandPaginationSchema,
+  IRCommandContinuationToken: IRCommandContinuationTokenSchema,
   IRCommandUriSegment: IRCommandUriSegmentSchema,
   IRCommandValue: IRCommandValueSchema,
   IRCommandWireEntry: IRCommandWireEntrySchema,
@@ -242,14 +250,20 @@ const definitions = {
   IRCommandParameterDialect: IRCommandParameterDialectSchema,
   // Dialects. Each client's type is structurally distinct, which matters:
   // zodToJsonSchema collapses identical shapes into one definition.
+  PsTargetDialect: PsTargetDialectSchema,
   PsCommandDialect: PsCommandDialectSchema,
   PsParameterDialect: PsParameterDialectSchema,
   PsParameterSetMembership: PsParameterSetMembershipSchema,
   CliCommandDialect: CliCommandDialectSchema,
   CliParameterDialect: CliParameterDialectSchema,
+  CliParameterSetMembership: CliParameterSetMembershipSchema,
+  CliExample: CliExampleSchema,
+  CliPreview: CliPreviewSchema,
+  CliDeprecated: CliDeprecatedSchema,
+  CliDeprecatedAlias: CliDeprecatedAliasSchema,
+  ApiReference: ApiReferenceSchema,
   // Placement.
   IRTarget: IRTargetSchema,
-  IRTargetDirectories: IRTargetDirectoriesSchema,
   // PowerShell metadata shared by dialects.
   PSDeprecated: PSDeprecatedSchema,
   PSPreview: PSPreviewSchema,

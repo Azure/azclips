@@ -1,0 +1,10 @@
+steps:
+- bash: |
+    set -euo pipefail
+    if [[ "$ADO_TEAM_PROJECT" != "internal" ]]; then
+      echo "ERROR: Live scenario reporting must run in the 'internal' project because it uses the live test identity."
+      exit 1
+    fi
+  displayName: Validate Internal Project
+  env:
+    ADO_TEAM_PROJECT: $(System.TeamProject)

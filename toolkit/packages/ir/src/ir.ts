@@ -2,7 +2,7 @@
  * Root IR document.
  *
  * Validation strategy:
- *   - `IRSchema.parse(json)` performs a full Zod validation. Use it at
+ *   - `IRSchema.parse(json)` performs client-neutral Zod validation. Use it at
  *     pipeline boundaries (emit→pipeline, pipeline→generator) and in tests.
  *   - For per-stage validation inside `runPipeline`, the same parse is
  *     fast enough at our expected sizes (low-MB IR); don't pre-optimize.
@@ -16,7 +16,7 @@ import { IROperationSchema, type IROperation } from "./operation.js";
 import { IRSourceSchema, type IRSource } from "./source.js";
 import { IRServerDefinitionSchema, type IRServerDefinition } from "./server.js";
 import { IRDiscriminatedUnionSchema, type IRDiscriminatedUnion } from "./discriminated-union.js";
-import { IRCommandSchema, commandActionKey, commandKey, type IRCommand } from "./command.js";
+import { IRCommandSchema, commandKey, type IRCommand } from "./command.js";
 import { IRTargetSchema, type IRTarget } from "./target.js";
 import { idKey, serializeId, type IRId } from "./id.js";
 
@@ -28,6 +28,12 @@ export type IR = {
   enums: IREnum[];
   discriminatedUnions?: IRDiscriminatedUnion[] | undefined;
   operations: IROperation[];
+  /**
+   * Resolved generation target. Optional here because the emitter cannot produce it:
+   * a field is required on `IR` only if the emitter emits it. A transform writes it,
+   * and `TransformedIR` requires it.
+   */
+  target?: IRTarget | undefined;
 };
 
 /**
@@ -51,6 +57,7 @@ const IRSchemaRoot = z
     enums: z.array(IREnumSchema),
     discriminatedUnions: z.array(IRDiscriminatedUnionSchema).optional(),
     operations: z.array(IROperationSchema),
+    target: IRTargetSchema.optional(),
   })
   .strict();
 
@@ -147,7 +154,8 @@ export function emptyIR(): IR {
  * the emitter cannot produce commands and must not reference them, while the
  * generator cannot run without them. Making `commands` and `target` required here
  * turns "the command stage did not run" into a validation failure at the generator
- * boundary instead of a null dereference inside it.
+ * boundary instead of a null dereference inside it. (`target` may already sit on an
+ * `IR`, where it is optional.)
  *
  * Everything in `IR` is carried through unchanged: commands are a *projection* beside
  * the operations, never a replacement, so a captured document can always be traced
@@ -164,12 +172,15 @@ export type TransformedIR = Flatten<
   IR & {
     /** Every command, flat. Array order is not meaningful. */
     commands: IRCommand[];
-    /** Resolved placement for the generated project. */
+    /** Resolved generation target; optional on `IR`, required here. */
     target: IRTarget;
   }
 >;
 
-/** Extends `IRSchemaRoot`, so a field added to `IR` reaches both roots. */
+/**
+ * Extends `IRSchemaRoot`, so a field added to `IR` reaches both roots. `target` is
+ * re-declared to make it required.
+ */
 const TransformedIRSchemaRoot = IRSchemaRoot.extend({
   commands: z.array(IRCommandSchema),
   target: IRTargetSchema,
@@ -188,14 +199,6 @@ export const TransformedIRSchema: z.ZodType<TransformedIR> = TransformedIRSchema
     const servers = new Set(ir.servers.map((server) => idKey(server.id)));
     const names = new Set<string>();
     const identities = new Set<string>();
-    const psFamilies = new Map<
-      string,
-      {
-        commands: { index: number; name: string; defaultSet?: string | undefined }[];
-        sets: Set<string>;
-        hasAllSetsParameter: boolean;
-      }
-    >();
 
     ir.commands.forEach((command, index) => {
       if (!servers.has(idKey(command.server))) {
@@ -237,67 +240,6 @@ export const TransformedIRSchema: z.ZodType<TransformedIR> = TransformedIRSchema
         });
       }
       identities.add(key);
-
-      if (command.dialect?.ps !== undefined) {
-        const familyKey = commandActionKey(command.id);
-        const family = psFamilies.get(familyKey) ?? {
-          commands: [],
-          sets: new Set<string>(),
-          hasAllSetsParameter: false,
-        };
-        family.commands.push({
-          index,
-          name: command.name,
-          defaultSet: command.dialect.ps.defaultParameterSet,
-        });
-        command.parameters.forEach((parameter) => {
-          const dialect = parameter.dialect?.ps;
-          const memberships = dialect?.parameterSets;
-          if (memberships === undefined) {
-            family.hasAllSetsParameter = true;
-            return;
-          }
-          memberships.forEach((membership) => {
-            if (membership.set === undefined) family.hasAllSetsParameter = true;
-            else family.sets.add(membership.set);
-          });
-        });
-        psFamilies.set(familyKey, family);
-      }
-    });
-
-    psFamilies.forEach((family) => {
-      const defaults = new Set(
-        family.commands.flatMap((command) =>
-          command.defaultSet !== undefined ? [command.defaultSet] : [],
-        ),
-      );
-      if (defaults.size === 0) return;
-
-      const [defaultSet] = defaults;
-      family.commands.forEach((command) => {
-        if (defaults.size > 1 || command.defaultSet !== defaultSet) {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: `PowerShell sibling commands must agree on one default parameter set; '${command.name}' does not.`,
-            path: ["commands", command.index, "dialect", "ps", "defaultParameterSet"],
-          });
-        }
-      });
-
-      if (
-        defaults.size === 1 &&
-        defaultSet !== undefined &&
-        !family.hasAllSetsParameter &&
-        !family.sets.has(defaultSet)
-      ) {
-        const command = family.commands[0]!;
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: `PowerShell command family names default parameter set '${defaultSet}', which none of its parameters declares.`,
-          path: ["commands", command.index, "dialect", "ps", "defaultParameterSet"],
-        });
-      }
     });
   });
 

@@ -9,6 +9,25 @@ using System.Text.Json.Serialization;
 
 namespace Ace.Generator.Model.Ir;
 [JsonConverter(typeof(JsonStringEnumConverter))]
+public enum ApiReferenceMethod
+{
+    [JsonStringEnumMemberName("GET")]
+    GET,
+    [JsonStringEnumMemberName("PUT")]
+    PUT,
+    [JsonStringEnumMemberName("POST")]
+    POST,
+    [JsonStringEnumMemberName("DELETE")]
+    DELETE,
+    [JsonStringEnumMemberName("PATCH")]
+    PATCH,
+    [JsonStringEnumMemberName("HEAD")]
+    HEAD,
+    [JsonStringEnumMemberName("OPTIONS")]
+    OPTIONS
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum ClientApiHintVisibility
 {
     [JsonStringEnumMemberName("public")]
@@ -225,8 +244,26 @@ public enum IREnumValueType
 {
     [JsonStringEnumMemberName("string")]
     String,
-    [JsonStringEnumMemberName("number")]
-    Number
+    [JsonStringEnumMemberName("int8")]
+    Int8,
+    [JsonStringEnumMemberName("int16")]
+    Int16,
+    [JsonStringEnumMemberName("int32")]
+    Int32,
+    [JsonStringEnumMemberName("int64")]
+    Int64,
+    [JsonStringEnumMemberName("uint8")]
+    Uint8,
+    [JsonStringEnumMemberName("uint16")]
+    Uint16,
+    [JsonStringEnumMemberName("uint32")]
+    Uint32,
+    [JsonStringEnumMemberName("uint64")]
+    Uint64,
+    [JsonStringEnumMemberName("float32")]
+    Float32,
+    [JsonStringEnumMemberName("float64")]
+    Float64
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
@@ -573,10 +610,22 @@ public enum SerializationHintOmitWhen
     Default
 }
 
+public partial class ApiReference
+{
+    [JsonPropertyName("method")]
+    public ApiReferenceMethod Method { get; set; }
+
+    [JsonPropertyName("path")]
+    public string Path { get; set; } = default !;
+
+    [JsonPropertyName("apiVersion")]
+    public string ApiVersion { get; set; } = default !;
+}
+
 public partial class CliCommandDialect
 {
     [JsonPropertyName("name")]
-    public string? Name { get; set; }
+    public string Name { get; set; } = default !;
 
     [JsonPropertyName("aliases")]
     public IReadOnlyList<string>? Aliases { get; set; }
@@ -587,8 +636,62 @@ public partial class CliCommandDialect
     [JsonPropertyName("description")]
     public string? Description { get; set; }
 
-    [JsonPropertyName("path")]
-    public IReadOnlyList<string> Path { get; set; } = [];
+    [JsonPropertyName("defaultParameterSet")]
+    public string? DefaultParameterSet { get; set; }
+
+    [JsonPropertyName("examples")]
+    public IReadOnlyList<CliExample>? Examples { get; set; }
+
+    [JsonPropertyName("preview")]
+    public CliPreview? Preview { get; set; }
+
+    [JsonPropertyName("deprecated")]
+    public CliDeprecated? Deprecated { get; set; }
+
+    [JsonPropertyName("api")]
+    public IReadOnlyList<ApiReference>? Api { get; set; }
+}
+
+public partial class CliDeprecated
+{
+    [JsonPropertyName("message")]
+    public string? Message { get; set; }
+
+    [JsonPropertyName("replacement")]
+    public string? Replacement { get; set; }
+
+    [JsonPropertyName("removalDate")]
+    public string? RemovalDate { get; set; }
+
+    [JsonPropertyName("removalVersion")]
+    public string? RemovalVersion { get; set; }
+}
+
+public partial class CliDeprecatedAlias
+{
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = default !;
+
+    [JsonPropertyName("hidden")]
+    public bool? Hidden { get; set; }
+
+    [JsonPropertyName("message")]
+    public string? Message { get; set; }
+
+    [JsonPropertyName("removalDate")]
+    public string? RemovalDate { get; set; }
+
+    [JsonPropertyName("removalVersion")]
+    public string? RemovalVersion { get; set; }
+}
+
+public partial class CliExample
+{
+    [JsonPropertyName("title")]
+    public string? Title { get; set; }
+
+    [JsonPropertyName("command")]
+    public string Command { get; set; } = default !;
 }
 
 public partial class CliParameterDialect
@@ -605,14 +708,44 @@ public partial class CliParameterDialect
     [JsonPropertyName("description")]
     public string? Description { get; set; }
 
-    [JsonPropertyName("flag")]
-    public string Flag { get; set; } = default !;
-
-    [JsonPropertyName("shorthand")]
-    public string? Shorthand { get; set; }
+    [JsonPropertyName("parameterSets")]
+    public IReadOnlyList<CliParameterSetMembership>? ParameterSets { get; set; }
 
     [JsonPropertyName("group")]
     public string? Group { get; set; }
+
+    [JsonPropertyName("validateSet")]
+    public IReadOnlyList<string>? ValidateSet { get; set; }
+
+    [JsonPropertyName("completer")]
+    public IReadOnlyList<IRLiteralValue>? Completer { get; set; }
+
+    [JsonPropertyName("preview")]
+    public CliPreview? Preview { get; set; }
+
+    [JsonPropertyName("deprecated")]
+    public CliDeprecated? Deprecated { get; set; }
+
+    [JsonPropertyName("deprecatedAliases")]
+    public IReadOnlyList<CliDeprecatedAlias>? DeprecatedAliases { get; set; }
+}
+
+public partial class CliParameterSetMembership
+{
+    [JsonPropertyName("set")]
+    public string? Set { get; set; }
+
+    [JsonPropertyName("mandatory")]
+    public bool Mandatory { get; set; }
+}
+
+public partial class CliPreview
+{
+    [JsonPropertyName("message")]
+    public string? Message { get; set; }
+
+    [JsonPropertyName("estimatedGaDate")]
+    public string? EstimatedGaDate { get; set; }
 }
 
 public partial class ClientApiHint
@@ -808,6 +941,15 @@ public partial class IRCommand
     public IRCommandDialect? Dialect { get; set; }
 }
 
+public partial class IRCommandContinuationToken
+{
+    [JsonPropertyName("response")]
+    public IRPropertyRef Response { get; set; } = default !;
+
+    [JsonPropertyName("parameter")]
+    public string Parameter { get; set; } = default !;
+}
+
 public partial class IRCommandDialect
 {
     [JsonPropertyName("ps")]
@@ -845,6 +987,9 @@ public partial class IRCommandPagination
 
     [JsonPropertyName("nextLinkVerb")]
     public IRCommandPaginationNextLinkVerb? NextLinkVerb { get; set; }
+
+    [JsonPropertyName("continuationToken")]
+    public IRCommandContinuationToken? ContinuationToken { get; set; }
 }
 
 public partial class IRCommandParameter
@@ -872,6 +1017,9 @@ public partial class IRCommandParameter
 
     [JsonPropertyName("format")]
     public IRCommandParameterFormat? Format { get; set; }
+
+    [JsonPropertyName("allowReserved")]
+    public bool? AllowReserved { get; set; }
 
     [JsonPropertyName("access")]
     public IRCommandParameterAccess? Access { get; set; }
@@ -1690,6 +1838,9 @@ public partial class IRParameter
     [JsonPropertyName("format")]
     public IRParameterFormat? Format { get; set; }
 
+    [JsonPropertyName("allowReserved")]
+    public bool? AllowReserved { get; set; }
+
     [JsonPropertyName("docs")]
     public string? Docs { get; set; }
 
@@ -1995,8 +2146,11 @@ public partial class IRTarget
     [JsonPropertyName("projectName")]
     public string ProjectName { get; set; } = default !;
 
-    [JsonPropertyName("directories")]
-    public IRTargetDirectories Directories { get; set; } = default !;
+    [JsonPropertyName("serviceName")]
+    public string? ServiceName { get; set; }
+
+    [JsonPropertyName("description")]
+    public string? Description { get; set; }
 
     [JsonPropertyName("dialect")]
     public IRTargetDialect? Dialect { get; set; }
@@ -2005,31 +2159,7 @@ public partial class IRTarget
 public partial class IRTargetDialect
 {
     [JsonPropertyName("ps")]
-    public IRTargetDialectPs? Ps { get; set; }
-}
-
-public partial class IRTargetDialectPs
-{
-    [JsonPropertyName("name")]
-    public string Name { get; set; } = default !;
-
-    [JsonPropertyName("description")]
-    public string? Description { get; set; }
-
-    [JsonPropertyName("prefix")]
-    public string? Prefix { get; set; }
-
-    [JsonPropertyName("subjectPrefix")]
-    public string? SubjectPrefix { get; set; }
-}
-
-public partial class IRTargetDirectories
-{
-    [JsonPropertyName("models")]
-    public string Models { get; set; } = default !;
-
-    [JsonPropertyName("processors")]
-    public string Processors { get; set; } = default !;
+    public PsTargetDialect? Ps { get; set; }
 }
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
@@ -2257,6 +2387,21 @@ public partial class PsParameterSetMembership
     public bool? ValueFromPipelineByPropertyName { get; set; }
 }
 
+public partial class PsTargetDialect
+{
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = default !;
+
+    [JsonPropertyName("description")]
+    public string? Description { get; set; }
+
+    [JsonPropertyName("prefix")]
+    public string? Prefix { get; set; }
+
+    [JsonPropertyName("subjectPrefix")]
+    public string? SubjectPrefix { get; set; }
+}
+
 public partial class RequestBodyHints
 {
     [JsonPropertyName("flatten")]
@@ -2298,11 +2443,11 @@ public partial class TransformedIR
     [JsonPropertyName("operations")]
     public IReadOnlyList<IROperation> Operations { get; set; } = [];
 
-    [JsonPropertyName("commands")]
-    public IReadOnlyList<IRCommand> Commands { get; set; } = [];
-
     [JsonPropertyName("target")]
     public IRTarget Target { get; set; } = default !;
+
+    [JsonPropertyName("commands")]
+    public IReadOnlyList<IRCommand> Commands { get; set; } = [];
 }
 
 public partial class ValuePropertyHints

@@ -1,0 +1,42 @@
+name: azclips-daily-docs-validation-$(Date:yyyyMMdd)$(Rev:.r)
+
+trigger: none
+pr: none
+
+schedules:
+- cron: '0 0 * * *'
+  displayName: Daily docs validation on main
+  branches:
+    include:
+    - main
+  always: true
+
+variables:
+- template: templates/variables.yml
+- template: templates/dist/variables/common.yml
+
+stages:
+- stage: ValidateDocs
+  displayName: Validate Docs From Source
+  jobs:
+  - template: templates/dist/jobs/sync-docs.yml
+    parameters:
+      job_name: ValidateCliDocs
+      display_name: Validate CLI Docs
+      ubuntu_pool: ${{ variables.ubuntu_pool }}
+      sync_script: Sync-AzClipsCliDocs.ps1
+      target_repository: MicrosoftDocs/azure-docs-cli
+      fetch_cli2yaml: true
+      sync_mode: dry-run
+      source_kind: daily
+      cli2yaml_feed_service_connection: DocsReference_WIF
+  - template: templates/dist/jobs/sync-docs.yml
+    parameters:
+      job_name: ValidatePowerShellDocs
+      display_name: Validate PowerShell Docs
+      ubuntu_pool: ${{ variables.ubuntu_pool }}
+      sync_script: Sync-AzclipsPowerShellDocs.ps1
+      target_repository: MicrosoftDocs/azure-docs-powershell
+      sync_mode: dry-run
+      source_kind: daily
+      cli2yaml_feed_service_connection: DocsReference_WIF

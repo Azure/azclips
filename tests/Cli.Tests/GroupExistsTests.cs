@@ -6,8 +6,10 @@ using Core.Abstractions;
 using Core.ArgumentParsing;
 using Core.Cli;
 using Core.Runtime;
+using Core.Runtime.Persistence;
 using Microsoft.Azure.Azclips.Extensions.Resources;
 using Microsoft.Azure.Azclips.Extensions.Resources.Processors;
+using Tests.Common.Stubs;
 
 namespace Cli.Tests;
 
@@ -42,7 +44,7 @@ public class GroupExistsTests
         var logging = new ConsoleLoggingService();
         var binder = new ArgumentParsingService(
             new CLIArgumentParsingProvider(new PropertyParser(logging), logging),
-            new ProfileService(new ScopedLoggingService()));
+            new ProfileService(new ScopedLoggingService(), new FilePersistenceStore()));
 
         binder.BindArgumentsToProcessor(
             processor,
@@ -50,8 +52,7 @@ public class GroupExistsTests
             {
                 [argumentName] = new List<List<string>> { new() { "test-rg" } },
             },
-            metadata.Parameters,
-            metadata.ParameterAliases,
+            metadata,
             new Profile { SubscriptionId = TestSubscriptionId });
 
         Assert.Equal("test-rg", processor.ResourceGroupName);

@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using Core.Abstractions;
+using Core.Abstractions.Recovery;
 using Core.Agent;
 using Core.Agent.Hosting;
+using Core.Agent.Plan;
 using Core.Agent.Telemetry;
 using Core.DependencyInjection;
 using Core.Runtime;
@@ -17,63 +19,115 @@ namespace Core.Agent.AgentMode;
 /// </summary>
 public static class AgentModeEntry
 {
+    private const string FirstPartyApplicationId = "04b07795-8ddb-461a-bbee-02f9e1bf7b46";
+
     // Session-level interaction brake (MVP constants, not configurable yet):
     // counts user<->agent messages (each new user message +1, internal
     // self-correction re-sends excluded), does NOT reset, soft reminder at
     // SoftTurns, one hard stop at HardTurns.
     private const int EscapeValveSoftTurns = 12;
     private const int EscapeValveHardTurns = 20;
+    private static readonly string[] SessionResultTags =
+    [
+        TelemetryTags.RecoverySessionStyle, TelemetryTags.RecoveryProvider,
+        TelemetryTags.AgentModel, TelemetryTags.AgentModelSource, TelemetryTags.AgentTokenElapsedMs,
+    ];
+
+    /// <summary>
+    /// Records the effective Agent settings before any startup step that can fail.
+    /// New config keys go into <see cref="AgentOptions"/>; new per-run overrides go into
+    /// <see cref="RecoverySessionSettings.Resolve"/>. Both are serialized whole, so new
+    /// fields are recorded without changes here.
+    /// </summary>
+    internal static void NoteAgentSettings(
+        TraceAgentRenderer? trace, AgentOptions options, RecoverySessionSettings run) =>
+        trace?.Note("agent_settings", new { options, run });
 
     public static async Task<int> RunAsync(string[] args)
     {
+        // Captured before anything can call Console.SetIn, so a replaced reader is detected.
+        var originalInput = Console.In;
         Console.OutputEncoding = System.Text.Encoding.UTF8;
         using var cts = new CancellationTokenSource();
-        Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
+        AgentRuntimeLifetime? activeLifetime = null;
+        ConsoleCancelEventHandler cancelHandler = (_, e) => { e.Cancel = true; RequestCancellation(); };
+        Console.CancelKeyPress += cancelHandler;
 
-        var failedCommand = ArgValue(args, "--failed-command") ?? string.Empty;
-        var errorText     = ArgValue(args, "--error")          ?? string.Empty;
+        var failedCommand = string.Empty;
+        var errorText     = string.Empty;
 
-        // Runs as its own process (azclips-agent.exe), spawned by the CLI on command
-        // failure, so it initializes as ClientType.CLI. AgentTelemetryProvider replaces
-        // the default one because only it attaches a listener; without it every span
-        // in this process is null.
+        // Runtime services still initialize as CLI, but all Agent-process telemetry borrows
+        // the isolated layer pipeline. The scope, never DI, owns provider/file completion.
         AzclipsServiceProvider.OverrideRegistration(services =>
         {
-            services.AddSingleton<ITelemetrySender, FileTelemetrySender>();
-            services.AddSingleton<ITelemetryProvider, AgentTelemetryProvider>();
+            services.AddSingleton<TelemetryLayerScopeFactory>();
+            services.AddSingleton<AgentDataCleanup>();
+            services.AddSingleton(sp => new AgentTelemetryHost(
+                sp.GetRequiredService<TelemetryLayerScopeFactory>(),
+                sp.GetRequiredService<IConfigurationService>(),
+                sp.GetRequiredService<DataBoundaryResolver>()));
+            services.AddSingleton<ITelemetryProvider>(sp => new AgentTelemetryProvider(
+                sp.GetRequiredService<AgentTelemetryHost>().Scope.TelemetryProvider));
+            services.AddSingleton<ITelemetryService>(sp => new BorrowedAgentTelemetryService(
+                sp.GetRequiredService<AgentTelemetryHost>().Scope.Telemetry));
         });
-        AzclipsServiceProvider.Initialize(ClientType.CLI);
+        AzclipsServiceProvider.Initialize(
+            new ClientMetadata(ClientType.CLI, FirstPartyApplicationId));
 
         TraceAgentRenderer? trace = null;
-        try
-        {
-            // Constructing the provider builds the TracerProvider and attaches the
-            // listener every span here depends on. DI singletons are lazy, so this
-            // resolve is what triggers it. The container disposes it in the finally,
-            // which flushes the exporter.
-            var telemetry = AzclipsServiceProvider.GetRequiredService<ITelemetryProvider>();
+        ConsoleKeyReader? keyReader = null;
+        return await RunSessionCoreAsync(
+            async () => await AzclipsServiceProvider.GetRequiredService<AgentTelemetryHost>().GetScopeAsync(),
+            RunAgentAsync,
+            () =>
+            {
+                Console.CancelKeyPress -= cancelHandler;
+                trace?.Dispose();
+                AzclipsServiceProvider.Dispose();
+            },
+            restoreTerminal: () => keyReader?.Dispose());
 
-            // Parents to the CLI's recovery span via the traceparent on our environment
-            // block. Inside the try so it disposes before the finally tears down the
-            // TracerProvider — nothing exports after that.
-            using var session = telemetry.ActivitySource.StartActivity(
-                "Agent.Session", ActivityKind.Server, RecoveryTraceContext.FromEnvironment());
-            session?.SetTag(TelemetryTags.ProcessName, "azclips-agent");
+        async Task RunAgentAsync(Activity? session, AgentRuntimeLifetime lifetime)
+        {
+            Volatile.Write(ref activeLifetime, lifetime);
+            var request = await RecoveryInput.ReadAsync(args, cts.Token);
+            if (request is not null)
+            {
+                failedCommand = request.FailedCommand;
+                errorText = request.ErrorText;
+            }
 
             var auth        = AzclipsServiceProvider.GetRequiredService<IAuthService>();
             var profileService = AzclipsServiceProvider.GetRequiredService<IProfileService>();
             var config      = AzclipsServiceProvider.GetRequiredService<IConfigurationService>();
+            await RetiredAgentKeys.TryRemoveAsync(config, cts.Token);
             var agentOpts   = config.GetConfiguration<AgentOptions>();
-            session?.SetTag(TelemetryTags.RecoverySessionStyle, agentOpts.SessionStyle);
-            session?.SetTag(TelemetryTags.RecoveryProvider, agentOpts.Provider);
+            RecoveryTelemetry.RecordConfiguration(session, agentOpts);
+            AzclipsServiceProvider.GetRequiredService<AgentDataCleanup>().StartInBackground(agentOpts.Trace.Path);
+            if (!agentOpts.Recovery.IsEnabled)
+                throw new InvalidOperationException("AI recovery is disabled. Set agent.recovery.trigger to manual or auto before troubleshooting.");
+            var recoverySettings = RecoverySessionSettings.Resolve(
+                agentOpts, request?.Trigger ?? RecoveryTrigger.Automatic, request?.SessionStyle);
+            RequireTerminal(recoverySettings.IsInteractive, Console.IsInputRedirected, Console.IsOutputRedirected);
+            var interactive = recoverySettings.IsInteractive;
+            // The key reader is the only stdin reader of an interactive session. It starts
+            // before authentication so Ctrl+C cancels the startup steps below.
+            if (StartsKeyReader(interactive, Console.IsInputRedirected, Console.In, originalInput))
+            {
+                keyReader = new ConsoleKeyReader(new SystemConsoleKeySource(), RequestCancellation);
+                keyReader.Start();
+            }
+            session?.SetTag(TelemetryTags.RecoverySessionStyle, recoverySettings.SessionStyle);
+            session?.SetTag(TelemetryTags.RecoveryTrigger,
+                recoverySettings.Trigger == RecoveryTrigger.Manual ? "manual" : "automatic");
             // Prompt is chosen by interaction mode: oneshot → oneshot.md,
             // interactive → inline.md.
-            var entrypoint  = agentOpts.IsInteractive ? "inline" : "oneshot";
+            var entrypoint  = interactive ? "inline" : "oneshot";
             // Quiet mode in one-shot: suppress streaming prose and agent-internal
             // event spam; the user sees only the spinner + the final AI help.
-            var quiet = !agentOpts.IsInteractive;
+            var quiet = !interactive;
 
-            var flavor   = Environment.GetEnvironmentVariable("AZURECLI_FLAVOR") ?? "azure cli";
+            var flavor   = Environment.GetEnvironmentVariable("AZURECLI_FLAVOR") ?? AgentFlavor.AzureCli;
             var az     = FindAzExe() ?? "az";
             var consoleRenderer = new ConsoleAgentRenderer(quiet, agentOpts.Interactive.Verbose);
             // When agent.trace.enabled, wrap the console renderer to record a JSONL
@@ -82,7 +136,7 @@ public static class AgentModeEntry
             IAgentRenderer renderer = consoleRenderer;
             if (agentOpts.Trace.Enabled && !string.IsNullOrWhiteSpace(agentOpts.Trace.Path))
             {
-                // Expand a leading ~ (the documented default is ~/.azclips/trace) — .NET
+                // Expand a leading ~ in a user-set path — .NET
                 // does NOT expand it, so without this the trace lands in a literal "~"
                 // directory. Resolve to an absolute path so the announced location works.
                 var traceDir = ExpandHome(agentOpts.Trace.Path);
@@ -94,6 +148,7 @@ public static class AgentModeEntry
                 // user explicitly wants it and needs to know where to look.
                 Console.WriteLine($"   trace: {fullPath}");
             }
+            NoteAgentSettings(trace, agentOpts, recoverySettings);
             // await using: the spinner is Started before CreateAsync (below), so it
             // must be Stopped even when CreateAsync throws or the user Ctrl+Cs during
             // cold start. Disposal runs on the way out of this scope — before the
@@ -101,15 +156,7 @@ public static class AgentModeEntry
             // before the error is printed.
             await using var spinner = new SpinnerService(renderer);
 
-            // Watcher is shared across all turns and paused (not destroyed) while
-            // the approval pump reads y/n — that's how single-reader stdin is
-            // preserved. The abort callback closes over agentRef so we can wire
-            // the watcher before the agent exists.
-            ChatAgent? agentRef = null;
-            var watcher  = new AbortKeyWatcher(
-                onAbort: ct => agentRef!.AbortAsync(ct),
-                onQuit:  () => cts.Cancel());
-            var approval = new ConsoleApprovalPrompt(spinner, renderer, abortWatcher: watcher);
+            var approval = new ConsoleApprovalPrompt(spinner, renderer, keyReader, consoleRenderer);
 
             // Funnel Azclips-internal logs through the renderer so they don't
             // race the spinner. Verbose/Debug/Info dropped; Warn/Error become
@@ -120,64 +167,291 @@ public static class AgentModeEntry
             // take several seconds, and without this the screen hangs blank. The
             // first chat turn re-Starts the spinner with the same verb (Start is
             // idempotent — it Stops first), so this seams into the turn cleanly.
+            // It also has to precede the token acquisition below, which is the other
+            // thing that can spend seconds here.
             spinner.Start("Analyzing error root cause using AI");
 
-            ChatAgent agent;
-            // Times Copilot SDK and stdio daemon startup.
-            using (AgentTracing.Source.StartActivity("Agent.Create"))
-            {
-                agent = await ChatAgent.CreateAsync(
-                    flavor: flavor,
-                    auth: auth,
-                    profileService: profileService,
-                    azExePath: az,
-                    approvalSink: approval,
-                    renderer: renderer,
-                    options: agentOpts,
-                    entrypoint: entrypoint,
-                    spinner: spinner,
-                    failedCommand: failedCommand,
-                    ct: cts.Token);
-            }
-            await using var agentScope = agent;
-            agentRef = agent;
-            // Always-on prose suppression: after submit_response renders its
-            // outcome, ConsoleAgentRenderer drops any trailing prose the model
-            // streams past the terminator — independent of whether tracing is on.
+            // Reuse one Azure token for the builtin provider and the boundary lookup.
+            // The boundary also selects the model endpoint (see BuiltinEndpointResolver).
+            // Do not add a second concurrent MSAL acquisition over the shared token cache.
+            var startup = await AgentStartupBoundary.ResolveAsync(
+                agentOpts, auth, profileService, handedOverBoundary: null,
+                (tenant, token, ct) => AgentStartupBoundary.LookupDataBoundary(
+                    AzclipsServiceProvider.GetRequiredService<DataBoundaryResolver>(), tenant, token, ct),
+                session, cts.Token, request?.ModelProfileName);
+
+            // Telemetry retains the launch upload region; this lookup only selects the model endpoint.
+            trace?.Note("data_boundary", new { boundary = startup.DataBoundary });
+
+            var azureAuth = startup.Auth;
+            // Preserves today's behavior exactly: a signed-out user still gets
+            // BuildAuthErrorMessage()'s actionable "run az login", with its original stack, and
+            // recovery still stops here — only now the outcome was recorded first.
+            startup.Failure?.Throw();
+
+            var agent = await ChatAgent.CreateAsync(
+                flavor: flavor,
+                auth: auth,
+                profileService: profileService,
+                configurationService: config,
+                boundaryResolver: AzclipsServiceProvider.GetRequiredService<DataBoundaryResolver>(),
+                azExePath: az,
+                approvalSink: approval,
+                renderer: renderer,
+                options: agentOpts,
+                entrypoint: entrypoint,
+                lifetime: lifetime,
+                spinner: spinner,
+                failedCommand: failedCommand,
+                preAcquiredAuth: azureAuth,
+                recoverySettings: recoverySettings,
+                ct: cts.Token,
+                dataBoundary: startup.DataBoundary);
+            agent.RecordModel(session);
+            // Always-on prose suppression: after the final outcome renders,
+            // ConsoleAgentRenderer drops any trailing prose the model streams past
+            // the terminator — independent of whether tracing is on.
             agent.SetOnFinalRendered(consoleRenderer.MarkFinalRendered);
-            trace?.Note("session_start", new { entrypoint, flavor, sessionStyle = agentOpts.SessionStyle });
+            // Record the plan exactly as shown, so evaluations grade what the user saw.
+            agent.SetOnOutcomeShown(steps => trace?.Note("plan_shown", new
+            {
+                steps = steps?.Select(step => new { id = step.Id, label = step.Label, cmd = step.Cmd }).ToArray(),
+            }));
+            trace?.Note("session_start", new
+            {
+                entrypoint,
+                flavor,
+                sessionStyle = recoverySettings.SessionStyle,
+                endpointHost = agent.Endpoint?.Host,
+                endpointSource = agent.Endpoint?.Source,
+                dataBoundary = agent.Endpoint?.Boundary,
+            });
 
-            var firstPrompt = string.IsNullOrWhiteSpace(errorText)
-                ? $"I tried `{failedCommand}` but it failed. Help me fix it."
-                : $"I tried `{failedCommand}` but it failed:\n{errorText}\nHelp me fix it.";
+            var firstPrompt = BuildFirstPrompt(failedCommand, errorText, flavor);
 
-            var interactive = agentOpts.IsInteractive;
-
-            await RunChatLoopAsync(agent, approval, watcher, spinner, firstPrompt, interactive, cts.Token);
-            session?.SetStatus(ActivityStatusCode.Ok);
-            return 0;
+            try
+            {
+                await RunChatLoopAsync(agent, approval, keyReader, spinner, firstPrompt, interactive, cts.Token);
+                ThrowForSessionEnd(interactive, agent.LastError,
+                    agent.SubmitRendered || agent.HasPendingPlan, cts.Token);
+            }
+            finally
+            {
+                agent.RecordModel(session);
+            }
         }
-        catch (OperationCanceledException)
+
+        void RequestCancellation() => _ = CancelAsync();
+
+        async Task CancelAsync()
         {
-            return 130;
+            try
+            {
+                if (Volatile.Read(ref activeLifetime) is { } lifetime)
+                    await lifetime.CancelAsync(cts).ConfigureAwait(false);
+                else
+                    await cts.CancelAsync().ConfigureAwait(false);
+            }
+            catch
+            {
+                Console.Error.WriteLine("Agent telemetry: cancellation_callback_failed");
+            }
         }
-        catch (Exception ex)
+    }
+
+    /// <summary>
+    /// True when an interactive session reads keys: stdin is a terminal and
+    /// <see cref="Console.In"/> is still <paramref name="originalInput"/>.
+    /// </summary>
+    internal static bool StartsKeyReader(bool interactive, bool inputRedirected, TextReader currentInput, TextReader originalInput) =>
+        interactive && ConsoleKeyReader.UsesKeyInput(inputRedirected, currentInput, originalInput);
+
+    /// <summary>
+    /// Throws when an interactive session has redirected input or output.
+    /// </summary>
+    internal static void RequireTerminal(bool interactive, bool inputRedirected, bool outputRedirected)
+    {
+        if (interactive && (inputRedirected || outputRedirected))
+            throw new InvalidOperationException("Interactive recovery requires a terminal. Use --style oneshot when input or output is redirected.");
+    }
+
+    internal static Task<int> RunSessionAsync(
+        Func<ITelemetryLayerScope> getScope,
+        Func<Activity?, AgentRuntimeLifetime, Task> runAgent,
+        Action disposeServices,
+        TimeProvider? timeProvider = null,
+        Action? restoreTerminal = null) =>
+        RunSessionCoreAsync(() => Task.FromResult(getScope()), runAgent, disposeServices, timeProvider, restoreTerminal);
+
+    private static async Task<int> RunSessionCoreAsync(
+        Func<Task<ITelemetryLayerScope>> getScope,
+        Func<Activity?, AgentRuntimeLifetime, Task> runAgent,
+        Action disposeServices,
+        TimeProvider? timeProvider = null,
+        Action? restoreTerminal = null)
+    {
+        Activity? session = null;
+        TelemetryActivityScope? sessionScope = null;
+        ITelemetryLayerScope? scope = null;
+        AgentRuntimeLifetime? lifetime = null;
+        // Leave unclassified exits observable instead of reporting success.
+        var outcome = RecoveryOutcome.Unknown;
+        try
         {
-            WriteColor(ConsoleColor.Red, $"agent mode error: {ex.Message}");
-            return 1;
+            try
+            {
+                // Resolve here so initialization failures use the normal error path.
+                // Resolution attaches the listener before Agent.Session starts.
+                scope = await getScope();
+                lifetime = new AgentRuntimeLifetime(scope, timeProvider);
+                sessionScope = scope.Context.TryGetRecoveryParentContext(out var recoveryParent)
+                    ? scope.Telemetry.StartActivityWithParent("Agent.Session", recoveryParent)
+                    : scope.Telemetry.StartIndependentRootActivity("Agent.Session");
+                session = sessionScope?.Activity;
+                session?.SetTag(TelemetryTags.ProcessName, "azclips-agent");
+
+                await runAgent(session, lifetime);
+                outcome = RecoveryOutcome.Ok;
+                return 0;
+            }
+            catch (AgentSessionFailedException ex)
+            {
+                // The renderer already reported this error.
+                // Record its classification only; the message may contain user data.
+                outcome = RecoveryOutcome.Error(ClassifySdkFailure(ex.ErrorType));
+                return 1;
+            }
+            catch (OperationCanceledException)
+            {
+                outcome = RecoveryOutcome.Cancelled;
+                return 130;
+            }
+            catch (Exception ex)
+            {
+
+                outcome = RecoveryOutcome.Error(RecoveryFailure.HostFault);
+                WriteColor(ConsoleColor.Red, $"agent mode error: {ex.Message}");
+                return 1;
+            }
         }
         finally
         {
-            trace?.Dispose();
-            AzclipsServiceProvider.Dispose();
+            if (lifetime is not null)
+            {
+                // Only the host-owned result fields are frozen here. Auth/cache callbacks may
+                // still be active; do not enumerate their mutable root tags during drain admission.
+                var tags = new Dictionary<string, object?>();
+                foreach (var key in SessionResultTags)
+                {
+                    if (session?.GetTagItem(key) is { } value)
+                        tags[key] = value;
+                }
+                tags[TelemetryTags.RecoveryOutcome] = outcome.Value;
+                if (outcome.FailureReason is { } reason)
+                    tags[TelemetryTags.RecoveryFailureReason] = reason;
+                try
+                {
+                    // Completion runs under the lifetime's drain budget; scope disposal
+                    // gets what is left of it. The terminal is restored afterwards even
+                    // when disposal does not finish.
+                    await lifetime.CompleteAsync(session, tags, outcome.Status).ConfigureAwait(false);
+                    var budget = new TelemetryLayerBudget(
+                        timeProvider ?? TimeProvider.System, lifetime.RemainingDrainTime);
+                    if (!await budget.ObserveAsync(scope!.DisposeAsync().AsTask()).ConfigureAwait(false))
+                        Console.Error.WriteLine("Agent telemetry: cleanup_deadline");
+                }
+                catch
+                {
+                    Console.Error.WriteLine("Agent telemetry: completion_failed");
+                }
+            }
+            // Keep the handle through completion, then restore ambient in this caller flow.
+            // The layer has already claimed the terminal record before this owner disposes it.
+            try { sessionScope?.Dispose(); }
+            catch { Console.Error.WriteLine("Agent telemetry: session_disposal_failed"); }
+            try { disposeServices(); }
+            catch { Console.Error.WriteLine("Agent telemetry: service_disposal_failed"); }
+            try { restoreTerminal?.Invoke(); }
+            catch { Console.Error.WriteLine("Agent: terminal_restore_failed"); }
         }
+    }
+
+    /// <summary>Maps SDK error types to the closed recovery failure vocabulary.</summary>
+    /// <remarks>
+    /// Do not export raw SDK values; map unlisted values to <c>sdk_other</c>.
+    /// </remarks>
+    internal static RecoveryFailure ClassifySdkFailure(string? errorType) => errorType switch
+    {
+        // EventRenderer uses "unknown" when the SDK omits the error type.
+        null or "unknown" => RecoveryFailure.Unknown,
+        "rate_limit"      => RecoveryFailure.RateLimit,
+        "authentication"  => RecoveryFailure.Authentication,
+        _                 => RecoveryFailure.SdkOther,
+    };
+
+    /// <summary>The parts of <see cref="ChatAgent"/> the chat loop drives.</summary>
+    internal interface IChatTurns
+    {
+        Task SendAsync(string prompt, CancellationToken ct);
+        Task AbortAsync(CancellationToken ct);
+        bool SessionClosed { get; }
+        SessionErrored? LastError { get; }
+        bool LastSendCalledClosingTool { get; }
+        Activity? StartActivity(string name);
+    }
+
+    private sealed class ChatAgentTurns(ChatAgent agent) : IChatTurns
+    {
+        public Task SendAsync(string prompt, CancellationToken ct) => agent.SendAsync(prompt, ct);
+        public Task AbortAsync(CancellationToken ct) => agent.AbortAsync(ct);
+        public bool SessionClosed => agent.SessionClosed;
+        public SessionErrored? LastError => agent.LastError;
+        public bool LastSendCalledClosingTool => agent.LastSendCalledClosingTool;
+        public Activity? StartActivity(string name) => agent.Telemetry.StartActivity(name);
+    }
+
+    /// <summary>
+    /// Decides how the session ends. Cancellation (Ctrl+C) ends with 130. An
+    /// interactive session that the user left otherwise succeeds, whatever earlier
+    /// turns did. A oneshot session reports its last SDK error, or fails without an outcome.
+    /// </summary>
+    internal static void ThrowForSessionEnd(
+        bool interactive, SessionErrored? lastError, bool hasOutcome, CancellationToken ct)
+    {
+        if (interactive)
+        {
+            ct.ThrowIfCancellationRequested();
+            return;
+        }
+        ThrowIfSessionEndedInError(lastError, ct);
+        if (!hasOutcome)
+            throw new InvalidOperationException("AI diagnosis ended without a recovery plan or final response.");
     }
 
     private static async Task RunChatLoopAsync(
         ChatAgent agent,
         ConsoleApprovalPrompt approval,
-        AbortKeyWatcher watcher,
+        ConsoleKeyReader? keys,
         SpinnerService spinner,
+        string firstPrompt,
+        bool interactive,
+        CancellationToken ct)
+    {
+        await RunChatLoopAsync(new ChatAgentTurns(agent), approval, keys, spinner,
+            firstPrompt, interactive, ct).ConfigureAwait(false);
+
+        // Fallback render: if a oneshot plan is still pending (nothing rendered it),
+        // show it here so one-shot never exits on a blank screen.
+        if (!interactive && !agent.SubmitRendered && agent.HasPendingPlan)
+            approval.ShowPlan(new ConsoleApprovalPrompt.PlanContent(
+                agent.PendingIssues, agent.PendingPlanSteps, agent.PendingNeeds, agent.PendingDefaults));
+    }
+
+    internal static async Task RunChatLoopAsync(
+        IChatTurns agent,
+        ConsoleApprovalPrompt approval,
+        ConsoleKeyReader? keys,
+        SpinnerService? spinner,
         string firstPrompt,
         bool interactive,
         CancellationToken ct)
@@ -189,27 +463,24 @@ public static class AgentModeEntry
         int userMessages = 1;
         // The very first turn is the error-recovery opener — show a spinner verb
         // that says so. Later turns (and any redirect) fall back to "thinking".
-        var nextPrompt = await SendWithToolEnforcementAsync(agent, approval, watcher, spinner, firstPrompt, ct,
+        var first = await SendWithToolEnforcementAsync(agent, approval, keys, spinner, firstPrompt, interactive, ct,
             initialVerb: "Analyzing error root cause using AI");
+        var nextPrompt = first.Redirect;
 
-        // submit_response is the sole terminator. oneshot proposes a fix then closes
-        // with submit_response; drain any redirect until it does (or the agent stops
+        // oneshot closes on its first valid plan (rendered by the plan hook) or on
+        // submit_response; drain any redirect until it does (or the agent stops
         // without one, e.g. an out-of-scope rejection), but never open a "> " prompt.
         if (!interactive)
         {
             while (!agent.SessionClosed && nextPrompt is not null && !ct.IsCancellationRequested)
-                nextPrompt = await SendWithToolEnforcementAsync(agent, approval, watcher, spinner, nextPrompt, ct);
-
-            // Fallback render: if the agent proposed a plan but never submitted it
-            // (stopped after propose_plan), submit_response never rendered it and it
-            // would be lost. Show it here so one-shot never exits on a blank screen.
-            if (!agent.SubmitRendered && agent.HasPendingPlan)
-                approval.ShowPlan(new ConsoleApprovalPrompt.PlanContent(
-                    agent.PendingIssues, agent.PendingPlanSteps, agent.PendingNeeds, agent.PendingDefaults));
-
+            {
+                var redirected = await SendWithToolEnforcementAsync(agent, approval, keys, spinner, nextPrompt, interactive, ct);
+                nextPrompt = redirected.Redirect;
+            }
             return;
         }
 
+        var draft = new LineEditor();
         while (!ct.IsCancellationRequested)
         {
             // The session ends when the agent submits its final response.
@@ -227,8 +498,18 @@ public static class AgentModeEntry
             else
             {
                 Console.WriteLine();
-                Console.Write("> ");
-                var read = Console.ReadLine();
+                string? read;
+                if (keys is null)
+                {
+                    Console.Write("> ");
+                    read = Console.ReadLine();
+                }
+                else
+                {
+                    var result = await keys.ReadLineAsync(draft, "> ", Console.Out, ct).ConfigureAwait(false);
+                    read = result.Kind == LineReadKind.Submitted ? result.Text : null;
+                    draft.Clear();
+                }
                 if (read is null) break;
                 line = read.Trim();
                 if (line.Length == 0) continue;
@@ -247,8 +528,26 @@ public static class AgentModeEntry
                 break;
             }
 
-            nextPrompt = await SendWithToolEnforcementAsync(agent, approval, watcher, spinner, line, ct);
+            var turn = await SendWithToolEnforcementAsync(agent, approval, keys, spinner, line, interactive, ct);
+            nextPrompt = turn.Redirect;
         }
+    }
+
+    /// <summary>Reports a final-turn SDK failure or caller cancellation after the chat loop.</summary>
+    /// <remarks>
+    /// Call once after the loop; it may return after catching a failed send.
+    /// Pass <see cref="ChatAgent.LastError"/>, not <see cref="ChatAgent.StartupError"/>.
+    /// Earlier failures do not override a successful final turn.
+    /// A terminal SDK error takes precedence over caller cancellation.
+    /// </remarks>
+    internal static void ThrowIfSessionEndedInError(SessionErrored? terminalError, CancellationToken ct)
+    {
+        if (terminalError is { } err)
+        {
+            throw new AgentSessionFailedException(err.ErrorType, err.Message);
+        }
+
+        ct.ThrowIfCancellationRequested();
     }
 
     // Max times we re-prompt a bare-prose turn before giving up and letting it
@@ -263,29 +562,34 @@ public static class AgentModeEntry
     // INTERIM: the durable fix is forcing tool use up front (tool_choice="required"
     // or grammar-constrained generation); that UI/constraint direction is being
     // tried in a separate worktree. This after-the-fact correction is the stopgap.
-    private static async Task<string?> SendWithToolEnforcementAsync(
-        ChatAgent agent,
+    private static async Task<TurnResult> SendWithToolEnforcementAsync(
+        IChatTurns agent,
         ConsoleApprovalPrompt approval,
-        AbortKeyWatcher watcher,
-        SpinnerService spinner,
+        ConsoleKeyReader? keys,
+        SpinnerService? spinner,
         string prompt,
+        bool interactive,
         CancellationToken ct,
         string initialVerb = "thinking")
     {
-        using var turn = AgentTracing.Source.StartActivity("Agent.Turn");
-        var redirect = await SendAndPumpAsync(agent, approval, watcher, spinner, prompt, ct, initialVerb);
+        using var turn = agent.StartActivity("Agent.Turn");
+        var result = await SendAndPumpAsync(agent, approval, keys, spinner, prompt, interactive, ct, initialVerb);
 
         for (int attempt = 0; attempt < MaxToolEnforcementRetries; attempt++)
         {
             // A redirect means the user steered the turn — respect it, don't enforce.
-            if (redirect is not null) break;
+            if (result.Redirect is not null) break;
+            // A turn the user interrupted returns to the prompt.
+            if (result.Interrupted) break;
+            // One-shot already showed its final outcome (a valid plan ends the session).
+            if (agent.SessionClosed) break;
             // Compliant turn: it closed with propose_plan or submit_response.
             // (get_command/bash alone do NOT count — a query-then-prose turn is a violation.)
             if (agent.LastSendCalledClosingTool) break;
             // Errored turn: don't pile a correction on top of a failure.
-            if (agent.LastError is not null) break;
+            if (result.Errored || agent.LastError is not null) break;
 
-            using var reprompt = AgentTracing.Source.StartActivity("Agent.Reprompt");
+            using var reprompt = agent.StartActivity("Agent.Reprompt");
             reprompt?.SetTag(TelemetryTags.RecoveryReprompts, attempt + 1);
 
             WriteColor(ConsoleColor.DarkGray, "  ↯ agent replied without acting — asking it to use a tool");
@@ -293,90 +597,150 @@ public static class AgentModeEntry
                 "You replied with prose instead of calling a tool. That is not allowed. " +
                 "Call propose_plan to suggest a fix (the user must approve before any command runs), " +
                 "or submit_response to end the session. Do it now.";
-            redirect = await SendAndPumpAsync(agent, approval, watcher, spinner, correction, ct);
+            result = await SendAndPumpAsync(agent, approval, keys, spinner, correction, interactive, ct);
         }
 
-        return redirect;
+        return result;
     }
 
-    // Returns a feedback prompt when the user typed free text at a y/n
-    // approval; null otherwise. The caller replays that text as the next turn.
-    private static async Task<string?> SendAndPumpAsync(
-        ChatAgent agent,
+    private readonly record struct TurnResult(string? Redirect, bool Interrupted, bool Errored = false);
+
+    // Runs one turn. While it runs, keys go to the thinking view (Esc interrupts
+    // the turn) and approval requests open the approval view. Keys queued
+    // before an approval request are handled first. Redirect is the free text the
+    // user typed at an approval; the caller replays it as the next turn.
+    private static async Task<TurnResult> SendAndPumpAsync(
+        IChatTurns agent,
         ConsoleApprovalPrompt approval,
-        AbortKeyWatcher watcher,
-        SpinnerService spinner,
+        ConsoleKeyReader? keys,
+        SpinnerService? spinner,
         string prompt,
+        bool interactive,
         CancellationToken ct,
         string initialVerb = "thinking")
     {
-        spinner.Start(initialVerb);
+        spinner?.Start(initialVerb);
         var sendTask = agent.SendAsync(prompt, ct);
 
-        var watcherCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        var watcherTask = watcher.RunAsync(watcherCts.Token);
-
         string? redirect = null;
+        var interrupted = false;
+        var keysOpen = keys is not null;
+        using var waitCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         try
         {
+            Task<bool>? keyWait = null;
+            Task<bool>? requestWait = null;
             while (!sendTask.IsCompleted)
             {
-                using var pumpCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                var pumpTask = approval.PumpOneAsync(pumpCts.Token);
-                var completed = await Task.WhenAny(sendTask, pumpTask, watcherTask).ConfigureAwait(false);
+                if (keysOpen)
+                    keyWait ??= keys!.WaitToReadAsync(waitCts.Token).AsTask();
+                requestWait ??= approval.WaitForRequestAsync(waitCts.Token);
+                var waits = keyWait is null
+                    ? new Task[] { sendTask, requestWait }
+                    : new Task[] { sendTask, keyWait, requestWait };
+                await Task.WhenAny(waits).ConfigureAwait(false);
+                if (sendTask.IsCompleted) break;
+                if (ct.IsCancellationRequested) break;
 
-                if (completed == sendTask)
+                if (keyWait is { IsCompleted: true })
                 {
-                    pumpCts.Cancel();
-                    try { await pumpTask.ConfigureAwait(false); } catch { }
-                    break;
+                    var more = keyWait.IsCompletedSuccessfully && keyWait.Result;
+                    keyWait = null;
+                    if (!more)
+                        keysOpen = false;
+                    else if (AbortKeyWatcher.TakeTurnKeys(keys!))
+                    {
+                        interrupted = true;
+                        break;
+                    }
+                    continue;
                 }
 
-                if (completed == watcherTask)
+                if (requestWait.IsCompleted)
                 {
-                    pumpCts.Cancel();
-                    try { await pumpTask.ConfigureAwait(false); } catch { }
-                    WriteColor(ConsoleColor.DarkGray, "  ↯ aborted by user");
-                    break;
-                }
-
-                var outcome = await pumpTask.ConfigureAwait(false);
-                if (outcome.FeedbackPrompt is { } feedback)
-                {
-                    // Reject + redirect: abort the in-flight turn so the SDK
-                    // stops calling tools, surface a transcript line, and hand
-                    // the feedback back to the chat loop as the next prompt.
-                    redirect = feedback;
-                    await agent.AbortAsync(ct).ConfigureAwait(false);
-                    WriteColor(ConsoleColor.DarkGray, $"  ↯ told to do differently: {Truncate(feedback, 60)}");
-                    break;
+                    requestWait = null;
+                    var outcome = await PumpUntilSendEndsAsync(approval, sendTask, ct).ConfigureAwait(false);
+                    if (outcome.FeedbackPrompt is { } feedback)
+                    {
+                        // Reject + redirect: abort the in-flight turn so the SDK
+                        // stops calling tools, and hand the feedback back to the
+                        // chat loop as the next prompt.
+                        redirect = feedback;
+                        break;
+                    }
                 }
             }
         }
         finally
         {
-            watcherCts.Cancel();
-            try { await watcherTask.ConfigureAwait(false); } catch { }
-            watcherCts.Dispose();
-            spinner.Stop();
+            waitCts.Cancel();
+            spinner?.Stop();
         }
 
+        if (interrupted || redirect is not null)
+        {
+            // Ctrl+C cancels ct, which ends this wait even when the abort RPC never replies.
+            await agent.AbortAsync(ct).WaitAsync(ct).ConfigureAwait(false);
+            WriteColor(ConsoleColor.DarkGray, redirect is not null
+                ? $"  ↯ told to do differently: {Truncate(redirect, 60)}"
+                : "  ↯ aborted by user");
+        }
+
+        var errored = false;
         try { await sendTask.ConfigureAwait(false); }
         catch (OperationCanceledException) when (agent.LastError is { } err)
         {
+            // Allow another interactive turn; a oneshot session reads LastError at the end.
+            errored = true;
             WriteColor(ConsoleColor.Red, $"  ✗ session.error [{err.ErrorType}] {err.Message}");
         }
-        catch (OperationCanceledException) when (redirect is not null)
+        catch (OperationCanceledException) when ((redirect is not null || interrupted) && !ct.IsCancellationRequested)
         {
-            // Abort caused by user redirect — already announced; swallow.
+            // Abort requested by the user — already announced; swallow.
+        }
+        finally
+        {
+            // Requests left by the finished turn are denied without prompting.
+            approval.DenyPending();
         }
 
-        return redirect;
+        return new TurnResult(redirect, interrupted, Errored: errored);
     }
 
-    // .NET does not expand a leading "~"; do it ourselves so the documented default
-    // (~/.azclips/trace) resolves under the user profile instead of a literal "~" dir.
-    private static string ExpandHome(string path)
+    // Pumps one approval. When the turn ends while the approval is open, the approval
+    // is closed without an answer.
+    private static async Task<ConsoleApprovalPrompt.ApprovalOutcome> PumpUntilSendEndsAsync(
+        ConsoleApprovalPrompt approval, Task sendTask, CancellationToken ct)
+    {
+        using var pumpCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var pump = approval.PumpOneAsync(pumpCts.Token, sendTask);
+        if (await Task.WhenAny(pump, sendTask).ConfigureAwait(false) != pump)
+            pumpCts.Cancel();
+        return await pump.ConfigureAwait(false);
+    }
+
+    // The CLI passes the failed command without the program name ("rest --method fetch
+    // ..."). Show it to the model as the user typed it ("az rest ..."), or the model
+    // tends to copy the bare form into plan steps that would not run. The PowerShell
+    // flavor passes cmdlets, which have no prefix. internal for unit testing.
+    internal static string BuildFirstPrompt(string failedCommand, string? errorText, string flavor)
+    {
+        var command = failedCommand.Trim();
+        if (AgentFlavor.IsAzureCli(flavor) &&
+            command.Length > 0 &&
+            !PlanCommandNormalizer.StartsWithAz(command))
+        {
+            command = "az " + command;
+        }
+
+        return string.IsNullOrWhiteSpace(errorText)
+            ? $"I tried `{command}` but it failed. Help me fix it."
+            : $"I tried `{command}` but it failed:\n{errorText}\nHelp me fix it.";
+    }
+
+    // .NET does not expand a leading "~"; do it ourselves so a user value such as
+    // ~/traces resolves under the user profile instead of a literal "~" dir.
+    internal static string ExpandHome(string path)
     {
         if (path == "~")
             return Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -384,13 +748,6 @@ public static class AgentModeEntry
             return Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), path[2..]);
         return path;
-    }
-
-    private static string? ArgValue(string[] args, string flag)
-    {
-        var idx = Array.IndexOf(args, flag);
-        if (idx < 0 || idx + 1 >= args.Length) return null;
-        return args[idx + 1];
     }
 
     private static string? FindAzExe()

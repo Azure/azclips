@@ -18,11 +18,13 @@ export {
 
 export {
   PrimitiveKinds,
+  EnumValueKinds,
   FormatKinds,
   AccessKinds,
   UsageKinds,
   VisibilityKinds,
   type PrimitiveKind,
+  type EnumValueKind,
   type FormatKind,
   type IRAccess,
   type IRUsage,
@@ -214,6 +216,7 @@ export {
   IRCommandStepSchema,
   IRCommandSurfaceSchema,
   IRCommandPaginationSchema,
+  IRCommandContinuationTokenSchema,
   IRCommandUriSegmentSchema,
   IRCommandValueSchema,
   IRCommandWireEntrySchema,
@@ -232,6 +235,7 @@ export {
   type IRCommandStep,
   type IRCommandSurface,
   type IRCommandPagination,
+  type IRCommandContinuationToken,
   type IRCommandTemplate,
   type IRCommandUriSegment,
   type IRCommandValue,
@@ -241,32 +245,59 @@ export {
 } from "./command.js";
 
 export {
-  PsModuleDialectSchema,
+  CommandDialectSchema,
+  ParameterDialectSchema,
+  TargetDialectSchema,
+  type CommandDialect,
+  type ParameterDialect,
+  type TargetDialect,
+} from "./dialect.js";
+
+export {
+  CliCommandDialectSchema,
+  CliParameterDialectSchema,
+  CliParameterSetMembershipSchema,
+  CliExampleSchema,
+  CliPreviewSchema,
+  CliDeprecatedSchema,
+  CliDeprecatedAliasSchema,
+  ApiReferenceSchema,
+  CLI_TOKEN_PATTERN,
+  CLI_SHORT_OPTION_PATTERN,
+  CLI_COMMAND_NAME_PATTERN,
+  cliCommandTokens,
+  cliSpellings,
+  cliMandatory,
+  type CliCommandDialect,
+  type CliParameterDialect,
+  type CliParameterSetMembership,
+  type CliExample,
+  type CliPreview,
+  type CliDeprecated,
+  type CliDeprecatedAlias,
+  type ApiReference,
+} from "./cli-dialect.js";
+
+export {
+  PsTargetDialectSchema,
   PsCommandDialectSchema,
   PsParameterDialectSchema,
   PsParameterSetMembershipSchema,
   ConfirmImpacts,
   PSDeprecatedSchema,
   PSPreviewSchema,
-  CliCommandDialectSchema,
-  CliParameterDialectSchema,
-  type IRClientDialect,
-  type PsModuleDialect,
+  type PsTargetDialect,
   type PsCommandDialect,
   type PsParameterDialect,
   type PsParameterSetMembership,
   type ConfirmImpact,
   type PSDeprecated,
   type PSPreview,
-  type CliCommandDialect,
-  type CliParameterDialect,
-} from "./dialect.js";
+} from "./ps-dialect.js";
 
 export {
   IRTargetSchema,
-  IRTargetDirectoriesSchema,
   type IRTarget,
-  type IRTargetDirectories,
 } from "./target.js";
 
 export {

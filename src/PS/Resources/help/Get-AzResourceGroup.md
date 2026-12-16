@@ -1,10 +1,10 @@
 ---
 document type: cmdlet
 external help file: Microsoft.Azure.Azclips.Cmdlets.Resources.dll-Help.xml
-HelpUri: ''
+HelpUri: https://learn.microsoft.com/powershell/module/az.resources/get-azresourcegroup?view=azps-preview
 Locale: en-US
 Module Name: Resources
-ms.date: 09/01/2026
+ms.date: 10/09/2026
 PlatyPS schema version: 2024-05-01
 title: Get-AzResourceGroup
 ---
@@ -143,9 +143,4 @@ One `ResourceGroup` object per matching group — a single result when `-Name` i
 
 ## NOTES
 
-Generated help for resources.
-
 ## RELATED LINKS
-
-
-- [Online Version]()

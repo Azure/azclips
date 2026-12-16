@@ -33,12 +33,12 @@ public class ExtensionDispatcherTests
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("\t")]
-    public void Parse_ShouldThrowArgumentException_WhenFirstTokenIsEmptyOrWhitespace(string token)
+    public void Parse_ShouldThrowUsageError_WhenFirstTokenIsEmptyOrWhitespace(string token)
     {
         // Guards against IndexOutOfRangeException from `args[0][0]` on an empty/whitespace token.
         var dispatcher = new ExtensionDispatcher();
 
-        var exception = Assert.Throws<ArgumentException>(() => dispatcher.Parse([token]));
+        var exception = Assert.Throws<UsageErrorException>(() => dispatcher.Parse([token]));
         Assert.Contains("Command-group token cannot be empty", exception.Message);
     }
 
@@ -165,6 +165,61 @@ public class ExtensionDispatcherTests
     }
 
     [Fact]
+    public void Parse_ShouldLogDebugDispatch_WhenLoggingServiceProvided()
+    {
+        var registry = new ExtensionRegistry();
+        var entry = new ExtensionRegistryEntry
+        {
+            Version = "1.0.0",
+            InstalledAt = DateTimeOffset.UtcNow,
+        };
+        registry.Extensions["Microsoft.Azure.Azclips.Extensions.Compute"] = entry;
+        entry.Contributions.Add(new Contribution { Verb = "vm", Path = "create" });
+
+        var index = LeafIndex.Build(registry);
+        var resolver = new ExtensionResolver(new InMemoryRegistryStore(registry));
+        var capturingLogger = new CapturingLoggingService();
+        var dispatcher = new ExtensionDispatcher(resolver, () => index, capturingLogger);
+
+        dispatcher.Parse(["vm", "create", "--name", "foo"]);
+
+        Assert.Contains(capturingLogger.Messages, m => m == "DEBUG: [ExtensionDispatcher] Dispatched command 'vm create' to extension 'Compute' (version: 1.0.0).");
+    }
+
+    [Fact]
+    public void Parse_ShouldLogDefaultVersionLabel_WhenVersionIsBlank()
+    {
+        var registry = new ExtensionRegistry();
+        var entry = new ExtensionRegistryEntry
+        {
+            Version = "",
+            InstalledAt = DateTimeOffset.UtcNow,
+        };
+        registry.Extensions["Microsoft.Azure.Azclips.Extensions.Compute"] = entry;
+        entry.Contributions.Add(new Contribution { Verb = "vm", Path = "create" });
+
+        var index = LeafIndex.Build(registry);
+        var resolver = new ExtensionResolver(new InMemoryRegistryStore(registry));
+        var capturingLogger = new CapturingLoggingService();
+        var dispatcher = new ExtensionDispatcher(resolver, () => index, capturingLogger);
+
+        dispatcher.Parse(["vm", "create", "--name", "foo"]);
+
+        Assert.Contains(capturingLogger.Messages, m => m == "DEBUG: [ExtensionDispatcher] Dispatched command 'vm create' to extension 'Compute' (version: default).");
+    }
+
+    private sealed class CapturingLoggingService : ILoggingService
+    {
+        public List<string> Messages { get; } = new();
+        public void Log(string message) => Messages.Add($"LOG: {message}");
+        public void Info(string message) => Messages.Add($"INFO: {message}");
+        public void Verbose(string message) => Messages.Add($"VERBOSE: {message}");
+        public void Debug(string message) => Messages.Add($"DEBUG: {message}");
+        public void Warn(string message) => Messages.Add($"WARN: {message}");
+        public void Error(string message) => Messages.Add($"ERROR: {message}");
+    }
+
+    [Fact]
     public void Parse_ShouldRouteBuiltInRoot_ByVerb()
     {
         var dispatcher = CreateLeafDispatcher(
@@ -281,10 +336,12 @@ public class ExtensionDispatcherTests
     [InlineData(new[] { "agent" }, "agent", new string[0])]
     [InlineData(new[] { "agent", "tool" }, "agent", new[] { "tool" })]
     [InlineData(new[] { "agent", "tool", "resource" }, "agent", new[] { "tool", "resource" })]
+    [InlineData(new[] { "agent", "tool", "docs" }, "agent", new[] { "tool", "docs" })]
+    [InlineData(new[] { "agent", "tool", "env" }, "agent", new[] { "tool", "env" })]
     public void Parse_ShouldThrowCommandNotFound_WhenResolvedVerbLandsOnCommandGroup(
         string[] args, string expectedVerb, string[] expectedPath)
     {
-        var registry = BuildAgentRegistry(["tool env", "tool resource find", "tool resource show"]);
+        var registry = BuildAgentRegistry(["tool env show", "tool docs list", "tool docs show", "tool docs generate", "tool resource find", "tool resource show"]);
         var resolver = new ExtensionResolver(new InMemoryRegistryStore(registry));
         var dispatcher = new ExtensionDispatcher(resolver, () => LeafIndex.Build(registry));
 
@@ -302,7 +359,7 @@ public class ExtensionDispatcherTests
     {
         // The resolved-extension path throws from a different site than the verb-only fallback,
         // so it needs its own coverage that trailing flags survive into the message.
-        var registry = BuildAgentRegistry(["tool env", "tool resource find"]);
+        var registry = BuildAgentRegistry(["tool env show", "tool resource find"]);
         var resolver = new ExtensionResolver(new InMemoryRegistryStore(registry));
         var dispatcher = new ExtensionDispatcher(resolver, () => LeafIndex.Build(registry));
 
@@ -313,17 +370,21 @@ public class ExtensionDispatcherTests
         Assert.DoesNotContain("'az agent' is not a recognized command", ex.Message, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void Parse_ShouldRouteRunnableLeaf_UnderCommandGroupVerb()
+    [Theory]
+    [InlineData(new[] { "agent", "tool", "env", "show" }, "agent tool env show")]
+    [InlineData(new[] { "agent", "tool", "docs", "list" }, "agent tool docs list")]
+    [InlineData(new[] { "agent", "tool", "docs", "show" }, "agent tool docs show")]
+    [InlineData(new[] { "agent", "tool", "docs", "generate" }, "agent tool docs generate")]
+    public void Parse_ShouldRouteRunnableLeaf_UnderCommandGroupVerb(string[] args, string expectedCommand)
     {
         // The group gate must not swallow a valid leaf under the same verb.
-        var registry = BuildAgentRegistry(["tool env", "tool resource find"]);
+        var registry = BuildAgentRegistry(["tool env show", "tool docs list", "tool docs show", "tool docs generate", "tool resource find"]);
         var resolver = new ExtensionResolver(new InMemoryRegistryStore(registry));
         var dispatcher = new ExtensionDispatcher(resolver, () => LeafIndex.Build(registry));
 
-        var invocation = dispatcher.Parse(["agent", "tool", "env"]);
+        var invocation = dispatcher.Parse(args);
 
-        Assert.Equal("agent tool env", invocation.CommandName);
+        Assert.Equal(expectedCommand, invocation.CommandName);
     }
 
     [Fact]

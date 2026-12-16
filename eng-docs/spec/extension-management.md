@@ -1,6 +1,6 @@
 # Design Spec: Extension Management
 
-> **Compat posture.** Source-compat with az-cli. Verbs, primary flags, and `--output json` shapes carry over; secondary flags, error structure, and internals are free to improve. A migration tool is acknowledged as necessary.
+> **Compat posture.** Source-compat with az-cli. Verbs, primary flags, and successful `--output json` result shapes carry over; secondary flags, error structure, and internals are free to improve. A migration tool is acknowledged as necessary.
 >
 > **Related.** [extension-framework.md](./extension-framework.md) covers extension loading, ALC isolation, and the processor contract. This doc covers the layer _above_ that: how extensions are registered, discovered, routed to, and managed over their lifecycle.
 
@@ -48,7 +48,7 @@ Every packaging profile ships three extensions in the Bundled tier so a fresh in
 - **`login`** — authentication and tenant/subscription context.
 - **`config`** — user/host configuration.
 
-These are ordinary extensions with no runtime privileges — dispatch, discovery, and conflict resolution treat them identically to any other extension. What makes them non-removable at runtime is the **write boundary** ([extension-framework.md §2.3](./extension-framework.md#23-extension-tiers)): the extension API only touches the Installed root, and these three ship in the Bundled root. `az extension remove login` reports `ExtensionNotFound` for the same reason it does for any other Bundled-only extension.
+These are ordinary extensions with no runtime privileges — dispatch, discovery, and conflict resolution treat them identically to any other extension. What makes them non-removable at runtime is the **write boundary** ([extension-framework.md §2.3](./extension-framework.md#23-extension-tiers)): the extension API only touches the Installed root, and these three ship in the Bundled root. `az extension remove login --all` reports `ExtensionNotFound` for the same reason it does for any other Bundled-only extension.
 
 Everything else (including `group` / Resources and `vm` / Compute) is an installable extension that can also appear in the Bundled tier depending on the packaging profile (full ships them, lean does not). The host has no built-in Azure-resource verbs.
 
@@ -62,12 +62,12 @@ All under `az extension`. Kebab-case CLI convention.
 
 | Command                                        | Behavior                                                                                                                                                                                                                                                                                              |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `az extension add <pkg>[@<version>] [--force]` | Install. Overwrites any prior version of the same package. `--pin` flag locks the version against `update`. `--force` is required to overwrite an existing pinned installation (the pin is then carried forward).                                                                                     |
+| `az extension add --name <pkg> [--version <version>] [--pin]` | Install alongside existing versions. Already-installed versions are no-ops, including with `--pin`. A normal add preserves an existing pin; `--pin` moves it to the newly installed version. `--force` is not accepted. |
 | `az extension list`                            | Show installed extensions: name, `selectedVersion`, namespaces, install source, install date, and every discovered candidate per package (`candidates: [{ version, tier, location }]`, sorted by SemVer descending across Bundled + Installed tiers). `--by-verb` regroups output verb-headed (§3.5). |
-| `az extension remove <name>`                   | Uninstall. Remove from registry, delete `~/.azclips/extensions/<pkg>/`. Reports `ExtensionNotFound` for Bundled-only extensions (they're part of the install artifact — see the write boundary in [extension-framework.md §2.3](./extension-framework.md#23-extension-tiers)).                        |
-| `az extension update <name>[@<version>]`       | Install newer version, replacing the old one in place. Fails on pinned extensions unless `--force`.                                                                                                                                                                                                   |
-| `az extension pin <name>[@<version>]`          | Lock active version. With no version, pins the currently installed version.                                                                                                                                                                                                                           |
-| `az extension unpin <name>`                    | Remove the pin.                                                                                                                                                                                                                                                                                       |
+| `az extension remove --name <name> (--version <v> \| --all) [--force]` | Require exactly one removal scope. Delete only matching Installed versions, or the Installed package directory with `--all`; never delete Bundled copies. A pinned target requires `--force`. After deletion succeeds, clear only a preference targeting a removed version; preserve unaffected preferences. Report removed versions, not subsequent dispatch selection. Missing Installed targets return `ExtensionNotFound`. |
+| `az extension update --name <name> [--version <v>] [--feed-url <url>] [--force]` | Resolve current selection through discovery, stage and validate the target, and install alongside previous versions. Bundled-selected packages can update into Installed; never modify Bundled files. Pin protection requires `--force`, which moves the pin to a successfully installed new version. Already available targets are no-ops; ordinary unpinned updates do not write registry entries. |
+| `az extension pin --name <name> [--version <v>]` | Pin an already discovered version (Bundled or Installed); never install implicitly. Without a version, capture the discovery-selected version, not stale registry bookkeeping. Missing versions fail with available versions and preserve preferences. |
+| `az extension unpin --name <name>` | Remove only the package's registry entry, including legacy unpinned entries. Retain all payloads and unrelated preferences; report the resulting default selection. |
 | `az extension show <name>`                     | Detail view: full path, version, namespaces, contributions, source feed, install date, compat range.                                                                                                                                                                                                  |
 
 `extension add --name <token>` resolves two ways: **dotted token** → passthrough (full package id, including third-party); **bare token** that is _not_ a known verb → legacy `Microsoft.Azure.Azclips.Extensions.{name}` prefix-strip. A bare token that **is** a known verb in the embedded `ExtensionHintTable` is rejected with a usage error pointing the user at the owning package id (e.g. `add --name disk` errors with "use `--name Compute`"). The unit of install is a package, not a verb — accepting a verb here would silently pull in unrelated sibling verbs (Compute ships both `vm` and `disk`).
@@ -118,7 +118,7 @@ When the dispatcher sees an unknown token, it consults the embedded hint catalog
 | ---- | ---------------------------------------------------- |
 | 0    | success                                              |
 | 1    | generic error                                        |
-| 2    | usage error (bad args, unknown flag)                 |
+| 2    | usage error or invalid input (`InvalidInput`)        |
 | 3    | leaf conflict on install                             |
 | 4    | extension not found (in feed or registry)            |
 | 5    | feed / network error                                 |
@@ -127,33 +127,15 @@ When the dispatcher sees an unknown token, it consults the embedded hint catalog
 | 8    | registry concurrency (concurrent write detected)     |
 | 9    | registry invalid (on-disk invariant violation)       |
 
-**Structured output.** `extension` commands respect the host's existing `--output json` flag. On failure:
+**Error output.** The host writes human-readable errors to stderr regardless of `--output`; that
+option formats successful command results on stdout only. Programmatic callers detect failure using
+the process exit code.
 
-```jsonc
-{
-    "error": {
-        "code": "LeafConflict",
-        "message": "Extension 'Contoso.Foo' has 1 leaf conflict with already-installed extensions.",
-        "details": {
-            "packageId": "Contoso.Foo",
-            "conflictCount": 1,
-            "conflicts": [
-                {
-                    "leafKey": "vm contoso-magic",
-                    "verb": "vm",
-                    "path": "contoso-magic",
-                    "existingPackageId": "Microsoft.Azure.Azclips.Extensions.Compute",
-                },
-            ],
-        },
-    },
-}
-```
-
-- `code` is the **contract** for programmatic callers (`LeafConflict`, `ExtensionNotFound`, `CommandNotFound`, `PinViolation`, `FeedUnavailable`, `UsageError`, `CompatibilityViolation`, `RegistryConcurrency`, `RegistryInvalid`). Tests and downstream tooling MUST assert on `code`, never on `message` — the latter is free to evolve.
+- Known errors retain internal symbolic categories (`LeafConflict`, `ExtensionNotFound`, `CommandNotFound`, `PinViolation`, `FeedUnavailable`, `UsageError`, `InvalidInput`, `NotSignedIn`, `CompatibilityViolation`, `RegistryConcurrency`, `RegistryInvalid`) for host behavior and telemetry.
+- `InvalidInput` (exit 2) is for malformed user-supplied values. It is the one known error that is offered to the agent before it is printed, when the agent is enabled and the session is interactive.
 - `ExtensionNotFound` (exit 4) fires only when the owning package is genuinely absent from discovery. `CommandNotFound` (exit 4) fires when the top-level verb IS owned by a discovered extension but the specific `(verb, path)` leaf doesn't exist — e.g. `az vm --list` or `az group foobar` when Compute/Resources are installed. Splitting these prevents the misleading "install the extension you already have" hint.
-- `message` is human-readable and not contractual.
-- `details` carries operation-specific context. For `LeafConflict`, the array enumerates every `(verb, path)` a single `add` collided on. Field names within `details` are not contractual.
+- Error messages are human-readable and not contractual.
+- Internal details can carry operation-specific context. For `LeafConflict`, the array enumerates every `(verb, path)` a single `add` collided on.
 
 ### 3.5 `extension list` output
 
@@ -253,7 +235,7 @@ A single JSON file at `~/.azclips/extensions/registry.json`:
 **Future-proofing commitments.** These are cheap to honor now and keep the vNext explicit-override path additive rather than a schema break:
 
 1. **Per-leaf ownership is a stack of contributors, top-wins.** Each `(verb, path)` resolves to an ordered list; dispatch routes to the top. v1 enforces depth ≤ 1 via install-time rejection (§3.2), so callers always observe stacks of length 1. vNext `--override` pushes; `extension remove` pops, which naturally restores the contributor underneath. Built-ins are seeded as the bottom entry of their leaves' stacks at process start (§4.6); the seed is not persisted to `registry.json`. Collision-detection and dispatch code never branch on builtin-ness, only on "is the stack non-empty."
-2. **Error responses enumerate per-leaf conflicts as an array.** `LeafConflict` `details` carries every colliding `(verb, path)` from a single `add`. The `code` field is the contract (§3.4); `message` and field names inside `details` are free to evolve. Tests MUST assert on `code`, never on `message`.
+2. **Error details enumerate per-leaf conflicts as an array.** `LeafConflict` `details` carries every colliding `(verb, path)` from a single `add`. Stderr is human-readable text (§3.4), so `message`, the symbolic category, and field names inside `details` are internal and free to evolve. Automation keys on the process exit code. Tests MUST assert on the exception type or symbolic category, never on `message`.
 3. **PowerShell parity is cmdlet-shaped, not leaf-shaped.** The Azure PS modules expose flat cmdlet mappings (e.g. `Get-AzResourceGroup`) rather than `(verb, path)` leaves. The CLI ↔ PS bridge runs at the cmdlet-to-command-metadata layer, so PS does not consume `Contributions` directly and is unaffected by stack-vs-pointer changes to the registry shape.
 
 ### 4.2 Where contributions are declared
@@ -289,13 +271,36 @@ public class ExtensionIndex : IExtensionIndex { ... }
 `extension add` is multi-step and transactional:
 
 1. Resolve package from feed (or accept `--path` for a local nupkg).
-2. Extract DLLs to `~/.azclips/extensions/<pkg>/<version>/`.
-3. Read `[ExtensionVerb]` declarations and `s_cliTable` keys from the candidate DLLs in a throwaway ALC. No extension code executes.
-4. Validate: compat metadata against current `core` (§6); per-leaf `(verb, path)` collisions enumerated against the discovery-backed registry (Bundled + Installed).
-5. Update `registry.json` transactionally (write-with-timestamp-guard, §4.7).
-6. On failure at any step: roll back partial state (delete extraction dir, restore registry).
+2. Resolve identity before extraction. Match existing package directories case-insensitively and reuse their actual paths, including for new versions. If that NuGet release version is already installed, read its extension contract before reporting an unchanged result. A directory with no DLL declaring `[ExtensionVerb]` fails with `ExtensionNotFound` and instructions to move that version directory aside and retry; it is not repaired or overwritten.
+3. Extract DLLs to a unique staging directory under `~/.azclips/extensions/.staging/`. Its non-version directory names exclude it from runtime discovery.
+4. Read `[ExtensionVerb]` declarations and CLI command keys from the staged candidate. Leaf reading uses a throwaway ALC and can execute extension index initialization; stream-based assembly loading avoids locking staged DLLs.
+5. Validate: compat metadata against current `core` (§6); per-leaf `(verb, path)` collisions against the discovery-backed registry (Bundled + Installed). The candidate is not yet discoverable.
+6. Publish the new version directory without overwriting an existing version. Only `--pin` saves the new pin preference transactionally (write-with-timestamp-guard, §4.7). Without `--pin`, do not create or modify any registry entry, whether pinned, unpinned, or absent.
+7. On failure, delete only this attempt's staging directory or newly published payload; existing versions and persisted preferences remain unchanged. Cleanup failures are reported.
 
-`extension remove`: validate name → delete dir(s) → remove registry entry → done.
+`extension update` uses the same staged installation and retention mechanism. Resolve
+the current version, namespaces, and contributions from discovery with preferences
+overlaid, not file-registry install bookkeeping. Explicit `--feed-url` takes precedence
+over an available source preference, then configured NuGet feeds. Do not invent missing
+source/install records. A successful forced update of a pinned package moves its pin
+to the new version, recording the new install timestamp and supplied/existing source
+when known. Other updates leave preferences unchanged. Bundled-only or Bundled-selected
+packages can install a new version into Installed; Bundled files are never mutated.
+
+Pin protection is checked before target resolution. An already discovered target
+(Bundled or Installed), or a valid already-installed target, is a no-op even with
+`--force`: report `updated: false` and preserve all files/preferences. NuGet release
+equality applies. A non-discovered existing target directory without an extension
+declaration fails as incomplete rather than being overwritten. New targets must pass
+compatibility, namespace-equality against the current discovery-selected version, and
+per-leaf conflict validation before publication. Failed validation or preference saves
+roll back only the attempted new installation. Never purge sibling versions.
+
+Plain pin captures the discovery-selected version; explicit pin targets use NuGet
+release equality and must already be discovered. Invalid version syntax fails with
+`UsageError`; missing versions fail with `ExtensionNotFound` without changing preferences.
+
+`extension remove`: validate name and exclusive `--version`/`--all` scope → resolve Installed targets → reject a pinned target unless `--force` → delete dir(s), verifying absence → clear preference only if it targets a removed version → report removed versions.
 
 ### 4.4 Dispatch flow
 
@@ -494,6 +499,8 @@ v1 first-party embed populates only `packageId`. Compat fields are reserved for 
 
 Cross-project collisions fail the build (§5.1). Output is embedded as a resource in `Core.Cli` and consumed by `ExtensionHintTable`.
 
+The generated catalog lives in the CLI project's `IntermediateOutputPath` (normally `obj/Debug/` or `obj/Release/`). The target normalizes this path before passing it to the inline .NET task so Windows-style separators do not create literal backslash-named directories on macOS or Linux.
+
 ### 7.3 Resolution
 
 On dispatch miss, `ExtensionHintTable` walks the longest-prefix path against `extension-hints.json`:
@@ -517,7 +524,7 @@ Tracked, not v1.
 - **`AZCLIPS_DISABLE_COMPAT_CHECK` env var.** Neither az-cli nor Az PS has one. Runtime warn-and-skip is already forgiving. Additive in ~3 lines when needed.
 - **`AzclipsCmdletBase : PSCmdlet`** so the PS surface gets `CompatibilityGuard.CheckAssembly` for free in `BeginProcessing`, instead of duplicating the guard call across the ~12 cmdlet entry points across four modules. Skipped in v1 because the base type doesn't exist yet and rebasing every cmdlet is its own refactor.
 - **Bounded LRU on the ALC cache** if memory matters (§4.5). Worst case ~100MB for 20 extensions today, acceptable for the TUI. Revisit only if profiling demands it.
-- **Multi-version retention.** `versions: [...]` + `activeVersion`, additive schema change. Strict single-version is the v1 stance; matches az-cli.
+- **Side-by-side lifecycle.** `add` and `update` retain versions using discovery plus the package-scoped pin preference, without a schema change. `pin --version` selects a discovered version for rollback; `remove --version` cleans up an individual Installed version and `remove --all` removes all Installed versions.
 - **Latency / cache guardrails.** (a) If needed, add caching around discovery metadata collection on network home dirs (SMB/NFS/OneDrive); local-SSD impact today is negligible. (b) BenchmarkDotNet target in `tests/Benchmark/` asserting a leaf-miss hot path stays under a p99 budget (~300ms), plus an assembly-load-counter contract test asserting the dispatcher never spins up an ALC on miss. Insurance against drift toward az-cli's load-everything-on-CNF behavior.
 - **Explicit `--override` for `extension add`** (informed by az-cli's `overwrite_order_in_cli.md`). v1 rejects all leaf collisions at install time, no exceptions. vNext relaxes this with an opt-in `--override "verb path[, ...]"` flag that lets a new extension take ownership of specific leaves while preserving the **stack** model committed in §4.1: the displaced contributor is pushed down (not removed), `extension list --by-verb` annotates the override, and `extension remove` of the top-of-stack contributor restores the next one underneath. Built-in displacement uses the same mechanism. This is a strict improvement over az-cli's silent alphabetical-name-wins overwrite (no audit trail, no restore-on-remove, see [`doc/overwrite_order_in_cli.md`](https://github.com/Azure/azure-cli/blob/main/doc/overwrite_order_in_cli.md)). Schema cost: additive only — a `displaced: [...]` field on the contribution object plus an `overriddenAt` timestamp.
 - **Aggregated namespace help.** Whether `az vm --help` auto-merges leaves across contributors or each contributor advertises separately. The per-leaf ownership model guarantees the data shape; help branch decides the rendering.

@@ -12,17 +12,16 @@
  *   - **verb/subject** -- resolved once per cmdlet family (`commandActionKey`: same
  *     module, subject, and action) and written onto every sibling identically,
  *     since `PsCommandDialect.verb`/`.subject` is a family-level fact (see
- *     `dialect.ts`'s docs on `PsCommandDialect`).
+ *     `ps-dialect.ts`'s docs on `PsCommandDialect`).
  *   - **defaultParameterSet** -- resolved from the family member whose own parameters
  *     need the fewest required values, then written identically onto every sibling.
- *     The transformed-document schema validates this family-level agreement and
- *     resolves the named set across all siblings' memberships.
- *   - **supportsShouldProcess/confirmImpact** -- per command, from its own step's
- *     HTTP method.
+ *     Ties use canonical identity, not command array order. Transformer-owned
+ *     validation checks agreement and coverage by visible parameters.
+ *   - **supportsShouldProcess/confirmImpact** -- per command, when any step mutates.
  *   - **parameter-set membership** -- only stated when a family has more than one
  *     sibling: a single-command family has exactly one implicit set, and
  *     `PsParameterDialect.parameterSets` being absent already means "every set"
- *     (see `dialect.ts`).
+ *     (see `ps-dialect.ts`).
  *   - **name shortening** -- a path parameter whose name restates the subject
  *     (`ElasticSanName` on `Get-AzElasticSan`) is shortened to `Name`, the full name
  *     kept as an alias, unless that would collide with another parameter.
@@ -32,21 +31,22 @@
  *
  *   - **No `createOrUpdate` -> New/Update fan-out.** `create-command` decided
  *     command identity once and never splits one operation into two commands, so a
- *     compound action word resolves to a single verb (`resolveVerb`'s leading-word
- *     fallback -- `New` for `CreateOrUpdate`) instead of the pair AutoRest emits.
+ *     compound action uses the first inferred name (`New` for `CreateOrUpdate`)
+ *     instead of the pair AutoRest emits.
  *   - **`completer`/`defaultValue`/`examples`/`helpUri`/lifecycle metadata.** These have
- *     no IR-derivable source; they are authored, and belong to `ps.directives`.
+ *     are not projected by this stage; authored overrides belong to `ps.directives`.
  */
 
 import {
   commandActionKey,
+  commandKey,
   type IRCommand,
   type IRCommandParameter,
   type PsParameterDialect,
   type TransformedIR,
 } from "@azure-client-engine/ir";
-import { resolveVerb } from "./verb-mapping.js";
-import { deduplicateNoun } from "./naming.js";
+import { deduplicateNoun, inferCommandNames, singularize } from "./naming.js";
+import { isVisiblePsParameter } from "./validation.js";
 
 export type DeriveDialectOptions = {
   /** Module-level prefix applied to every noun, e.g. "Az". Default: undefined (none). */
@@ -90,12 +90,16 @@ export function deriveDialect(ir: TransformedIR, options: DeriveDialectOptions =
 }
 
 function requiredCount(command: IRCommand): number {
-  return command.parameters.filter((parameter) => parameter.required).length;
+  return command.parameters.filter((parameter) => isVisiblePsParameter(parameter) && parameter.required).length;
 }
 
-/** The sibling whose own parameters need the fewest required values (e.g. `List` over `Get`). */
 function defaultSiblingOf(siblings: readonly IRCommand[]): IRCommand {
-  return siblings.reduce((best, command) => (requiredCount(command) < requiredCount(best) ? command : best));
+  return siblings.reduce((best, command) => {
+    const difference = requiredCount(command) - requiredCount(best);
+    return difference < 0 || (difference === 0 && commandKey(command.id) < commandKey(best.id))
+      ? command
+      : best;
+  });
 }
 
 function applyFamily(
@@ -103,9 +107,12 @@ function applyFamily(
   options: DeriveDialectOptions,
 ): void {
   const primary = siblings[0]!;
-  const verb = resolveVerb(primary.id.action);
-  const deduped = deduplicateNoun(options.subjectPrefix ?? "", primary.id.subject);
+  // Naming may infer several surfaces, but this stage never fans out canonical commands.
+  const inferred = inferCommandNames(primary.id.subject, primary.id.action)[0]!;
+  const verb = inferred.verb;
+  const deduped = deduplicateNoun(options.subjectPrefix ?? "", inferred.subject);
   const subject = (options.modulePrefix ?? "") + deduped.subjectPrefix + deduped.subject;
+  const parameterPrefixes = [primary.id.subject, singularize(primary.id.subject), deduped.subject];
 
   // Only meaningful, and only valid, when more than one set exists: a single-command
   // family has one implicit set, and naming it would be noise no set declares.
@@ -114,10 +121,10 @@ function applyFamily(
   // A command with no parameters at all (a bare `List`) has no membership from which
   // to declare its variant as a set. Leave the family default unstated rather than
   // inventing a parameter solely to name it.
-  const canStateDefault = winner !== undefined && winner.parameters.length > 0;
+  const canStateDefault = winner !== undefined && winner.parameters.some(isVisiblePsParameter);
 
   for (const command of siblings) {
-    const mutating = MUTATING_METHODS.has(command.steps[0]!.request.method);
+    const mutating = command.steps.some((step) => MUTATING_METHODS.has(step.request.method));
 
     command.dialect = {
       ...command.dialect,
@@ -132,7 +139,7 @@ function applyFamily(
     };
 
     for (const parameter of command.parameters) {
-      applyParameter(parameter, command, multipleSets, deduped.subject);
+      applyParameter(parameter, command, multipleSets, parameterPrefixes);
     }
   }
 }
@@ -141,15 +148,21 @@ function applyParameter(
   parameter: IRCommandParameter,
   command: IRCommand,
   multipleSets: boolean,
-  subject: string,
+  subjectPrefixes: readonly string[],
 ): void {
   const shortened =
     parameter.source.kind === "path"
-      ? withoutSubjectPrefix(parameter.name, subject, command.parameters)
+      ? withoutSubjectPrefix(parameter, subjectPrefixes, command.parameters)
       : undefined;
 
   const ps: PsParameterDialect = {
-    ...(shortened !== undefined ? { name: shortened, aliases: [parameter.name] } : {}),
+    ...parameter.dialect?.ps,
+    ...(shortened !== undefined
+      ? {
+          name: shortened,
+          aliases: [...new Set([...(parameter.dialect?.ps?.aliases ?? []), parameter.name])],
+        }
+      : {}),
     ...(multipleSets
       ? {
           parameterSets: [{ set: command.id.variant, mandatory: parameter.required }],
@@ -169,16 +182,26 @@ function applyParameter(
  * another parameter already on the command.
  */
 function withoutSubjectPrefix(
-  name: string,
-  subject: string,
+  parameter: IRCommandParameter,
+  subjects: readonly string[],
   siblings: readonly IRCommandParameter[],
 ): string | undefined {
-  if (subject === "" || !name.toLowerCase().startsWith(subject.toLowerCase())) return undefined;
+  const name = parameter.name;
+  const subject = [...subjects]
+    .filter((prefix) => prefix.length > 0)
+    .sort((a, b) => b.length - a.length)
+    .find((prefix) => name.toLowerCase().startsWith(prefix.toLowerCase()));
+  if (subject === undefined) return undefined;
 
   const stripped = name.slice(subject.length);
   if (stripped.length < 2) return undefined;
 
   const candidate = stripped[0]!.toUpperCase() + stripped.slice(1);
-  const collides = siblings.some((other) => other !== undefined && other.name === candidate);
+  const collides = siblings.some((other) =>
+    other !== parameter &&
+    isVisiblePsParameter(other) &&
+    [other.dialect?.ps?.name ?? other.name, ...(other.dialect?.ps?.aliases ?? [])]
+      .some((otherName) => otherName.toLowerCase() === candidate.toLowerCase()),
+  );
   return collides ? undefined : candidate;
 }

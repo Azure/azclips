@@ -6,16 +6,18 @@
     <PackageReference Include="Microsoft.Identity.Client" Version="4.83.1" />
     <PackageReference Include="Microsoft.Identity.Client.Extensions.Msal" Version="4.83.1" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
-    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.2.1" />
+    <PackageReference Include="Tmds.DBus.Protocol" Version="0.95.1" />
   </ItemGroup>
   <ItemGroup Condition="'$(Configuration)' == 'Release'">
     <InternalsVisibleTo Include="Core.Tui" Key="$(MSSharedLibPublicKey)" />
     <InternalsVisibleTo Include="Cli.Tests" Key="$(MSSharedLibPublicKey)" />
+    <InternalsVisibleTo Include="Core.Authentication.Tests" Key="$(MSSharedLibPublicKey)" />
     <InternalsVisibleTo Include="Benchmark" Key="$(MSSharedLibPublicKey)" />
   </ItemGroup>
   <ItemGroup Condition="'$(Configuration)' != 'Release'">
     <InternalsVisibleTo Include="Core.Tui" />
     <InternalsVisibleTo Include="Cli.Tests" />
+    <InternalsVisibleTo Include="Core.Authentication.Tests" />
     <InternalsVisibleTo Include="Benchmark" />
   </ItemGroup>
 

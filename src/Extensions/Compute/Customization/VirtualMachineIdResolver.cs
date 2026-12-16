@@ -1,6 +1,8 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
+using Core.Abstractions;
+
 namespace Microsoft.Azure.Azclips.Extensions.Compute.Processors
 {
     /// <summary>
@@ -11,6 +13,30 @@ namespace Microsoft.Azure.Azclips.Extensions.Compute.Processors
     /// </summary>
     internal static class VirtualMachineIdResolver
     {
+        /// <summary>
+        /// Enforces that a VM is addressed either by ids or by name and resource group, never both
+        /// and never neither. Returns true when ids should be used.
+        /// </summary>
+        internal static bool HasIds(string[]? ids, string? name, string? resourceGroup)
+        {
+            bool hasIds = ids is { Length: > 0 };
+            bool hasName = !string.IsNullOrWhiteSpace(name);
+            bool hasResourceGroup = !string.IsNullOrWhiteSpace(resourceGroup);
+
+            if (hasIds && (hasName || hasResourceGroup))
+            {
+                throw AzclipsErrorException.InvalidInput(
+                    "Ids cannot be combined with Name or ResourceGroupName. Provide either Ids, or both Name and ResourceGroupName.");
+            }
+
+            if (!hasIds && !(hasName && hasResourceGroup))
+            {
+                throw AzclipsErrorException.InvalidInput(
+                    "A virtual machine identifier is required. Provide Ids, or both Name and ResourceGroupName.");
+            }
+
+            return hasIds;
+        }
         internal static (string SubscriptionId, string ResourceGroupName, string Name) ParseVirtualMachineResourceId(string id)
             => ParseResourceId(id, "Microsoft.Compute", "virtualMachines", "Virtual machine", "vmName");
 
@@ -18,7 +44,7 @@ namespace Microsoft.Azure.Azclips.Extensions.Compute.Processors
             string id, string provider, string resourceType, string displayName, string nameToken)
         {
             if (string.IsNullOrWhiteSpace(id))
-                throw new InvalidOperationException($"{displayName} resource id cannot be empty.");
+                throw AzclipsErrorException.InvalidInput($"{displayName} resource id cannot be empty.");
 
             string[] segments = id.Trim().Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
             if (segments.Length != 8
@@ -28,7 +54,7 @@ namespace Microsoft.Azure.Azclips.Extensions.Compute.Processors
                 || !segments[5].Equals(provider, StringComparison.OrdinalIgnoreCase)
                 || !segments[6].Equals(resourceType, StringComparison.OrdinalIgnoreCase))
             {
-                throw new InvalidOperationException($"Invalid {displayName.ToLowerInvariant()} resource id '{id}'. Expected /subscriptions/{{subscriptionId}}/resourceGroups/{{resourceGroupName}}/providers/{provider}/{resourceType}/{{{nameToken}}}.");
+                throw AzclipsErrorException.InvalidInput($"Invalid {displayName.ToLowerInvariant()} resource id '{id}'. Expected /subscriptions/{{subscriptionId}}/resourceGroups/{{resourceGroupName}}/providers/{provider}/{resourceType}/{{{nameToken}}}.");
             }
 
             return (segments[1], segments[3], segments[7]);

@@ -43,6 +43,10 @@ namespace Microsoft.Azure.Azclips.Extensions.MsGraph.Processors
 
         private async Task<string> ResolveGroupAsync()
         {
+            if (!string.IsNullOrWhiteSpace(GroupDisplayName) && !string.IsNullOrWhiteSpace(Group))
+            {
+                throw AzclipsErrorException.InvalidInput("Provide either Group or GroupDisplayName, but not both.");
+            }
             if (!string.IsNullOrWhiteSpace(GroupDisplayName))
             {
                 return await ResolveByExactDisplayNameAsync(GroupDisplayName);
@@ -51,7 +55,7 @@ namespace Microsoft.Azure.Azclips.Extensions.MsGraph.Processors
             {
                 return await ResolveByIdentifierAsync(Group);
             }
-            throw new InvalidOperationException("A group identifier is required. Provide Group or GroupDisplayName.");
+            throw AzclipsErrorException.InvalidInput("A group identifier is required. Provide Group or GroupDisplayName.");
         }
 
         private async Task<string> ResolveByIdentifierAsync(string identifier)

@@ -9,6 +9,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  IR_SCHEMA_VERSION,
   commandActionKey,
   parseIR,
   parseTransformedIR,
@@ -31,6 +32,12 @@ const id = (name: string, iface?: string): Record<string, unknown> => ({
 });
 
 const API_VERSION = { value: "2026-01-01", location: "query", parameterName: "api-version" };
+
+/** The target `seed-ir` resolves before this step runs. */
+const TARGET = {
+  rootNamespace: ["Contoso", "Widgets"],
+  projectName: "Contoso.Widgets",
+};
 
 const param = (name: string, over: Record<string, unknown> = {}): Record<string, unknown> => ({
   id: id(`p.${name}`),
@@ -59,7 +66,7 @@ const operation = (over: Record<string, unknown> = {}): Record<string, unknown> 
 
 function document(operations: Record<string, unknown>[], models: unknown[] = []): IR {
   return parseIR({
-    schemaVersion: "0.13.0",
+    schemaVersion: IR_SCHEMA_VERSION,
     sources: [
       {
         id: MODULE,
@@ -73,24 +80,26 @@ function document(operations: Record<string, unknown>[], models: unknown[] = [])
     models,
     enums: [],
     operations,
+    target: TARGET,
   });
 }
 
 /** Run the step, asserting it produced a valid transformed document. */
-function run(
-  ir: IR,
-  options: Record<string, unknown> = {},
-): { out: TransformedIR; diagnostics: { severity: string; code: string; message: string }[] } {
+function run(ir: IR): {
+  out: TransformedIR;
+  diagnostics: { severity: string; code: string; message: string }[];
+} {
   const diagnostics: { severity: string; code: string; message: string }[] = [];
-  const result = createCommandStep(options).run(ir, {
+  const result = createCommandStep.run(ir, {
     reportDiagnostic: (d) => diagnostics.push(d),
+    config: {},
   }) as TransformedIR;
   parseTransformedIR(result);
   return { out: result, diagnostics };
 }
 
-const only = (ir: IR, options: Record<string, unknown> = {}): IRCommand => {
-  const { out } = run(ir, options);
+const only = (ir: IR): IRCommand => {
+  const { out } = run(ir);
   return out.commands[0]!;
 };
 
@@ -328,6 +337,8 @@ describe("parameter surface", () => {
     const command = only(
       document([
         operation({
+          pathTemplate: "/{scope}/widgets/{widgetName}",
+          pathParameters: [param("scope", { allowReserved: true }), param("widgetName")],
           queryParameters: [
             param("tags", {
               type: { kind: "array", element: { kind: "primitive", name: "string" } },
@@ -344,8 +355,11 @@ describe("parameter surface", () => {
       ]),
     );
 
-    expect(command.parameters[0]!.collectionFormat).toBe("csv");
-    expect(command.parameters[1]!.format).toBe("date-time");
+    const byName = Object.fromEntries(command.parameters.map((p) => [p.name, p]));
+    expect(byName["Scope"]!.allowReserved).toBe(true);
+    expect(byName["WidgetName"]!.allowReserved).toBeUndefined();
+    expect(byName["Tags"]!.collectionFormat).toBe("csv");
+    expect(byName["Since"]!.format).toBe("date-time");
   });
 });
 
@@ -601,6 +615,10 @@ describe("pagination", () => {
     };
     const nestedProperty = (wireName: string, segment: string) => ({
       ...pagingProperty(wireName, segment),
+      sourcePath: [
+        { id: id("WidgetEnvelope.result"), name: "result" },
+        { id: id(segment), name: wireName },
+      ],
       bindings: [
         { location: "body", path: ["result", wireName], response: { statusCode: { kind: "exact", code: 200 } } },
       ],
@@ -633,6 +651,27 @@ describe("pagination", () => {
     expect(command.surface.response).toEqual({ kind: "model", id: id("WidgetPage") });
   });
 
+  it("resolves by source-path id when the wire path is spelled in another content type's names", () => {
+    // An XML page binds `values` as `<Entries>`, while the model records its JSON wire name.
+    const xml = listing();
+    const semantics = xml["semantics"] as { pageable: { output: Record<string, unknown> } };
+    semantics.pageable.output["pageItems"] = {
+      ...pagingProperty("value", "WidgetPage.value"),
+      bindings: [
+        {
+          location: "body",
+          path: ["Entries"],
+          contentType: "application/xml",
+          response: { statusCode: { kind: "exact", code: 200 } },
+        },
+      ],
+    };
+
+    const pagination = only(document([xml], [page])).steps[0]!.pagination;
+
+    expect(pagination?.items).toEqual({ property: id("WidgetPage.value"), via: [] });
+  });
+
   it("degrades to a plain call when a paging path does not resolve", () => {
     const broken = listing();
     const semantics = broken["semantics"] as { pageable: { output: Record<string, unknown> } };
@@ -644,30 +683,80 @@ describe("pagination", () => {
     expect(out.commands[0]!.surface.paginated).toBe(false);
     expect(out.commands[0]!.steps[0]!.pagination).toBeUndefined();
   });
+
+  describe("continuation token", () => {
+    const markerPage = {
+      ...page,
+      properties: [
+        page.properties[0],
+        { ...page.properties[1], id: id("WidgetPage.nextMarker"), name: "NextMarker", wireName: "nextMarker" },
+      ],
+    };
+    const tokenListing = (queryParameters: Record<string, unknown>[]) => {
+      const op = listing({
+        input: {
+          continuationToken: {
+            ...pagingProperty("marker", "p.marker"),
+            bindings: [{ location: "query", path: ["marker"], parameter: id("p.marker") }],
+          },
+        },
+        output: {
+          pageItems: pagingProperty("value", "WidgetPage.value"),
+          continuationToken: pagingProperty("nextMarker", "WidgetPage.nextMarker"),
+        },
+      });
+      op["queryParameters"] = queryParameters;
+      return op;
+    };
+
+    it("pairs the response token with the command parameter that sends it back", () => {
+      const { out, diagnostics } = run(document([tokenListing([param("marker", { optional: true })])], [markerPage]));
+      const pagination = out.commands[0]!.steps[0]!.pagination;
+
+      expect(diagnostics).toEqual([]);
+      expect(pagination?.nextLink).toBeUndefined();
+      expect(pagination?.continuationToken).toEqual({
+        response: { property: id("WidgetPage.nextMarker"), via: [] },
+        parameter: "Marker",
+      });
+    });
+
+    it("keeps the first page's items when the request token has no parameter to set", () => {
+      const { out, diagnostics } = run(document([tokenListing([])], [markerPage]));
+
+      expect(diagnostics.map((d) => d.code.split("/").pop())).toEqual(["paging-continuation-unresolved"]);
+      expect(out.commands[0]!.surface.paginated).toBe(true);
+      expect(out.commands[0]!.steps[0]!.pagination?.continuationToken).toBeUndefined();
+    });
+  });
 });
 
 describe("target", () => {
-  it("defaults placement to the source's own namespace", () => {
+  it("carries the target seed-ir resolved", () => {
     const { out } = run(document([operation()]));
 
-    expect(out.target).toEqual({
-      rootNamespace: ["Contoso", "Widgets"],
-      projectName: "Contoso.Widgets",
-      directories: { models: "Models", processors: "Processors" },
-    });
+    expect(out.target).toEqual(TARGET);
   });
 
-  it("takes placement from configuration, dotted or segmented", () => {
-    const { out } = run(document([operation()]), {
-      rootNamespace: "Fabrikam.Gadgets",
-      projectName: "Fabrikam.Gadgets.Client",
-      directories: { models: "Types" },
+  it("fails on a document no stage resolved a target for", () => {
+    const ir = document([operation()]);
+    delete ir.target;
+
+    expect(() => createCommandStep.run(ir, { reportDiagnostic: () => {}, config: {} })).toThrow(/seed-ir/);
+  });
+});
+
+describe("options", () => {
+  it("takes none, so it warns about any it is given, such as the retired rootNamespace", () => {
+    const diagnostics: { code: string; message: string }[] = [];
+    createCommandStep.run(document([operation()]), {
+      reportDiagnostic: (d) => diagnostics.push(d),
+      config: { rootNamespace: "Fabrikam" },
     });
 
-    expect(out.target.rootNamespace).toEqual(["Fabrikam", "Gadgets"]);
-    expect(out.target.projectName).toBe("Fabrikam.Gadgets.Client");
-    // Unspecified directories keep their defaults.
-    expect(out.target.directories).toEqual({ models: "Types", processors: "Processors" });
+    expect(
+      diagnostics.filter((d) => d.code.endsWith("/unknown-option")).map((d) => d.message),
+    ).toEqual(["'rootNamespace' is not a known option and is ignored. This stage takes no options."]);
   });
 });
 
@@ -679,8 +768,9 @@ describe("degradation", () => {
     (ir.operations[0] as unknown as IROperation).name = "";
 
     const diagnostics: { severity: string; code: string; message: string }[] = [];
-    const out = createCommandStep({}).run(ir, {
+    const out = createCommandStep.run(ir, {
       reportDiagnostic: (d) => diagnostics.push(d),
+      config: {},
     }) as TransformedIR;
 
     expect(diagnostics.map((d) => d.code.split("/").pop())).toEqual(["empty-operation-name"]);

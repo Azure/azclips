@@ -1,0 +1,503 @@
+parameters:
+- name: dependency_stage
+  type: object
+  default: ValidateSignedPowerShellDockerImages
+- name: cli_dependency_stage
+  type: object
+  default: ValidateDockerAzureLinux3
+- name: azure_service_connection
+  type: string
+- name: cli_registry_name
+  type: string
+  default: azclips
+- name: cli_registry_server
+  type: string
+  default: azclips.azurecr.io
+- name: cli_repository
+  type: string
+  default: public/azclips/cli
+- name: powershell_registry_name
+  type: string
+  default: azclips
+- name: powershell_registry_server
+  type: string
+  default: azclips.azurecr.io
+- name: powershell_repository
+  type: string
+  default: public/azclips/powershell
+- name: amd64_pool
+  type: string
+  default: pool-ubuntu-2404
+- name: arm64_pool
+  type: string
+  default: pool-ubuntu-latest-arm64
+- name: PackagingScriptsRoot
+  type: string
+- name: mcr_registry_server
+  type: string
+  default: mcr.microsoft.com
+- name: mcr_sync_delay_minutes
+  type: number
+  default: 10
+stages:
+- stage: PublishDockerImagesToAcr
+  displayName: Publish Docker Images To ACR
+  dependsOn:
+  - BuildSignedPowerShellDockerImages
+  - ${{ parameters.dependency_stage }}
+  - ${{ parameters.cli_dependency_stage }}
+  - Init
+  condition: succeeded()
+  variables:
+    ArtifactVersion: $[ stageDependencies.Init.Start.outputs['SetCoreVersion.ArtifactVersion'] ]
+  jobs:
+  - job: PublishDockerImages
+    displayName: Publish Versioned Docker Images
+    timeoutInMinutes: 90
+    pool:
+      name: ${{ parameters.amd64_pool }}
+    steps:
+    - checkout: self
+      clean: true
+      fetchDepth: 1
+
+    - script: |
+        set -euo pipefail
+        chmod +x "${{ parameters.PackagingScriptsRoot }}/linux/docker/install_docker.sh"
+        "${{ parameters.PackagingScriptsRoot }}/linux/docker/install_docker.sh"
+      displayName: Install Docker
+
+    - script: |
+        set -euo pipefail
+        chmod +x "${{ parameters.PackagingScriptsRoot }}/linux/docker/install_oras.sh"
+        "${{ parameters.PackagingScriptsRoot }}/linux/docker/install_oras.sh"
+      displayName: Install ORAS
+
+    - task: DownloadPipelineArtifact@2
+      displayName: Download CLI Azure Linux 3 Lean Amd64 Image
+      inputs:
+        artifact: Docker_CLI_AzureLinux3_Lean_Amd64
+        path: $(Pipeline.Workspace)/docker-publish/Release_Docker_CLI_AzureLinux3_Lean_Amd64
+    - task: DownloadPipelineArtifact@2
+      displayName: Download CLI Azure Linux 3 Lean Arm64 Image
+      inputs:
+        artifact: Docker_CLI_AzureLinux3_Lean_Arm64
+        path: $(Pipeline.Workspace)/docker-publish/Release_Docker_CLI_AzureLinux3_Lean_Arm64
+    - task: DownloadPipelineArtifact@2
+      displayName: Download CLI Azure Linux 3 Full Amd64 Image
+      inputs:
+        artifact: Docker_CLI_AzureLinux3_Full_Amd64
+        path: $(Pipeline.Workspace)/docker-publish/Release_Docker_CLI_AzureLinux3_Full_Amd64
+    - task: DownloadPipelineArtifact@2
+      displayName: Download CLI Azure Linux 3 Full Arm64 Image
+      inputs:
+        artifact: Docker_CLI_AzureLinux3_Full_Arm64
+        path: $(Pipeline.Workspace)/docker-publish/Release_Docker_CLI_AzureLinux3_Full_Arm64
+    - task: DownloadPipelineArtifact@2
+      displayName: Download PowerShell Azure Linux 3 Amd64 Image
+      inputs:
+        artifact: Release_Docker_PowerShell_AzureLinux3_Amd64
+        path: $(Pipeline.Workspace)/docker-publish/Release_Docker_PowerShell_AzureLinux3_Amd64
+    - task: DownloadPipelineArtifact@2
+      displayName: Download PowerShell Azure Linux 3 Arm64 Image
+      inputs:
+        artifact: Release_Docker_PowerShell_AzureLinux3_Arm64
+        path: $(Pipeline.Workspace)/docker-publish/Release_Docker_PowerShell_AzureLinux3_Arm64
+
+    - bash: |
+        set -euo pipefail
+        for architecture in Amd64 Arm64; do
+          version_file="$DOCKER_ARTIFACT_ROOT/Release_Docker_PowerShell_AzureLinux3_$architecture/artifact-version.txt"
+          if [[ ! -f "$version_file" ]]; then
+            echo "ERROR: Missing signed Docker image version metadata: $version_file"
+            exit 1
+          fi
+          image_version="$(<"$version_file")"
+          if [[ ! "$image_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$ ]]; then
+            echo "ERROR: Invalid signed Docker image version metadata for $architecture."
+            exit 1
+          fi
+          if [[ "$image_version" != "$ARTIFACT_VERSION" ]]; then
+            echo "ERROR: Signed Docker image version for $architecture does not match the release ArtifactVersion."
+            exit 1
+          fi
+        done
+      displayName: Verify Signed Docker Versions Before Publication
+      env:
+        ARTIFACT_VERSION: $(ArtifactVersion)
+        DOCKER_ARTIFACT_ROOT: $(Pipeline.Workspace)/docker-publish
+
+    - task: AzureCLI@2
+      displayName: Push Images And Create Version Manifests
+      inputs:
+        azureSubscription: ${{ parameters.azure_service_connection }}
+        scriptType: bash
+        scriptLocation: inlineScript
+        inlineScript: |
+          set -euo pipefail
+          version="$ARTIFACT_VERSION"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$ ]]; then
+            echo "ERROR: Docker publication requires a SemVer-like release version. Got: $version"
+            exit 1
+          fi
+
+          chmod +x "${{ parameters.PackagingScriptsRoot }}/linux/docker/publish_docker_images.sh"
+          ACTION=validate \
+          VERSION="$version" \
+          "${{ parameters.PackagingScriptsRoot }}/linux/docker/publish_docker_images.sh"
+          az acr login --name "$CLI_REGISTRY_NAME"
+          az acr login --name "$POWERSHELL_REGISTRY_NAME"
+          ACTION=publish \
+          VERSION="$version" \
+          ARTIFACT_ROOT="$(Pipeline.Workspace)/docker-publish" \
+          METADATA_ROOT="$(Build.ArtifactStagingDirectory)/docker-publish-metadata" \
+          "${{ parameters.PackagingScriptsRoot }}/linux/docker/publish_docker_images.sh"
+      env:
+        ARTIFACT_VERSION: $(ArtifactVersion)
+        CLI_REGISTRY_NAME: ${{ parameters.cli_registry_name }}
+        CLI_REGISTRY_SERVER: ${{ parameters.cli_registry_server }}
+        CLI_REPOSITORY: ${{ parameters.cli_repository }}
+        POWERSHELL_REGISTRY_NAME: ${{ parameters.powershell_registry_name }}
+        POWERSHELL_REGISTRY_SERVER: ${{ parameters.powershell_registry_server }}
+        POWERSHELL_REPOSITORY: ${{ parameters.powershell_repository }}
+
+    - task: PublishPipelineArtifact@1
+      displayName: Publish Docker Image Digests
+      inputs:
+        targetPath: $(Build.ArtifactStagingDirectory)/docker-publish-metadata
+        artifact: Docker_Publish_Metadata
+        publishLocation: pipeline
+
+- stage: VerifyPublishedDockerImages
+  displayName: Verify ACR Published Docker Images
+  dependsOn:
+  - PublishDockerImagesToAcr
+  - Init
+  condition: succeeded()
+  variables:
+    ArtifactVersion: $[ stageDependencies.Init.Start.outputs['SetCoreVersion.ArtifactVersion'] ]
+  jobs:
+  - job: PullPublishedDockerImages
+    displayName: Pull Published Docker Images
+    timeoutInMinutes: 45
+    pool:
+      name: ${{ parameters.amd64_pool }}
+    steps:
+    - checkout: self
+      clean: true
+      fetchDepth: 1
+
+    - script: |
+        set -euo pipefail
+        chmod +x "${{ parameters.PackagingScriptsRoot }}/linux/docker/install_docker.sh"
+        "${{ parameters.PackagingScriptsRoot }}/linux/docker/install_docker.sh"
+      displayName: Install Docker
+
+    - task: DownloadPipelineArtifact@2
+      displayName: Download Docker Image Digests
+      inputs:
+        artifact: Docker_Publish_Metadata
+        path: $(Pipeline.Workspace)/docker-publish-metadata
+
+    - task: AzureCLI@2
+      displayName: Pull Published Images
+      inputs:
+        azureSubscription: ${{ parameters.azure_service_connection }}
+        scriptType: bash
+        scriptLocation: inlineScript
+        inlineScript: |
+          set -euo pipefail
+          az acr login --name "$CLI_REGISTRY_NAME"
+          az acr login --name "$POWERSHELL_REGISTRY_NAME"
+          chmod +x "${{ parameters.PackagingScriptsRoot }}/linux/docker/pull_published_docker_images.sh"
+          VERSION="$ARTIFACT_VERSION" \
+          METADATA_ROOT="$(Pipeline.Workspace)/docker-publish-metadata" \
+          OUTPUT_ROOT="$(Build.ArtifactStagingDirectory)/docker-verification-images" \
+          "${{ parameters.PackagingScriptsRoot }}/linux/docker/pull_published_docker_images.sh"
+      env:
+        ARTIFACT_VERSION: $(ArtifactVersion)
+        CLI_REGISTRY_NAME: ${{ parameters.cli_registry_name }}
+        CLI_REGISTRY_SERVER: ${{ parameters.cli_registry_server }}
+        CLI_REPOSITORY: ${{ parameters.cli_repository }}
+        POWERSHELL_REGISTRY_NAME: ${{ parameters.powershell_registry_name }}
+        POWERSHELL_REGISTRY_SERVER: ${{ parameters.powershell_registry_server }}
+        POWERSHELL_REPOSITORY: ${{ parameters.powershell_repository }}
+
+    - template: ../steps/publish-artifact.yml
+      parameters:
+        display_name: Publish CLI Lean Amd64 Verification Image
+        retry_mode: reuse
+        target_path: $(Build.ArtifactStagingDirectory)/docker-verification-images/Docker_Verification_CLI_AzureLinux3_Lean_Amd64
+        artifact_name: Docker_Verification_CLI_AzureLinux3_Lean_Amd64
+    - template: ../steps/publish-artifact.yml
+      parameters:
+        display_name: Publish CLI Lean Arm64 Verification Image
+        retry_mode: reuse
+        target_path: $(Build.ArtifactStagingDirectory)/docker-verification-images/Docker_Verification_CLI_AzureLinux3_Lean_Arm64
+        artifact_name: Docker_Verification_CLI_AzureLinux3_Lean_Arm64
+    - template: ../steps/publish-artifact.yml
+      parameters:
+        display_name: Publish CLI Full Amd64 Verification Image
+        retry_mode: reuse
+        target_path: $(Build.ArtifactStagingDirectory)/docker-verification-images/Docker_Verification_CLI_AzureLinux3_Full_Amd64
+        artifact_name: Docker_Verification_CLI_AzureLinux3_Full_Amd64
+    - template: ../steps/publish-artifact.yml
+      parameters:
+        display_name: Publish CLI Full Arm64 Verification Image
+        retry_mode: reuse
+        target_path: $(Build.ArtifactStagingDirectory)/docker-verification-images/Docker_Verification_CLI_AzureLinux3_Full_Arm64
+        artifact_name: Docker_Verification_CLI_AzureLinux3_Full_Arm64
+    - template: ../steps/publish-artifact.yml
+      parameters:
+        display_name: Publish PowerShell Amd64 Verification Image
+        retry_mode: reuse
+        target_path: $(Build.ArtifactStagingDirectory)/docker-verification-images/Docker_Verification_PowerShell_AzureLinux3_Amd64
+        artifact_name: Docker_Verification_PowerShell_AzureLinux3_Amd64
+    - template: ../steps/publish-artifact.yml
+      parameters:
+        display_name: Publish PowerShell Arm64 Verification Image
+        retry_mode: reuse
+        target_path: $(Build.ArtifactStagingDirectory)/docker-verification-images/Docker_Verification_PowerShell_AzureLinux3_Arm64
+        artifact_name: Docker_Verification_PowerShell_AzureLinux3_Arm64
+
+  - job: VerifyPublishedDockerImages
+    displayName: ACR Docker Image Validation
+    dependsOn: PullPublishedDockerImages
+    timeoutInMinutes: 45
+    strategy:
+      matrix:
+        cli_azurelinux3_lean_amd64:
+          Pool: ${{ parameters.amd64_pool }}
+          Platform: linux/amd64
+          ImageFlavor: cli
+          RegistryServer: ${{ parameters.cli_registry_server }}
+          ImageRepository: ${{ parameters.cli_repository }}
+          TagSuffix: azurelinux3.0-lean
+          VerificationArtifact: Docker_Verification_CLI_AzureLinux3_Lean_Amd64
+        cli_azurelinux3_lean_arm64:
+          Pool: ${{ parameters.arm64_pool }}
+          Platform: linux/arm64
+          ImageFlavor: cli
+          RegistryServer: ${{ parameters.cli_registry_server }}
+          ImageRepository: ${{ parameters.cli_repository }}
+          TagSuffix: azurelinux3.0-lean
+          VerificationArtifact: Docker_Verification_CLI_AzureLinux3_Lean_Arm64
+        cli_azurelinux3_full_amd64:
+          Pool: ${{ parameters.amd64_pool }}
+          Platform: linux/amd64
+          ImageFlavor: cli
+          RegistryServer: ${{ parameters.cli_registry_server }}
+          ImageRepository: ${{ parameters.cli_repository }}
+          TagSuffix: azurelinux3.0
+          VerificationArtifact: Docker_Verification_CLI_AzureLinux3_Full_Amd64
+        cli_azurelinux3_full_arm64:
+          Pool: ${{ parameters.arm64_pool }}
+          Platform: linux/arm64
+          ImageFlavor: cli
+          RegistryServer: ${{ parameters.cli_registry_server }}
+          ImageRepository: ${{ parameters.cli_repository }}
+          TagSuffix: azurelinux3.0
+          VerificationArtifact: Docker_Verification_CLI_AzureLinux3_Full_Arm64
+        powershell_azurelinux3_amd64:
+          Pool: ${{ parameters.amd64_pool }}
+          Platform: linux/amd64
+          ImageFlavor: pwsh
+          RegistryServer: ${{ parameters.powershell_registry_server }}
+          ImageRepository: ${{ parameters.powershell_repository }}
+          TagSuffix: azurelinux-3.0
+          VerificationArtifact: Docker_Verification_PowerShell_AzureLinux3_Amd64
+        powershell_azurelinux3_arm64:
+          Pool: ${{ parameters.arm64_pool }}
+          Platform: linux/arm64
+          ImageFlavor: pwsh
+          RegistryServer: ${{ parameters.powershell_registry_server }}
+          ImageRepository: ${{ parameters.powershell_repository }}
+          TagSuffix: azurelinux-3.0
+          VerificationArtifact: Docker_Verification_PowerShell_AzureLinux3_Arm64
+    pool:
+      name: $(Pool)
+    steps:
+    - checkout: self
+      clean: true
+      fetchDepth: 1
+
+    - script: |
+        set -euo pipefail
+        chmod +x "${{ parameters.PackagingScriptsRoot }}/linux/docker/install_docker.sh"
+        "${{ parameters.PackagingScriptsRoot }}/linux/docker/install_docker.sh"
+      displayName: Install Docker
+
+    - task: DownloadPipelineArtifact@2
+      displayName: Download Docker Image Digests
+      inputs:
+        artifact: Docker_Publish_Metadata
+        path: $(Pipeline.Workspace)/docker-publish-metadata
+
+    - task: DownloadPipelineArtifact@2
+      displayName: Download Published Docker Image
+      inputs:
+        artifact: $(VerificationArtifact)
+        path: $(Pipeline.Workspace)/docker-verification-image
+
+    - script: |
+        set -euo pipefail
+        version="$ARTIFACT_VERSION"
+        if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$ ]]; then
+          echo "ERROR: Docker verification requires a SemVer-like release version. Got: $version"
+          exit 1
+        fi
+
+        chmod +x "${{ parameters.PackagingScriptsRoot }}/linux/docker/publish_docker_images.sh"
+        ACTION=validate \
+        VERSION="$version" \
+        "${{ parameters.PackagingScriptsRoot }}/linux/docker/publish_docker_images.sh"
+        digest_file="$(Pipeline.Workspace)/docker-publish-metadata/image-digests.txt"
+        image_prefix="$TARGET_REGISTRY_SERVER/$TARGET_IMAGE_REPOSITORY:${version}-$TARGET_TAG_SUFFIX@"
+        image_ref="$(grep -F "$image_prefix" "$digest_file" || true)"
+        if [[ "$(grep -c . <<<"$image_ref")" -ne 1 ]]; then
+          echo "ERROR: Expected one published digest for '$image_prefix'."
+          printf '%s\n' "$image_ref"
+          exit 1
+        fi
+        image_tag="$TARGET_REGISTRY_SERVER/$TARGET_IMAGE_REPOSITORY:${version}-$TARGET_TAG_SUFFIX"
+        image_archive="$(Pipeline.Workspace)/docker-verification-image/image.tar"
+        if [[ ! -f "$image_archive" ]]; then
+          echo "ERROR: Published Docker image archive is missing '$image_archive'."
+          exit 1
+        fi
+        expected_version=""
+        if [[ "$TARGET_IMAGE_FLAVOR" == "cli" ]]; then
+          expected_version="$version"
+        else
+          powershell_version_file="$(Pipeline.Workspace)/docker-publish-metadata/powershell-version.txt"
+          if [[ ! -f "$powershell_version_file" ]]; then
+            echo "ERROR: Published PowerShell image metadata is missing '$powershell_version_file'."
+            exit 1
+          fi
+          expected_version="$(<"$powershell_version_file")"
+        fi
+        chmod +x "${{ parameters.PackagingScriptsRoot }}/linux/docker/test_docker_image.sh"
+        chmod +x "${{ parameters.PackagingScriptsRoot }}/linux/docker/verify_published_docker_image.sh"
+        IMAGE_TAG="$image_tag" \
+        IMAGE_FLAVOR="$TARGET_IMAGE_FLAVOR" \
+        PLATFORM="$TARGET_PLATFORM" \
+        EXPECTED_VERSION="$expected_version" \
+        IMAGE_ARCHIVE="$image_archive" \
+        SMOKE_TEST_SCRIPT="${{ parameters.PackagingScriptsRoot }}/linux/docker/test_docker_image.sh" \
+        "${{ parameters.PackagingScriptsRoot }}/linux/docker/verify_published_docker_image.sh"
+      displayName: Load And Verify Published Image
+      env:
+        ARTIFACT_VERSION: $(ArtifactVersion)
+        CLI_REGISTRY_NAME: ${{ parameters.cli_registry_name }}
+        CLI_REGISTRY_SERVER: ${{ parameters.cli_registry_server }}
+        CLI_REPOSITORY: ${{ parameters.cli_repository }}
+        POWERSHELL_REGISTRY_NAME: ${{ parameters.powershell_registry_name }}
+        POWERSHELL_REGISTRY_SERVER: ${{ parameters.powershell_registry_server }}
+        POWERSHELL_REPOSITORY: ${{ parameters.powershell_repository }}
+        TARGET_REGISTRY_SERVER: $(RegistryServer)
+        TARGET_IMAGE_REPOSITORY: $(ImageRepository)
+        TARGET_TAG_SUFFIX: $(TagSuffix)
+        TARGET_IMAGE_FLAVOR: $(ImageFlavor)
+        TARGET_PLATFORM: $(Platform)
+
+- stage: WaitForMcrSync
+  displayName: Wait For MCR Sync
+  dependsOn: PublishDockerImagesToAcr
+  condition: succeeded()
+  jobs:
+  - job: DelayForMcrSync
+    displayName: Delay ${{ parameters.mcr_sync_delay_minutes }} Minutes After ACR Publish
+    pool: server
+    steps:
+    - task: Delay@1
+      displayName: Wait For MCR Sync
+      inputs:
+        delayForMinutes: ${{ parameters.mcr_sync_delay_minutes }}
+
+- stage: VerifyMcrDockerImages
+  displayName: Verify Docker Images From MCR
+  dependsOn:
+  - WaitForMcrSync
+  - VerifyPublishedDockerImages
+  - Init
+  condition: and(succeeded('WaitForMcrSync'), succeeded('VerifyPublishedDockerImages'))
+  variables:
+    ArtifactVersion: $[ stageDependencies.Init.Start.outputs['SetCoreVersion.ArtifactVersion'] ]
+  jobs:
+  - job: VerifyMcrDockerImage
+    displayName: MCR Docker Image Validation
+    timeoutInMinutes: 45
+    strategy:
+      matrix:
+        cli_azurelinux3_lean_amd64:
+          Pool: ${{ parameters.amd64_pool }}
+          Platform: linux/amd64
+          ImageFlavor: cli
+          SourceRepository: ${{ parameters.cli_repository }}
+          TagSuffix: azurelinux3.0-lean
+        cli_azurelinux3_lean_arm64:
+          Pool: ${{ parameters.arm64_pool }}
+          Platform: linux/arm64
+          ImageFlavor: cli
+          SourceRepository: ${{ parameters.cli_repository }}
+          TagSuffix: azurelinux3.0-lean
+        cli_azurelinux3_full_amd64:
+          Pool: ${{ parameters.amd64_pool }}
+          Platform: linux/amd64
+          ImageFlavor: cli
+          SourceRepository: ${{ parameters.cli_repository }}
+          TagSuffix: azurelinux3.0
+        cli_azurelinux3_full_arm64:
+          Pool: ${{ parameters.arm64_pool }}
+          Platform: linux/arm64
+          ImageFlavor: cli
+          SourceRepository: ${{ parameters.cli_repository }}
+          TagSuffix: azurelinux3.0
+        powershell_azurelinux3_amd64:
+          Pool: ${{ parameters.amd64_pool }}
+          Platform: linux/amd64
+          ImageFlavor: pwsh
+          SourceRepository: ${{ parameters.powershell_repository }}
+          TagSuffix: azurelinux-3.0
+        powershell_azurelinux3_arm64:
+          Pool: ${{ parameters.arm64_pool }}
+          Platform: linux/arm64
+          ImageFlavor: pwsh
+          SourceRepository: ${{ parameters.powershell_repository }}
+          TagSuffix: azurelinux-3.0
+    pool:
+      name: $(Pool)
+    steps:
+    - checkout: self
+      clean: true
+      fetchDepth: 1
+
+    - script: |
+        set -euo pipefail
+        chmod +x "${{ parameters.PackagingScriptsRoot }}/linux/docker/install_docker.sh"
+        "${{ parameters.PackagingScriptsRoot }}/linux/docker/install_docker.sh"
+      displayName: Install Docker
+
+    - task: DownloadPipelineArtifact@2
+      displayName: Download Docker Image Digests
+      inputs:
+        artifact: Docker_Publish_Metadata
+        path: $(Pipeline.Workspace)/docker-publish-metadata
+
+    - script: |
+        set -euo pipefail
+        docker_scripts="${{ parameters.PackagingScriptsRoot }}/linux/docker"
+        chmod +x "$docker_scripts/test_docker_image.sh" "$docker_scripts/verify_published_docker_image.sh" "$docker_scripts/verify_mcr_docker_image.sh"
+        VERSION="$ARTIFACT_VERSION" \
+        METADATA_ROOT="$(Pipeline.Workspace)/docker-publish-metadata" \
+        SOURCE_REPOSITORY="$(SourceRepository)" \
+        TAG_SUFFIX="$(TagSuffix)" \
+        IMAGE_FLAVOR="$(ImageFlavor)" \
+        PLATFORM="$(Platform)" \
+        MCR_REGISTRY_SERVER="${{ parameters.mcr_registry_server }}" \
+        SMOKE_TEST_SCRIPT="$docker_scripts/test_docker_image.sh" \
+        VERIFY_SCRIPT="$docker_scripts/verify_published_docker_image.sh" \
+        "$docker_scripts/verify_mcr_docker_image.sh"
+      displayName: Pull And Verify Image From MCR
+      env:
+        ARTIFACT_VERSION: $(ArtifactVersion)

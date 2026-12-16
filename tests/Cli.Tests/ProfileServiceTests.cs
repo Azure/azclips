@@ -1,5 +1,6 @@
 using Core.Abstractions;
 using Core.Runtime;
+using Core.Runtime.Persistence;
 using Xunit;
 
 namespace Cli.Tests;
@@ -16,7 +17,7 @@ public sealed class ProfileServiceTests : IDisposable
     {
         _dir = Path.Combine(Path.GetTempPath(), "azclips-profile-tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_dir);
-        _service = new ProfileService(new ConsoleLoggingService(), _dir);
+        _service = new ProfileService(new ConsoleLoggingService(), new FilePersistenceStore(_dir));
     }
 
     private static Profile MakeProfile(string name, string sub = ValidSubscriptionId, string tenant = "tenant-1") => new()
@@ -38,6 +39,25 @@ public sealed class ProfileServiceTests : IDisposable
         Assert.Equal("prod", loaded!.Name);
         Assert.Equal(ValidSubscriptionId, loaded.SubscriptionId);
         Assert.True(File.Exists(Path.Combine(_dir, "profiles.json")));
+    }
+
+    [Fact]
+    public async Task SaveProfile_ShouldNotPersistRuntimeMetadata()
+    {
+        var profile = MakeProfile("prod") with
+        {
+            Metadata = new ProfileRuntimeMetadata
+            {
+                EntraObjectId = "33333333-3333-3333-3333-333333333333"
+            }
+        };
+
+        await _service.SaveProfileAsync(profile);
+
+        var profilesJson = await File.ReadAllTextAsync(Path.Combine(_dir, "profiles.json"));
+        Assert.DoesNotContain("Metadata", profilesJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("EntraObjectId", profilesJson, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("33333333-3333-3333-3333-333333333333", profilesJson, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -107,13 +127,13 @@ public sealed class ProfileServiceTests : IDisposable
     [Fact]
     public async Task SaveAndActivateProfile_ShouldThrow_OnInvalidName()
     {
-        await Assert.ThrowsAsync<ArgumentException>(() => _service.SaveAndActivateProfileAsync(MakeProfile("bad name!")));
+        await Assert.ThrowsAsync<UsageErrorException>(() => _service.SaveAndActivateProfileAsync(MakeProfile("bad name!")));
     }
 
     [Fact]
     public async Task SaveAndActivateProfile_ShouldThrow_OnInvalidSubscriptionId()
     {
-        var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
+        var ex = await Assert.ThrowsAsync<UsageErrorException>(() =>
             _service.SaveAndActivateProfileAsync(MakeProfile("prod", sub: "Steven Ma [stema] subscription")));
 
         Assert.Contains("Invalid subscription id 'Steven Ma [stema] subscription'", ex.Message, StringComparison.Ordinal);
@@ -138,6 +158,26 @@ public sealed class ProfileServiceTests : IDisposable
         await _service.SetActiveProfileNameAsync(null);
 
         Assert.Null(await _service.GetActiveProfileNameAsync());
+    }
+
+    [Fact]
+    public async Task SetActiveProfile_InvalidUnicode_ShouldPreservePointer()
+    {
+        await _service.SetActiveProfileNameAsync("prod");
+
+        await Assert.ThrowsAsync<System.Text.EncoderFallbackException>(() =>
+            _service.SetActiveProfileNameAsync("\ud800"));
+
+        Assert.Equal("prod", await _service.GetActiveProfileNameAsync());
+    }
+
+    [Fact]
+    public async Task GetActiveProfile_ShouldReadBomEncodedPointer()
+    {
+        await File.WriteAllTextAsync(Path.Combine(_dir, HomePaths.ActiveProfileFileName),
+            "prod", System.Text.Encoding.Unicode);
+
+        Assert.Equal("prod", await _service.GetActiveProfileNameAsync());
     }
 
     [Fact]
@@ -171,13 +211,13 @@ public sealed class ProfileServiceTests : IDisposable
     [Fact]
     public async Task SaveProfile_ShouldThrow_OnInvalidName()
     {
-        await Assert.ThrowsAsync<ArgumentException>(() => _service.SaveProfileAsync(MakeProfile("bad name!")));
+        await Assert.ThrowsAsync<UsageErrorException>(() => _service.SaveProfileAsync(MakeProfile("bad name!")));
     }
 
     [Fact]
     public async Task SaveProfile_ShouldThrow_OnInvalidSubscriptionId()
     {
-        var ex = await Assert.ThrowsAsync<ArgumentException>(() =>
+        var ex = await Assert.ThrowsAsync<UsageErrorException>(() =>
             _service.SaveProfileAsync(MakeProfile("prod", sub: "Steven Ma [stema] subscription")));
 
         Assert.Contains("Invalid subscription id 'Steven Ma [stema] subscription'", ex.Message, StringComparison.Ordinal);

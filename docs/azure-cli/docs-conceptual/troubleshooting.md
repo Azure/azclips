@@ -14,7 +14,7 @@ functionality, or other issues.
 
 ## Report an issue
 
-If you encounter a problem that you can't resolve, report it in [the AzCLIPS GitHub repository][01].
+If you encounter a problem that you can't resolve, report it in [the GitHub repository][01].
 
 When creating an issue, include as much information as possible, such as:
 
@@ -27,6 +27,54 @@ When creating an issue, include as much information as possible, such as:
 
 Providing detailed information helps the development team investigate and resolve issues more
 quickly.
+
+## Understand command errors
+
+The `--output` option formats successful command results on stdout. It doesn't change the format
+of errors on stderr. Errors remain human-readable text even when you use `--output json`.
+
+For automation, keep stdout and stderr separate and use the process exit code to determine whether
+the command succeeded. A failed command leaves stdout empty unless the command explicitly documents
+partial-result behavior.
+
+### Missing option values
+
+When supplied, an option that accepts multiple values must have at least one value after each
+occurrence. A bare option, including an empty repeated occurrence, produces a usage error before
+the command runs. Omit an optional option if you don't want to provide values.
+
+An explicitly quoted empty string (`""`) is still a value; whether it is valid depends on the
+command. Boolean switches don't require a value.
+
+## Inspect command timing
+
+Add `--debug` to an ordinary command, help, or version request to include a
+`[CommandTiming]` summary on stderr. Shell completion timing is not currently supported.
+For example:
+
+```azurecli
+az config list --debug
+az vm create --help --debug
+```
+
+The summary shows startup, command-tree construction, extension loading, dispatch
+preparation, command invocation, and finalization when those phases occur. Help
+reports discovery and rendering instead of processor invocation.
+
+Debug timings use their own monotonic clock, independently of telemetry, and work
+even when telemetry is disabled.
+Normal command results remain on stdout. A phase's duration includes its nested rows:
+for example, dispatch preparation includes selected-extension loading, and command
+invocation includes output written by the command. Do not add nested rows or the existing
+routing and DLL-load tables to their enclosing durations.
+
+The final `Total managed command time` line covers the observed managed lifecycle, including awaited recovery and host
+disposal. It excludes native/.NET startup before managed entry, writing the summary,
+later runtime teardown, and completion of the detached telemetry uploader. Compare it
+with externally measured process wall time rather than expecting exact equality.
+Uninstrumented intervals are reported separately; they do not prove a specific bottleneck.
+Failures before the debug logging policy can be resolved might not produce a summary.
+An exit code or error still determines success; a closed timing row does not imply success.
 
 ## Known issues
 
@@ -93,7 +141,7 @@ For more details, see:
 
 ## Next steps
 
-If you continue to experience problems, submit an issue in [the AzCLIPS GitHub
+If you continue to experience problems, submit an issue in [the GitHub
 repository][01] so the development team can investigate.
 
 <!-- link references -->

@@ -1,7 +1,7 @@
 ---
 document type: cmdlet
 external help file: Microsoft.Azure.Azclips.Cmdlets.Network.dll-Help.xml
-HelpUri: ''
+HelpUri: https://learn.microsoft.com/powershell/module/az.network/get-azvirtualnetwork?view=azps-preview
 Locale: en-US
 Module Name: Network
 ms.date: 09/08/2026
@@ -80,7 +80,8 @@ The name of the virtual network.
 Type: System.String
 DefaultValue: ''
 SupportsWildcards: false
-Aliases: []
+Aliases:
+- ResourceName
 ParameterSets:
 - Name: Get
   Position: Named
@@ -185,9 +186,4 @@ The matching virtual network, or each virtual network in scope when listing.
 
 ## NOTES
 
-Generated help for network.
-
 ## RELATED LINKS
-
-
-- [Online Version]()

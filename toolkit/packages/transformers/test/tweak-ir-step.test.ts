@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { parseIR, type IR } from "@azure-client-engine/ir";
+import { IR_SCHEMA_VERSION, parseIR, type IR } from "@azure-client-engine/ir";
 
 import { tweakIrStep } from "../src/index.js";
 
@@ -54,7 +54,7 @@ function enumeration(name: string, namespace: string[], source = MODULE) {
 
 function document(models: unknown[], enums: unknown[] = []): IR {
   return parseIR({
-    schemaVersion: "0.13.0",
+    schemaVersion: IR_SCHEMA_VERSION,
     sources: [
       {
         id: MODULE,
@@ -73,8 +73,9 @@ function document(models: unknown[], enums: unknown[] = []): IR {
 
 function run(ir: IR): { out: IR; diagnostics: Diagnostic[] } {
   const diagnostics: Diagnostic[] = [];
-  const out = tweakIrStep().run(ir, {
+  const out = tweakIrStep.run(ir, {
     reportDiagnostic: (d) => diagnostics.push(d as Diagnostic),
+    config: {},
   });
   parseIR(out);
   return { out, diagnostics };
@@ -82,6 +83,18 @@ function run(ir: IR): { out: IR; diagnostics: Diagnostic[] } {
 
 const codes = (diagnostics: Diagnostic[]): string[] =>
   diagnostics.map((d) => d.code.split("/").pop()!);
+
+describe("tweak-ir: options", () => {
+  it("takes none, so it warns about any it is given", () => {
+    const diagnostics: Diagnostic[] = [];
+    tweakIrStep.run(document([model("Widget", [MODULE])]), {
+      reportDiagnostic: (d) => diagnostics.push(d as Diagnostic),
+      config: { renameAll: true },
+    });
+
+    expect(codes(diagnostics)).toEqual(["unknown-option"]);
+  });
+});
 
 describe("tweak-ir: type names", () => {
   it("leaves a document whose names are already unique alone", () => {

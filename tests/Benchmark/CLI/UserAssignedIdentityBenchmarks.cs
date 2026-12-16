@@ -12,26 +12,22 @@ namespace Benchmark.CLI;
 public class UserAssignedIdentityBenchmarks : CLIBenchmarkBase
 {
     private const string ResourceGroup = "bench-rg";
-    private int _identityCounter = 0;
 
     [Benchmark(Description = "CLI: List User Assigned Identity")]
     public int ListUserAssignedIdentities() =>
         RunCli("identity", "list", "--subscription", SubscriptionId, "--resource-group", ResourceGroup);
 
     [Benchmark(Description = "CLI: Create User Assigned Identity")]
-    public int CreateUserAssignedIdentity()
-    {
-        var n = Interlocked.Increment(ref _identityCounter);
-        return RunCli(
+    public int CreateUserAssignedIdentity() =>
+        RunCli(
             "identity", "create",
             "--subscription", SubscriptionId,
             "--resource-group", ResourceGroup,
-            "--name", $"bench-identity-{n}",
+            "--name", "bench-identity",
             "--location", "eastus",
             "--tags", "env=benchmark",
             "--isolation-scope", "Regional",
             "--resource-restriction", """{"providers":["Microsoft.Compute"]}""");
-    }
 
     [Benchmark(Description = "CLI: Get User Assigned Identity")]
     public int GetUserAssignedIdentity() =>
@@ -46,4 +42,12 @@ public class UserAssignedIdentityBenchmarks : CLIBenchmarkBase
             "--name", "bench-identity",
             "--isolation-scope", "None",
             "--tags", "env=benchmark-updated");
+
+    [Benchmark(Description = "CLI: Delete User Assigned Identity")]
+    public int DeleteUserAssignedIdentity() =>
+        RunCli(
+            "identity", "delete",
+            "--subscription", SubscriptionId,
+            "--resource-group", ResourceGroup,
+            "--name", "bench-identity");
 }

@@ -1,7 +1,7 @@
 ---
 document type: cmdlet
 external help file: Microsoft.Azure.Azclips.Cmdlets.Network.dll-Help.xml
-HelpUri: ''
+HelpUri: https://learn.microsoft.com/powershell/module/az.network/new-azvirtualnetwork?view=azps-preview
 Locale: en-US
 Module Name: Network
 ms.date: 09/08/2026
@@ -21,7 +21,7 @@ Create a virtual network.
 
 ```
 New-AzVirtualNetwork -Name <string> -Location <string> -ResourceGroupName <string>
- [-SubscriptionId <string>] [-AddressPrefix <string[]>] [-Subnet <hashtable[]>]
+ [-SubscriptionId <string>] [-AddressPrefix <string[]>] [-Subnet <Object[]>]
  [-SubnetNames <string[]>] [-SubnetAddressPrefixes <string[][]>] [-DnsServer <string[]>]
  [-Tag <hashtable>] [-EnableDdosProtection] [-DdosProtectionPlanId <string>] [-EnableVmProtection]
  [-FlowTimeout <int>] [-BgpCommunity <string>] [-EnableEncryption]
@@ -36,7 +36,7 @@ New-AzVirtualNetwork -Name <string> -Location <string> -ResourceGroupName <strin
 ## DESCRIPTION
 
 Creates an Azure virtual network in the specified resource group and location.
-Supply the VNet address space with `-AddressPrefix`, and optionally create subnets in the same call with `-Subnet`, passing one hashtable per subnet.
+Supply the VNet address space with `-AddressPrefix`, and optionally create subnets in the same call with `-Subnet`, passing subnet configuration objects or hashtables.
 For the simple name-and-prefix case you can instead pair `-SubnetNames` with `-SubnetAddressPrefixes`, which are matched positionally: the first prefix list belongs to the first subnet name, and so on.
 
 ## EXAMPLES
@@ -377,7 +377,8 @@ The name of the virtual network.
 Type: System.String
 DefaultValue: ''
 SupportsWildcards: false
-Aliases: []
+Aliases:
+- ResourceName
 ParameterSets:
 - Name: (All)
   Position: Named
@@ -455,10 +456,10 @@ HelpMessage: ''
 
 ### -Subnet
 
-Subnets to create, one hashtable per subnet. Recognised keys: Name, AddressPrefix, AddressPrefixes, Nsg, RouteTable, NatGateway, DefaultOutboundAccess, ServiceEndpoint, ServiceEndpointPolicy, Delegation, IpamPoolPrefixAllocation, DisablePrivateEndpointNetworkPolicies, DisablePrivateLinkServiceNetworkPolicies. Multi-valued keys take a comma-separated value.
+Subnet objects, or hashtables describing subnets to create. Recognised hashtable keys: Name, AddressPrefix, AddressPrefixes, Nsg, RouteTable, NatGateway, DefaultOutboundAccess, ServiceEndpoint, ServiceEndpointPolicy, Delegation, IpamPoolPrefixAllocation, DisablePrivateEndpointNetworkPolicies, DisablePrivateLinkServiceNetworkPolicies. Multi-valued hashtable keys take an array or a comma-separated value.
 
 ```yaml
-Type: System.Collections.Hashtable[]
+Type: System.Object[]
 DefaultValue: ''
 SupportsWildcards: false
 Aliases:
@@ -620,9 +621,4 @@ The virtual network that was created, including its address space, subnets, and 
 
 ## NOTES
 
-Generated help for network.
-
 ## RELATED LINKS
-
-
-- [Online Version]()

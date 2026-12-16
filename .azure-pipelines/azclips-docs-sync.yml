@@ -1,0 +1,32 @@
+name: azclips-docs-sync-$(Date:yyyyMMdd)$(Rev:.r)
+
+trigger: none
+pr: none
+
+parameters:
+- name: release_tag
+  displayName: Stable release tag (required)
+  type: string
+- name: expected_commit
+  displayName: Expected tag commit (optional)
+  type: string
+  default: none
+- name: sync_mode
+  displayName: Sync mode
+  type: string
+  default: dry-run
+  values:
+  - dry-run
+  - create-pr
+variables:
+- template: templates/variables.yml
+- template: templates/dist/variables/common.yml
+
+stages:
+- template: templates/dist/stages/sync-docs.yml
+  parameters:
+    ubuntu_pool: ${{ variables.ubuntu_pool }}
+    release_tag: ${{ parameters.release_tag }}
+    expected_commit: ${{ parameters.expected_commit }}
+    sync_mode: ${{ parameters.sync_mode }}
+    cli2yaml_feed_service_connection: DocsReference_WIF

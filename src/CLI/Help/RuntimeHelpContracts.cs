@@ -12,7 +12,11 @@ public record RuntimeHelpGroup(
     string GroupPath,
     string Summary,
     IReadOnlyList<RuntimeHelpGroupSummary> Subgroups,
-    IReadOnlyList<RuntimeHelpCommandSummary> Commands);
+    IReadOnlyList<RuntimeHelpCommandSummary> Commands)
+{
+    public HelpTag[] RootCommandTags { get; init; } = [];
+    public string? OnlineVersion { get; init; }
+}
 
 /// <summary>
 /// Represents a command summary row displayed in group help.
@@ -38,7 +42,10 @@ public record RuntimeHelpCommand(
     string Description,
     IReadOnlyList<RuntimeHelpParameter> Parameters,
     IReadOnlyList<RuntimeHelpExample> Examples,
-    HelpTag[] Tags);
+    HelpTag[] Tags)
+{
+    public string? OnlineVersion { get; init; }
+}
 
 /// <summary>
 /// Represents a parameter in runtime command help output.

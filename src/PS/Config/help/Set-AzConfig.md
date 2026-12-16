@@ -1,7 +1,7 @@
 ---
 document type: cmdlet
 external help file: Microsoft.Azure.Azclips.Cmdlets.Config.dll-Help.xml
-HelpUri: ''
+HelpUri: https://learn.microsoft.com/powershell/module/az.config/set-azconfig?view=azps-preview
 Locale: en-US
 Module Name: Config
 ms.date: 09/01/2026
@@ -138,10 +138,6 @@ HelpMessage: ''
 
 ### -WhatIf
 
-Shows what would happen if the cmdlet runs.
-The cmdlet is not run.
-Runs the command in a mode that only reports what would happen without performing the actions.
-Runs the command in a mode that only reports what would happen without performing the actions.
 Runs the command in a mode that only reports what would happen without performing the actions.
 
 ```yaml
@@ -179,9 +175,4 @@ Status string confirming the operation, in the form `Set <key> = <value>`.
 
 ## NOTES
 
-Generated help for config.
-
 ## RELATED LINKS
-
-
-- [Online Version]()

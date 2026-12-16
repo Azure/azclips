@@ -241,13 +241,16 @@ public static class RuntimeExtensions
             clone.Options.TryAdd(prop.Key, prop.Value);
         }
 
+        var createsNewRequest = requestUri is not null || method is not null;
         foreach (KeyValuePair<string, IEnumerable<string>> header in original.Headers)
         {
             /*
             **temporarily skip cloning telemetry related headers**
             clone.Headers.TryAddWithoutValidation(header.Key, header.Value);
             */
-            if (!"x-ms-unique-id".Equals(header.Key) && !"x-ms-client-request-id".Equals(header.Key) && !"CommandName".Equals(header.Key) && !"FullCommandName".Equals(header.Key) && !"ParameterSetName".Equals(header.Key) && !"User-Agent".Equals(header.Key))
+            if (!"x-ms-unique-id".Equals(header.Key) &&
+                !(createsNewRequest && "x-ms-client-request-id".Equals(header.Key, StringComparison.OrdinalIgnoreCase)) &&
+                !"CommandName".Equals(header.Key) && !"FullCommandName".Equals(header.Key) && !"ParameterSetName".Equals(header.Key) && !"User-Agent".Equals(header.Key))
             {
                 clone.Headers.TryAddWithoutValidation(header.Key, header.Value);
             }
@@ -322,6 +325,11 @@ public static class RuntimeExtensions
             return string.Empty;
         }
 
+        if (response.RequestMessage.HasSensitiveDiagnostics())
+        {
+            return $"HTTP response: {(int)response.StatusCode}. Sensitive details omitted.";
+        }
+
         string body = response.Content == null ? string.Empty : await response.Content.ReadAsStringAsync();
         body = string.IsNullOrEmpty(body) ? string.Empty
             : FormatString(body);
@@ -343,6 +351,11 @@ public static class RuntimeExtensions
         if (request == null)
         {
             return string.Empty;
+        }
+
+        if (request.HasSensitiveDiagnostics())
+        {
+            return $"HTTP request: {request.Method}. Sensitive details omitted.";
         }
 
         string body = request.Content == null ? string.Empty
@@ -470,6 +483,12 @@ public static class RuntimeExtensions
     public static async Task EnsureSuccessAsync(this HttpResponseMessage response, IEventPublisher publisher)
     {
         if (response.IsSuccessStatusCode) return;
+        if (response.RequestMessage.HasSensitiveDiagnostics())
+        {
+            string safeMessage = SensitiveHttpDiagnostics.FailureMessage(response.StatusCode);
+            await publisher.Publish(Events.ResourceOperationFailed, safeMessage);
+            throw new HttpRequestException(safeMessage, inner: null, statusCode: response.StatusCode);
+        }
         string body = response.Content is null ? string.Empty : await response.Content.ReadAsStringAsync();
         string uri = response.RequestMessage?.RequestUri?.ToString() ?? "(unknown)";
         string message = $"{(int)response.StatusCode} {response.ReasonPhrase} from {uri}{(string.IsNullOrWhiteSpace(body) ? string.Empty : ": " + body)}";
@@ -477,7 +496,6 @@ public static class RuntimeExtensions
         throw new HttpRequestException(message, inner: null, statusCode: response.StatusCode);
     }
 }
-
 
 
 

@@ -1,7 +1,7 @@
 ---
 document type: cmdlet
 external help file: Microsoft.Azure.Azclips.Cmdlets.Network.dll-Help.xml
-HelpUri: ''
+HelpUri: https://learn.microsoft.com/powershell/module/az.network/get-azpublicipaddress?view=azps-preview
 Locale: en-US
 Module Name: Network
 ms.date: 09/25/2026
@@ -196,16 +196,10 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-### Microsoft.Azure.Azclips.Extensions.Network.Models.PublicIpAddress
+### Microsoft.Azure.Azclips.Extensions.Network.Models.PublicIPAddress
 
 The requested public IP address, or every public IP address in the resource group or subscription when `-Name` is omitted.
 
 ## NOTES
 
-Generated help for network.
-
 ## RELATED LINKS
-
-
-- [Online Version]()
-

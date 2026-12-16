@@ -48,7 +48,7 @@ public sealed class ExtensionIndexHelpAdapter : IExtensionHelpProvider
     public string Verb { get; }
 
     public RuntimeHelpGroup GetRootGroup()
-        => BuildGroup([Verb], MarkdownCommandHelpProvider.Get(Verb, string.Empty).Summary)!;
+        => BuildGroup([Verb], MarkdownCommandHelpProvider.Get(Verb, string.Empty))!;
 
     public RuntimeHelpGroup? GetGroupHelp(IReadOnlyList<string> groupPath)
     {
@@ -58,9 +58,9 @@ public sealed class ExtensionIndexHelpAdapter : IExtensionHelpProvider
         }
 
         var relativeKey = GetRelativeKey(groupPath);
-        var summary = MarkdownCommandHelpProvider.Get(Verb, relativeKey).Summary;
+        var markdown = MarkdownCommandHelpProvider.Get(Verb, relativeKey);
 
-        return BuildGroup(groupPath, summary, returnNullWhenEmpty: groupPath.Count > 1);
+        return BuildGroup(groupPath, markdown, returnNullWhenEmpty: groupPath.Count > 1);
     }
 
     public RuntimeHelpCommand? GetCommandHelp(IReadOnlyList<string> commandPath)
@@ -107,23 +107,28 @@ public sealed class ExtensionIndexHelpAdapter : IExtensionHelpProvider
             Description: description,
             Parameters: parameters,
             Examples: examples,
-            Tags: []);
+            Tags: GetTags(metadata))
+        {
+            OnlineVersion = markdown.OnlineVersion,
+        };
     }
 
-    private RuntimeHelpGroup? BuildGroup(IReadOnlyList<string> groupPath, string summary, bool returnNullWhenEmpty = false)
+    private RuntimeHelpGroup? BuildGroup(IReadOnlyList<string> groupPath, MarkdownCommandHelp markdown, bool returnNullWhenEmpty = false)
     {
         var relativePrefix = GetRelativeKey(groupPath);
         var subgroupSummaries = new Dictionary<string, RuntimeHelpGroupSummary>(StringComparer.OrdinalIgnoreCase);
         var commandSummaries = new List<RuntimeHelpCommandSummary>();
+        HelpTag[] rootCommandTags = [];
 
         // A verb that also has a runnable root command (e.g. "az login" itself) shows up
         // as the empty-key entry in the per-verb table.
         if (string.IsNullOrEmpty(relativePrefix) && _verbCommands.TryGetValue(string.Empty, out var rootCommandMetadata))
         {
+            rootCommandTags = GetTags(rootCommandMetadata);
             commandSummaries.Add(new RuntimeHelpCommandSummary(
                 Name: Verb,
                 Summary: GetSummary(rootCommandMetadata, MarkdownCommandHelpProvider.Get(Verb, string.Empty)),
-                Tags: []));
+                Tags: rootCommandTags));
         }
 
         foreach (var kvp in _verbCommands.OrderBy(static pair => pair.Key, StringComparer.Ordinal))
@@ -150,7 +155,7 @@ public sealed class ExtensionIndexHelpAdapter : IExtensionHelpProvider
                 commandSummaries.Add(new RuntimeHelpCommandSummary(
                     Name: segments[0],
                     Summary: GetSummary(kvp.Value, MarkdownCommandHelpProvider.Get(Verb, kvp.Key)),
-                    Tags: []));
+                    Tags: GetTags(kvp.Value)));
                 continue;
             }
 
@@ -172,9 +177,13 @@ public sealed class ExtensionIndexHelpAdapter : IExtensionHelpProvider
 
         return new RuntimeHelpGroup(
             GroupPath: string.Join(" ", groupPath.Select(static segment => segment.ToLowerInvariant())),
-            Summary: summary,
+            Summary: markdown.Summary,
             Subgroups: subgroupSummaries.Values.OrderBy(static group => group.Name, StringComparer.Ordinal).ToList(),
-            Commands: commandSummaries);
+            Commands: commandSummaries)
+        {
+            RootCommandTags = rootCommandTags,
+            OnlineVersion = markdown.OnlineVersion,
+        };
     }
 
     private bool IsUnderVerb(IReadOnlyList<string> path)
@@ -236,6 +245,9 @@ public sealed class ExtensionIndexHelpAdapter : IExtensionHelpProvider
 
     private static ProcessorInfoAttribute? GetProcessorInfo(CommandMetadata metadata)
         => metadata.ProcessorType.GetCustomAttribute<ProcessorInfoAttribute>();
+
+    private static HelpTag[] GetTags(CommandMetadata metadata)
+        => GetProcessorInfo(metadata)?.Tags ?? [];
 
     private static string GetSummary(CommandMetadata metadata, MarkdownCommandHelp markdown)
     {

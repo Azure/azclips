@@ -13,9 +13,12 @@ namespace Microsoft.Azure.Azclips.Cmdlets.Accounts;
 
 public class ModuleInitializer : IModuleAssemblyInitializer, IModuleAssemblyCleanup
 {
+    private const string FirstPartyApplicationId = "1950a258-227b-4e31-a9cf-717495945fc2";
+
     public void OnImport()
     {
-        var timeline = new PerformanceTimeline(ImportTelemetry.PerformanceSpanName);
+        var clock = TimeProvider.System;
+        var timeline = new PerformanceTimeline(ImportTelemetry.PerformanceSpanName, clock);
         var importKind = ImportTelemetry.NextImportKind();
 
         using (timeline.Measure(ImportTelemetry.ContainerSpanName))
@@ -28,15 +31,18 @@ public class ModuleInitializer : IModuleAssemblyInitializer, IModuleAssemblyClea
                 services.AddSingleton<IArgumentParsingProvider, PSArgumentParsingProvider>();
                 services.AddSingleton<ITelemetryProvider, PSTelemetryProvider>();
                 services.AddSingleton<IUserAgentHandler, PSUserAgentHandler>();
+                services.AddSingleton<IProductVersionProvider, PSVersionProvider>();
             });
-            AzclipsServiceProvider.Initialize(ClientType.PowerShell);
+            AzclipsServiceProvider.Initialize(
+                new ClientMetadata(ClientType.PowerShell, FirstPartyApplicationId));
         }
 
-        ImportTelemetry.EmitInBackground(timeline, importKind, DateTime.UtcNow);
+        ImportTelemetry.EmitInBackground(timeline, importKind, clock.GetUtcNow().UtcDateTime);
     }
 
     public void OnRemove(PSModuleInfo module)
     {
         AzclipsServiceProvider.Dispose();
     }
+
 }

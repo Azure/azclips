@@ -1,7 +1,7 @@
 ---
 document type: cmdlet
 external help file: Microsoft.Azure.Azclips.Cmdlets.Compute.dll-Help.xml
-HelpUri: ''
+HelpUri: https://learn.microsoft.com/powershell/module/az.compute/start-azvm?view=azps-preview
 Locale: en-US
 Module Name: Compute
 ms.date: 09/28/2026
@@ -226,9 +226,4 @@ This cmdlet does not emit an object on the pipeline; it only writes progress and
 
 ## NOTES
 
-Generated help for compute.
-
 ## RELATED LINKS
-
-
-- [Online Version]()

@@ -53,7 +53,7 @@ namespace Microsoft.Azure.Azclips.Extensions.Compute.Processors
         /// </summary>
         protected override async Task<bool> BeforeWriteOutputAsyncAndReturn(VirtualMachineListResult? body)
         {
-            List<VirtualMachine> virtualMachines = await body.CollectWithPaginationAsync(
+            List<VirtualMachine> virtualMachines = await body.CollectWithNextLinkAsync(
                 pageBody => pageBody.Value,
                 pageBody => pageBody.NextLink,
                 CreateRequestMessage,
@@ -104,7 +104,7 @@ namespace Microsoft.Azure.Azclips.Extensions.Compute.Processors
             {
                 if (string.IsNullOrWhiteSpace(ResourceGroupName))
                 {
-                    throw new InvalidOperationException(
+                    throw AzclipsErrorException.InvalidInput(
                         "Specify the resource group when listing virtual machine instances by scale set name, or pass the scale set resource id instead.");
                 }
 

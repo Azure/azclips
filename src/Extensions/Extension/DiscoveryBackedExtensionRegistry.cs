@@ -65,7 +65,7 @@ internal static class DiscoveryBackedExtensionRegistry
         return (discovered, selections);
     }
 
-    private static ExtensionRegistryEntry BuildRegistryEntry(DiscoveredExtensionInfo info)
+    internal static ExtensionRegistryEntry BuildRegistryEntry(DiscoveredExtensionInfo info)
     {
         // Include every discovered package (Core, Bundled, Installed); tier is implied by Location.
         // Bundled/Core rows have no persisted registry entry, so InstalledAt is a best-effort proxy from the DLL mtime; the persisted timestamp overwrites this in the caller for user-installed rows.

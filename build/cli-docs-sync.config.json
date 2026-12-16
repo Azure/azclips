@@ -1,13 +1,20 @@
 {
   "moniker": "azure-cli-preview",
+  "onlineHelpBaseUrl": "https://learn.microsoft.com/cli/azure",
+  "onlineHelpExceptions": {
+    "version": "The intrinsic version command is not currently exported to the published CLI reference."
+  },
   "versionFolder": "preview-version",
+  "promotionPaths": [
+    "docs-ref-autogen/preview-version",
+    "docs-ref-conceptual/preview-version"
+  ],
   "targetRepoPath": "../azure-docs-cli",
   "sourceRepoUrl": "https://github.com/Azure/azclips",
   "sourceBranch": "main",
   "exportProject": "tools/Help/Azclips.Cli.Export/Azclips.Cli.Export.csproj",
   "docsReferenceConfig": "src/CLI/Help/.docsreference.azclips.json",
   "extensionIndex": "src/CLI/Help/index.json",
-  "serviceMapping": "src/CLI/Help/service_name.json",
   "cli2yamlPackage": "CLI2Yaml",
   "cli2yamlFeed": "https://apidrop.pkgs.visualstudio.com/_packaging/ReferenceAutomation/nuget/v3/index.json"
 }

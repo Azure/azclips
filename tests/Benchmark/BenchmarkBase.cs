@@ -6,12 +6,14 @@
 
 using System.Reflection;
 using Benchmark.Auth;
+using Benchmark.Stubs;
 using Benchmark.Telemetry;
 using Core.Abstractions;
 using Core.Abstractions.Runtime.Handler;
 using Core.Authentication;
 using Core.DependencyInjection;
 using Core.Runtime;
+using Core.Runtime.Persistence;
 using Microsoft.Extensions.DependencyInjection;
 using Tests.Common.Stubs;
 using Tests.Common.Utilities;
@@ -24,8 +26,12 @@ namespace Benchmark;
 /// </summary>
 public abstract class BenchmarkBase
 {
+    private ClientMetadata _clientMetadata = null!;
+    private StubHttpTerminateHandler _httpTerminateHandler = null!;
+
     protected string RepoRoot { get; set; } = null!;
     protected string SubscriptionId { get; set; } = "00000000-0000-0000-0000-000000000000";
+    protected virtual string[]? AuthenticationScopes => null;
 
     /// <summary>Scratch directory holding the seeded MSAL token cache for this run.</summary>
     protected string MsalCacheDirectory { get; private set; } = null!;
@@ -74,12 +80,18 @@ public abstract class BenchmarkBase
     /// <summary>
     /// Initialize repo root and the seeded profile store (one-time setup).
     /// </summary>
-    protected void InitializeCommon()
+    /// <param name="clientMetadata">
+    /// Metadata for the client product under benchmark, used to seed a matching MSAL cache.
+    /// </param>
+    protected void InitializeCommon(ClientMetadata clientMetadata)
     {
+        _clientMetadata = clientMetadata;
         RepoRoot = RepoLocator.GetRepoRoot();
+        _httpTerminateHandler = new StubHttpTerminateHandler(
+            BenchmarkFixture.ForBenchmark(ExtensionName, BenchmarkName.FromCommandLine()));
 
         MsalCacheDirectory = Path.Combine(RepoRoot, "artifacts", "Benchmark", "home", "msal");
-        MsalCacheFixture.Seed(MsalCacheDirectory);
+        MsalCacheFixture.Seed(MsalCacheDirectory, clientMetadata.FirstPartyApplicationId, AuthenticationScopes);
         ProfileStoreRoot = BenchmarkProfileStore.GetRoot(RepoRoot);
 
         // The profile store is seeded and verified once during global setup to confirm that
@@ -132,13 +144,15 @@ public abstract class BenchmarkBase
     {
         AzclipsServiceProvider.OverrideRegistration(services =>
         {
-            services.AddSingleton<IHttpTerminateHandler, StubHttpTerminateHandler>();
+            services.AddSingleton<IHttpTerminateHandler>(_httpTerminateHandler);
             services.AddSingleton<ITelemetryService, StubTelemetryService>();
             services.AddSingleton<IProfileService>(sp =>
-                new ProfileService(sp.GetRequiredService<ILoggingService>(), ProfileStoreRoot));
-            services.AddSingleton(new MsalClientOptions
+                new ProfileService(sp.GetRequiredService<ILoggingService>(), new FilePersistenceStore(ProfileStoreRoot)));
+            var authPersistence = new FilePersistenceStore(MsalCacheDirectory);
+            services.AddSingleton<IServicePrincipalSecretStore>(sp =>
+                new ServicePrincipalSecretStore(authPersistence, sp.GetRequiredService<ILoggingService>()));
+            services.AddSingleton(new MsalClientOptions(authPersistence)
             {
-                CacheDirectory = MsalCacheDirectory,
                 HttpClientFactory = new ThrowingMsalHttpClientFactory(),
             });
         });
@@ -156,7 +170,7 @@ public abstract class BenchmarkBase
     protected void VerifyAuthFixture()
     {
         RegisterBenchmarkStubs();
-        AzclipsServiceProvider.Initialize(ClientType.CLI);
+        AzclipsServiceProvider.Initialize(_clientMetadata);
         try
         {
             var authService = AzclipsServiceProvider.GetRequiredService<IAuthService>();
@@ -168,7 +182,7 @@ public abstract class BenchmarkBase
             }
 
             var result = authService
-                .AcquireTokenSilentlyAsync(scopes: null, tenantId: null)
+                .AcquireTokenSilentlyAsync(scopes: AuthenticationScopes, tenantId: null)
                 .GetAwaiter()
                 .GetResult();
 

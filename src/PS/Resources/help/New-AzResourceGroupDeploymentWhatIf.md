@@ -1,10 +1,10 @@
 ---
 document type: cmdlet
 external help file: Microsoft.Azure.Azclips.Cmdlets.Resources.dll-Help.xml
-HelpUri: ''
+HelpUri: https://learn.microsoft.com/powershell/module/az.resources/new-azresourcegroupdeploymentwhatif?view=azps-preview
 Locale: en-US
 Module Name: Resources
-ms.date: 09/01/2026
+ms.date: 10/09/2026
 PlatyPS schema version: 2024-05-01
 title: New-AzResourceGroupDeploymentWhatIf
 ---
@@ -343,6 +343,6 @@ What-if is a read-only preview: it never creates or modifies resources. Use `New
 ## RELATED LINKS
 
 
-- [New-AzResourceGroupDeployment]()
-- [New-AzResourceGroup]()
-- [Get-AzResourceGroup]()
+- [New-AzResourceGroupDeployment](./New-AzResourceGroupDeployment.md)
+- [New-AzResourceGroup](./New-AzResourceGroup.md)
+- [Get-AzResourceGroup](./Get-AzResourceGroup.md)

@@ -1,6 +1,6 @@
 # The IR schema
 
-> **Status:** Current, `IR_SCHEMA_VERSION = "0.13.0"`. _(2026-10-04)_
+> **Status:** Current, `IR_SCHEMA_VERSION = "0.19.0"`. _(2026-10-07; revised 2026-12-10)_
 >
 > Reference for `@azure-client-engine/ir`'s **`IR`** root — the emitter↔transformer
 > contract. Its sibling, [`TransformedIR-schema.md`](./TransformedIR-schema.md),
@@ -39,6 +39,7 @@ IR = {
   enums:         IREnum[]
   discriminatedUnions?: IRDiscriminatedUnion[]
   operations:    IROperation[]
+  target?:       IRTarget                // written by a transform, never by the emitter
 }
 ```
 
@@ -46,6 +47,11 @@ Everything is a **flat collection at the root**, cross-referenced by `IRId`. The
 is no nesting of models inside operations or operations inside groups: containment
 is expressed by *fields*, never by structure. That keeps lookup uniform (see
 [Identity](#identity)) and captured-IR diffs local.
+
+**A root field is required only if the emitter produces it.** `target` is resolved
+from generation-time configuration by a transform, so it is optional here and
+required on `TransformedIR` (see
+[`TransformedIR-schema.md`](./TransformedIR-schema.md#target)).
 
 ## Identity
 
@@ -115,6 +121,27 @@ several models, which is why `IRIndex.property` keeps the first declaration.
 `IRProperty` is discriminated on `typeKind` (`primitive | object | collection |
 enum | union`), which narrows both `type` and the `rendering` hint variant.
 
+## Enums
+
+```ts
+IREnum = {
+  id, name, source
+  valueType   // "string", or an integer or float kind: "int32", "int64", "float32", …
+  isFixed     // false for an extensible enum, which accepts values beyond its members
+  members     // ≥ 1, { name, value, docs?, summary? }
+  usage?, access?, docs?, summary?, rendering?
+}
+```
+
+**`valueType` is the primitive kind of every member's value**, drawn from
+`EnumValueKinds`, a subset of `PrimitiveKinds`, so a consumer can render an enum as
+that primitive. TCGC reports a union's declared scalar and otherwise guesses from the
+values (`float32` once one has a decimal point, else `int32`). A guess can be too
+narrow, so the emitter widens a reported `int32` or `float32` to the first of `int32`,
+`int64`, `float32`, `float64` that holds every value: `3000000000` is an `int64`,
+`1e-7` (no decimal point, yet no integer) a `float32`, and `1.23456789` — more digits
+than a `float32` keeps — a `float64`. A reported kind is never narrowed.
+
 ## Operations
 
 ```ts
@@ -149,11 +176,18 @@ Notes that repeatedly matter:
   a request has no body.
 - **`responses` is a list including errors** (`isError`), each with its own
   `IRStatusCode` (`exact | range | default`).
+- **A path parameter's value is percent-encoded on the wire unless it is
+  `allowReserved`** — TypeSpec's `@path(#{ allowReserved: true })` or a route's
+  `{+name}`, typically a scope or resource id whose `/` must survive. `pathTemplate`
+  names the parameter plainly (`/{scope}/…`); the flag is omitted when false.
 - **Paging metadata records declared roles, not a chosen strategy.**
   `IRPageableSemantics.output.pageItems.bindings[].path` is a **wire** path of
-  segments; `sourcePath` is declaration provenance and is *not* guaranteed to be a
-  model-property reference. Resolving either to emitted members is the consumer's
-  job — `create-command` does it once.
+  segments; `sourcePath` is declaration provenance whose segment ids name the
+  emitted model properties when the role lives in a response/request model (a
+  template's anonymous envelope resolves to the model HTTP unwraps it to); wrapper
+  segments such as an `@body` property name no emitted property and are skipped.
+  `create-command` resolves roles to emitted members through those ids, never
+  through wire names.
 
 ## Hints (`rendering`)
 
@@ -228,7 +262,13 @@ change. Producers stamp; consumers verify. Recent history:
 
 | version | change |
 |---|---|
-| 0.13.0 | `IRPropertyRef` replaces id paths in flattening, body sources, and pagination; PowerShell command and parameter dialect metadata |
+| 0.19.0 | CLI command and parameter dialects replace the placeholder `path`, `flag` and `shorthand` with the CLI dialect schema (`cli-dialect.ts`): command `name`, examples, lifecycle and API references; parameter `name`, parameter-set membership, value sets, lifecycle and deprecated aliases |
+| 0.18.0 | PowerShell command dialect `noun` is renamed to required `subject`; target, lifecycle, value, and parameter-family metadata extend the canonical target, commands, and parameters; TypeScript consumers replace `IRClientDialect` with owner-scoped dialect bases |
+| 0.17.0 | optional `allowReserved` on `IRParameter` and `IRCommandParameter`: a path value that goes on the wire as written, reserved characters included |
+| 0.16.0 | `IREnum.valueType` carries the precise primitive kind (`string` or an integer or float kind) instead of collapsing every numeric enum to `number` |
+| 0.15.0 | `IRTarget` loses `directories` (the generator's own folders) and `version` (decided at release, not generation) |
+| 0.14.0 | optional `target` on `IR`; `IRTarget` gains optional `serviceName`, `version`, `description` |
+| 0.13.0 | `IRPropertyRef` (`property` + `via`) replaces id `path`s in flattening, body sources, and command pagination (`items`/`nextLink`) |
 | 0.12.0 | flattening — `ModelHints.flattened`, `RequestBodyHints.parameters` |
 | 0.11.0 | `IRVisibility` moved to `primitives.ts` |
 | 0.9.0 | multipart metadata |

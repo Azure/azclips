@@ -23,6 +23,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'PSHelpUri.ps1')
+
 Import-Module Microsoft.PowerShell.PlatyPS -RequiredVersion 1.0.1
 
 # Replaces PlatyPS `{{ Fill in ... }}` placeholders with TODO-flagged defaults
@@ -146,7 +148,7 @@ $exampleLine
             return $header + "`n" + $body
         })
 
-    return $merged
+    return [regex]::Replace($merged, '(?:\r\n|\r|\n)(?:[ \t]*(?:\r\n|\r|\n))*[ \t]*\z', '') + "`n"
 }
 
 $repoRoot = Resolve-Path "$PSScriptRoot/.."
@@ -231,6 +233,9 @@ foreach ($name in $modules)
             # to capture required parameters as JSON for the placeholder post-processor.
             pwsh -NoProfile -Command {
                 param($manifestPath, $mdPaths, $tempDir, $moduleName)
+                $culture = [System.Globalization.CultureInfo]::CurrentCulture.Clone()
+                $culture.DateTimeFormat = [System.Globalization.CultureInfo]::InvariantCulture.DateTimeFormat.Clone()
+                [System.Globalization.CultureInfo]::CurrentCulture = $culture
                 Import-Module Microsoft.PowerShell.PlatyPS -RequiredVersion 1.0.1
                 # Name-form RequiredModules refer to sibling modules; import them first.
                 foreach ($required in @((Import-PowerShellDataFile $manifestPath).RequiredModules))
@@ -286,6 +291,7 @@ foreach ($name in $modules)
                 $required = if ($cmdletInfo.ContainsKey($cmdletName)) { $cmdletInfo[$cmdletName] } else { @() }
 
                 $content = Convert-PlatyPSPlaceholders -Content $content -CmdletName $cmdletName -RequiredParameters $required
+                $content = Set-AzPowerShellHelpUri -Content $content -SourceModule $name -CmdletName $cmdletName
                 [System.IO.File]::WriteAllText($file.FullName, $content, $utf8NoBom)
                 $refreshed++
             }
@@ -321,6 +327,9 @@ foreach ($name in $modules)
         # New-MarkdownCommandHelp emits files under $tempDir/<ModuleName>/.
         pwsh -NoProfile -Command {
             param($manifestPath, $tempDir, $moduleName)
+            $culture = [System.Globalization.CultureInfo]::CurrentCulture.Clone()
+            $culture.DateTimeFormat = [System.Globalization.CultureInfo]::InvariantCulture.DateTimeFormat.Clone()
+            [System.Globalization.CultureInfo]::CurrentCulture = $culture
             Import-Module Microsoft.PowerShell.PlatyPS -RequiredVersion 1.0.1
             # Name-form RequiredModules refer to sibling modules; import them first.
             foreach ($required in @((Import-PowerShellDataFile $manifestPath).RequiredModules))
@@ -384,6 +393,7 @@ foreach ($name in $modules)
             $required = if ($cmdletInfo.ContainsKey($cmdletName)) { $cmdletInfo[$cmdletName] } else { @() }
 
             $content = Convert-PlatyPSPlaceholders -Content $content -CmdletName $cmdletName -RequiredParameters $required
+            $content = Set-AzPowerShellHelpUri -Content $content -SourceModule $name -CmdletName $cmdletName
             Set-Content -Path $target -Value $content -Encoding utf8 -NoNewline
             $copied++
         }

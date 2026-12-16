@@ -3,22 +3,20 @@ import {
   PSDeprecatedSchema,
   PSPreviewSchema,
   PsCommandDialectSchema,
-  PsModuleDialectSchema,
+  PsTargetDialectSchema,
   PsParameterDialectSchema,
   IRCommandSchema,
-  emptyIR,
-  safeParseTransformedIR,
+  IRTargetSchema,
 } from "../src/index.js";
 
 const target = {
   rootNamespace: ["Microsoft", "Azure", "Widgets"],
   projectName: "Widgets",
-  directories: { models: "Models", processors: "Processors" },
 };
 
-describe("PsModuleDialect", () => {
+describe("PsTargetDialect", () => {
   it("carries module naming metadata without client-surface declarations", () => {
-    const result = PsModuleDialectSchema.safeParse({
+    const result = PsTargetDialectSchema.safeParse({
       name: "ElasticSan",
       description: "Manages Elastic SAN resources.",
       prefix: "Az",
@@ -26,6 +24,26 @@ describe("PsModuleDialect", () => {
     });
 
     expect(result.success).toBe(true);
+  });
+
+  it("round-trips PowerShell metadata on the generation target", () => {
+    const input = {
+      ...target,
+      dialect: {
+        ps: { name: "Az.Widgets", prefix: "Az", subjectPrefix: "Widget" },
+      },
+    };
+
+    expect(IRTargetSchema.parse(input)).toEqual(input);
+  });
+
+  it("keeps target dialects scoped to PowerShell", () => {
+    const result = IRTargetSchema.safeParse({
+      ...target,
+      dialect: { cli: { name: "widgets" } },
+    });
+
+    expect(result.success).toBe(false);
   });
 });
 
@@ -148,47 +166,34 @@ describe("PsParameterDialect", () => {
   });
 
   it.each([
-    { kind: "string", value: "eastus" },
-    { kind: "boolean", value: true },
-    { kind: "number", value: 1 },
-    { kind: "bigint", value: "1" },
-    { kind: "null" },
-  ])("rejects duplicate $kind completer values", (value) => {
-    const result = PsParameterDialectSchema.safeParse({ completer: [value, value] });
-
-    expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.error.issues).toEqual(expect.arrayContaining([
-        expect.objectContaining({ path: ["completer", 1] }),
-      ]));
-    }
-  });
-
-  it("treats completer values with different literal kinds as distinct", () => {
-    const result = PsParameterDialectSchema.safeParse({
-      completer: [
-        { kind: "string", value: "1" },
-        { kind: "number", value: 1 },
-        { kind: "bigint", value: "1" },
-      ],
-    });
-
-    expect(result.success).toBe(true);
-  });
-
-  it("rejects duplicate ValidateSet values", () => {
-    expect(PsParameterDialectSchema.safeParse({ validateSet: ["eastus", "eastus"] }).success).toBe(false);
-  });
-
-  it("rejects duplicate parameter-set memberships", () => {
-    const result = PsParameterDialectSchema.safeParse({
-      parameterSets: [
-        { set: "ByName", mandatory: true },
-        { set: "ByName", mandatory: false },
-      ],
-    });
-
-    expect(result.success).toBe(false);
+    {
+      name: "completion values",
+      dialect: {
+        completer: [
+          { kind: "string", value: "eastus" },
+          { kind: "string", value: "eastus" },
+        ],
+      },
+    },
+    {
+      name: "ValidateSet values",
+      dialect: { validateSet: ["eastus", "eastus"] },
+    },
+    {
+      name: "named memberships",
+      dialect: {
+        parameterSets: [
+          { set: "ByName", mandatory: true },
+          { set: "ByName", mandatory: false },
+        ],
+      },
+    },
+    {
+      name: "all-set fallbacks",
+      dialect: { parameterSets: [{ mandatory: false }, { mandatory: true }] },
+    },
+  ])("defers duplicate $name checks to PowerShell transformers", ({ dialect }) => {
+    expect(PsParameterDialectSchema.safeParse(dialect).success).toBe(true);
   });
 
   it("accepts one all-set fallback alongside named overrides", () => {
@@ -204,155 +209,6 @@ describe("PsParameterDialect", () => {
 
   it("rejects removed parameter metadata", () => {
     expect(PsParameterDialectSchema.safeParse({ removed: true }).success).toBe(false);
-  });
-
-  it("rejects multiple all-set fallbacks", () => {
-    const result = PsParameterDialectSchema.safeParse({
-      parameterSets: [{ mandatory: false }, { mandatory: true }],
-    });
-
-    expect(result.success).toBe(false);
-  });
-});
-
-describe("PowerShell parameter-set families", () => {
-  const serverId = { module: "Widgets", namespace: [], name: "server" };
-  const operationId = { module: "Widgets", namespace: [], name: "get" };
-  const pathParameterId = { module: "Widgets", namespace: [], name: "get.resourceGroupName" };
-  const apiVersion = { value: "2025-01-01", location: "query", parameterName: "api-version" };
-  function document() {
-    return {
-      ...emptyIR(),
-      sources: [{
-        id: "Widgets",
-        entrypoint: "main.tsp",
-        apiVersion,
-        rootNamespace: ["Widgets"],
-        server: serverId,
-      }],
-      servers: [{ id: serverId, endpoint: { kind: "literal", url: "https://example.com" } }],
-      operations: [{
-        id: operationId,
-        name: "get",
-        source: "Widgets",
-        method: "GET",
-        pathTemplate: "/{resourceGroupName}",
-        pathParameters: [{
-          id: pathParameterId,
-          name: "resourceGroupName",
-          wireName: "resourceGroupName",
-          type: { kind: "primitive", name: "string" },
-          optional: false,
-          nullable: false,
-        }],
-        queryParameters: [],
-        headerParameters: [],
-        responses: [{ statusCode: { kind: "exact", code: 200 }, isError: false }],
-        apiVersion,
-        server: serverId,
-      }],
-      commands: [{
-        id: { module: "Widgets", subject: "Widget", action: "Get", variant: "ByName" },
-        name: "GetWidgetByName",
-        template: "atomic",
-        server: serverId,
-        steps: [{
-          operation: operationId,
-          request: { method: "GET", path: [], query: [], headers: [] },
-          responses: [{ statusCodes: [{ kind: "exact", code: 200 }], isError: false }],
-        }],
-        parameters: [
-          {
-            name: "ResourceGroupName",
-            source: { kind: "path", parameter: pathParameterId },
-            type: { kind: "primitive", name: "string" },
-            required: true,
-            nullable: false,
-          },
-        ],
-        surface: { paginated: false },
-        dialect: {
-          ps: {
-            verb: "Get",
-            subject: "AzWidget",
-          },
-        },
-      }],
-      target,
-    };
-  }
-
-  function familyDocument(defaults: (string | undefined)[]) {
-    const input = document();
-    const command = input.commands[0]!;
-    input.commands = defaults.map((defaultParameterSet, index) => ({
-      ...command,
-      id: { ...command.id, variant: `Variant${index}` },
-      name: `GetWidgetVariant${index}`,
-      parameters: command.parameters.map((parameter) => ({
-        ...parameter,
-        dialect: { ps: { parameterSets: [{ set: "ByName", mandatory: true }] } },
-      })),
-      dialect: {
-        ps: {
-          ...command.dialect.ps,
-          defaultParameterSet,
-        },
-      },
-    }));
-    return input;
-  }
-
-  it("accepts sibling commands that agree on a declared family default", () => {
-    expect(safeParseTransformedIR(familyDocument(["ByName", "ByName"])).success).toBe(true);
-  });
-
-  it("accepts a default covered by an omitted all-set membership", () => {
-    const input = familyDocument(["ByName"]);
-    delete input.commands[0]!.parameters[0]!.dialect.ps.parameterSets;
-
-    expect(safeParseTransformedIR(input).success).toBe(true);
-  });
-
-  it("accepts a default covered by an unnamed all-set membership", () => {
-    const input = familyDocument(["ByName"]);
-    input.commands[0]!.parameters[0]!.dialect.ps.parameterSets = [{ mandatory: true }];
-
-    expect(safeParseTransformedIR(input).success).toBe(true);
-  });
-
-  it("rejects a default that no visible parameter membership covers", () => {
-    const result = safeParseTransformedIR(familyDocument(["Missing"]));
-
-    expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.error.issues).toEqual(expect.arrayContaining([
-        expect.objectContaining({ path: ["commands", 0, "dialect", "ps", "defaultParameterSet"] }),
-      ]));
-    }
-  });
-
-  it("rejects a sibling that omits the family default", () => {
-    const result = safeParseTransformedIR(familyDocument(["ByName", undefined]));
-
-    expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.error.issues).toEqual(expect.arrayContaining([
-        expect.objectContaining({ path: ["commands", 1, "dialect", "ps", "defaultParameterSet"] }),
-      ]));
-    }
-  });
-
-  it("rejects conflicting sibling defaults", () => {
-    const result = safeParseTransformedIR(familyDocument(["ByName", "ById"]));
-
-    expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.error.issues).toEqual(expect.arrayContaining([
-        expect.objectContaining({ path: ["commands", 0, "dialect", "ps", "defaultParameterSet"] }),
-        expect.objectContaining({ path: ["commands", 1, "dialect", "ps", "defaultParameterSet"] }),
-      ]));
-    }
   });
 
 });

@@ -32,6 +32,34 @@ Configuration follows strict precedence: **command args > environment variables 
 
 ## PowerShell Usage
 
+### Logging thresholds
+
+Configuration-aware PowerShell command streams, the CLI, and no-session background
+logging share these baseline thresholds:
+
+| Configured level | Enabled message severities |
+| --- | --- |
+| `error` | Error |
+| `warn` | Error, Warning |
+| `info` | Error, Warning, Information |
+| `debug` | Error, Warning, Information, Debug, Verbose |
+
+`verbose` is a message severity, not a configured level. Runtime level parsing
+ignores casing and surrounding whitespace; missing or unrecognized values use
+`warn`. Configuration commands still validate values against the supported levels.
+
+`-Verbose` and `-Debug` enable their respective cmdlet streams independently of the
+global baseline. Explicitly passing a false switch does not suppress messages
+enabled by a globally configured `debug` level.
+
+Configuration-aware cmdlets capture the baseline when their output streams are created. A level
+change applies to subsequent invocations, not the command making the change.
+No-session logging, including background module-import diagnostics, resolves the
+global level for each non-error message and has no cmdlet switch override.
+Errors bypass configuration; expected configuration-read failures in the fallback
+use `warn`. A suppressed fallback diagnostic also produces no associated activity
+log event.
+
 ### Import the Config module
 
 ```powershell
@@ -69,15 +97,37 @@ Set-AzConfig -Key core.logging.level -Value debug -Force
 ### List all configuration
 
 ```powershell
-# List user config only
-Get-AzConfigList
+# List all effective values, including defaults for unset keys
+Get-AzConfig
 
-# List with defaults
-Get-AzConfigList -IncludeDefaults
+# List only values configured in the file or environment
+Get-AzConfig -ConfiguredOnly
 
 # Export structured objects
-Get-AzConfigList -IncludeDefaults | Export-Csv -NoTypeInformation config.csv
+Get-AzConfig | Export-Csv -NoTypeInformation config.csv
 ```
+
+Environment overrides win over file settings, which win over built-in defaults.
+`-ConfiguredOnly` removes default-sourced entries, not values equal to defaults.
+`Get-AzConfig` combines single-setting and collection reads.
+
+Each object also exposes `DefaultValue`, the current version's typed built-in
+default, and `IsDefaultValue`, which indicates whether the effective value equals
+that default. An explicitly configured default still has `Source` set to
+`global config` or `environment` and remains visible with `-ConfiguredOnly`.
+Comparison preserves JSON types and is case-sensitive for strings. A known null
+default can match a null value; unknown keys have both properties set to null
+because no built-in default is known.
+
+```powershell
+# Find explicitly configured values that differ from known defaults
+Get-AzConfig -ConfiguredOnly | Where-Object { $_.IsDefaultValue -eq $false }
+
+# Inspect current defaults alongside effective values and sources
+Get-AzConfig | Format-Table Key, Value, Source, DefaultValue, IsDefaultValue
+```
+
+Defaults describe the currently installed version, not historical defaults.
 
 ### Delete a configuration value
 
@@ -127,13 +177,16 @@ Get-AzConfig -Key core.logging.level
 ### Workflow: Check all settings with defaults
 
 ```powershell
-Get-AzConfigList -IncludeDefaults
+Get-AzConfig
 ```
 
 ### Workflow: Reset to defaults
 
 ```powershell
-Get-AzConfigList | ForEach-Object {
+# Delete file settings that are not shadowed by environment overrides
+Get-AzConfig -ConfiguredOnly | Where-Object Source -eq 'global config' | ForEach-Object {
   Remove-AzConfig -Key $_.Key -Force
 }
 ```
+
+Unset mapped environment variables first to also reset file settings they shadow.

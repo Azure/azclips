@@ -64,10 +64,74 @@ public class EventRendererSnapshotTests
                 InputTokens = 1500,
                 OutputTokens = 42,
                 CacheReadTokens = 1200,
+                ReasoningTokens = 8,
+                CacheWriteTokens = 64,
             }
         });
 
         SnapshotAssert.Matches("event-renderer-happy-path", capture.ToTranscript());
+    }
+
+    [Theory]
+    [InlineData("gpt-5.4-mini-2026-03-17", "gpt-5.4-mini-2026-03-17")]
+    [InlineData(null, "test-model")]
+    public void Usage_ModelIsTheServedModelWhenKnown(string? served, string expected)
+    {
+        AgentEvent? emitted = null;
+        var renderer = new EventRenderer { OnEvent = ev => emitted = ev, ServedModel = () => served };
+
+        renderer.Forward(new AssistantTurnStartEvent { Data = new AssistantTurnStartData { TurnId = "t1" } });
+        renderer.Forward(new AssistantUsageEvent { Data = new AssistantUsageData { Model = "test-model" } });
+
+        Assert.Equal(expected, Assert.IsType<LlmTurnCompleted>(emitted).Model);
+    }
+
+    [Fact]
+    public void Usage_PreservesReasoningAndCacheWriteTokens()
+    {
+        AgentEvent? emitted = null;
+        var renderer = new EventRenderer { OnEvent = ev => emitted = ev };
+
+        renderer.Forward(new AssistantTurnStartEvent { Data = new AssistantTurnStartData { TurnId = "t1" } });
+        renderer.Forward(new AssistantUsageEvent
+        {
+            Data = new AssistantUsageData
+            {
+                Model = "test-model",
+                InputTokens = 1500,
+                OutputTokens = 42,
+                CacheReadTokens = 1200,
+                ReasoningTokens = 8,
+                CacheWriteTokens = 64,
+            }
+        });
+
+        var usage = Assert.IsType<LlmTurnCompleted>(emitted);
+        Assert.Equal("test-model", usage.Model);
+        Assert.Equal(1500, usage.InputTokens);
+        Assert.Equal(42, usage.OutputTokens);
+        Assert.Equal(1200, usage.CachedTokens);
+        Assert.Equal(8, usage.ReasoningTokens);
+        Assert.Equal(64, usage.CacheWriteTokens);
+    }
+
+    [Fact]
+    public void Usage_PreservesUnreportedOptionalTokensAsMissing()
+    {
+        AgentEvent? emitted = null;
+        var renderer = new EventRenderer { OnEvent = ev => emitted = ev };
+        renderer.Forward(new AssistantTurnStartEvent { Data = new AssistantTurnStartData { TurnId = "t1" } });
+        renderer.Forward(new AssistantUsageEvent
+        {
+            Data = new AssistantUsageData { Model = "test-model", InputTokens = 10, OutputTokens = 2 }
+        });
+
+        var usage = Assert.IsType<LlmTurnCompleted>(emitted);
+        Assert.Equal("test-model", usage.Model);
+        Assert.Equal(10, usage.InputTokens);
+        Assert.Equal(2, usage.OutputTokens);
+        Assert.Null(usage.ReasoningTokens);
+        Assert.Null(usage.CacheWriteTokens);
     }
 
     [Fact]

@@ -1,0 +1,9 @@
+{
+  "GET /resourcegroups/bench-rg-get": {
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/bench-rg-get",
+    "name": "bench-rg-get",
+    "type": "Microsoft.Resources/resourceGroups",
+    "location": "eastus",
+    "properties": { "provisioningState": "Succeeded" }
+  }
+}

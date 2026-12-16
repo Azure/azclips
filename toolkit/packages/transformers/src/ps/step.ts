@@ -1,59 +1,58 @@
-/**
- * The PowerShell derivation packaged as a compiler transform step.
- *
- * `deriveDialect` stays a plain function so it can be unit-tested and driven from
- * scripts; this wraps it in the backbone's `TransformStep` contract. It runs after
- * `create-command` (declared via the stage catalog's `requires`), reads
- * `ir.commands`, and mutates each command's and parameter's `dialect.ps` in place --
- * there is no longer an `IR.ps` to park a result on.
- */
-
-import type { TransformedIR } from "@azure-client-engine/ir";
-import type { TransformContext, TransformStep } from "../transform.js";
+import type { IR, TransformedIR } from "@azure-client-engine/ir";
+import type { TransformStep } from "../transform.js";
+import { describeValue, warnUnknownKeys } from "../stage-config.js";
 import { deriveDialect, type DeriveDialectOptions } from "./derive.js";
+import { validatePsDialect } from "./validation.js";
 
-/** Registry id for the PowerShell derivation step. */
 export const PS_DERIVE_STEP_ID = "ps.derive";
 
-const KNOWN_OPTIONS = new Set(["modulePrefix", "subjectPrefix"]);
+const KNOWN_OPTIONS: ReadonlySet<string> = new Set([
+  "enabled",
+  "modulePrefix",
+  "subjectPrefix",
+]);
 
-/**
- * Build the `ps.derive` step.
- *
- * Options are read in `run`, not here: the backbone catches a throw from `run`
- * and reports it as a transform-stage diagnostic, whereas a throw from this
- * factory would escape pipeline resolution as an unhandled error.
- */
-export function createPSDeriveStep(
-  options: Record<string, unknown> = {},
-): TransformStep<TransformedIR, TransformedIR> {
-  return {
-    name: PS_DERIVE_STEP_ID,
-    run(ir: TransformedIR, _context: TransformContext): TransformedIR {
-      return deriveDialect(ir, readOptions(options));
-    },
-  };
-}
+export const psDeriveStep: TransformStep = {
+  name: PS_DERIVE_STEP_ID,
+  run(ir, context) {
+    let failed = false;
+    const report = (severity: "error" | "warning", code: string, message: string): void => {
+      if (severity === "error") failed = true;
+      context.reportDiagnostic({
+        severity,
+        code: `@azure-client-engine/transformers/${PS_DERIVE_STEP_ID}/${code}`,
+        message,
+      });
+    };
+    warnUnknownKeys(context.config, KNOWN_OPTIONS, "option", report);
 
-function readOptions(options: Record<string, unknown>): DeriveDialectOptions {
-  for (const key of Object.keys(options)) {
-    if (!KNOWN_OPTIONS.has(key)) {
-      throw new Error(
-        `${PS_DERIVE_STEP_ID}: unknown option '${key}'. Expected one of ${[...KNOWN_OPTIONS].join(", ")}.`,
-      );
+    const enabled = context.config["enabled"];
+    if (enabled !== undefined && typeof enabled !== "boolean") {
+      report("error", "invalid-option", `'enabled' must be a boolean, not ${describeValue(enabled)}.`);
     }
-  }
-  return {
-    modulePrefix: optionalString(options, "modulePrefix"),
-    subjectPrefix: optionalString(options, "subjectPrefix"),
-  };
-}
+    const options: DeriveDialectOptions = {};
+    for (const key of ["modulePrefix", "subjectPrefix"] as const) {
+      const value = context.config[key];
+      if (value === undefined) continue;
+      if (typeof value !== "string" || value.length === 0) {
+        report("error", "invalid-option", `'${key}' must be a non-empty string, not ${describeValue(value)}.`);
+      } else {
+        options[key] = value;
+      }
+    }
 
-function optionalString(options: Record<string, unknown>, key: string): string | undefined {
-  const value = options[key];
-  if (value === undefined) return undefined;
-  if (typeof value !== "string") {
-    throw new Error(`${PS_DERIVE_STEP_ID}: option '${key}' must be a string, got ${typeof value}.`);
-  }
-  return value;
+    if (!failed && enabled === true) {
+      if (!hasCommands(ir)) {
+        report("error", "missing-commands", "PowerShell derivation requires create-command and its resolved target.");
+        return ir;
+      }
+      deriveDialect(ir, options);
+      validatePsDialect(ir, context.reportDiagnostic);
+    }
+    return ir;
+  },
+};
+
+function hasCommands(ir: IR): ir is TransformedIR {
+  return "commands" in ir && Array.isArray(ir.commands) && ir.target !== undefined;
 }

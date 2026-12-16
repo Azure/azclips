@@ -1,13 +1,13 @@
 # The TransformedIR schema
 
-> **Status:** Current, shares `IR_SCHEMA_VERSION = "0.13.0"`. _(2026-10-04)_
+> **Status:** Current, shares `IR_SCHEMA_VERSION = "0.19.0"`. _(2026-10-07; revised 2026-12-10)_
 >
 > Reference for `@azure-client-engine/ir`'s **`TransformedIR`** root — the
 > transformer↔generator contract. Its sibling, [`IR-schema.md`](./IR-schema.md),
 > covers the emitter↔transformer contract.
 >
-> The Zod source in `packages/ir/src/command.ts`, `dialect.ts`, `target.ts`, and
-> `ir.ts` is authoritative.
+> The Zod source in `packages/ir/src/command.ts`, `dialect.ts`, `ps-dialect.ts`,
+> `target.ts`, and `ir.ts` is authoritative.
 
 ## What it is
 
@@ -24,7 +24,8 @@ Two roots rather than one optional field, because the boundaries genuinely diffe
 the emitter *cannot* produce commands and must not reference them; the generator
 *cannot run* without them. Making both required turns "the command stage never ran"
 into a validation failure at the generator boundary instead of a null dereference
-inside it.
+inside it. `target` may already sit on an `IR`, where it is optional (see
+[Target](#target)).
 
 ```
 IR ──flatten-model──▶ IR ──create-command──▶ TransformedIR ──ps/cli transforms──▶ TransformedIR ──▶ C#
@@ -39,8 +40,8 @@ IR ──flatten-model──▶ IR ──create-command──▶ TransformedIR �
 | **Enforced by** | the catalog: `csharp` declares `requires: ["create-command"]`, so disabling the projection is a plan-time config error |
 
 Both roots are `.strict()`, so they reject each other's documents — `parseIR` on a
-transformed document fails with *"Unrecognized key(s): 'commands', 'target'"*. That
-is deliberate: it makes the phase detectable rather than assumed.
+transformed document fails with *"Unrecognized key(s): 'commands'"*. That is
+deliberate: it makes the phase detectable rather than assumed.
 
 ## Why commands exist
 
@@ -84,8 +85,8 @@ TypeSpec interface declared this*, and a subject is derived precisely when that 
 the wrong answer (below). It is also not called `group`, a word already spent on CLI
 parameter groups and PS parameter sets.
 
-Deliberately **config-independent**: namespace, project name, and directories are
-placement (`IRTarget`), not identity. Changing the root namespace must not churn
+Deliberately **config-independent**: namespace and project name are placement
+(`IRTarget`), not identity. Changing the root namespace must not churn
 every command's identity, and with it every captured-IR diff.
 
 | helper | |
@@ -175,7 +176,8 @@ there is no convention-free rule to keep.
 
 > **Remaining gap.** Two operations that share a subject, an action *and* a variant
 > still collide — `create-command` reports `duplicate-command-identity` (error) and
-> skips rather than emitting an invalid document.
+> skips rather than emitting an invalid document. The error fails the stage, so the
+> run stops before generation.
 
 ## The command
 
@@ -246,6 +248,10 @@ already the text the generator interpolates).
 - **`body.projected`** says the flat `parameters` fully cover the body, so the
   payload member can leave the public surface instead of duplicating every one of
   them. A decision, not a generator inference.
+- **Values are escaped by the generator, not here.** Segments and entries name
+  parameters; the generator percent-encodes each value — every path value except an
+  `allowReserved` one, which is why that flag rides on the command parameter — and
+  leaves an unset optional query entry off the request rather than sending it empty.
 
 ### Parameters
 
@@ -256,7 +262,7 @@ IRCommandParameter = {
                     // body                   → IRPropertyRef { property, via }  (via: nesting hops crossed)
   type              // carried, not resolved through `source`
   required          // whether THIS command requires it — narrower than the declaration
-  nullable, defaultValue?, collectionFormat?, format?, access?
+  nullable, defaultValue?, collectionFormat?, format?, allowReserved?, access?
   docs?, summary?, dialect?
 }
 ```
@@ -294,7 +300,8 @@ which is why the processor base needs no `TError` generics.
 ### Pagination
 
 ```ts
-IRCommandPagination = { itemType, items: IRPropertyRef, nextLink?: IRPropertyRef, nextLinkVerb? }
+IRCommandPagination = { itemType, items: IRPropertyRef, nextLink?: IRPropertyRef, nextLinkVerb?, continuationToken?: IRCommandContinuationToken }
+IRCommandContinuationToken = { response: IRPropertyRef, parameter: string }   // parameter: an IRCommandParameter name
 IRPropertyRef       = { property: IRId, via: IRId[] }   // via: containers, outermost first
 ```
 
@@ -303,6 +310,12 @@ segments against the model's `wireName`s: the leaf `property`, plus the `via`
 containers walked to reach it — empty when the leaf sits on the response model itself. `IRPageableSemantics` records wire paths,
 which leaves the generator PascalCasing each segment and hoping it matches an emitted
 member — a heuristic made fragile by flattening's renames.
+
+A step follows at most one strategy: `nextLink` (a URL to fetch) or `continuationToken`
+(a response property whose value is set on the command `parameter` before the request is
+rebuilt). The token is resolved only when there is no next link, and only for a body-bound
+response token and a string query or header parameter; otherwise `create-command` warns
+`paging-continuation-unresolved` and keeps items-only pagination (first page).
 
 ## Dialects
 
@@ -313,15 +326,29 @@ IRCommandDialect          = { ps?: PsCommandDialect,   cli?: CliCommandDialect }
 IRCommandParameterDialect = { ps?: PsParameterDialect, cli?: CliParameterDialect }
 ```
 
+The shared bases are scoped to their owner:
+
+- `CommandDialect` -> `PsCommandDialect` / `CliCommandDialect`.
+- `ParameterDialect` -> `PsParameterDialect` / `CliParameterDialect`.
+- `TargetDialect` -> `PsTargetDialect`.
+
+All PowerShell dialect types, schemas, lifecycle metadata, and parameter-set
+membership shapes live in `packages/ir/src/ps-dialect.ts`, which imports the shared
+bases from `dialect.ts`. Package exports replace `IRClientDialect` with the
+owner-scoped bases; see the TypeScript migration below.
+
+This change adds only PowerShell target metadata. CLI target dialects are deferred
+to a separate PR; the existing CLI command and parameter dialects are unchanged.
+
 **Surface dialects live on commands, their parameters, and the target.** Models are
 client-neutral: they are output shapes that serialize themselves. Hints on models and
 properties shape the emitted **C# type**; dialects shape the **client surface** and
 module output. That bounds growth to client-owned presentation metadata.
 
-Each client's type spreads `clientDialectFields` — the **intersection**
-(`name`, `aliases`, `hidden`, `description`), never the union. A field enters the
-base only when no client can do without it; otherwise it goes in that client's own
-type.
+Command and parameter bases carry optional `name`, `aliases`, `hidden`, and
+`description`. The target base carries required `name` and optional `description`.
+Each client's schema extends the corresponding base; client-specific fields stay
+in that client's subtype.
 
 The member set is **closed**: adding a client edits this file plus its schema and
 transform, which that client needs regardless — and a closed shape generates far
@@ -333,9 +360,27 @@ it knows nothing about clients.
 `PsCommandDialect` carries naming, help, structured deprecation/preview lifecycle,
 additional output, HTTP-path, and parameter-family metadata. `PsParameterDialect`
 carries `parameterSets[]`, literal completion values, one literal default value,
-closed-enum `validateSet[]`, structured deprecation/preview lifecycle, and removal
-metadata. `CliCommandDialect` carries `path[]`;
-`CliParameterDialect` carries `flag`, `shorthand`, `group`.
+closed-enum `validateSet[]`, and structured deprecation/preview lifecycle.
+`CliCommandDialect` (`cli-dialect.ts`) carries the command `name`
+(`elastic-san list`), a default parameter set, structured examples,
+preview/deprecation lifecycle, and the source `api` references.
+`CliParameterDialect` carries a one-entry `parameterSets[]` (the command's own
+variant), a help `group`, closed-enum `validateSet[]` or open-enum `completer[]`,
+lifecycle, and deprecated old spellings. See
+[CLI-dialect-schema.md](CLI-dialect-schema.md).
+
+**Migration from 0.18.0:** CLI dialects replace `path`, `flag` and `shorthand`
+with `name` on commands and parameters. No transform wrote CLI dialects before, so
+captures only need restamping with schema version `0.19.0`.
+
+**Migration from 0.17.0:**
+
+- **Serialized contract:** PowerShell command dialects now require `subject`
+  instead of `noun`. Regenerate captures containing PowerShell dialects, or rename
+  that field and stamp the updated document with schema version `0.18.0`.
+- **TypeScript API:** The public `IRClientDialect` export is removed. Update
+  imports and extensions to use `CommandDialect` for commands, `ParameterDialect`
+  for parameters, and `TargetDialect` for targets.
 
 ## Target
 
@@ -343,21 +388,44 @@ metadata. `CliCommandDialect` carries `path[]`;
 IRTarget = {
   rootNamespace: string[]
   projectName:   string
-  directories:   { models: string, processors: string }
-  dialect?:      { ps?: PsModuleDialect }
+  serviceName?:  string    // identity facts: temporary home, see below
+  description?:  string
+  dialect?:      { ps?: PsTargetDialect }
 }
 ```
 
 Resolved once, at transform time, from generation-time configuration — not by the
 generator. A namespace or project name is a *decision*, and decisions belong in the
-IR where a captured document can show them.
+IR where a captured document can show them. Where files land inside the project
+(`Models`, `Processors`) is not a decision but the generator's own convention, so
+0.15.0 removed `directories` from the target.
 
 Document-level rather than per-command because models, the processor base, and the
 project file all need placement. Anything that genuinely varies per command stays on
 the command. PowerShell module naming (`name`, `description`, `prefix`, and
 `subjectPrefix`) therefore lives in `IRTarget.dialect.ps`.
 
+**Optional on `IR`, required here.** A field is required on `IR` only if the emitter
+produces it, and the emitter cannot produce a target. A transform writes it:
+`seed-ir`, the first stage after emit, so it appears on every `IR` from that stage
+on.
+
+**Identity lives here for now.** `serviceName` and `description` are facts the spec
+cannot provide. Keeping them on the target is a temporary choice; a separate node may
+replace it as more such facts arrive. `seed-ir` writes them from the facts of the
+same names, and the C# generator does not read them yet. The extension's version is
+not among them: it is decided at release, not at generation, so 0.15.0 removed
+`version` too.
+
 ## Validation
+
+Client dialects have only declarative Zod validation: strict object shapes, field
+types, required/non-empty values, enum choices, URI format, and, for the CLI, the
+spelling formats of command names, long options and aliases and ISO dates.
+Cross-field and cross-command checks for either client (uniqueness,
+membership/fallback consistency, sibling agreement, default-set coverage, CLI
+parameter accounting and set selection) are deferred until the transformers are
+developed. The existing client-neutral IR validation below is unchanged.
 
 Per command (`IRCommandSchema.superRefine`):
 
@@ -372,9 +440,7 @@ Per document (`TransformedIRSchema.superRefine`), in addition to `IR`'s server r
 - every `command.server` resolves into `IR.servers`;
 - every `steps[].operation` resolves into `IR.operations`;
 - `name` is unique document-wide (it is the generated C# type stem);
-- `commandKey(id)` is unique;
-- PowerShell sibling commands agree on one default parameter set, and that default
-  is covered by a visible parameter's named or all-set membership.
+- `commandKey(id)` is unique.
 
 ## Consuming it
 
@@ -387,11 +453,15 @@ That is what `createCsharpGenerator` does before spawning the out-of-process hos
 turning "the command stage never ran" or "the projection is malformed" into a
 diagnostic at the boundary.
 
+The generic IR parser does not enforce client-specific family rules. Those checks
+will be designed alongside the PowerShell transformers, rather than being imposed
+by the dialect schema now.
+
 A step can state its phase in its own type:
 
 ```ts
-createCommandStep(): TransformStep<IR, TransformedIR>
-psTransformStep():   TransformStep<TransformedIR, TransformedIR>   // reads ir.commands, no cast
+createCommandStep: TransformStep<IR, TransformedIR>
+psTransformStep:   TransformStep<TransformedIR, TransformedIR>   // reads ir.commands, no cast
 ```
 
 The orchestrator erases these parameters — it threads the widest document type, and
@@ -402,18 +472,21 @@ stays review discipline, like the additive-after-generate rule.
 ## Codegen
 
 `emit-json-schema.mjs` roots the JSON Schema at `TransformedIRSchema` and registers
-the command, dialect, target, and neutral IR types as definitions. `AceIrModelGen`
-then emits the single transformed-document C# model consumed by the generator.
+the command, dialect, and target types as definitions, so `Ir.Generated.cs` roots at
+the transformed document with `IR`'s types as shared definitions. The generator only
+ever reads a transformed document, so it needs no second root and `AceIrModelGen`
+stays single-rooted.
 
 ```
 packages/ir/src/*.ts  ──emit-json-schema.mjs──▶  ir.schema.json  ──AceIrModelGen──▶  Ir.Generated.cs
 ```
 
-Two things to remember when that lands:
+Two things to remember:
 
 - **`.superRefine` rules do not cross into JSON Schema**, and therefore not into C#.
-  Everything under [Validation](#validation) is Zod-side only; the C# generator must
-  not assume it has been checked unless the pipeline called `parseTransformedIR`.
+  The existing client-neutral cross-field checks are Zod-side only.
+  PowerShell-specific business rules are deferred to transformer development;
+  the dialects currently use only declarative Zod schema constraints.
 - **`zodToJsonSchema` collapses structurally identical types.** If `PsCommandDialect`
   and `CliCommandDialect` ever carry the same fields, they will generate as one C#
   type — the same way `IRModel.rendering` once generated as `OperationHints?`.

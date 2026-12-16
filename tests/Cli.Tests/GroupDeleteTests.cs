@@ -7,8 +7,10 @@ using Core.Abstractions;
 using Core.ArgumentParsing;
 using Core.Cli;
 using Core.Runtime;
+using Core.Runtime.Persistence;
 using Microsoft.Azure.Azclips.Extensions.Resources;
 using Microsoft.Azure.Azclips.Extensions.Resources.Processors;
+using Tests.Common.Stubs;
 
 namespace Cli.Tests;
 
@@ -66,8 +68,7 @@ public class GroupDeleteTests
                 [nameArgument] = Value("test-rg"),
                 ["f"] = Value("Microsoft.Compute/virtualMachines"),
             },
-            metadata.Parameters,
-            metadata.ParameterAliases,
+            metadata,
             new Profile { SubscriptionId = TestSubscriptionId });
 
         Assert.Equal("test-rg", processor.ResourceGroupName);
@@ -162,19 +163,19 @@ public class GroupDeleteTests
             new FakeHttpPipeline((_, _) => new HttpResponseMessage(HttpStatusCode.NoContent)),
             new FakeOutputHandler());
 
-        InvalidOperationException missing = await Assert.ThrowsAsync<InvalidOperationException>(
+        InvalidInputException missing = await Assert.ThrowsAsync<InvalidInputException>(
             () => processor.ProcessAsync());
         Assert.Contains("exactly one", missing.Message);
 
         processor.ResourceGroupName = "test-rg";
         processor.Id = "/subscriptions/sub/resourceGroups/test-rg";
-        InvalidOperationException ambiguous = await Assert.ThrowsAsync<InvalidOperationException>(
+        InvalidInputException ambiguous = await Assert.ThrowsAsync<InvalidInputException>(
             () => processor.ProcessAsync());
         Assert.Contains("exactly one", ambiguous.Message);
 
         processor.ResourceGroupName = string.Empty;
         processor.Id = "/subscriptions/sub/providers/Microsoft.Resources/resourceGroups/test-rg";
-        InvalidOperationException invalidId = await Assert.ThrowsAsync<InvalidOperationException>(
+        InvalidInputException invalidId = await Assert.ThrowsAsync<InvalidInputException>(
             () => processor.ProcessAsync());
         Assert.Contains("Invalid resource group id", invalidId.Message);
     }
@@ -200,7 +201,7 @@ public class GroupDeleteTests
         var logging = new ConsoleLoggingService();
         return new ArgumentParsingService(
             new CLIArgumentParsingProvider(new PropertyParser(logging), logging),
-            new ProfileService(new ScopedLoggingService()));
+            new ProfileService(new ScopedLoggingService(), new FilePersistenceStore()));
     }
 
     private static List<List<string>> Value(string value) => [new() { value }];

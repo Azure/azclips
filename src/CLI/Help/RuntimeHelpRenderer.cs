@@ -1,6 +1,7 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
+using Core.Abstractions;
 using Core.Cli.Parser;
 
 namespace Core.Cli.Help;
@@ -21,11 +22,49 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
     private const string Reset = "\u001b[0m";
     private const string ExamplePrompt = "$ ";
 
+    private sealed record SectionDefinition<T>(
+        string Name, Func<RuntimeHelpRenderer, T, uint?, string[]> Render);
+
+    private static readonly SectionDefinition<IEnumerable<RuntimeHelpGroup>>[] RootSections =
+    [
+        new("groups", static (renderer, groups, width) => renderer.RenderGroupsSection(groups, width)),
+    ];
+
+    private static readonly SectionDefinition<RuntimeHelpGroup>[] GroupSections =
+    [
+        new("group", static (renderer, group, width) => renderer.RenderGroupIdentitySection(group, width)),
+        new("subgroups", static (renderer, group, width) => renderer.RenderSubgroupsSection(group.Subgroups, width)),
+        new("commands", static (renderer, group, width) => renderer.RenderCommandsSection(group.Commands, width)),
+        new("global-arguments", static (renderer, _, width) => renderer.RenderGlobalArgumentsSection(width)),
+    ];
+
+    private static readonly SectionDefinition<RuntimeHelpCommand>[] CommandSections =
+    [
+        new("command", static (renderer, command, width) => renderer.RenderCommandIdentitySection(command, width)),
+        new("arguments", static (renderer, command, width) => renderer.RenderParameterSections(command.Parameters, width)),
+        new("global-arguments", static (renderer, _, width) => renderer.RenderGlobalArgumentsSection(width)),
+        new("examples", static (renderer, command, width) => renderer.RenderExamplesSection(command.Examples, width)),
+    ];
+
+    internal static IReadOnlyList<string> SectionNames { get; } = Array.AsReadOnly(
+        CommandSections.Select(section => section.Name)
+            .Concat(GroupSections.Select(section => section.Name))
+            .Concat(RootSections.Select(section => section.Name))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray());
+
     private readonly bool _boldHeaders;
+    private readonly IReadOnlyList<string>? _sections;
 
     public RuntimeHelpRenderer(bool boldHeaders = false)
+        : this(sections: null, boldHeaders)
+    {
+    }
+
+    public RuntimeHelpRenderer(IReadOnlyList<string>? sections, bool boldHeaders = false)
     {
         _boldHeaders = boldHeaders;
+        _sections = sections;
     }
 
     private string SectionHeader(string title)
@@ -35,21 +74,53 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
     }
 
     public string[] RenderRoot(IEnumerable<RuntimeHelpGroup> groups, uint? terminalWidth)
-        => RenderGroupsSection(groups, terminalWidth);
+        => RenderSelected(groups, terminalWidth, RootSections);
 
     public string[] RenderGroup(RuntimeHelpGroup group, uint? terminalWidth)
-        => ComposeSections(
-            RenderGroupIdentitySection(group, terminalWidth),
-            RenderSubgroupsSection(group.Subgroups, terminalWidth),
-            RenderCommandsSection(group.Commands, terminalWidth),
-            RenderGlobalArgumentsSection(terminalWidth));
+        => RenderSelected(group, terminalWidth, GroupSections);
 
     public string[] RenderCommand(RuntimeHelpCommand command, uint? terminalWidth)
-        => ComposeSections(
-            RenderCommandIdentitySection(command, terminalWidth),
-            RenderParameterSections(command.Parameters, terminalWidth),
-            RenderGlobalArgumentsSection(terminalWidth),
-            RenderExamplesSection(command.Examples, terminalWidth));
+        => RenderSelected(command, terminalWidth, CommandSections);
+
+    private string[] RenderSelected<T>(T topic, uint? terminalWidth, SectionDefinition<T>[] available)
+    {
+        if (_sections is not null)
+        {
+            var inapplicable = _sections.Where(section => !available.Any(
+                item => item.Name.Equals(section, StringComparison.OrdinalIgnoreCase))).ToArray();
+            if (inapplicable.Length > 0)
+            {
+                throw AzclipsErrorException.UsageError(
+                    $"Help section(s) {string.Join(", ", inapplicable)} do not apply to this topic. " +
+                    $"Applicable sections: {string.Join(", ", available.Select(item => item.Name))}.");
+            }
+        }
+
+        var sections = new List<string[]>();
+        foreach (var section in available)
+        {
+            if (_sections is not null && !_sections.Contains(section.Name, StringComparer.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var lines = section.Render(this, topic, terminalWidth);
+            if (_sections is not null)
+            {
+                if (lines.Length == 0)
+                {
+                    lines = [SectionHeader(section.Name.Replace('-', ' ')), "(none)"];
+                }
+                else if (lines.Length == 1)
+                {
+                    lines = [lines[0], "(none)"];
+                }
+            }
+            sections.Add(lines);
+        }
+
+        return ComposeSections([.. sections]);
+    }
 
     internal string[] RenderGroupsSection(IEnumerable<RuntimeHelpGroup> groups, uint? terminalWidth)
     {
@@ -66,7 +137,8 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
                 lines.Add(string.Empty);
             }
 
-            AppendNameAndSummary(lines, ordered[index].GroupPath, ordered[index].Summary);
+            var group = ordered[index];
+            AppendNameAndSummary(lines, FormatTaggedName(group.GroupPath, group.RootCommandTags), group.Summary);
         }
 
         return [.. lines];
@@ -117,10 +189,7 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
             }
 
             var command = commands[index];
-            var tags = command.Tags.Length == 0
-                ? string.Empty
-                : $" [{string.Join(",", command.Tags)}]";
-            AppendNameAndSummary(lines, $"{command.Name}{tags}", command.Summary);
+            AppendNameAndSummary(lines, FormatTaggedName(command.Name, command.Tags), command.Summary);
         }
 
         return [.. lines];
@@ -132,6 +201,9 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
         AppendNameAndSummary(lines, $"az {command.CommandPath}", command.Summary);
         return [.. lines];
     }
+
+    private static string FormatTaggedName(string name, HelpTag[] tags)
+        => tags.Length == 0 ? name : $"{name} [{string.Join(",", tags)}]";
 
     private static void AppendNameAndSummary(List<string> lines, string name, string summary)
     {
