@@ -140,6 +140,9 @@ does not replace explicit fixed operation versions.
 A dynamic or multi-valued binding without a supported version projection is a
 generation error identifying the operation. Multiple version bindings on one
 operation are also an error, rather than choosing an arbitrary binding.
+Recognized bindings use a service projection only when their declared type
+accepts that version; a union or enum excluding it produces an operation-specific
+error instead of an out-of-contract wire value.
 Operations without a declared version binding do not inherit a wire version,
 even in a versioned service. The IR retains `"unknown"` for those operations
 and for unavailable source defaults for schema compatibility, but command

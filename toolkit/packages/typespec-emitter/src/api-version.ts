@@ -1,4 +1,5 @@
-import { getTypeName } from "@typespec/compiler";
+import { getTypeName, type Type } from "@typespec/compiler";
+import { $ } from "@typespec/compiler/typekit";
 import {
   getIsApiVersion,
   isApiVersion,
@@ -30,6 +31,24 @@ type ApiVersionResolution = {
   stamp: IRApiVersionStamp;
   parameter?: ApiVersionParameter;
 };
+
+function acceptsVersion(ctx: BuildContext, type: Type, value: string): boolean {
+  switch (type.kind) {
+    // Enum wire values are strings, but TypeSpec enums are nominal types.
+    case "Enum":
+      return [...type.members.values()].some((member) => (member.value ?? member.name) === value);
+    case "EnumMember":
+      return (type.value ?? type.name) === value;
+    case "Union":
+      return [...type.variants.values()].some((variant) => acceptsVersion(ctx, variant.type, value));
+    case "UnionVariant":
+      return acceptsVersion(ctx, type.type, value);
+    default: {
+      const kit = $(ctx.program);
+      return kit.type.isAssignableTo(kit.literal.createString(value), type);
+    }
+  }
+}
 
 /** An unresolved binding is diagnosed and its operation must not be emitted. */
 export function resolveOperationApiVersion(
@@ -69,6 +88,20 @@ export function resolveOperationApiVersion(
       format: {
         operation: getTypeName(rawOperation),
         binding: `${parameter.kind}:${parameter.serializedName}`,
+      },
+      target: parameter.__raw ?? rawOperation,
+    });
+    return undefined;
+  }
+
+  const bindingType = rawType ?? parameter.type.__raw;
+  if (fixedValue === undefined && (!bindingType || !acceptsVersion(ctx, bindingType, value))) {
+    reportDiagnostic(ctx.program, {
+      code: "incompatible-api-version",
+      format: {
+        operation: getTypeName(rawOperation),
+        binding: `${parameter.kind}:${parameter.serializedName}`,
+        version: value,
       },
       target: parameter.__raw ?? rawOperation,
     });

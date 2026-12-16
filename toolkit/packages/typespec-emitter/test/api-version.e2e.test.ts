@@ -101,6 +101,11 @@ describe("operation-specific API versions through command projection", () => {
       expect(result.ir.operations.find((operation) => operation.name === "projected")!.apiVersion).toEqual({
         value: expected, location: "query", parameterName: "api-version",
       });
+      for (const name of ["compatibleUnion", "compatibleString"]) {
+        expect(result.ir.operations.find((operation) => operation.name === name)!.apiVersion).toEqual({
+          value: expected, location: "query", parameterName: "api-version",
+        });
+      }
       expect(result.ir.operations.find((operation) => operation.name === "fixed")!.apiVersion.value).toBe("2021-01-01");
       const header = result.ir.operations.find((operation) => operation.name === "header")!;
       expect(header.apiVersion).toEqual({
@@ -157,5 +162,15 @@ it("reports unresolved or conflicting operation bindings without emitting execut
     expect(diagnostics.some((diagnostic) => diagnostic.message.includes(operation))).toBe(true);
   }
   expect(diagnostics.some((diagnostic) => diagnostic.code.endsWith("/ambiguous-api-version"))).toBe(true);
+  expect(result.ir.operations).toEqual([]);
+});
+
+it.each([undefined, "2024-01-01"])("rejects a service projection excluded by a recognized binding (%s)", async (version) => {
+  const result = await emitFixture("api-version-incompatible-service.tsp", version);
+  const errors = result.diagnostics.filter((diagnostic) => diagnostic.severity === "error");
+  expect(errors).toHaveLength(1);
+  expect(errors[0]!.code).toBe(`${emitter}/incompatible-api-version`);
+  expect(errors[0]!.message).toContain("incompatibleUnion");
+  expect(errors[0]!.message).toContain(version ?? "2025-01-01");
   expect(result.ir.operations).toEqual([]);
 });

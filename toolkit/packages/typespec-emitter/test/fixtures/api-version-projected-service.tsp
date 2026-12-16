@@ -24,6 +24,16 @@ interface Widgets {
   projected(@query("api-version") revision: Versions): string;
 
   @get
+  @route("/compatible-union")
+  compatibleUnion(
+    @query("api-version") apiVersion: "2024-01-01" | "2025-01-01",
+  ): string;
+
+  @get
+  @route("/compatible-string")
+  compatibleString(@query("api-version") apiVersion: string): string;
+
+  @get
   @route("/fixed")
   fixed(@query("api-version") revision: "2021-01-01"): string;
 

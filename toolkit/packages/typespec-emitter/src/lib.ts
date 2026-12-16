@@ -79,6 +79,12 @@ export const $lib = createTypeSpecLibrary({
         default: paramMessage`Operation '${"operation"}' has multiple API-version bindings (${"bindings"}). A single query or header binding is supported; resolve the ambiguity before generation.`,
       },
     },
+    "incompatible-api-version": {
+      severity: "error",
+      messages: {
+        default: paramMessage`Service version '${"version"}' is not supported by API-version binding '${"binding"}' on operation '${"operation"}'. Select a service version accepted by the binding or declare an explicit operation version.`,
+      },
+    },
     "ambiguous-polling-strategy": {
       severity: "warning",
       messages: {
