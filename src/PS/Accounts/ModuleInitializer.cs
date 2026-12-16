@@ -16,7 +16,7 @@ public class ModuleInitializer : IModuleAssemblyInitializer, IModuleAssemblyClea
 
     public static void RegisterUserAgent(IServiceCollection services) =>
         services.AddSingleton<IUserAgentProvider>(sp => new UserAgentProvider(
-            $"AzurePowershell/{sp.GetRequiredService<IProductVersionProvider>().ProductVersion} {RequestHeaders.PreviewProduct}"));
+            $"AzurePowershell/{sp.GetRequiredService<IProductVersionProvider>().ProductVersion} {RequestHeaderStamping.PreviewProduct}"));
 
     public void OnImport()
     {

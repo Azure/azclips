@@ -11,11 +11,6 @@ namespace Core.Authentication;
 public class SubscriptionService(HttpClient httpClient, ILoggingService logger, IUserAgentProvider userAgentProvider)
     : ISubscriptionService
 {
-    public SubscriptionService(HttpClient httpClient, ILoggingService logger)
-        : this(httpClient, logger, UserAgentProvider.None)
-    {
-    }
-
     private const string ArmBaseUrl = "https://management.azure.com";
     private const string ApiVersion = "2022-12-01";
 
@@ -169,8 +164,8 @@ public class SubscriptionService(HttpClient httpClient, ILoggingService logger, 
     {
         var request = new HttpRequestMessage(method, uri);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-        RequestHeaders.EnsureClientRequestId(request);
-        RequestHeaders.EnsureUserAgent(request, userAgentProvider.UserAgent);
+        RequestHeaderStamping.EnsureClientRequestId(request);
+        RequestHeaderStamping.EnsureUserAgent(request, userAgentProvider.UserAgent);
         return request;
     }
 

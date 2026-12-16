@@ -37,7 +37,7 @@ public class Program
 
     public static void RegisterUserAgent(IServiceCollection services) =>
         services.AddSingleton<IUserAgentProvider>(sp => new UserAgentProvider(
-            $"AZURECLI/{sp.GetRequiredService<IProductVersionProvider>().ProductVersion} {RequestHeaders.PreviewProduct}"));
+            $"AZURECLI/{sp.GetRequiredService<IProductVersionProvider>().ProductVersion} {RequestHeaderStamping.PreviewProduct}"));
 
     public static async Task<int> Main(string[] args)
     {

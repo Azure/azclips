@@ -3,24 +3,25 @@
 
 using Core.Abstractions;
 using Core.Abstractions.Runtime;
+using Core.Abstractions.Runtime.Handler;
 using Core.Runtime;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 
 namespace Cli.Tests;
 
-public class RequestHeadersTests
+public class RequestHeaderStampingTests
 {
     [Fact]
     public void EnsureClientRequestId_PreservesExistingId()
     {
         using var request = new HttpRequestMessage();
-        request.Headers.Add(RequestHeaders.ClientRequestIdHeaderName, "caller-id");
+        request.Headers.Add(RequestHeaderStamping.ClientRequestIdHeaderName, "caller-id");
 
-        RequestHeaders.EnsureClientRequestId(request);
+        RequestHeaderStamping.EnsureClientRequestId(request);
 
         Assert.Equal("caller-id",
-            Assert.Single(request.Headers.GetValues(RequestHeaders.ClientRequestIdHeaderName)));
+            Assert.Single(request.Headers.GetValues(RequestHeaderStamping.ClientRequestIdHeaderName)));
     }
 
     [Theory]
@@ -28,12 +29,12 @@ public class RequestHeadersTests
     [InlineData("1.2.3;bad")]
     public void EnsureUserAgent_AppendsHostOnlyOnce(string version)
     {
-        var userAgent = $"AZURECLI/{version} {RequestHeaders.PreviewProduct}";
+        var userAgent = $"AZURECLI/{version} {RequestHeaderStamping.PreviewProduct}";
         using var request = new HttpRequestMessage();
         request.Headers.UserAgent.ParseAdd("MyTool/1");
 
-        RequestHeaders.EnsureUserAgent(request, userAgent);
-        RequestHeaders.EnsureUserAgent(request, userAgent);
+        RequestHeaderStamping.EnsureUserAgent(request, userAgent);
+        RequestHeaderStamping.EnsureUserAgent(request, userAgent);
 
         Assert.Equal($"MyTool/1 {userAgent}",
             string.Join(" ", request.Headers.GetValues("User-Agent")));
@@ -54,7 +55,7 @@ public class RequestHeadersTests
         next.Setup(s => s.SendAsync(request, publisher))
             .Callback(() =>
             {
-                Assert.True(Guid.TryParse(Assert.Single(request.Headers.GetValues(RequestHeaders.ClientRequestIdHeaderName)), out _));
+                Assert.True(Guid.TryParse(Assert.Single(request.Headers.GetValues(RequestHeaderStamping.ClientRequestIdHeaderName)), out _));
                 Assert.Equal(expected, string.Join(" ", request.Headers.GetValues("User-Agent")));
             })
             .ReturnsAsync(new HttpResponseMessage());
@@ -65,6 +66,27 @@ public class RequestHeadersTests
     }
 
     [Fact]
+    public async Task Pipeline_UsesRegisteredHeaderHandlerInsteadOfDefault()
+    {
+        var handler = new Mock<IRequestHeadersHandler>();
+        handler.SetupGet(h => h.SendAsync).Returns((request, callback, next) =>
+        {
+            request.Headers.Add(RequestHeaderStamping.ClientRequestIdHeaderName, "custom-id");
+            return next.SendAsync(request, callback);
+        });
+        using var provider = new ServiceCollection().RegisterRuntimeServices()
+            .AddSingleton(handler.Object)
+            .BuildServiceProvider();
+        var step = provider.GetRequiredService<IHttpPipelineService>().HttpAddRequestHeadersStep;
+        using var request = new HttpRequestMessage();
+        var terminal = new SendAsyncTerminalFactory((_, _) => Task.FromResult(new HttpResponseMessage()));
+
+        using var response = await step(request, Mock.Of<IEventPublisher>(), terminal);
+
+        Assert.Equal("custom-id", Assert.Single(request.Headers.GetValues(RequestHeaderStamping.ClientRequestIdHeaderName)));
+    }
+
+    [Fact]
     public async Task Pipeline_PreservesRequestIdAcrossRetries()
     {
         using var provider = CreateProvider("0.0.0-test");
@@ -72,7 +94,7 @@ public class RequestHeadersTests
         var observedUserAgents = new List<string>();
         var terminal = new SendAsyncTerminalFactory((request, _) =>
         {
-            observedIds.Add(Assert.Single(request.Headers.GetValues(RequestHeaders.ClientRequestIdHeaderName)));
+            observedIds.Add(Assert.Single(request.Headers.GetValues(RequestHeaderStamping.ClientRequestIdHeaderName)));
             observedUserAgents.Add(request.Headers.UserAgent.ToString());
             return Task.FromResult(new HttpResponseMessage(
                 observedIds.Count == 1 ? System.Net.HttpStatusCode.InternalServerError : System.Net.HttpStatusCode.OK));
@@ -90,7 +112,7 @@ public class RequestHeadersTests
         Assert.Equal(2, observedIds.Count);
         Assert.True(Guid.TryParse(observedIds[0], out _));
         Assert.Equal(observedIds[0], observedIds[1]);
-        // Retry clones intentionally omit the User-Agent.
+        // RuntimeExtensions.Clone currently excludes User-Agent on retries.
         Assert.Equal([TestUserAgent.Expected, string.Empty], observedUserAgents);
     }
 

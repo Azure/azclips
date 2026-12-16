@@ -3,7 +3,7 @@
 
 namespace Core.Abstractions;
 
-public static class RequestHeaders
+public static class RequestHeaderStamping
 {
     public const string ClientRequestIdHeaderName = "x-ms-client-request-id";
     public const string PreviewProduct = "azclips/public-preview";
@@ -39,16 +39,22 @@ public static class RequestHeaders
             return false;
         }
 
-        // Parsed products are separate entries; the unvalidated fallback is one raw entry.
-        string? previous = null;
+        string? previousValue = null;
         foreach (var value in values)
         {
-            if (value == userAgent || (value == PreviewProduct && $"{previous} {value}" == userAgent))
+            // An unparsed User-Agent is stored as one complete entry.
+            if (value == userAgent)
             {
                 return true;
             }
 
-            previous = value;
+            // Parsed products are separate entries: host product followed by preview marker.
+            if (value == PreviewProduct && $"{previousValue} {value}" == userAgent)
+            {
+                return true;
+            }
+
+            previousValue = value;
         }
 
         return false;
