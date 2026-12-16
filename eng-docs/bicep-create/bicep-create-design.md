@@ -259,7 +259,7 @@ format/loading/support obligations and require a separate explicit design
 decision. A stock-catalogue gap yields FAIL or UNKNOWN; do not silently change
 catalogues, downgrade API versions, or discard contract members. Existing
 API-backed implementations are unaffected. The
-[team review brief](bicep-team-design-review.md#alternatives-considered)
+[team review brief](bicep-team-design-review.md#critical-decisions)
 records the alternatives and rationale.
 
 ### TypeSpec compatibility is not a version ceiling
@@ -587,8 +587,8 @@ value, or every deployment graph. PASS still requires complete contract
 accounting and evidence for each claimed guarantee. Keep workflow composition,
 compiler hosting, legacy behavior, and ARM/live service evidence separate.
 
-The [team review brief](bicep-team-design-review.md#proposed-qualification-protocol)
-provides illustrative commands and the remaining questions. Existing POC
+The [team review brief](bicep-team-design-review.md#questions)
+summarizes the design and questions for the Bicep team. Existing POC
 compiler/template probes demonstrate selected mechanics, not this complete
 protocol; their disabled linter and private-metadata checks are not the
 production qualification boundary.
