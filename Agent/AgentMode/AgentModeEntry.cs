@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 using Core.Abstractions;
 using Core.Abstractions.Recovery;
 using Core.Agent;
@@ -722,7 +723,10 @@ public static class AgentModeEntry
     // The CLI passes the failed command without the program name ("rest --method fetch
     // ..."). Show it to the model as the user typed it ("az rest ..."), or the model
     // tends to copy the bare form into plan steps that would not run. The PowerShell
-    // flavor passes cmdlets, which have no prefix. internal for unit testing.
+    // flavor passes cmdlets, which have no prefix. The error text goes between
+    // error_output tags, which the system prompts describe as output to diagnose; a
+    // closing tag inside the text is escaped so only the last one ends the block.
+    // internal for unit testing.
     internal static string BuildFirstPrompt(string failedCommand, string? errorText, string flavor)
     {
         var command = failedCommand.Trim();
@@ -733,10 +737,18 @@ public static class AgentModeEntry
             command = "az " + command;
         }
 
-        return string.IsNullOrWhiteSpace(errorText)
-            ? $"I tried `{command}` but it failed. Help me fix it."
-            : $"I tried `{command}` but it failed:\n{errorText}\nHelp me fix it.";
+        if (string.IsNullOrWhiteSpace(errorText))
+            return $"I tried `{command}` but it failed. Help me fix it.";
+
+        var error = ErrorOutputClosingTag.Replace(errorText, "&lt;");
+        return $"I tried `{command}` but it failed:\n<{ErrorOutputTag}>\n{error}\n</{ErrorOutputTag}>\nHelp me fix it.";
     }
+
+    internal const string ErrorOutputTag = "error_output";
+
+    // The "<" that starts a closing error_output tag, in any letter case and spacing.
+    private static readonly Regex ErrorOutputClosingTag =
+        new(@"<(?=\s*/\s*" + ErrorOutputTag + ")", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     // .NET does not expand a leading "~"; do it ourselves so a user value such as
     // ~/traces resolves under the user profile instead of a literal "~" dir.
