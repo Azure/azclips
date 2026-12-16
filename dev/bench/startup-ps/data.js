@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797378000749,
+  "lastUpdate": 1797400402151,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips PS Startup (warm)": [
@@ -7022,6 +7022,42 @@ window.BENCHMARK_DATA = {
             "range": "± 7354094.417641556"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "Thomas.Temby@hotmail.com",
+            "name": "Thomas Temby",
+            "username": "thomas-temby"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "267a83c31a994c50569386b59080b484b6d579be",
+          "message": "{Auth} Restore System.IdentityModel.Tokens.Jwt package reference (#1594)\n\nReverts #1581. Intermittent Alpine PS Validation failures (exit 134, 'No\nusable version of libssl was found') began with that commit. Likely a\ntiming change exposing the background import telemetry race (see #1592)\nrather than a true dependency, so this is a workaround. Draft pending\nbeta validation.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-16T05:05:01Z",
+          "tree_id": "6527276ef75b7bf1d18a099ae2c2ea1b422ee5d3",
+          "url": "https://github.com/Azure/azclips/commit/267a83c31a994c50569386b59080b484b6d579be"
+        },
+        "date": 1797400402151,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.PsWarmStartupBenchmarks.Config",
+            "value": 236247796.18,
+            "unit": "ns",
+            "range": "± 5956501.141478258"
+          },
+          {
+            "name": "Benchmark.Startup.PsWarmStartupBenchmarks.Login",
+            "value": 235788659.18,
+            "unit": "ns",
+            "range": "± 7044630.480354113"
+          }
+        ]
       }
     ],
     "Azclips PS Startup (cold)": [
@@ -14042,6 +14078,42 @@ window.BENCHMARK_DATA = {
             "value": 414978662.92,
             "unit": "ns",
             "range": "± 5829182.686092052"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "Thomas.Temby@hotmail.com",
+            "name": "Thomas Temby",
+            "username": "thomas-temby"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "267a83c31a994c50569386b59080b484b6d579be",
+          "message": "{Auth} Restore System.IdentityModel.Tokens.Jwt package reference (#1594)\n\nReverts #1581. Intermittent Alpine PS Validation failures (exit 134, 'No\nusable version of libssl was found') began with that commit. Likely a\ntiming change exposing the background import telemetry race (see #1592)\nrather than a true dependency, so this is a workaround. Draft pending\nbeta validation.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-16T05:05:01Z",
+          "tree_id": "6527276ef75b7bf1d18a099ae2c2ea1b422ee5d3",
+          "url": "https://github.com/Azure/azclips/commit/267a83c31a994c50569386b59080b484b6d579be"
+        },
+        "date": 1797400402151,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.PsColdStartupBenchmarks.Config",
+            "value": 392188487.15,
+            "unit": "ns",
+            "range": "± 8115863.218760558"
+          },
+          {
+            "name": "Benchmark.Startup.PsColdStartupBenchmarks.Login",
+            "value": 395234508.02,
+            "unit": "ns",
+            "range": "± 5878244.515622322"
           }
         ]
       }

@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797378000749,
+  "lastUpdate": 1797400402151,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips CLI Startup (warm)": [
@@ -8192,6 +8192,48 @@ window.BENCHMARK_DATA = {
             "range": "± 3377864.164584879"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "Thomas.Temby@hotmail.com",
+            "name": "Thomas Temby",
+            "username": "thomas-temby"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "267a83c31a994c50569386b59080b484b6d579be",
+          "message": "{Auth} Restore System.IdentityModel.Tokens.Jwt package reference (#1594)\n\nReverts #1581. Intermittent Alpine PS Validation failures (exit 134, 'No\nusable version of libssl was found') began with that commit. Likely a\ntiming change exposing the background import telemetry race (see #1592)\nrather than a true dependency, so this is a workaround. Draft pending\nbeta validation.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-16T05:05:01Z",
+          "tree_id": "6527276ef75b7bf1d18a099ae2c2ea1b422ee5d3",
+          "url": "https://github.com/Azure/azclips/commit/267a83c31a994c50569386b59080b484b6d579be"
+        },
+        "date": 1797400402151,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.CliWarmStartupBenchmarks.Config",
+            "value": 248707385.2,
+            "unit": "ns",
+            "range": "± 3662124.4911776036"
+          },
+          {
+            "name": "Benchmark.Startup.CliWarmStartupBenchmarks.Login",
+            "value": 267473349.1,
+            "unit": "ns",
+            "range": "± 1900541.5637793827"
+          },
+          {
+            "name": "Benchmark.Startup.CliWarmStartupBenchmarks.Extension",
+            "value": 251572173.08,
+            "unit": "ns",
+            "range": "± 3486802.960933146"
+          }
+        ]
       }
     ],
     "Azclips CLI Startup (cold)": [
@@ -16382,6 +16424,48 @@ window.BENCHMARK_DATA = {
             "value": 330386324.85,
             "unit": "ns",
             "range": "± 3904859.916816539"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "Thomas.Temby@hotmail.com",
+            "name": "Thomas Temby",
+            "username": "thomas-temby"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "267a83c31a994c50569386b59080b484b6d579be",
+          "message": "{Auth} Restore System.IdentityModel.Tokens.Jwt package reference (#1594)\n\nReverts #1581. Intermittent Alpine PS Validation failures (exit 134, 'No\nusable version of libssl was found') began with that commit. Likely a\ntiming change exposing the background import telemetry race (see #1592)\nrather than a true dependency, so this is a workaround. Draft pending\nbeta validation.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-16T05:05:01Z",
+          "tree_id": "6527276ef75b7bf1d18a099ae2c2ea1b422ee5d3",
+          "url": "https://github.com/Azure/azclips/commit/267a83c31a994c50569386b59080b484b6d579be"
+        },
+        "date": 1797400402151,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.CliColdStartupBenchmarks.Config",
+            "value": 325615153.24,
+            "unit": "ns",
+            "range": "± 3435984.385490703"
+          },
+          {
+            "name": "Benchmark.Startup.CliColdStartupBenchmarks.Login",
+            "value": 341171742.29,
+            "unit": "ns",
+            "range": "± 4373334.568696404"
+          },
+          {
+            "name": "Benchmark.Startup.CliColdStartupBenchmarks.Extension",
+            "value": 325632767.17,
+            "unit": "ns",
+            "range": "± 6358940.891068584"
           }
         ]
       }

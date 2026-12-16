@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797378000749,
+  "lastUpdate": 1797400402151,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips Compute PS Benchmarks": [
@@ -7896,6 +7896,48 @@ window.BENCHMARK_DATA = {
             "value": 4379524.955839868,
             "unit": "ns",
             "range": "± 85121.33588042988"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "Thomas.Temby@hotmail.com",
+            "name": "Thomas Temby",
+            "username": "thomas-temby"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "267a83c31a994c50569386b59080b484b6d579be",
+          "message": "{Auth} Restore System.IdentityModel.Tokens.Jwt package reference (#1594)\n\nReverts #1581. Intermittent Alpine PS Validation failures (exit 134, 'No\nusable version of libssl was found') began with that commit. Likely a\ntiming change exposing the background import telemetry race (see #1592)\nrather than a true dependency, so this is a workaround. Draft pending\nbeta validation.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-16T05:05:01Z",
+          "tree_id": "6527276ef75b7bf1d18a099ae2c2ea1b422ee5d3",
+          "url": "https://github.com/Azure/azclips/commit/267a83c31a994c50569386b59080b484b6d579be"
+        },
+        "date": 1797400402151,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.ListVirtualMachines",
+            "value": 4940748.300623701,
+            "unit": "ns",
+            "range": "± 117520.80802683916"
+          },
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.CreateVirtualMachine",
+            "value": 9199811.114333754,
+            "unit": "ns",
+            "range": "± 185950.97576325716"
+          },
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.GetVirtualMachine",
+            "value": 4527852.865696125,
+            "unit": "ns",
+            "range": "± 124146.28354112929"
           }
         ]
       }
@@ -20122,6 +20164,48 @@ window.BENCHMARK_DATA = {
             "range": "± 74583.55376878292"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "Thomas.Temby@hotmail.com",
+            "name": "Thomas Temby",
+            "username": "thomas-temby"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "267a83c31a994c50569386b59080b484b6d579be",
+          "message": "{Auth} Restore System.IdentityModel.Tokens.Jwt package reference (#1594)\n\nReverts #1581. Intermittent Alpine PS Validation failures (exit 134, 'No\nusable version of libssl was found') began with that commit. Likely a\ntiming change exposing the background import telemetry race (see #1592)\nrather than a true dependency, so this is a workaround. Draft pending\nbeta validation.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-16T05:05:01Z",
+          "tree_id": "6527276ef75b7bf1d18a099ae2c2ea1b422ee5d3",
+          "url": "https://github.com/Azure/azclips/commit/267a83c31a994c50569386b59080b484b6d579be"
+        },
+        "date": 1797400402151,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.ListResourceGroups",
+            "value": 2799478.9754030593,
+            "unit": "ns",
+            "range": "± 60467.97332915297"
+          },
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.CreateResourceGroup",
+            "value": 2450597.7669813256,
+            "unit": "ns",
+            "range": "± 58198.36144177706"
+          },
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.GetResourceGroup",
+            "value": 2393899.3837162433,
+            "unit": "ns",
+            "range": "± 66999.41122222597"
+          }
+        ]
       }
     ],
     "Azclips Managedserviceidentity PS Benchmarks": [
@@ -26958,6 +27042,90 @@ window.BENCHMARK_DATA = {
             "range": "± 62123.77749882798"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "Thomas.Temby@hotmail.com",
+            "name": "Thomas Temby",
+            "username": "thomas-temby"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "267a83c31a994c50569386b59080b484b6d579be",
+          "message": "{Auth} Restore System.IdentityModel.Tokens.Jwt package reference (#1594)\n\nReverts #1581. Intermittent Alpine PS Validation failures (exit 134, 'No\nusable version of libssl was found') began with that commit. Likely a\ntiming change exposing the background import telemetry race (see #1592)\nrather than a true dependency, so this is a workaround. Draft pending\nbeta validation.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-16T05:05:01Z",
+          "tree_id": "6527276ef75b7bf1d18a099ae2c2ea1b422ee5d3",
+          "url": "https://github.com/Azure/azclips/commit/267a83c31a994c50569386b59080b484b6d579be"
+        },
+        "date": 1797400402151,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.ListFederatedIdentityCredentials",
+            "value": 3002648.4219562956,
+            "unit": "ns",
+            "range": "± 95186.45579804337"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.CreateFederatedIdentityCredential",
+            "value": 2638510.7273673257,
+            "unit": "ns",
+            "range": "± 91965.10593338158"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.GetFederatedIdentityCredential",
+            "value": 2564310.2079556896,
+            "unit": "ns",
+            "range": "± 81112.02710795608"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.UpdateFederatedIdentityCredential",
+            "value": 2861043.5249745157,
+            "unit": "ns",
+            "range": "± 101098.98029134433"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.DeleteFederatedIdentityCredential",
+            "value": 2101841.9373104144,
+            "unit": "ns",
+            "range": "± 85252.55110476502"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.ListUserAssignedIdentities",
+            "value": 3050950.829531315,
+            "unit": "ns",
+            "range": "± 110296.75980127574"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.CreateUserAssignedIdentity",
+            "value": 2721275.537530763,
+            "unit": "ns",
+            "range": "± 92856.15014713067"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.GetUserAssignedIdentity",
+            "value": 2584806.210945477,
+            "unit": "ns",
+            "range": "± 80412.32050159489"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.UpdateUserAssignedIdentity",
+            "value": 2486431.127014895,
+            "unit": "ns",
+            "range": "± 65985.17925836692"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.DeleteUserAssignedIdentity",
+            "value": 2039622.22745986,
+            "unit": "ns",
+            "range": "± 75837.90170275068"
+          }
+        ]
       }
     ],
     "Azclips Keyvault PS Benchmarks": [
@@ -30438,6 +30606,66 @@ window.BENCHMARK_DATA = {
             "value": 3897681.4200690635,
             "unit": "ns",
             "range": "± 125191.72749700726"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "Thomas.Temby@hotmail.com",
+            "name": "Thomas Temby",
+            "username": "thomas-temby"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "267a83c31a994c50569386b59080b484b6d579be",
+          "message": "{Auth} Restore System.IdentityModel.Tokens.Jwt package reference (#1594)\n\nReverts #1581. Intermittent Alpine PS Validation failures (exit 134, 'No\nusable version of libssl was found') began with that commit. Likely a\ntiming change exposing the background import telemetry race (see #1592)\nrather than a true dependency, so this is a workaround. Draft pending\nbeta validation.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-16T05:05:01Z",
+          "tree_id": "6527276ef75b7bf1d18a099ae2c2ea1b422ee5d3",
+          "url": "https://github.com/Azure/azclips/commit/267a83c31a994c50569386b59080b484b6d579be"
+        },
+        "date": 1797400402151,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.SetSecret",
+            "value": 3703083.1339342524,
+            "unit": "ns",
+            "range": "± 206912.55582814576"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.GetSecret",
+            "value": 3415080.9357788945,
+            "unit": "ns",
+            "range": "± 94561.93712542378"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.ListSecrets",
+            "value": 3800327.972070982,
+            "unit": "ns",
+            "range": "± 109021.21793407049"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.CreateCertificate",
+            "value": 5738467.257535909,
+            "unit": "ns",
+            "range": "± 109261.2990592198"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.GetCertificate",
+            "value": 3985273.147937411,
+            "unit": "ns",
+            "range": "± 100641.88528828013"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.ListCertificates",
+            "value": 3834090.8633414437,
+            "unit": "ns",
+            "range": "± 109064.16110907507"
           }
         ]
       }
