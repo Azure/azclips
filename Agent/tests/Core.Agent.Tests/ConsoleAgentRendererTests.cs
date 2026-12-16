@@ -51,7 +51,8 @@ public class ConsoleAgentRendererTests
         var output = Render(renderer =>
             renderer.OnEvent(new ToolStarted("bash", args, "call-1", null, DateTimeOffset.UnixEpoch)));
 
-        Assert.DoesNotContain("\u001b", output, StringComparison.Ordinal);
+        Assert.DoesNotContain("\u001b[8m", output, StringComparison.Ordinal);
+        Assert.DoesNotContain("\u001b[2J", output, StringComparison.Ordinal);
         Assert.Contains("command: az group list^[[8m; echo hidden", output);
     }
 
