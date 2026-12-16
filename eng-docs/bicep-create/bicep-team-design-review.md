@@ -5,10 +5,6 @@ implementation and qualification are pending.
 
 **Audience:** Bicep and TypeSpec-to-Bicep maintainers.
 
-**Prepared:** 2026-12-15.
-
-**Updated:** 2026-12-16.
-
 ## Review request
 
 Please confirm or challenge this proposal: generate typed resource inputs and
@@ -35,9 +31,16 @@ AzClips is building resource-create commands using dynamically composed Bicep.
    for derived schemas/source correspondence and generate reusable typed
    resource inputs and explicit bindings. Our emitted type files are generation
    inputs; they do not replace the compiler's bundled catalogue.
-2. **Qualification:** Audit complete source-contract coverage and exercise the
-   actual generated artifacts with the pinned compiler. Check diagnostics,
-   compiled ARM, and parameter bindings as described below.
+2. **Build-time qualification:** Independently audit source/IR coverage and
+   generate valid variant fixtures through the actual typed inputs, composer,
+   validator, and parameter serializer. Derive compiler-negative controls by
+   mutating those Bicep/parameter fixtures. Run public compiler probes; require
+   zero diagnostics for positive cases and expected diagnostics for negative
+   controls. Check positive ARM/parameter outputs against
+   independently expected source paths and values. Package assets only after
+   complete source/case coverage and all checks pass; FAIL / UNKNOWN blocks use.
+   The [qualification protocol](#proposed-qualification-protocol) details these
+   architectural stages.
 3. **Runtime composition:** Command customization selects resources, supplied
    properties, create/reference choices, and relationships through typed inputs.
    The composition layer generates parameterized Bicep; customization authors
@@ -56,18 +59,34 @@ for Bicep team review.
 ```mermaid
 flowchart LR
     accTitle: Resource-create process and critical tool dependencies
-    accDescr: Build-time TypeSpec processing generates typed inputs and bindings. Source coverage, public compiler probes and ARM output checks qualify them against an opaque stock compiler distribution. Runtime composition uses the same compiler, with separate deployment parameter values.
+    accDescr: An independent source and IR inventory drives variant and negative-control fixtures through the real generated composition path. Public compiler probes feed diagnostic and positive ARM/parameter checks. Only complete passing coverage can package assets for runtime.
     subgraph build["Build time - generate, qualify and package"]
         direction TB
-        contract["Compile TypeSpec<br/>Tool: compiler + ARM libraries<br/>Pinned sources + API version"]
+        contract["Compile TypeSpec + extract IR<br/>Tool: compiler + ARM libraries<br/>Pinned sources + API version"]
         emit["Emit types + source map<br/>Tool: typespec-bicep<br/>POC patch; official hook open"]
         generate["Generate typed inputs + bindings<br/>Tool: AzClips codegen<br/>Preserve create semantics"]
+        inventory["Audit source + IR coverage<br/>Independent expected contract<br/>Writable paths + semantics"]
+        cases["Build valid variant fixtures<br/>Actual typed inputs + composer<br/>Exercise validator + serializer"]
+        negatives["Derive compiler-negative controls<br/>Mutate Bicep or parameter fixtures"]
         toolchain["Pin stock compiler distribution<br/>Bundled Azure catalogue<br/>No custom catalogue injection"]
-        audit["Qualify full writable contract<br/>Source audit + public compiler probes<br/>ARM checks; FAIL / UNKNOWN blocks use"]
+        probes["Compile typed fixtures<br/>Public build + build-params<br/>Pinned config; no restore"]
+        diagnostics["Check diagnostics<br/>Positive: zero diagnostics<br/>Negative: expected diagnostics"]
+        outputs["Check ARM + separate parameters<br/>Expected wire paths + marker values<br/>Reject dropped or swapped values"]
+        audit{"Complete source + case coverage<br/>and all checks pass?"}
         assets["Package qualified assets<br/>Inputs, bindings + provenance<br/>Include offline compiler assets"]
-        contract --> emit --> generate --> audit
-        toolchain --> audit
+        blocked["Not eligible<br/>Resolve missing or unproven support"]
+        contract --> emit --> generate --> cases
+        contract --> inventory --> cases
+        cases -->|Positive fixtures| probes
+        cases --> negatives -->|Negative fixtures| probes
+        toolchain --> probes
+        probes --> diagnostics --> audit
+        probes -->|Positive outputs| outputs --> audit
+        inventory --> outputs
+        inventory --> audit
+        cases -->|Coverage evidence| audit
         audit -->|PASS| assets
+        audit -->|FAIL / UNKNOWN| blocked
     end
 
     subgraph runtime["Runtime - no TypeSpec processing"]
@@ -83,18 +102,21 @@ flowchart LR
         parameters -->|Separate parameters| deploy
     end
 
-    build --> runtime
+    assets --> prepare
+    assets -.->|Same packaged compiler| compile
 
     classDef dependencyNode fill:#dbeafe,stroke:#2563eb,color:#172554
     classDef processNode fill:#f3e8ff,stroke:#9333ea,color:#3b0764
     classDef artifactNode fill:#dcfce7,stroke:#16a34a,color:#14532d
     classDef gateNode fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef blockedNode fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
     classDef reviewNode fill:#fef3c7,stroke:#d97706,color:#78350f,stroke-dasharray:5 3
     classDef serviceNode fill:#cffafe,stroke:#0891b2,color:#164e63
     class contract,toolchain dependencyNode
-    class generate,prepare,compose processNode
+    class generate,cases,negatives,probes,prepare,compose processNode
     class assets,parameters artifactNode
-    class audit gateNode
+    class inventory,diagnostics,outputs,audit gateNode
+    class blocked blockedNode
     class emit,compile reviewNode
     class deploy serviceNode
     style build fill:#f8fafc,stroke:#64748b,color:#0f172a
@@ -189,20 +211,6 @@ not claims that the alternatives are technically impossible.
 | --- | --- |
 | Supply our own TypeSpec-generated Azure catalogue to the compiler | Adds catalogue-format/loading/support obligations and requires proving ordinary ARM emission and resource-derived typing still work. Unnecessary if the stock distribution qualifies. Deferred; reconsider only through an explicit design change, not automatic fallback. |
 | Recover exact catalogue sources/dependencies and replay official generation | Couples qualification to mixed TypeSpec/Swagger pipelines, partial updates, and historical metadata availability. Useful for investigation, but not required to test the compiler we actually ship. Retain provenance for our own generation and packaged compiler assets. |
-| Infer compatibility from using the same official emitter, or exact equality with official types | Shared machinery is useful but does not prove our bindings, compiler behavior, or ARM/API parity. Keep emitter reuse; remove upstream equivalence as an acceptance assumption. |
-| Require our TypeSpec version to be no newer than the catalogue's | Language/tool versions do not order resource contract contents. New fields can use old syntax; newer tooling can describe an unchanged contract. Qualify actual selected contracts instead. |
-| Use internal catalogue graph comparison as the primary compatibility oracle | Requires understanding upstream serialization and compiler transformations. Prefer public behavior and ARM output; retain our own source/IR structural audits, which answer a different question. |
-| Compile one all-parameters sample and accept exit code zero | Misses omitted source fields, mutually exclusive variants, warning-only diagnostics, and same-typed binding errors. Use the layered protocol above. |
-
-Direct construction of reusable ARM templates remains a legitimate comparison,
-not a disproved option. The [production design comparison](bicep-create-design.md#comparison-with-reusable-arm-templates)
-keeps the Public IP/VM evidence requirement: Bicep must justify its compiler
-costs by removing enough framework-owned construction logic. We are not
-committing to a second production backend.
-
-The shipping compiler host is also still open. Public CLI compilation is the
-qualification reference, not a decision to spawn a fresh process for every
-runtime invocation or to adopt an unsupported in-process SDK.
 
 ## Questions for the Bicep team
 

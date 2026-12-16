@@ -74,10 +74,18 @@ Node.js toolchain.
 
 #### Build-time generation and qualification
 
+Qualification is an architectural build-time stage, not only a later test
+activity. An independent source/IR inventory drives valid variants through the
+actual generated composition path and supplies expected ARM/parameter paths.
+Derive compiler-negative controls by mutating the valid Bicep/parameter fixtures.
+Only complete, passing coverage can release qualified assets.
+See the [public compiler qualification protocol](#public-compiler-qualification-protocol)
+for the detailed checks and limits.
+
 ```mermaid
 flowchart TB
     accTitle: Shared generation and resource qualification
-    accDescr: One pinned TypeSpec and IR pipeline generates HTTP and template artifacts. Source coverage, generation provenance and public compiler/output checks determine template eligibility.
+    accDescr: One TypeSpec and IR pipeline generates HTTP and template artifacts. Independent source coverage drives variant and negative-control fixtures. Public compiler diagnostics and positive ARM/parameter outputs are checked before complete passing coverage releases qualified assets.
     subgraph baseline["Shared, pinned generation baseline"]
         direction LR
         source["TypeSpec sources<br/>Pinned resource API selections"]
@@ -88,9 +96,30 @@ flowchart TB
 
     baseline --> http["HTTP command artifacts<br/>Create / read / update"]
     baseline --> template["Template input artifacts<br/>Typed resources and bindings"]
-    template --> gate{"Full-contract resource<br/>capability gate"}
+    subgraph qualification["Build-time qualification protocol"]
+        direction TB
+        inventory["Audit TypeSpec + IR coverage<br/>Independent expected contract<br/>Writable paths + semantics"]
+        cases["Build valid variant fixtures<br/>Actual typed inputs + composer<br/>Exercise validator + serializer"]
+        negatives["Derive compiler-negative controls<br/>Mutate Bicep or parameter fixtures"]
+        compiler["Pinned stock Bicep distribution<br/>Bundled Azure catalogue"]
+        probes["Compile typed fixtures<br/>Public build + build-params<br/>Pinned config; no restore"]
+        diagnostics["Check diagnostics<br/>Positive: zero diagnostics<br/>Negative: expected diagnostics"]
+        outputs["Check ARM + separate parameters<br/>Expected wire paths + marker values<br/>Reject dropped or swapped values"]
+        gate{"Complete source + case coverage<br/>and all checks pass?"}
+        inventory --> cases
+        cases -->|Positive fixtures| probes
+        cases --> negatives -->|Negative fixtures| probes
+        compiler --> probes
+        probes --> diagnostics --> gate
+        probes -->|Positive outputs| outputs --> gate
+        inventory --> outputs
+        inventory --> gate
+        cases -->|Coverage evidence| gate
+    end
+    source --> inventory
+    ir --> inventory
+    template --> cases
     http -.->|Same-baseline verification| gate
-    compiler["Pinned stock Bicep distribution<br/>Bundled Azure catalogue"] --> gate
     gate -->|PASS| qualified["Resource-qualified template assets<br/>and qualification evidence"]
     gate -->|FAIL / UNKNOWN| blocked["Not eligible<br/>Resolve gaps before use"]
 
@@ -100,11 +129,12 @@ flowchart TB
     classDef gateNode fill:#fef3c7,stroke:#d97706,color:#78350f
     classDef blockedNode fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
     class source,compiler sourceNode
-    class ir,generate processNode
+    class ir,generate,cases,negatives,probes processNode
     class http,template,qualified artifactNode
-    class gate gateNode
+    class inventory,diagnostics,outputs,gate gateNode
     class blocked blockedNode
     style baseline fill:#f8fafc,stroke:#64748b,color:#0f172a
+    style qualification fill:#f8fafc,stroke:#64748b,color:#0f172a
 ```
 
 The HTTP and template boxes are generated artifact sets, not independent
