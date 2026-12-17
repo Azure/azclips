@@ -3,6 +3,7 @@
 
 using System.ComponentModel;
 using System.Diagnostics;
+using Core.Abstractions;
 using Core.Cli.Help;
 
 namespace Cli.Tests;
@@ -48,6 +49,56 @@ public class HelpBrowserLauncherTests
         }
     }
 
+    [UnixBrowserTheory]
+    [InlineData(0)]
+    [InlineData(23)]
+    public async Task UnixHandoff_AlreadyExitedOpener_DeterministicallyReportsItsExitCode(int exitCode)
+    {
+        var start = new ProcessStartInfo("/bin/sh") { UseShellExecute = false };
+        start.ArgumentList.Add("-c");
+        start.ArgumentList.Add($"exit {exitCode}");
+        using var opener = Process.Start(start)!;
+        var handedToLauncher = false;
+        try
+        {
+            await opener.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(15));
+            var launcher = new HelpBrowserLauncher(_ =>
+            {
+                handedToLauncher = true;
+                return opener;
+            });
+            var renderer = new OnlineHelpRenderer(new RuntimeHelpRenderer(), launcher, false);
+            var command = new RuntimeHelpCommand("vm create", "", "", [], [], [])
+            {
+                OnlineVersion = "https://example.test",
+            };
+
+            if (exitCode == 0)
+            {
+                Assert.Equal(
+                    ["A web browser has been opened for 'az vm create' at https://example.test."],
+                    renderer.RenderCommand(command, null));
+            }
+            else
+            {
+                var error = Assert.Throws<AzclipsErrorException>(() => renderer.RenderCommand(command, null));
+                Assert.Equal("OnlineHelpLaunchFailed", error.Code);
+                Assert.Equal(1, error.ExitCode);
+                Assert.Contains("exited with code 23", error.Message);
+                Assert.Contains("--help output=terminal", error.Message);
+            }
+            Assert.Throws<InvalidOperationException>(() => opener.HasExited);
+        }
+        finally
+        {
+            if (!handedToLauncher && !opener.HasExited)
+            {
+                opener.Kill();
+                await opener.WaitForExitAsync();
+            }
+        }
+    }
+
     private sealed class WindowsBrowserTheoryAttribute : TheoryAttribute
     {
         public WindowsBrowserTheoryAttribute()
@@ -55,6 +106,17 @@ public class HelpBrowserLauncherTests
             if (!OperatingSystem.IsWindows())
             {
                 Skip = "Requires the Windows shell-handoff path; no real browser is launched.";
+            }
+        }
+    }
+
+    private sealed class UnixBrowserTheoryAttribute : TheoryAttribute
+    {
+        public UnixBrowserTheoryAttribute()
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                Skip = "Requires a Unix child process; the browser opener itself is injected.";
             }
         }
     }
