@@ -103,7 +103,7 @@ function Invoke-IsolatedPowerShell
     }
 }
 
-function Assert-NumericVersionInference
+function Assert-InstallerLifecycle
 {
     param(
         [Parameter(Mandatory = $true)]
@@ -114,34 +114,87 @@ function Assert-NumericVersionInference
     )
 
     $fixtureInstaller = Join-Path $FixtureRoot 'InstallModule.ps1'
-    Copy-Item -Path $InstallerPath -Destination $fixtureInstaller
+    Copy-Item -LiteralPath $InstallerPath -Destination $fixtureInstaller
     $null = New-Item -ItemType File -Path @(
         (Join-Path $FixtureRoot 'Az.9.9.9.nupkg'),
         (Join-Path $FixtureRoot 'Az.Compute.0.1.9.nupkg'),
         (Join-Path $FixtureRoot 'Az.Compute.0.1.10.nupkg')
     )
 
-    $capture = @{}
+    $capture = @{ Registrations = 0 }
     & {
         function Get-PSRepository
         {
             param([string]$Name)
-            return $null
+            if ($Name -eq 'Existing') { return @{ Name = $Name } }
         }
 
         function Register-PSRepository
         {
             param($Name, $SourceLocation, $PublishLocation, $InstallationPolicy, $PackageManagementProvider)
+            $capture.Registrations++
+            $capture.Source = $SourceLocation
+            $capture.Repository = $Name
+        }
+
+        function Unregister-PSRepository
+        {
+            param($Name)
+            if ($Name -ne $capture.Repository) { throw "Unexpected repository cleanup: $Name" }
+            $capture.Removed = $Name
         }
 
         function Install-Module
         {
             param($Name, $RequiredVersion, $Repository, $Scope, [switch]$Force, [switch]$AllowClobber)
+            if ($Repository -ne $capture.Repository) { throw 'Unexpected installation source.' }
+            if ($capture.FailInstall) { throw 'Fixture installation failed' }
             $capture.Name = $Name
             $capture.Version = $RequiredVersion
         }
 
         & $fixtureInstaller -ModuleName 'Az.Compute'
+        if (-not $capture.Repository -or $capture.Removed -ne $capture.Repository -or
+            $capture.Source -ne $FixtureRoot)
+        {
+            throw 'Installer did not register and clean up the local bundle directory.'
+        }
+
+        $firstRepository = $capture.Repository
+        $capture.FailInstall = $true
+        try
+        {
+            & $fixtureInstaller
+            throw 'Expected installation to fail.'
+        }
+        catch
+        {
+            if ($_.Exception.Message -ne 'Fixture installation failed') { throw }
+        }
+        if ($capture.Repository -eq $firstRepository -or $capture.Removed -ne $capture.Repository)
+        {
+            throw 'Failed installation did not use and clean up a unique repository.'
+        }
+
+        try
+        {
+            & $fixtureInstaller -RepositoryName Existing
+            throw 'Expected repository conflict.'
+        }
+        catch
+        {
+            if ($_.Exception.Message -notlike '*already exists*') { throw }
+        }
+        try
+        {
+            & $fixtureInstaller -RequiredVersion '1.0.0'
+            throw 'Expected missing version to be rejected.'
+        }
+        catch
+        {
+            if ($_.Exception.Message -notlike '*not in this bundle*') { throw }
+        }
+        if ($capture.Registrations -ne 2) { throw 'Unexpected repository registration.' }
     }
 
     if ($capture.Name -ne 'Az.Compute' -or $capture.Version -ne '0.1.10')
@@ -226,7 +279,7 @@ Write-Host "Imported signed archive module: $ModuleName $ExpectedVersion"
         '-ExpectedVersion', $candidate.Version.ToString()
     )
 
-    Assert-NumericVersionInference -InstallerPath $installerPath -FixtureRoot $fixtureRoot
+    Assert-InstallerLifecycle -InstallerPath $installerPath -FixtureRoot $fixtureRoot
 
     $bootstrapPath = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../../install/azps-install.ps1'))
     $bootstrapValidationScript = Join-Path $testRoot 'ValidatePublicBootstrap.ps1'
@@ -234,28 +287,34 @@ Write-Host "Imported signed archive module: $ModuleName $ExpectedVersion"
 param($BootstrapPath, $ArchivePath, $ModuleName, $ExpectedVersion)
 $ErrorActionPreference = 'Stop'
 Import-Module PowerShellGet -ErrorAction Stop
-$fixture = @{ Scenario = 'valid'; Stage = $null; Installed = $null }
+$assetName = Split-Path -Leaf $ArchivePath
+$url = "https://github.com/Azure/azclips/releases/download/v-fixture.timestamp/$assetName"
+$fixture = @{ Scenario = 'valid'; Stage = $null; Installed = $null; Archive = $ArchivePath; Url = $url }
 
 function Invoke-RestMethod {
     [CmdletBinding()]
     param([string]$Uri)
     if ($Uri -ne 'https://api.github.com/repos/Azure/azclips/releases/latest') { throw "Unexpected metadata URL: $Uri" }
     if ($fixture.Scenario -eq 'metadata-failure') { throw 'Fixture HTTP 403 rate limit' }
-    $asset = @{ name = (Split-Path -Leaf $ArchivePath); browser_download_url = 'https://example.invalid/pipeline-archive' }
+    $asset = @{ name = $assetName; browser_download_url = $fixture.Url; digest = "sha256:$((Get-FileHash -LiteralPath $fixture.Archive).Hash)" }
     $assets = @($asset)
     if ($fixture.Scenario -eq 'missing') { $assets = @() }
     if ($fixture.Scenario -eq 'duplicate') { $assets = @($asset, $asset) }
-    if ($fixture.Scenario -eq 'invalid-url') { $asset.browser_download_url = 'http://example.invalid/pipeline-archive' }
+    if ($fixture.Scenario -eq 'invalid-url') { $asset.browser_download_url = 'https://example.invalid/pipeline-archive' }
+    if ($fixture.Scenario -eq 'wrong-tag') { $asset.browser_download_url = $fixture.Url.Replace('v-fixture.timestamp', 'v-other') }
+    if ($fixture.Scenario -eq 'missing-digest') { $asset.Remove('digest') }
+    if ($fixture.Scenario -eq 'invalid-digest') { $asset.digest = 'sha256:invalid' }
+    if ($fixture.Scenario -eq 'mismatch') { $asset.digest = 'sha256:' + ('0' * 64) }
     $tag = if ($fixture.Scenario -eq 'malformed') { '' } else { 'v-fixture.timestamp' }
     @{ tag_name = $tag; assets = $assets }
 }
 function Invoke-WebRequest {
     [CmdletBinding()]
     param([string]$Uri, [string]$OutFile)
-    if ($Uri -ne 'https://example.invalid/pipeline-archive') { throw "Wrong asset selected: $Uri" }
+    if ($Uri -cne $fixture.Url) { throw "Wrong asset selected: $Uri" }
     $fixture.Stage = Split-Path $OutFile
     if ($fixture.Scenario -eq 'download-failure') { throw 'Fixture HTTP 503 download failure' }
-    Copy-Item -LiteralPath $ArchivePath -Destination $OutFile
+    Copy-Item -LiteralPath $fixture.Archive -Destination $OutFile
 }
 function Install-Module {
     [CmdletBinding()]
@@ -294,15 +353,39 @@ if ($fixture.Installed.Name -ne 'Az' -or $fixture.Installed.Scope -ne 'CurrentUs
 Assert-Cleanup
 Import-Module Az -ErrorAction Stop
 
-foreach ($scenario in 'missing', 'duplicate', 'malformed', 'invalid-url', 'metadata-failure', 'download-failure', 'install-failure') {
+foreach ($scenario in 'missing', 'duplicate', 'malformed', 'invalid-url', 'wrong-tag', 'missing-digest', 'invalid-digest',
+                      'mismatch', 'metadata-failure', 'download-failure', 'install-failure', 'nested', 'link', 'duplicate-file') {
     $fixture.Scenario = $scenario
     $fixture.Stage = $null
     $fixture.Installed = $null
+    $fixture.Archive = $ArchivePath
+    if ($scenario -in 'nested', 'link', 'duplicate-file') {
+        $fixture.Archive = Join-Path $PSScriptRoot "$scenario.tar.gz"
+        $file = [IO.File]::Create($fixture.Archive)
+        $gzip = [IO.Compression.GZipStream]::new($file, [IO.Compression.CompressionMode]::Compress)
+        $writer = [System.Formats.Tar.TarWriter]::new($gzip)
+        try {
+            $writer.WriteEntry([System.Formats.Tar.PaxTarEntry]::new('RegularFile', 'InstallModule.ps1'))
+            $entry = switch ($scenario) {
+                'nested' { [System.Formats.Tar.PaxTarEntry]::new('RegularFile', 'nested/LICENSE') }
+                'duplicate-file' { [System.Formats.Tar.PaxTarEntry]::new('RegularFile', 'InstallModule.ps1') }
+                'link' { [System.Formats.Tar.PaxTarEntry]::new('SymbolicLink', 'LICENSE') }
+            }
+            if ($scenario -eq 'link') { $entry.LinkName = 'InstallModule.ps1' }
+            $writer.WriteEntry($entry)
+        }
+        finally { $writer.Dispose() }
+    }
     $expected = switch ($scenario) {
         'missing' { 'Expected exactly one' }
         'duplicate' { 'Expected exactly one' }
         'malformed' { 'valid tag_name' }
-        'invalid-url' { 'HTTPS download URL' }
+        'invalid-url' { 'GitHub download URL' }
+        'wrong-tag' { 'GitHub download URL' }
+        'missing-digest' { 'valid SHA256 digest' }
+        'invalid-digest' { 'valid SHA256 digest' }
+        'mismatch' { 'bundle SHA256 mismatch' }
+        { $_ -in 'nested', 'link', 'duplicate-file' } { 'Unexpected or duplicate entry' }
         'metadata-failure' { 'Fixture HTTP 403' }
         'download-failure' { 'Fixture HTTP 503' }
         'install-failure' { 'Fixture installation failed' }
@@ -321,6 +404,9 @@ foreach ($scenario in 'missing', 'duplicate', 'malformed', 'invalid-url', 'metad
         if ($_.Exception.Message -notlike "*$expected*") { throw }
     }
     Assert-Cleanup
+    if ($scenario -ne 'install-failure' -and $fixture.Installed) {
+        throw "Rejected scenario reached Install-Module: $scenario"
+    }
     if ($scenario -eq 'install-failure' -and $fixture.Installed.Scope -ne 'AllUsers') {
         throw 'Bootstrap did not forward the non-default scope.'
     }
