@@ -14,7 +14,7 @@ _expression_token = re.compile(r"\s*(?:(?P<string>'(?:[^']|'')*')|(?P<name>[A-Za
 
 
 def evaluate_condition(expression, variables, job_status="Succeeded", parameters=None):
-    """Evaluates the subset of Azure Pipelines expressions used by publish templates."""
+    """Evaluates the subset of Azure Pipelines expressions used by the pipeline fixtures."""
     tokens = []
     position = 0
     expression = expression.strip()
@@ -43,6 +43,8 @@ def evaluate_condition(expression, variables, job_status="Succeeded", parameters
             return variables.get(key, "")
         if name.startswith("parameters."):
             return (parameters or {})[name.split(".", 1)[1]]
+        if name.startswith("dependencies.") and name.endswith(".result"):
+            return variables.get(name, "")
         if name in ("true", "false"):
             return name == "true"
         expect("(")
@@ -264,12 +266,11 @@ class PipelineInputSafetyTests(PipelineStepTestCase):
                 self.assertEqual(project, original)
                 self.assert_logging_commands(result.stdout)
 
-    def run_beta_tag(self, allowed="refs/heads/main", branch="refs/heads/main", project="public"):
+    def run_beta_tag(self, branch="refs/heads/main", project="public"):
         script, environment = self.load_step(
             "azclips-beta-build.yml",
             "Add sign-beta tag for release-project signing trigger",
             {
-                "${{ parameters.allowed_signing_source_branch }}": allowed,
                 "$(Build.SourceBranch)": branch,
                 "$(System.TeamProject)": project,
             },
@@ -277,29 +278,60 @@ class PipelineInputSafetyTests(PipelineStepTestCase):
         with tempfile.TemporaryDirectory() as directory:
             return self.run_step(script, environment, Path(directory))
 
+    def test_beta_tag_requires_explicit_request_and_trusted_build(self):
+        pipeline = (self.pipeline_root / "azclips-beta-build.yml").read_text(encoding="utf-8")
+        self.assertNotIn("allowed_signing_source_branch", pipeline)
+        request = re.search(r"- \$\{\{ if (.+) \}\}:\n  - stage: MarkBetaForSigning", pipeline)[1]
+        for requested in (False, True):
+            self.assertEqual(evaluate_condition(request, {}, parameters={"sign_beta": requested}), requested)
+
+        stage = pipeline.split("  - stage: MarkBetaForSigning\n", 1)[1]
+        condition = stage.split("    condition: >-\n", 1)[1].split("\n    jobs:", 1)[0]
+        condition = condition.replace("${{ variables.public_project }}", "public")
+        condition = condition.replace("${{ variables.github_target_repo }}", "Azure/azclips")
+        build = {
+            "dependencies.Finalize.result": "Succeeded",
+            "Build.Reason": "Manual",
+            "System.TeamProject": "public",
+            "Build.Repository.Name": "Azure/azclips",
+            "Build.SourceBranch": "refs/heads/main",
+        }
+        self.assertTrue(evaluate_condition(condition, build))
+        for key, value in (
+            ("dependencies.Finalize.result", "Skipped"),
+            ("Build.Reason", "BatchedCI"),
+            ("System.TeamProject", "release"),
+            ("Build.Repository.Name", "other/azclips"),
+            ("Build.SourceBranch", "refs/heads/release-test"),
+        ):
+            with self.subTest(key=key):
+                self.assertFalse(evaluate_condition(condition, {**build, key: value}))
+        for status in ("Failed", "Canceled"):
+            self.assertFalse(evaluate_condition(condition, build, job_status=status))
+
     def test_beta_tag_input_is_inert(self):
         for payload in self.payloads:
             with self.subTest(payload=payload):
-                result = self.run_beta_tag(allowed=payload)
-                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                self.assertIn("##vso[build.addbuildtag]sign-beta", result.stdout)
+                result = self.run_beta_tag(branch=payload)
+                self.assertNotEqual(result.returncode, 0)
+                self.assert_logging_commands(result.stdout)
 
     def test_beta_tag_source_guards(self):
-        for branch, allowed, project, succeeds in (
-            ("refs/heads/main", "refs/heads/main", "public", True),
-            ("refs/heads/release-test", "refs/heads/release-test", "public", True),
-            ("refs/heads/other", "refs/heads/main", "public", False),
-            ("refs/heads/main", "refs/heads/main", "release", False),
+        for branch, project, succeeds in (
+            ("refs/heads/main", "public", True),
+            ("refs/heads/release-test", "public", False),
+            ("refs/heads/Main", "public", False),
+            ("refs/tags/main", "public", False),
+            ("refs/heads/main", "release", False),
         ):
             with self.subTest(branch=branch, project=project):
-                result = self.run_beta_tag(allowed, branch, project)
+                result = self.run_beta_tag(branch, project)
                 self.assertEqual(result.returncode == 0, succeeds, result.stdout + result.stderr)
-                self.assertEqual("##vso[build.addbuildtag]sign-beta" in result.stdout, succeeds)
+                self.assert_logging_commands(result.stdout, ["##vso[build.addbuildtag]sign-beta"] if succeeds else [])
 
     def test_beta_tag_errors_cannot_emit_logging_commands(self):
         for payload in self.logging_payloads:
             for name, overrides in (
-                ("allowed branch", {"allowed": payload, "branch": "refs/heads/other"}),
                 ("source branch", {"branch": payload}),
                 ("project", {"project": payload}),
             ):
