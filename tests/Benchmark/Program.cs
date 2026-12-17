@@ -291,19 +291,30 @@ public class Program
         return args.Any(arg => arg == "--list");
     }
 
-    /// <summary>The value of <c>name value</c> or <c>name=value</c>, or <see langword="null"/>.</summary>
+    /// <summary>Returns the option value, or <see langword="null"/> only if the option is absent.</summary>
     private static string? ParseOption(string[] args, string name)
     {
         for (var i = 0; i < args.Length; i++)
         {
-            if (args[i] == name && i + 1 < args.Length)
+            string? value;
+            if (args[i] == name)
             {
-                return args[i + 1];
+                value = i + 1 < args.Length ? args[i + 1] : null;
             }
-            if (args[i].StartsWith(name + "=", StringComparison.Ordinal))
+            else if (args[i].StartsWith(name + "=", StringComparison.Ordinal))
             {
-                return args[i][(name.Length + 1)..];
+                value = args[i][(name.Length + 1)..];
             }
+            else
+            {
+                continue;
+            }
+
+            if (string.IsNullOrWhiteSpace(value) || value.StartsWith("--", StringComparison.Ordinal) || value == "-l")
+            {
+                throw new ArgumentException($"{name} requires a value.");
+            }
+            return value;
         }
         return null;
     }

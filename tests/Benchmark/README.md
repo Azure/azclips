@@ -42,6 +42,7 @@ successive runs, so the full suite takes hours locally. Use the options below to
 | `--artifacts <dir>` | Write results to this directory instead of a timestamped one |
 | `--ci` | Use a stable output path instead of a timestamp |
 
+`--list-cases` requires an output file and `--benchmark` requires a method name. If either value is missing, empty, or another switch, the host exits with code 2 without running benchmarks.
 
 ## What is measured?
 
