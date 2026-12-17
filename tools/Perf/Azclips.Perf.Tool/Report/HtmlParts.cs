@@ -37,8 +37,37 @@ internal static class HtmlParts
         tr.failed td:last-child, tr.incompatible td:last-child { background: #fff8c5; }
         tr.unmatched td { color: #656d76; }
         tr.diagnostics > td { border-top: none; }
-        svg.range { display: block; max-width: 100%; height: auto; margin: .5rem 0; }
-        .key { color: #656d76; font-size: .9rem; }
+        .pill { display: inline-block; font-size: .75rem; font-weight: 500; padding: 1px 8px; border-radius: 999px; vertical-align: middle; margin-left: .25rem; }
+        .pill.good { background: #dafbe1; color: #1a7f37; }
+        .pill.warn { background: #fff8c5; color: #9a6700; }
+        .pill.muted { background: #eaeef2; color: #656d76; }
+        .key { color: #656d76; font-size: .8rem; }
+        .key i { display: inline-block; vertical-align: middle; margin: 0 .3rem 0 .6rem; }
+        .key i.k-bar { width: 16px; height: 8px; background: rgba(84, 174, 255, .55); }
+        .key i.k-whisker { width: 16px; height: 1.5px; background: #1f2328; }
+        .key i.k-median { width: 2.5px; height: 12px; background: #0969da; }
+        .cases { border: 1px solid #d0d7de; border-radius: 8px; overflow: hidden; margin: .5rem 0 1rem; max-width: 1100px; font-size: .9rem; }
+        .case-row { display: grid; grid-template-columns: minmax(7rem, 14rem) minmax(12rem, 1fr) 7rem 5rem 3.5rem 1rem; gap: .75rem; align-items: center; padding: .4rem .75rem; }
+        .case-row .num { text-align: right; font-variant-numeric: tabular-nums; }
+        .case-head { background: #f6f8fa; font-size: .75rem; font-weight: 600; color: #656d76; border-bottom: 1px solid #d0d7de; }
+        details.case { border-bottom: 1px solid #eaeef2; }
+        details.case:last-child { border-bottom: none; }
+        details.case > summary { list-style: none; margin: 0; }
+        details.case > summary::-webkit-details-marker { display: none; }
+        details.case > summary:hover { background: #f6f8fa; }
+        details.case.failed .name { color: #9a6700; }
+        .sd { display: block; color: #656d76; font-size: .75rem; line-height: 1.1; }
+        .plot { position: relative; }
+        .plot svg { display: block; width: 100%; height: 22px; }
+        .plot .outcome { position: absolute; left: 6px; top: 1px; color: #9a6700; font-style: italic; white-space: nowrap; }
+        .axis { position: relative; height: 1rem; font-weight: 400; }
+        .axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+        .axis span:first-child { transform: none; }
+        .chevron { color: #8c959f; transition: transform .15s; }
+        details.case[open] .chevron { transform: rotate(90deg); }
+        dl.diagnostics { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .5rem 1rem; margin: 0; padding: .6rem .75rem .8rem 1.5rem; background: #f6f8fa; font-size: .8rem; }
+        dl.diagnostics dt { color: #656d76; }
+        dl.diagnostics dd { margin: 0; font-variant-numeric: tabular-nums; }
         """;
 
     /// <summary>The rows of the run table, in display order.</summary>

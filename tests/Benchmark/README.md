@@ -84,10 +84,10 @@ build configuration. A case is a regression or improvement beyond ±15%. Cases o
 cases that failed, and incompatible cases are listed without a delta. Conclusions apply only to the
 compared cases. There is no suite total.
 
-`open <name>` shows one run in the same layout: mean ± SD, median, CV and outcome for each
-benchmark, with expandable diagnostics. Each extension opens with a chart of its cases, slowest
-first: a bar from zero to the mean, a min–max whisker and a median tick. Failed and not-run cases
-show `—` in the tables and a labelled row without a bar in the chart, never a zero. `run`
+`open <name>` shows one run in the same conventions. Each extension lists its cases slowest first,
+one row each: a range glyph on a shared axis (a bar from zero to the mean, a min–max whisker and a
+median tick), then mean ± SD, median and CV. Click a row for its diagnostics. Failed and not-run
+cases come last and show their outcome and `—`, never a zero. `run`
 does not create a report; use `open` or `compare` afterwards.
 
 Local runs use 10 warmup and 10 measured iterations, set at the top of `tools\Perf\perf.ps1`; the
