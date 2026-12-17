@@ -40,6 +40,43 @@ At the default install location, the preview executable is
 `~/.local/share/azcli/az` on Linux and macOS, or
 `%LOCALAPPDATA%\Programs\azcli\az.exe` on Windows.
 
+## Find command help
+
+Use `az --help` to list installed command groups, or append `--help` to a group or
+command to read its full help. Help doesn't execute the resource command or require
+its mandatory parameters.
+
+To print only selected sections, add separate assignments immediately after long
+`--help`. These examples work in PowerShell and Bash:
+
+```powershell
+az vm create --help output=terminal sections=examples,arguments
+az vm create --help sections=examples
+az vm --help sections=commands,subgroups
+az --help sections=groups
+```
+
+| Topic | Available sections |
+| --- | --- |
+| Root | `groups` |
+| Group | `group`, `subgroups`, `commands`, `global-arguments` |
+| Command | `command`, `arguments`, `global-arguments`, `examples` |
+
+`command` and `group` select the topic's name and summary. `arguments` includes all
+command parameter groups; `global-arguments` selects shared flags separately.
+Selected sections retain their headings and appear in normal document order,
+regardless of list order. No other sections are added. An empty section shows
+`(none)`; a section that doesn't apply to the topic produces a usage error listing
+the available sections. A runnable group root resolves as a command first.
+
+Keys and values are case-insensitive. Don't put spaces around `=` or commas, repeat
+keys or sections, or leave values empty. Another option ends the assignment block;
+assignments can't resume after it. Only `output=terminal` is currently supported,
+and it is optional. Global `--output` formats command results, not help.
+
+Bare aliases such as `-h` and `az help <path>` still display full help, but don't
+accept assignments. Use long `--help`, not `--help=terminal`, for composable help.
+
 ## Authentication
 
 For an initial interactive sign-in, specify an Azure subscription that you can access.

@@ -9,7 +9,7 @@ using Xunit;
 namespace Cli.Tests;
 
 /// <summary>
-/// Verifies <see cref="ShowExtensionProcessor.BuildResult"/> exposes the v2
+/// Verifies <see cref="ShowExtensionProcessor.BuildResult"/> exposes the
 /// <see cref="ExtensionRegistryEntry.Namespaces"/> field. Without this, callers of
 /// <c>extension show</c> on a multi-namespace extension only saw the legacy single <c>Verb</c>.
 /// </summary>
@@ -55,10 +55,8 @@ public class ExtensionShowTests
     }
 
     [Fact]
-    public void BuildResult_ShouldFallBackToSingletonVerb_ForLegacyV1Entry()
+    public void BuildResult_ShouldFallBackToSingletonVerb_WhenNamespacesAreMissing()
     {
-        // v1 entry: only `Verb` is populated; `Namespaces` is empty until NormalizeEntry runs.
-        // BuildResult must still emit a non-empty Namespaces field so the output shape is stable.
         var entry = new ExtensionRegistryEntry
         {
             Verb = "group",

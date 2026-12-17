@@ -66,18 +66,19 @@ Without `--pin`, add does not create or modify `registry.json`, even when no ent
 Discovery makes the new version available without an install record. Only adding a new
 version with `--pin` persists preferences.
 
-**Preview limitation:** update currently still requires a registry entry. Discovery-first
-update lookup and metadata handling are tracked in [Azure/CLIPS#1266](https://github.com/Azure/CLIPS/issues/1266).
+Update also resolves packages through discovery and does not require an install record.
 
 Adding an already-installed version is a no-op, including with `--pin`: files and preferences
-are unchanged. `extension add` no longer accepts `--force`; `extension update --force` is unchanged.
+are unchanged. `extension add` does not accept `--force`; `extension update --force` moves
+an existing pin only when a new version is successfully installed.
 
 Package IDs are matched case-insensitively, including on Linux. Add reuses the existing
 package directory's casing both for same-version detection and when adding another version.
 
-An existing version directory with no DLL declaring `[ExtensionVerb]` is not a successful
-no-op. Add reports an incomplete or invalid installation and leaves files and preferences
-untouched. Move only that version directory aside and retry add.
+An existing version directory without a usable conventional extension index declaring
+`[ExtensionVerb]` is not a successful no-op. Add and update share contract validation,
+report an incomplete or invalid installation, and leave files and preferences untouched.
+Move only that version directory aside and retry the command.
 
 New payloads are extracted and validated in a discovery-excluded staging directory before
 publication. Failed adds clean up only the new payload and preserve existing versions and preferences.
@@ -184,9 +185,40 @@ Shows full path, version, pin state, source feed, install date, declared namespa
 az extension update <name> [--version <v>] [--feed-url <url>] [--force]
 ```
 
-Replaces the installed version in place. Pinned extensions require `--force`.
+Resolves the package and current selection through discovery, including when no registry
+entry exists or an unpinned entry records a stale version. Installs the requested version,
+or the latest available from the feed, **alongside previous Installed versions**.
+Bundled-only packages can be updated into the user's Installed directory; Bundled files
+are never modified. Existing discovery rules determine which version runs.
 
-**Namespace rule:** the new version's `[ExtensionVerb]` set must match the previously installed one exactly. Adding or removing a namespace requires `remove` + `add`. This protects against silent dispatch changes when an extension's surface area shifts.
+Pinned extensions require `--force`. On successful installation of a new version,
+**move the pin to that version**, preserving protection against subsequent updates and
+retaining the previous payload for rollback. Failed updates preserve payloads and pins.
+
+An already available target is a no-op, including with `--force`: no files or preferences
+change and the result has `updated: false`. Pin protection still applies before target
+resolution. Use `extension pin --name <name> --version <v>` to select an already
+available version rather than using update as a rollback command.
+The result's `verb` and `verbs` describe the target version, even when another version
+remains selected.
+
+Feed precedence is explicit `--feed-url`, an existing source preference when available,
+then configured NuGet feeds. Normal updates do not create or rewrite unpinned registry
+entries. Missing source/install-date metadata does not require an invented installation
+record. A moved pin records the new installation's timestamp and the supplied or existing
+source if known; otherwise its source remains null. Discovery's display-time timestamp
+fallback is unchanged.
+
+Add and update read verbs and command leaves from the conventional
+`<assembly name>.ExtensionIndex` used by runtime discovery; declarations on other types
+do not contribute to that contract.
+New payloads are staged and checked for compatibility, namespaces, and leaf conflicts
+before publication. Failure removes only this attempt's staging/new payload; existing
+versions and persisted preferences remain unchanged.
+
+**Namespace rule:** the new version's `[ExtensionVerb]` set must match the
+discovery-selected version's namespaces exactly, not stale registry fields. Use
+`extension add` for a deliberate namespace change.
 
 ## Pinning — `extension pin` / `extension unpin`
 

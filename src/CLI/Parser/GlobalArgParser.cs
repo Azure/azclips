@@ -56,6 +56,8 @@ internal static class GlobalArgParser
         }
 
         var positional = new List<string>(args.Length);
+        var sourceIndices = new List<int>(args.Length);
+        var globalLengths = new int[args.Length];
         var builder = new GlobalArgsBuilder();
 
         for (int i = 0; i < args.Length; i++)
@@ -66,14 +68,17 @@ internal static class GlobalArgParser
             if (match?.Action is not null)
             {
                 var consumed = match.Action.Apply(builder, args, i);
+                globalLengths[i] = consumed;
                 i += consumed - 1;
                 continue;
             }
 
             positional.Add(token);
+            sourceIndices.Add(i);
         }
 
-        var help = TryClassifyHelp(positional);
+        var help = HelpAssignmentParser.Parse(args, positional, sourceIndices, globalLengths)
+            ?? TryClassifyHelp(positional);
         var version = help is null ? TryClassifyVersion(positional) : null;
 
         return new GlobalArgs(
@@ -135,7 +140,7 @@ internal static class GlobalArgParser
         {
             if (positional.Count == 1)
             {
-                return new HelpRequest(Array.Empty<string>());
+                return new HelpRequest(Array.Empty<string>(), HelpRequestOrigin.Explicit);
             }
             // `az help ""` falls through to the dispatcher's whitespace guard.
             if (string.IsNullOrWhiteSpace(positional[1]))
@@ -157,13 +162,13 @@ internal static class GlobalArgParser
                 }
                 subPath.Add(token);
             }
-            return new HelpRequest(subPath);
+            return new HelpRequest(subPath, HelpRequestOrigin.Explicit);
         }
 
         // Bare top-level help flag: `az --help`, `az -h`, `az -?`, `az --?`.
         if (positional.Count == 1 && IsHelpFlag(positional[0]))
         {
-            return new HelpRequest(Array.Empty<string>());
+            return new HelpRequest(Array.Empty<string>(), HelpRequestOrigin.Explicit);
         }
 
         // Trailing / interspersed help flag: `az <verb> [path...] --help`.
@@ -204,7 +209,7 @@ internal static class GlobalArgParser
             }
             path.Add(stripped[i]);
         }
-        return new HelpRequest(path);
+        return new HelpRequest(path, HelpRequestOrigin.Explicit);
     }
 
     // Only exact single-token shapes dispatch; trailing tokens fall through to the dispatcher's usage error.
@@ -229,7 +234,7 @@ internal static class GlobalArgParser
         return new VersionRequest(format);
     }
 
-    private static bool IsHelpFlag(string token)
+    internal static bool IsHelpFlag(string token)
         => KnownGlobalFlags.All
             .First(flag => flag.Name.Equals("--help", StringComparison.OrdinalIgnoreCase))
             .Aliases

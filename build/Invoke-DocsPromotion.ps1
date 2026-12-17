@@ -11,15 +11,29 @@ if ([string]::IsNullOrWhiteSpace($env:GH_TOKEN)) { throw 'GitHub token is requir
 if ($Product -eq 'Cli') {
     $repository = 'MicrosoftDocs/azure-docs-cli'
     $headRepository = 'azclibot/azure-docs-cli'
-    $paths = @('docs-ref-autogen/preview-version', 'docs-ref-conceptual/preview-version')
+    $configPath = Join-Path $PSScriptRoot 'cli-docs-sync.config.json'
     $label = 'CLI'
     $branchPrefix = 'azclips-cli-preview-promotion-'
 } else {
     $repository = 'MicrosoftDocs/azure-docs-powershell'
     $headRepository = 'azure-powershell-bot/azure-docs-powershell'
-    $paths = @('azps-preview', 'docs-conceptual/azps-preview', 'mapping/az-groupMapping-preview.json')
+    $configPath = Join-Path $PSScriptRoot 'ps-docs-sync.config.json'
     $label = 'PowerShell'
     $branchPrefix = 'azclips-ps-preview-promotion-'
+}
+
+$config = Get-Content -Raw -LiteralPath $configPath | ConvertFrom-Json -AsHashtable -ErrorAction Stop
+if ($config -isnot [System.Collections.IDictionary] -or $config.promotionPaths -isnot [array] -or $config.promotionPaths.Count -eq 0) {
+    throw "Expected a non-empty promotionPaths array in '$configPath'."
+}
+$paths = $config.promotionPaths
+$seenPaths = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+foreach ($path in $paths) {
+    if ($path -isnot [string] -or $path -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._/-]*$' -or
+        $path.EndsWith('/') -or @($path.Split('/') | Where-Object { $_ -in @('', '.', '..') }).Count -gt 0) {
+        throw "Invalid promotion path in '$configPath': '$path'. Paths must be literal, repo-relative paths."
+    }
+    if (-not $seenPaths.Add($path)) { throw "Duplicate promotion path in '$configPath': '$path'." }
 }
 
 $sourceCommit = & gh api "repos/$repository/commits/main" --jq .sha
@@ -52,7 +66,7 @@ try {
     $branch = $branchPrefix + [DateTime]::UtcNow.ToString('yyyyMMddHHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
     & git -C $workspace switch --quiet -c $branch
     if ($LASTEXITCODE -ne 0) { throw 'Could not create the promotion branch.' }
-    & git -C $workspace restore --source=$sourceCommit --staged --worktree -- @paths
+    & git --literal-pathspecs -C $workspace restore --source=$sourceCommit --staged --worktree -- @paths
     if ($LASTEXITCODE -ne 0) { throw 'Could not stage preview content from main.' }
     & git -C $workspace diff --cached --quiet
     if ($LASTEXITCODE -eq 0) {
@@ -64,7 +78,7 @@ try {
     $changedPaths = @(& git -C $workspace diff --cached --name-only)
     if ($LASTEXITCODE -ne 0) { throw 'Could not list staged preview changes.' }
     foreach ($changedPath in $changedPaths) {
-        $allowed = @($paths | Where-Object { $changedPath -eq $_ -or $changedPath.StartsWith("$_/", [StringComparison]::Ordinal) }).Count -gt 0
+        $allowed = @($paths | Where-Object { $changedPath -ceq $_ -or $changedPath.StartsWith("$_/", [StringComparison]::Ordinal) }).Count -gt 0
         if (-not $allowed) { throw "Promotion contains a change outside the approved preview paths: $changedPath" }
     }
     & git -C $workspace -c 'user.name=Azclips Release Automation' -c 'user.email=azclips-release-automation@microsoft.com' commit --quiet -m "Promote AzClips $label preview docs"

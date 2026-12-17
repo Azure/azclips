@@ -231,6 +231,9 @@ When you change behavior in one, **update its sibling** so Windows and Unix stay
 
 ## Editing Rules for Agents
 
+- Beta tagging tests in `ci/test_pipeline_input_safety.py` cover the manual request, source repository, public project, successful finalization and exact `refs/heads/main` guard. Do not reintroduce a queue-time branch override.
+- `ci/verify_beta_build.py` reads public Azure DevOps metadata and checks GitHub PR head identity for manually selected non-main builds. Keep the producer ID and artifact aligned with `azclips-beta-sign.yml`; only resource-triggered signing requires tagging-stage proof. Exercise it offline via `ci/test_pipeline_input_safety.py`.
+
 - Preserve each file's existing header style: keep `set -euo pipefail` in bash, and don't add or strip a shebang just to normalize (most `.ps1` here intentionally have none).
 - Contributor PRs may rename `.csproj` files only when their direct release-owned version properties are unchanged. CI uses a 1% similarity threshold and requires project additions and deletions to match one-to-one as renames, rejecting surplus paths so version validation cannot be bypassed through Git's rename classification.
 - Preserve encoding, line endings, and final-newline state when publishing scripts make version-only file updates.

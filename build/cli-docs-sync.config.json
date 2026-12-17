@@ -5,6 +5,10 @@
     "version": "The intrinsic version command is not currently exported to the published CLI reference."
   },
   "versionFolder": "preview-version",
+  "promotionPaths": [
+    "docs-ref-autogen/preview-version",
+    "docs-ref-conceptual/preview-version"
+  ],
   "targetRepoPath": "../azure-docs-cli",
   "sourceRepoUrl": "https://github.com/Azure/azclips",
   "sourceBranch": "main",

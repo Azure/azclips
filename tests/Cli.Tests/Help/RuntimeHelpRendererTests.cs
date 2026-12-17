@@ -445,6 +445,93 @@ public class RuntimeHelpRendererTests
         Assert.Contains("$ az vm create", lines[2]);
     }
 
+    [Fact]
+    public void SelectedCommandSections_IncludeAllParameterGroupsInDocumentOrder_WithoutIdentityOrGlobals()
+    {
+        var renderer = new RuntimeHelpRenderer(sections: ["examples", "arguments"]);
+        var command = Command(
+            parameters:
+            [
+                new("name", [], true, "VM name.", "VM name.", [], "(All)", false, false),
+                new("user", [], false, "User.", "User.", [], "(All)", false, false, GroupName: "Authentication Arguments"),
+                new("vnet", [], false, "VNet.", "VNet.", [], "(All)", false, false, GroupName: "Network Arguments"),
+            ],
+            examples: [new("Create", "az vm create --name vm1")]);
+
+        var lines = renderer.RenderCommand(command, null);
+
+        Assert.Equal(
+            ["# ARGUMENTS", "# AUTHENTICATION ARGUMENTS", "# NETWORK ARGUMENTS", "# EXAMPLES"],
+            lines.Where(line => line.StartsWith("# ")));
+        Assert.Contains("--name [Required]:", lines);
+        Assert.Contains("--user:", lines);
+        Assert.Contains("--vnet:", lines);
+        Assert.Contains("$ az vm create --name vm1", lines);
+        Assert.DoesNotContain("az vm create:", lines);
+    }
+
+    [Theory]
+    [InlineData("command", "# COMMAND")]
+    [InlineData("arguments", "# ARGUMENTS")]
+    [InlineData("examples", "# EXAMPLES")]
+    [InlineData("global-arguments", "# GLOBAL ARGUMENTS")]
+    [InlineData("GLOBAL-ARGUMENTS", "# GLOBAL ARGUMENTS")]
+    public void SelectedCommandSection_RendersOnlyItsHeading(string section, string heading)
+    {
+        var renderer = new RuntimeHelpRenderer(sections: [section]);
+
+        var lines = renderer.RenderCommand(Command([], []), null);
+
+        Assert.Equal([heading], lines.Where(line => line.StartsWith("# ")));
+        if (section is "arguments" or "examples")
+        {
+            Assert.Equal([heading, "(none)"], lines);
+        }
+    }
+
+    [Fact]
+    public void SelectedGroupSections_RenderInCanonicalOrder_AndExplainEmptySubgroups()
+    {
+        var renderer = new RuntimeHelpRenderer(sections: ["commands", "subgroups"]);
+        var group = new RuntimeHelpGroup("vm", "Manage VMs.", [], [new("create", "Create a VM.", [])]);
+
+        var lines = renderer.RenderGroup(group, null);
+
+        Assert.Equal(["# SUBGROUPS", "(none)", "", "# COMMANDS", "create:", "Create a VM."], lines);
+    }
+
+    [Fact]
+    public void SelectedRootSection_RendersOnlyGroups_AndExplainsEmptyListing()
+    {
+        var renderer = new RuntimeHelpRenderer(sections: ["groups"]);
+
+        Assert.Equal(["# GROUPS", "vm:", "Manage VMs."],
+            renderer.RenderRoot([new("vm", "Manage VMs.", [], [])], null));
+        Assert.Equal(["# GROUPS", "(none)"], renderer.RenderRoot([], null));
+    }
+
+    [Theory]
+    [InlineData("root", "command", "groups")]
+    [InlineData("root", "global-arguments", "groups")]
+    [InlineData("group", "arguments", "group, subgroups, commands, global-arguments")]
+    [InlineData("group", "examples", "group, subgroups, commands, global-arguments")]
+    [InlineData("command", "commands", "command, arguments, global-arguments, examples")]
+    public void InapplicableSections_AreUsageErrorsListingApplicableSections(
+        string topic, string section, string applicable)
+    {
+        var renderer = new RuntimeHelpRenderer(sections: [section]);
+
+        var error = Assert.Throws<UsageErrorException>(() => topic switch
+        {
+            "root" => renderer.RenderRoot([], null),
+            "group" => renderer.RenderGroup(new("vm", "", [], []), null),
+            _ => renderer.RenderCommand(Command([], []), null),
+        });
+
+        Assert.Equal(2, error.ExitCode);
+        Assert.Contains($"Applicable sections: {applicable}.", error.Message);
+    }
+
     private static RuntimeHelpCommand Command(
         IReadOnlyList<RuntimeHelpParameter> parameters,
         IReadOnlyList<RuntimeHelpExample> examples)

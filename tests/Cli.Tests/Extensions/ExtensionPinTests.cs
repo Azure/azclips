@@ -15,11 +15,8 @@ using Xunit;
 namespace Cli.Tests;
 
 /// <summary>
-/// Regression: pin/unpin must not lose the entry's <see cref="ExtensionRegistryEntry.Contributions"/>
-/// or <see cref="ExtensionRegistryEntry.Namespaces"/>. Before the fix, <c>PinHelper.SetPinned</c>
-/// rewrote the entry without copying those lists; on the next <c>Save()</c>, NormalizeEntry would
-/// synthesize a single <c>(verb, "")</c> contribution from the legacy <c>Verb</c> field, erasing
-/// every non-root leaf.
+/// Regression: pin/unpin must preserve discovery metadata on the in-memory registry entry while
+/// changing its persisted preference.
 /// </summary>
 [Collection("Azclips Service Provider Tests")]
 public class ExtensionPinTests

@@ -85,7 +85,7 @@ public class ExtensionIndex : IExtensionIndex
             ["name"]     = new("Name", "name", typeof(string), "Package id (full or short suffix) of the extension to update. Verb and namespace tokens are not accepted.", IsRequired: true, Aliases: [], AllowedValues: []),
             ["version"]  = new("Version", "version", typeof(string), "Target version. Defaults to the latest available from the configured feed.", IsRequired: false, Aliases: [], AllowedValues: []),
             ["feed-url"] = new("FeedUrl", "feed-url", typeof(string), "Feed URL to install the new version from.", IsRequired: false, Aliases: [], AllowedValues: []),
-            ["force"]    = new("Force", "force", typeof(bool), "Update even if the extension is pinned.", IsRequired: false, Aliases: [], AllowedValues: []),
+            ["force"]    = new("Force", "force", typeof(bool), "Update a pinned extension and move its pin to the newly installed version. No-ops preserve the pin.", IsRequired: false, Aliases: [], AllowedValues: []),
         },
         ParameterAliases: new Dictionary<string, string> { [""] = "name" }
     );
