@@ -37,7 +37,30 @@ public class RangeChartTests
         var glyph = RangeChart.Glyph(Case("List", 10_000_000), scale);
 
         Assert.Contains("<rect x=\"0\" y=\"5\" width=\"80\"", glyph);
-        Assert.Contains("title=\"Mean 10.00 ms ± 500.0 µs, median 10.00 ms, min 9.00 ms, max 11.00 ms\"", glyph);
+        Assert.Contains("title=\"mean 10.00 ms ± 500.0 µs, median 10.00 ms, min 9.00 ms, max 11.00 ms\"", glyph);
+    }
+
+    [Fact]
+    public void Lanes_DrawBeforeInGreyAboveAfterInItsColour()
+    {
+        var scale = new RangeScale([0, 5e6, 10e6, 15e6]);
+
+        var lanes = RangeChart.Lanes(Case("List", 10_000_000), Case("List", 12_000_000), scale, "#cf222e", null);
+
+        var before = lanes.IndexOf("<rect x=\"0\" y=\"4\" width=\"66.67\" height=\"8\" fill=\"#8c959f\"", StringComparison.Ordinal);
+        var after = lanes.IndexOf("<rect x=\"0\" y=\"18\" width=\"80\" height=\"8\" fill=\"#cf222e\"", StringComparison.Ordinal);
+        Assert.True(before >= 0 && after > before, "before's bar on the top lane, then after's below it");
+        Assert.Contains("title=\"Before: mean 10.00 ms", lanes);
+        Assert.Contains("\nAfter: mean 12.00 ms", lanes);
+    }
+
+    [Fact]
+    public void Lanes_WithAMissingSide_LeaveItsLaneEmptyAndShowTheLabel()
+    {
+        var lanes = RangeChart.Lanes(Case("List", 10_000_000), null, new RangeScale([0, 15e6]), "#0969da", "Before only — not selected");
+
+        Assert.Equal(1, lanes.Split("<rect ").Length - 1);
+        Assert.Contains("<span class=\"outcome\">Before only — not selected</span>", lanes);
     }
 
     [Fact]
