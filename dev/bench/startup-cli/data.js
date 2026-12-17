@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797400402151,
+  "lastUpdate": 1797473956073,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips CLI Startup (warm)": [
@@ -8234,6 +8234,48 @@ window.BENCHMARK_DATA = {
             "range": "± 3486802.960933146"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "f5c9e557e5eb7ccb6099737cf796ca4fcb143218",
+          "message": "{CLI} Remove schemaVersion from registry.json (#1608)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n`az extension pin`, `az extension unpin`, `az extension list`, `az\nextension show`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\nRemoves the unused `schemaVersion` from extension registry persistence\nand the obsolete on-disk routing metadata normalization and validation.\nLegacy fields are ignored while version, pin, source, and install\ntimestamp preferences are preserved. Runtime contributions and\nnamespaces remain discovery-backed. Updates the registry specification\nand tests.\n\nResolves Azure/CLIPS#1319\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n- `dotnet test tests/Core.Extensions.Tests/Core.Extensions.Tests.csproj`\n— passed: 112 tests.\n- `dotnet test tests/Cli.Tests/Cli.Tests.csproj` — passed: 2,646 tests;\n14 skipped.\n- Isolated `AZCLIPS_HOME` smoke using `dotnet\n.\\artifacts\\Debug\\Core.Cli\\az.dll`: pin and show Compute, inject legacy\nrouting fields, pin Resources to rewrite the registry, and run `vm list\n--help` — passed; preferences and discovery routing remained intact and\nobsolete fields were omitted on rewrite.\n- A separate old-host/new-file interoperability run was not performed;\nthe prior host's model defaults a missing `schemaVersion` to 2.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-17T01:23:49Z",
+          "tree_id": "49b9f5eb17216a0932867bb8000b37651a358c9c",
+          "url": "https://github.com/Azure/azclips/commit/f5c9e557e5eb7ccb6099737cf796ca4fcb143218"
+        },
+        "date": 1797473956073,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.CliWarmStartupBenchmarks.Config",
+            "value": 270213519.57,
+            "unit": "ns",
+            "range": "± 5574201.184727306"
+          },
+          {
+            "name": "Benchmark.Startup.CliWarmStartupBenchmarks.Login",
+            "value": 285528611.76,
+            "unit": "ns",
+            "range": "± 5744934.977586127"
+          },
+          {
+            "name": "Benchmark.Startup.CliWarmStartupBenchmarks.Extension",
+            "value": 271895334.58,
+            "unit": "ns",
+            "range": "± 10352352.568825677"
+          }
+        ]
       }
     ],
     "Azclips CLI Startup (cold)": [
@@ -16466,6 +16508,48 @@ window.BENCHMARK_DATA = {
             "value": 325632767.17,
             "unit": "ns",
             "range": "± 6358940.891068584"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "f5c9e557e5eb7ccb6099737cf796ca4fcb143218",
+          "message": "{CLI} Remove schemaVersion from registry.json (#1608)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n`az extension pin`, `az extension unpin`, `az extension list`, `az\nextension show`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\nRemoves the unused `schemaVersion` from extension registry persistence\nand the obsolete on-disk routing metadata normalization and validation.\nLegacy fields are ignored while version, pin, source, and install\ntimestamp preferences are preserved. Runtime contributions and\nnamespaces remain discovery-backed. Updates the registry specification\nand tests.\n\nResolves Azure/CLIPS#1319\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n- `dotnet test tests/Core.Extensions.Tests/Core.Extensions.Tests.csproj`\n— passed: 112 tests.\n- `dotnet test tests/Cli.Tests/Cli.Tests.csproj` — passed: 2,646 tests;\n14 skipped.\n- Isolated `AZCLIPS_HOME` smoke using `dotnet\n.\\artifacts\\Debug\\Core.Cli\\az.dll`: pin and show Compute, inject legacy\nrouting fields, pin Resources to rewrite the registry, and run `vm list\n--help` — passed; preferences and discovery routing remained intact and\nobsolete fields were omitted on rewrite.\n- A separate old-host/new-file interoperability run was not performed;\nthe prior host's model defaults a missing `schemaVersion` to 2.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-17T01:23:49Z",
+          "tree_id": "49b9f5eb17216a0932867bb8000b37651a358c9c",
+          "url": "https://github.com/Azure/azclips/commit/f5c9e557e5eb7ccb6099737cf796ca4fcb143218"
+        },
+        "date": 1797473956073,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.CliColdStartupBenchmarks.Config",
+            "value": 356093042.57,
+            "unit": "ns",
+            "range": "± 5795211.833703101"
+          },
+          {
+            "name": "Benchmark.Startup.CliColdStartupBenchmarks.Login",
+            "value": 371908386.67,
+            "unit": "ns",
+            "range": "± 4218331.98694378"
+          },
+          {
+            "name": "Benchmark.Startup.CliColdStartupBenchmarks.Extension",
+            "value": 356678573.38,
+            "unit": "ns",
+            "range": "± 4170441.90583219"
           }
         ]
       }

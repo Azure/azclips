@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797400402151,
+  "lastUpdate": 1797473956073,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips Compute PS Benchmarks": [
@@ -7938,6 +7938,48 @@ window.BENCHMARK_DATA = {
             "value": 4527852.865696125,
             "unit": "ns",
             "range": "± 124146.28354112929"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "f5c9e557e5eb7ccb6099737cf796ca4fcb143218",
+          "message": "{CLI} Remove schemaVersion from registry.json (#1608)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n`az extension pin`, `az extension unpin`, `az extension list`, `az\nextension show`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\nRemoves the unused `schemaVersion` from extension registry persistence\nand the obsolete on-disk routing metadata normalization and validation.\nLegacy fields are ignored while version, pin, source, and install\ntimestamp preferences are preserved. Runtime contributions and\nnamespaces remain discovery-backed. Updates the registry specification\nand tests.\n\nResolves Azure/CLIPS#1319\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n- `dotnet test tests/Core.Extensions.Tests/Core.Extensions.Tests.csproj`\n— passed: 112 tests.\n- `dotnet test tests/Cli.Tests/Cli.Tests.csproj` — passed: 2,646 tests;\n14 skipped.\n- Isolated `AZCLIPS_HOME` smoke using `dotnet\n.\\artifacts\\Debug\\Core.Cli\\az.dll`: pin and show Compute, inject legacy\nrouting fields, pin Resources to rewrite the registry, and run `vm list\n--help` — passed; preferences and discovery routing remained intact and\nobsolete fields were omitted on rewrite.\n- A separate old-host/new-file interoperability run was not performed;\nthe prior host's model defaults a missing `schemaVersion` to 2.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-17T01:23:49Z",
+          "tree_id": "49b9f5eb17216a0932867bb8000b37651a358c9c",
+          "url": "https://github.com/Azure/azclips/commit/f5c9e557e5eb7ccb6099737cf796ca4fcb143218"
+        },
+        "date": 1797473956073,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.ListVirtualMachines",
+            "value": 5144142.439538181,
+            "unit": "ns",
+            "range": "± 142688.93378510675"
+          },
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.CreateVirtualMachine",
+            "value": 9727645.806930693,
+            "unit": "ns",
+            "range": "± 250479.83605397595"
+          },
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.GetVirtualMachine",
+            "value": 4765691.473981444,
+            "unit": "ns",
+            "range": "± 172899.2139784981"
           }
         ]
       }
@@ -20206,6 +20248,48 @@ window.BENCHMARK_DATA = {
             "range": "± 66999.41122222597"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "f5c9e557e5eb7ccb6099737cf796ca4fcb143218",
+          "message": "{CLI} Remove schemaVersion from registry.json (#1608)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n`az extension pin`, `az extension unpin`, `az extension list`, `az\nextension show`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\nRemoves the unused `schemaVersion` from extension registry persistence\nand the obsolete on-disk routing metadata normalization and validation.\nLegacy fields are ignored while version, pin, source, and install\ntimestamp preferences are preserved. Runtime contributions and\nnamespaces remain discovery-backed. Updates the registry specification\nand tests.\n\nResolves Azure/CLIPS#1319\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n- `dotnet test tests/Core.Extensions.Tests/Core.Extensions.Tests.csproj`\n— passed: 112 tests.\n- `dotnet test tests/Cli.Tests/Cli.Tests.csproj` — passed: 2,646 tests;\n14 skipped.\n- Isolated `AZCLIPS_HOME` smoke using `dotnet\n.\\artifacts\\Debug\\Core.Cli\\az.dll`: pin and show Compute, inject legacy\nrouting fields, pin Resources to rewrite the registry, and run `vm list\n--help` — passed; preferences and discovery routing remained intact and\nobsolete fields were omitted on rewrite.\n- A separate old-host/new-file interoperability run was not performed;\nthe prior host's model defaults a missing `schemaVersion` to 2.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-17T01:23:49Z",
+          "tree_id": "49b9f5eb17216a0932867bb8000b37651a358c9c",
+          "url": "https://github.com/Azure/azclips/commit/f5c9e557e5eb7ccb6099737cf796ca4fcb143218"
+        },
+        "date": 1797473956073,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.ListResourceGroups",
+            "value": 2929790.3859934853,
+            "unit": "ns",
+            "range": "± 69600.20240225279"
+          },
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.CreateResourceGroup",
+            "value": 2559111.614443084,
+            "unit": "ns",
+            "range": "± 64026.7849657967"
+          },
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.GetResourceGroup",
+            "value": 2511941.0255893613,
+            "unit": "ns",
+            "range": "± 69110.34897418531"
+          }
+        ]
       }
     ],
     "Azclips Managedserviceidentity PS Benchmarks": [
@@ -27126,6 +27210,90 @@ window.BENCHMARK_DATA = {
             "range": "± 75837.90170275068"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "f5c9e557e5eb7ccb6099737cf796ca4fcb143218",
+          "message": "{CLI} Remove schemaVersion from registry.json (#1608)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n`az extension pin`, `az extension unpin`, `az extension list`, `az\nextension show`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\nRemoves the unused `schemaVersion` from extension registry persistence\nand the obsolete on-disk routing metadata normalization and validation.\nLegacy fields are ignored while version, pin, source, and install\ntimestamp preferences are preserved. Runtime contributions and\nnamespaces remain discovery-backed. Updates the registry specification\nand tests.\n\nResolves Azure/CLIPS#1319\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n- `dotnet test tests/Core.Extensions.Tests/Core.Extensions.Tests.csproj`\n— passed: 112 tests.\n- `dotnet test tests/Cli.Tests/Cli.Tests.csproj` — passed: 2,646 tests;\n14 skipped.\n- Isolated `AZCLIPS_HOME` smoke using `dotnet\n.\\artifacts\\Debug\\Core.Cli\\az.dll`: pin and show Compute, inject legacy\nrouting fields, pin Resources to rewrite the registry, and run `vm list\n--help` — passed; preferences and discovery routing remained intact and\nobsolete fields were omitted on rewrite.\n- A separate old-host/new-file interoperability run was not performed;\nthe prior host's model defaults a missing `schemaVersion` to 2.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-17T01:23:49Z",
+          "tree_id": "49b9f5eb17216a0932867bb8000b37651a358c9c",
+          "url": "https://github.com/Azure/azclips/commit/f5c9e557e5eb7ccb6099737cf796ca4fcb143218"
+        },
+        "date": 1797473956073,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.ListFederatedIdentityCredentials",
+            "value": 3278712.540247678,
+            "unit": "ns",
+            "range": "± 75008.06921355931"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.CreateFederatedIdentityCredential",
+            "value": 2884651.9808467743,
+            "unit": "ns",
+            "range": "± 80056.15140080503"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.GetFederatedIdentityCredential",
+            "value": 2839367.2479591835,
+            "unit": "ns",
+            "range": "± 84668.40770395007"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.UpdateFederatedIdentityCredential",
+            "value": 3136905.762729124,
+            "unit": "ns",
+            "range": "± 91038.18099672449"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.DeleteFederatedIdentityCredential",
+            "value": 2275205.0753353974,
+            "unit": "ns",
+            "range": "± 79346.69149981254"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.ListUserAssignedIdentities",
+            "value": 3359463.5033639143,
+            "unit": "ns",
+            "range": "± 90123.00719364203"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.CreateUserAssignedIdentity",
+            "value": 2963636.897859327,
+            "unit": "ns",
+            "range": "± 83720.99096224434"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.GetUserAssignedIdentity",
+            "value": 2856905.7623282135,
+            "unit": "ns",
+            "range": "± 95595.2958810341"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.UpdateUserAssignedIdentity",
+            "value": 2794501.5956151034,
+            "unit": "ns",
+            "range": "± 87573.68378407058"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.DeleteUserAssignedIdentity",
+            "value": 2267717.0790329133,
+            "unit": "ns",
+            "range": "± 82104.58516208551"
+          }
+        ]
       }
     ],
     "Azclips Keyvault PS Benchmarks": [
@@ -30666,6 +30834,66 @@ window.BENCHMARK_DATA = {
             "value": 3834090.8633414437,
             "unit": "ns",
             "range": "± 109064.16110907507"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "f5c9e557e5eb7ccb6099737cf796ca4fcb143218",
+          "message": "{CLI} Remove schemaVersion from registry.json (#1608)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n`az extension pin`, `az extension unpin`, `az extension list`, `az\nextension show`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\nRemoves the unused `schemaVersion` from extension registry persistence\nand the obsolete on-disk routing metadata normalization and validation.\nLegacy fields are ignored while version, pin, source, and install\ntimestamp preferences are preserved. Runtime contributions and\nnamespaces remain discovery-backed. Updates the registry specification\nand tests.\n\nResolves Azure/CLIPS#1319\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n- `dotnet test tests/Core.Extensions.Tests/Core.Extensions.Tests.csproj`\n— passed: 112 tests.\n- `dotnet test tests/Cli.Tests/Cli.Tests.csproj` — passed: 2,646 tests;\n14 skipped.\n- Isolated `AZCLIPS_HOME` smoke using `dotnet\n.\\artifacts\\Debug\\Core.Cli\\az.dll`: pin and show Compute, inject legacy\nrouting fields, pin Resources to rewrite the registry, and run `vm list\n--help` — passed; preferences and discovery routing remained intact and\nobsolete fields were omitted on rewrite.\n- A separate old-host/new-file interoperability run was not performed;\nthe prior host's model defaults a missing `schemaVersion` to 2.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-17T01:23:49Z",
+          "tree_id": "49b9f5eb17216a0932867bb8000b37651a358c9c",
+          "url": "https://github.com/Azure/azclips/commit/f5c9e557e5eb7ccb6099737cf796ca4fcb143218"
+        },
+        "date": 1797473956073,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.SetSecret",
+            "value": 3758223.980604328,
+            "unit": "ns",
+            "range": "± 149686.60423665727"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.GetSecret",
+            "value": 3696775.088091354,
+            "unit": "ns",
+            "range": "± 165054.1981374625"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.ListSecrets",
+            "value": 4042931.3745915033,
+            "unit": "ns",
+            "range": "± 129493.60528286008"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.CreateCertificate",
+            "value": 6028825.51821608,
+            "unit": "ns",
+            "range": "± 167969.2897203966"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.GetCertificate",
+            "value": 4159392.6073975954,
+            "unit": "ns",
+            "range": "± 126168.12355769656"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.ListCertificates",
+            "value": 4087732.1285362854,
+            "unit": "ns",
+            "range": "± 139277.9864617023"
           }
         ]
       }
