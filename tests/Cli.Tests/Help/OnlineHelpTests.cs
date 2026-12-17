@@ -5,7 +5,6 @@ using System.ComponentModel;
 using Core.Abstractions;
 using Core.Cli.Help;
 using Core.Cli.Parser;
-using Moq;
 
 namespace Cli.Tests;
 
@@ -50,17 +49,14 @@ public class OnlineHelpTests
     [InlineData(null)]
     [InlineData("examples")]
     [InlineData("examples,arguments")]
-    public void OnlineCommand_OpensExactUrlAndDisposesHandle_WithoutRenderingTerminal(string? sections)
+    public void OnlineCommand_OpensExactUrl_WithoutRenderingTerminal(string? sections)
     {
         const string url = "https://learn.microsoft.com/cli/azure/vm?view=azure-cli-preview#az-vm-create";
-        var handle = new Mock<IDisposable>(MockBehavior.Strict);
-        handle.Setup(handle => handle.Dispose());
         var launches = 0;
         var browser = new StubHelpBrowserLauncher(uri =>
         {
-            Assert.Equal(url, uri.AbsoluteUri);
+            Assert.Equal(url, uri.OriginalString);
             launches++;
-            return handle.Object;
         });
         var selection = sections?.Split(',');
         var renderer = new OnlineHelpRenderer(new RuntimeHelpRenderer(selection), browser, selection is not null);
@@ -74,7 +70,6 @@ public class OnlineHelpTests
                 $"A web browser has been opened for 'az vm create' at {url}."
             }, lines);
         Assert.Equal(1, launches);
-        handle.Verify(handle => handle.Dispose(), Times.Once);
     }
 
     [Theory]
@@ -83,7 +78,7 @@ public class OnlineHelpTests
     public void OnlineGroupWithSections_NamesResolvedGroup(string path)
     {
         const string url = "https://example.test/help";
-        var browser = new StubHelpBrowserLauncher(_ => new Mock<IDisposable>().Object);
+        var browser = new StubHelpBrowserLauncher(_ => { });
         var renderer = new OnlineHelpRenderer(new RuntimeHelpRenderer(["subgroups"]), browser, true);
 
         Assert.Equal(
@@ -115,14 +110,15 @@ public class OnlineHelpTests
     [Theory]
     [InlineData("https://example.test/help%20page?view=preview#command")]
     [InlineData("https://example.test/help?name=a%26b#examples")]
+    [InlineData("https://example.test")]
+    [InlineData("https://EXAMPLE.test/%7ehelp")]
     public void WellFormedEscapedUrl_IsLaunchedUnchanged(string url)
     {
         var launches = 0;
         var browser = new StubHelpBrowserLauncher(uri =>
         {
-            Assert.Equal(url, uri.AbsoluteUri);
+            Assert.Equal(url, uri.OriginalString);
             launches++;
-            return new Mock<IDisposable>().Object;
         });
         var renderer = new OnlineHelpRenderer(new RuntimeHelpRenderer(), browser, false);
 
@@ -180,14 +176,11 @@ public class OnlineHelpTests
         Assert.Contains("Run 'az vm create --help output=terminal' to view all help.", error.Message);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void LaunchFailure_IncludesUrlAndTerminalHint(bool nullProcess)
+    [Fact]
+    public void LaunchFailure_IncludesUrlAndTerminalHint()
     {
         const string url = "https://example.test/help#command";
-        var browser = new StubHelpBrowserLauncher(_ =>
-            nullProcess ? null : throw new Win32Exception("No browser available."));
+        var browser = new StubHelpBrowserLauncher(_ => throw new Win32Exception("No browser available."));
         var renderer = new OnlineHelpRenderer(new RuntimeHelpRenderer(), browser, false);
 
         var error = Assert.Throws<AzclipsErrorException>(() => renderer.RenderCommand(Command(url), null));
@@ -205,7 +198,7 @@ public class OnlineHelpTests
         new(_ => throw new InvalidOperationException("Browser must not be launched."));
 }
 
-internal sealed class StubHelpBrowserLauncher(Func<Uri, IDisposable?> open) : IHelpBrowserLauncher
+internal sealed class StubHelpBrowserLauncher(Action<Uri> open) : IHelpBrowserLauncher
 {
-    public IDisposable? Open(Uri destination) => open(destination);
+    public void Open(Uri destination) => open(destination);
 }

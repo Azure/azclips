@@ -23,13 +23,11 @@ public class RuntimeHelpDispatcherTests
     {
         var info = MakeInfo("Test.Online", ["vm list", "vm create", "login", "deployment group create"]);
         using var output = new StringWriter();
-        var handle = new Mock<IDisposable>();
         var launches = 0;
         var browser = new StubHelpBrowserLauncher(uri =>
         {
             Assert.Equal(expectedUrl, uri.AbsoluteUri);
             launches++;
-            return handle.Object;
         });
         var renderer = new OnlineHelpRenderer(new RuntimeHelpRenderer(), browser, false);
         var dispatcher = CreateDispatcher([info], output, renderer: renderer);
@@ -38,7 +36,6 @@ public class RuntimeHelpDispatcherTests
         Assert.Equal($"A web browser has been opened for 'az {path}' at {expectedUrl}.{Environment.NewLine}", output.ToString());
         Assert.DoesNotContain("# COMMAND", output.ToString());
         Assert.Equal(1, launches);
-        handle.Verify(handle => handle.Dispose(), Times.Once);
     }
 
     [Fact]

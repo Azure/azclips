@@ -462,6 +462,93 @@ public class StreamRoutingIntegrationTests
         Assert.Contains("--help output=terminal", stderr);
     }
 
+    [LinuxBrowserTheory]
+    [InlineData(false, 0)]
+    [InlineData(false, 23)]
+    [InlineData(true, 0)]
+    public async Task LinuxOnlineHelp_IsolatesOpenerStreams_AndReportsPromptFailure(bool longRunning, int openerExit)
+    {
+        var directory = Directory.CreateTempSubdirectory("azclips-help-opener-");
+        var pidPath = Path.Combine(directory.FullName, "opener.pid");
+        var argsPath = Path.Combine(directory.FullName, "opener.args");
+        var opener = Path.Combine(directory.FullName, "xdg-open");
+        await File.WriteAllTextAsync(opener, """
+            #!/bin/sh
+            printf '%s\n' "$$" > "$AZCLIPS_HELP_OPENER_PID"
+            printf '%s\n' "$#" "$1" > "$AZCLIPS_HELP_OPENER_ARGS"
+            printf 'opener stdout\n'
+            printf 'opener stderr\n' >&2
+            if [ "$AZCLIPS_HELP_OPENER_LONG" = true ]; then exec sleep 60; fi
+            exit "$AZCLIPS_HELP_OPENER_EXIT"
+            """.Replace("\r\n", "\n") + "\n");
+        if (OperatingSystem.IsLinux())
+        {
+            File.SetUnixFileMode(opener, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+        await File.WriteAllTextAsync(Path.Combine(directory.FullName, "config.json"),
+            """{"telemetry":{"enabled":false},"agent":{"recovery":{"trigger":"off"}}}""");
+        var environment = new Dictionary<string, string>
+        {
+            ["PATH"] = directory.FullName + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH"),
+            ["AZCLIPS_HELP_OPENER_PID"] = pidPath,
+            ["AZCLIPS_HELP_OPENER_ARGS"] = argsPath,
+            ["AZCLIPS_HELP_OPENER_LONG"] = longRunning ? "true" : "false",
+            ["AZCLIPS_HELP_OPENER_EXIT"] = openerExit.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        };
+        try
+        {
+            var (exit, stdout, stderr) = await RunCliInHomeWithEnvAsync(directory.FullName, environment,
+                "vm", "create", "--help", "output=online").WaitAsync(TimeSpan.FromSeconds(15));
+
+            var expectedUrl = "https://learn.microsoft.com/cli/azure/vm?view=azure-cli-preview#az-vm-create";
+            Assert.Equal(["1", expectedUrl], await File.ReadAllLinesAsync(argsPath));
+            Assert.DoesNotContain("opener stdout", stdout);
+            Assert.DoesNotContain("opener stderr", stderr);
+            if (openerExit != 0)
+            {
+                Assert.Equal(1, exit);
+                Assert.Empty(stdout);
+                Assert.Contains("[OnlineHelpLaunchFailed]", stderr);
+                Assert.Contains("exited with code 23", stderr);
+                Assert.Contains("--help output=terminal", stderr);
+            }
+            else
+            {
+                Assert.Equal(0, exit);
+                Assert.Contains($"A web browser has been opened for 'az vm create' at {expectedUrl}.", stdout);
+                if (longRunning)
+                {
+                    using var child = Process.GetProcessById(int.Parse(await File.ReadAllTextAsync(pidPath)));
+                    Assert.False(child.HasExited, "Output capture must finish while the opener is still running.");
+                }
+            }
+        }
+        finally
+        {
+            if (longRunning && File.Exists(pidPath))
+            {
+                using var child = Process.GetProcessById(int.Parse(await File.ReadAllTextAsync(pidPath)));
+                if (!child.HasExited)
+                {
+                    child.Kill(entireProcessTree: true);
+                    await child.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
+                }
+            }
+            directory.Delete(recursive: true);
+        }
+    }
+
+    private sealed class LinuxBrowserTheoryAttribute : TheoryAttribute
+    {
+        public LinuxBrowserTheoryAttribute()
+        {
+            if (!OperatingSystem.IsLinux())
+            {
+                Skip = "Requires Linux and a fake xdg-open; no real browser is launched.";
+            }
+        }
+    }
+
     [Theory]
     [InlineData("vm create --help output=terminal", 0, "az vm create:", false)]
     [InlineData("vm", 0, "az vm:", false)]

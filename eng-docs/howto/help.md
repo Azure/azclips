@@ -147,11 +147,25 @@ Fallback and section-selection notices name the actual invocation rather than
 `A web browser has been opened for '<invocation>' at <URL>.` without identifying the browser or claiming
 the page has loaded.
 
-`IHelpBrowserLauncher` isolates OS handoff for tests. The production launcher uses
-`Process.Start` with `UseShellExecute`, accepts only prevalidated absolute HTTPS
-URIs whose original strings are well-formed (not silently repaired by URI
-canonicalization), and the renderer disposes the returned handle without waiting. A null result
-or startup failure is an actionable error containing the URL and
+`IHelpBrowserLauncher.Open` isolates OS handoff for tests, owns process handles,
+and throws on detectable launch failure. It accepts a prevalidated absolute
+HTTPS URI whose original string is well-formed, and passes `OriginalString` to
+the opener so canonicalization does not change the authored URL.
+
+On Windows, the launcher uses `Process.Start` with `UseShellExecute`. A successful
+shell handoff may return no process handle when an existing browser is reused;
+that is not an error. A returned handle is disposed without waiting.
+
+On Linux/macOS, a shell redirects stdin/stdout/stderr to `/dev/null` before
+executing the opener, so browser descendants cannot retain the CLI's pipes.
+The URL is passed as one positional argument, never interpolated into shell code.
+macOS uses `/usr/bin/open`; Linux selects `xdg-open`, `gnome-open`, or
+`kfmclient openURL` in that order. The launcher waits at most 500 ms for an early
+exit, treating a nonzero exit as a failed handoff. If the opener remains running,
+the handle is disposed without terminating it or waiting for the browser to close.
+Failures after that window and page-load failures cannot be detected.
+
+Startup failures produce an actionable error containing the URL and
 `--help output=terminal` hint. No HTTP probe or resource operation is performed.
 Redirected stdout does not suppress launch; successful handoff prints a concise
 destination message, not terminal help or a claim that the page loaded.

@@ -46,11 +46,7 @@ internal sealed class OnlineHelpRenderer(
 
         try
         {
-            using var process = browser.Open(destination);
-            if (process is null)
-            {
-                throw new InvalidOperationException("The OS URL handler returned no process.");
-            }
+            browser.Open(destination);
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or
                                    NotSupportedException or IOException or UnauthorizedAccessException)
