@@ -3,19 +3,9 @@
 
 namespace Core.Abstractions;
 
-public static class RequestHeaderStamping
+public static class RequestUserAgent
 {
-    public const string ClientRequestIdHeaderName = "x-ms-client-request-id";
     public const string PreviewProduct = "azclips/public-preview";
-
-    public static void EnsureClientRequestId(HttpRequestMessage request)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-        if (!request.Headers.Contains(ClientRequestIdHeaderName))
-        {
-            request.Headers.TryAddWithoutValidation(ClientRequestIdHeaderName, Guid.NewGuid().ToString());
-        }
-    }
 
     public static void EnsureUserAgent(HttpRequestMessage request, string? userAgent)
     {

@@ -29,7 +29,7 @@ public class SubscriptionServiceLookupTests
             Assert.Equal("Bearer", request.Headers.Authorization?.Scheme);
             Assert.Equal("unit-test-token", request.Headers.Authorization?.Parameter);
             Assert.True(Guid.TryParse(
-                Assert.Single(request.Headers.GetValues(RequestHeaderStamping.ClientRequestIdHeaderName)), out _));
+                Assert.Single(request.Headers.GetValues(RequestCorrelation.ClientRequestIdHeaderName)), out _));
             return JsonResponse($$"""
                 {"subscriptionId":"{{SubscriptionId}}","displayName":"Test subscription","state":"Enabled"}
                 """);
@@ -49,7 +49,7 @@ public class SubscriptionServiceLookupTests
         var requestIds = new List<string>();
         using var http = new HttpClient(new StubHandler(request =>
         {
-            var requestId = Assert.Single(request.Headers.GetValues(RequestHeaderStamping.ClientRequestIdHeaderName));
+            var requestId = Assert.Single(request.Headers.GetValues(RequestCorrelation.ClientRequestIdHeaderName));
             Assert.True(Guid.TryParse(requestId, out _));
             requestIds.Add(requestId);
             Assert.Equal(HttpMethod.Get, request.Method);
@@ -224,7 +224,7 @@ public class SubscriptionServiceLookupTests
         string? capturedUserAgent = null;
         using var http = new HttpClient(new StubHandler(request =>
         {
-            Assert.True(Guid.TryParse(Assert.Single(request.Headers.GetValues(RequestHeaderStamping.ClientRequestIdHeaderName)), out _));
+            Assert.True(Guid.TryParse(Assert.Single(request.Headers.GetValues(RequestCorrelation.ClientRequestIdHeaderName)), out _));
             capturedUserAgent = request.Headers.UserAgent.ToString();
             return JsonResponse("""{"value":[]}""");
         }));

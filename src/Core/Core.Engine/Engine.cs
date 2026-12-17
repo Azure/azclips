@@ -151,7 +151,9 @@ namespace Core.Engine
                 OutputHandler: outputHandler,
                 Profile:session.Profile
             );
-            httpPipeline.Prepend(httpPipelineService.HttpAddRequestHeadersStep);
+            httpPipeline.Prepend(httpPipelineService.HttpAddUserAgentStep);
+            // Prepend last so correlation is available to User-Agent and other downstream handlers.
+            httpPipeline.Prepend(httpPipelineService.HttpAddClientRequestIdStep);
             // trace every http request message, record/playback request during test
             httpPipeline.Append(httpPipelineService.HttpRequestMessageTracingStep);
             // passthrough by default, terminate during client mocking

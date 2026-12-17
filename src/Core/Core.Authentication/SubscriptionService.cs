@@ -164,8 +164,8 @@ public class SubscriptionService(HttpClient httpClient, ILoggingService logger, 
     {
         var request = new HttpRequestMessage(method, uri);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-        RequestHeaderStamping.EnsureClientRequestId(request);
-        RequestHeaderStamping.EnsureUserAgent(request, userAgentProvider.UserAgent);
+        RequestCorrelation.EnsureClientRequestId(request);
+        RequestUserAgent.EnsureUserAgent(request, userAgentProvider.UserAgent);
         return request;
     }
 

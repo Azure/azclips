@@ -33,7 +33,7 @@ public class SubscriptionServiceTenantResolutionTests
             Assert.Equal("Bearer", request.Headers.Authorization?.Scheme);
             Assert.Equal("home-token", request.Headers.Authorization?.Parameter);
             Assert.True(Guid.TryParse(
-                Assert.Single(request.Headers.GetValues(RequestHeaderStamping.ClientRequestIdHeaderName)), out _));
+                Assert.Single(request.Headers.GetValues(RequestCorrelation.ClientRequestIdHeaderName)), out _));
             var response = new HttpResponseMessage(HttpStatusCode.Unauthorized);
             response.Headers.TryAddWithoutValidation(
                 "WWW-Authenticate",
@@ -55,7 +55,7 @@ public class SubscriptionServiceTenantResolutionTests
             Assert.Equal("Bearer", request.Headers.Authorization?.Scheme);
             Assert.Equal("home-token", request.Headers.Authorization?.Parameter);
             Assert.True(Guid.TryParse(
-                Assert.Single(request.Headers.GetValues(RequestHeaderStamping.ClientRequestIdHeaderName)), out _));
+                Assert.Single(request.Headers.GetValues(RequestCorrelation.ClientRequestIdHeaderName)), out _));
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent(
