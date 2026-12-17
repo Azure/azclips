@@ -97,7 +97,7 @@ internal static class RunReportWriter
                 : E(Missing);
             html.AppendLine(
                 $"<details class=\"case {rowClass}\"><summary class=\"case-row\">" +
-                $"<span class=\"name\" title=\"{E(record.Key)}\">{E(ShortName(record))}</span>" +
+                $"<span class=\"name\" title=\"{E(record.Key)}\">{E(ShortName(record.DisplayName, record.Platform))}</span>" +
                 RangeChart.Glyph(record, scale) +
                 $"<span class=\"num\">{meanSd}</span>" +
                 $"<span class=\"num\">{E(Stat(record, s => Format.Duration(s.Median)))}</span>" +
@@ -107,15 +107,6 @@ internal static class RunReportWriter
                 $"<div><dt>Evidence</dt><dd>{Links(record, runHref)}</dd></div></dl></details>");
         }
         html.AppendLine("</div>");
-    }
-
-    /// <summary>The display name without its platform prefix (<c>CLI: </c>), which the section heading already shows.</summary>
-    internal static string ShortName(CaseRecord record)
-    {
-        var prefix = record.Platform + ": ";
-        return record.DisplayName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && record.DisplayName.Length > prefix.Length
-            ? record.DisplayName[prefix.Length..]
-            : record.DisplayName;
     }
 
     internal static string OutcomeLabel(CaseOutcome outcome) => outcome switch
