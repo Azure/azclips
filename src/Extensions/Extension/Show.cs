@@ -64,10 +64,9 @@ public class ShowExtensionProcessor : IProcessor
     }
 
     /// <summary>
-    /// Pure projection helper for <c>extension show</c>. Surfaces v2
-    /// <see cref="ExtensionRegistryEntry.Namespaces"/> alongside the legacy single
-    /// <see cref="ExtensionRegistryEntry.Verb"/>; falls back to the singleton verb when
-    /// <c>Namespaces</c> is empty (legacy v1 entries) so the field is always populated.
+    /// Pure projection helper for <c>extension show</c>. Surfaces all discovered
+    /// <see cref="ExtensionRegistryEntry.Namespaces"/> and falls back to the single
+    /// <see cref="ExtensionRegistryEntry.Verb"/> when no namespace list is available.
     /// </summary>
     public static object BuildResult(string packageId, ExtensionRegistryEntry entry)
     {

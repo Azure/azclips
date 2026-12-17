@@ -164,7 +164,7 @@ public class RemoveExtensionProcessor : IProcessor
         ArgumentException.ThrowIfNullOrWhiteSpace(installRoot);
         ArgumentNullException.ThrowIfNull(fileRegistry);
 
-        var discovered = new ExtensionRegistry { SchemaVersion = ExtensionRegistry.CurrentSchemaVersion };
+        var discovered = new ExtensionRegistry();
 
         if (!Directory.Exists(installRoot))
         {

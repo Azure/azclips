@@ -9,37 +9,16 @@ using System.Text.Json.Serialization;
 namespace Core.Extensions
 {
     /// <summary>
-    /// Root document persisted at <c>~/.azclips/extensions/registry.json</c>.
-    /// Tracks every installed (non-built-in) extension. Built-ins live in the host's static seed.
+    /// Registry of extension preferences persisted at <c>~/.azclips/extensions/registry.json</c>.
+    /// Built-in extensions live in the host's static seed.
     /// </summary>
-    /// <remarks>
-    /// Each entry carries a <c>contributions</c> list of <c>(verb, path)</c> pairs and a
-    /// derived <c>namespaces</c> field. The reader tolerates legacy v1 entries (single
-    /// <c>verb</c> field, no contributions).
-    /// </remarks>
     public sealed class ExtensionRegistry
     {
-        /// <summary>
-        /// Schema version. Bumped on breaking changes to the on-disk shape.
-        /// </summary>
-        [JsonPropertyName("schemaVersion")]
-        public int SchemaVersion { get; set; } = CurrentSchemaVersion;
-
         /// <summary>
         /// Map from NuGet package id (e.g. <c>Microsoft.Azure.Azclips.Extensions.Compute</c>) to entry.
         /// </summary>
         [JsonPropertyName("extensions")]
         public Dictionary<string, ExtensionRegistryEntry> Extensions { get; set; } = new(StringComparer.OrdinalIgnoreCase);
-
-        /// <summary>
-        /// The schema version this codebase writes and accepts on read.
-        /// </summary>
-        /// <remarks>
-        /// v1: single <c>verb</c> field per entry. v2: <c>contributions</c> list of
-        /// <c>(verb, path)</c> leaves plus a derived <c>namespaces</c> list. v1 entries are read
-        /// tolerantly and synthesized into a single <c>(verb, "")</c> contribution.
-        /// </remarks>
-        public const int CurrentSchemaVersion = 2;
     }
 
     /// <summary>
@@ -62,21 +41,15 @@ namespace Core.Extensions
     }
 
     /// <summary>
-    /// A single installed extension's persisted state.
+    /// A single extension's persisted preferences and runtime discovery metadata.
     /// </summary>
     public sealed class ExtensionRegistryEntry
     {
         /// <summary>
-        /// Legacy v1 field: top-level verb this extension claims. Retained for back-compat —
-        /// v2 entries synthesize a single <c>(Verb, "")</c> <see cref="Contributions"/> when this is set
-        /// and no contributions are present. New v2-only entries leave this null and rely on
-        /// <see cref="Contributions"/>.
-        /// 
-        /// DEPRECATED in §5.2: No longer written to registry.json; only read for legacy v1 entries.
-        /// Verbs are derived from discovery at runtime. This field is kept for read-side compat only.
+        /// First top-level namespace contributed by the discovered extension.
+        /// Runtime-only; legacy values in registry files are ignored.
         /// </summary>
-        [JsonPropertyName("verb")]
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWriting)]
+        [JsonIgnore(Condition = JsonIgnoreCondition.Always)]
         public string? Verb { get; set; }
 
         /// <summary>
@@ -104,26 +77,17 @@ namespace Core.Extensions
         public DateTimeOffset InstalledAt { get; set; }
 
         /// <summary>
-        /// v2: the set of <c>(verb, path)</c> leaves this extension contributes. v1 entries are
-        /// normalized into a single-element list with <c>Path = ""</c> on load.
-        /// 
-        /// DEPRECATED in §5.2: No longer written to registry.json; derived from discovery at runtime.
-        /// Kept for read-side compat with existing registry files (v2 entries). New writes never set this.
+        /// The set of <c>(verb, path)</c> leaves this discovered extension contributes.
+        /// Runtime-only; legacy values in registry files are ignored.
         /// </summary>
-        [JsonPropertyName("contributions")]
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWriting)]
+        [JsonIgnore(Condition = JsonIgnoreCondition.Always)]
         public List<Contribution> Contributions { get; set; } = new();
 
         /// <summary>
-        /// v2: derived list of distinct top-level namespaces this extension contributes to. Always
-        /// re-derived from <see cref="Contributions"/> before write; persisted for read-side ergonomics
-        /// (e.g. <c>extension list --by-verb</c>) without forcing readers to scan contributions.
-        /// 
-        /// DEPRECATED in §5.2: No longer written to registry.json; derived from discovery at runtime.
-        /// Kept for read-side compat with existing registry files. New writes never set this.
+        /// Distinct top-level namespaces this discovered extension contributes to.
+        /// Runtime-only; legacy values in registry files are ignored.
         /// </summary>
-        [JsonPropertyName("namespaces")]
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWriting)]
+        [JsonIgnore(Condition = JsonIgnoreCondition.Always)]
         public List<string> Namespaces { get; set; } = new();
 
         /// <summary>
