@@ -107,7 +107,9 @@ that section filtering is not supported online and opens the full topic. Use
 Commands or groups without an online URL are named in an explanation and fall
 back to terminal help, as does root help.
 An invalid URL or failed browser handoff produces an error with a terminal-help
-hint. Invalid preference values surface only when explicit help needs the
+hint. Authored URLs must be well-formed; malformed text isn't silently repaired.
+Preference writes accept only `terminal` or `online`, not JSON `null`; delete the
+override to restore the default. Invalid stored preference values surface only when explicit help needs the
 preference; `--help output=terminal` bypasses it. Reset the preference with:
 
 ```powershell

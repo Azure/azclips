@@ -23,7 +23,7 @@ public sealed class CliClientOptions
 
 public sealed class CliHelpOptions
 {
-    [ConfigurationKey("output", Description = "Default destination for explicitly requested CLI help. Automatic help always stays in the terminal.", AllowedValues = ["terminal", "online"])]
+    [ConfigurationKey("output", Description = "Default destination for explicitly requested CLI help. Automatic help always stays in the terminal.", AllowedValues = ["terminal", "online"], IsRequired = true)]
     public string Output { get; set; } = "terminal";
 }
 

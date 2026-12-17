@@ -149,7 +149,8 @@ the page has loaded.
 
 `IHelpBrowserLauncher` isolates OS handoff for tests. The production launcher uses
 `Process.Start` with `UseShellExecute`, accepts only prevalidated absolute HTTPS
-URIs, and the renderer disposes the returned handle without waiting. A null result
+URIs whose original strings are well-formed (not silently repaired by URI
+canonicalization), and the renderer disposes the returned handle without waiting. A null result
 or startup failure is an actionable error containing the URL and
 `--help output=terminal` hint. No HTTP probe or resource operation is performed.
 Redirected stdout does not suppress launch; successful handoff prints a concise

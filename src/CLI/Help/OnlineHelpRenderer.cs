@@ -36,6 +36,7 @@ internal sealed class OnlineHelpRenderer(
             return [$"Online help is not available for '{invocation}'. Showing terminal help.", .. renderTerminal()];
         }
         if (!Uri.TryCreate(onlineVersion, UriKind.Absolute, out var destination) ||
+            !destination.IsWellFormedOriginalString() ||
             destination.Scheme != Uri.UriSchemeHttps || string.IsNullOrEmpty(destination.Host))
         {
             throw AzclipsErrorException.InvalidInput(

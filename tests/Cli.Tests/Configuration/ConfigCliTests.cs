@@ -605,6 +605,24 @@ public class ConfigCliTests
     }
 
     [Fact]
+    public void CliHelpPreference_RejectsNullWithoutChangingConfiguration_AndStillAllowsDeletion()
+    {
+        using var fixture = new ConfigCommandFixture();
+        const string key = "clients.cli.help.output";
+        fixture.ExecuteCli(["config", "set", "--key", key, "--value", "online"]);
+
+        var exception = Assert.Throws<InvalidInputException>(() =>
+            fixture.ExecuteCli(["config", "set", "--key", key, "--value", "null"]));
+
+        Assert.Equal($"Value for '{key}' cannot be null.", exception.Message);
+        Assert.Equal(2, exception.ExitCode);
+        AssertConfigEntry(fixture.ExecuteCli(["config", "get", key]), key, "online", "global config");
+
+        fixture.ExecuteCli(["config", "delete", key]);
+        AssertConfigEntry(fixture.ExecuteCli(["config", "get", key]), key, "terminal", "default");
+    }
+
+    [Fact]
     public void CliInvocation_ShouldResolveDefaultsNamespace()
     {
         using var fixture = new ConfigCommandFixture();

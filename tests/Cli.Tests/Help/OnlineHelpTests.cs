@@ -98,6 +98,9 @@ public class OnlineHelpTests
     [InlineData("javascript:alert(1)")]
     [InlineData("/relative/help")]
     [InlineData("not a url")]
+    [InlineData("https://example.test/help page")]
+    [InlineData("https://example.test/help%ZZ")]
+    [InlineData("https://example.test\\help")]
     public void InvalidUrl_IsRejectedBeforeLaunch(string url)
     {
         var browser = UnexpectedBrowser();
@@ -107,6 +110,26 @@ public class OnlineHelpTests
 
         Assert.Contains("absolute HTTPS", error.Message);
         Assert.Contains("--help output=terminal", error.Message);
+    }
+
+    [Theory]
+    [InlineData("https://example.test/help%20page?view=preview#command")]
+    [InlineData("https://example.test/help?name=a%26b#examples")]
+    public void WellFormedEscapedUrl_IsLaunchedUnchanged(string url)
+    {
+        var launches = 0;
+        var browser = new StubHelpBrowserLauncher(uri =>
+        {
+            Assert.Equal(url, uri.AbsoluteUri);
+            launches++;
+            return new Mock<IDisposable>().Object;
+        });
+        var renderer = new OnlineHelpRenderer(new RuntimeHelpRenderer(), browser, false);
+
+        var lines = renderer.RenderCommand(Command(url), null);
+
+        Assert.Equal(1, launches);
+        Assert.Equal([$"A web browser has been opened for 'az vm create' at {url}."], lines);
     }
 
     [Theory]
