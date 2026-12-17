@@ -9,7 +9,8 @@ namespace Azclips.Perf.Tool.Report;
 
 /// <summary>
 /// The single-run report: the comparison report's layout and conventions with one value column.
-/// Expands platform → extension → benchmark → diagnostics. Failed and not-run cases show
+/// Expands platform → extension → benchmark → diagnostics; each extension opens with a
+/// <see cref="RangeChart"/>. Failed and not-run cases show
 /// <see cref="HtmlParts.Missing"/>, never a zero.
 /// </summary>
 internal static class RunReportWriter
@@ -39,8 +40,13 @@ internal static class RunReportWriter
             html.AppendLine($"<details open><summary><h2>{E(platform.Key)} — {E(Counts(platform.ToArray()))}</h2></summary>");
             foreach (var extension in platform.GroupBy(c => c.Extension, StringComparer.OrdinalIgnoreCase))
             {
-                html.AppendLine($"<details open class=\"extension\"><summary><h3>{E(extension.Key)} — {E(Counts(extension.ToArray()))}</h3></summary>");
-                AppendCases(html, extension.ToArray(), runHref);
+                var cases = extension.ToArray();
+                html.AppendLine($"<details open class=\"extension\"><summary><h3>{E(extension.Key)} — {E(Counts(cases))}</h3></summary>");
+                if (RangeChart.Render(cases) is { Length: > 0 } chart)
+                {
+                    html.AppendLine(chart);
+                }
+                AppendCases(html, cases, runHref);
                 html.AppendLine("</details>");
             }
             html.AppendLine("</details>");
@@ -66,6 +72,10 @@ internal static class RunReportWriter
         }
         html.AppendLine("</tbody></table>")
             .AppendLine("<p>Only selected cases are recorded.</p>");
+        if (run.Cases.Any(c => c.Statistics is not null))
+        {
+            html.AppendLine("<p class=\"key\">Charts: bar = mean, whisker = min–max, tick = median, slowest first. Hover a row for its numbers.</p>");
+        }
     }
 
     private static void AppendCases(StringBuilder html, IReadOnlyList<CaseRecord> cases, string runHref)
@@ -106,7 +116,7 @@ internal static class RunReportWriter
         return string.Join(" · ", parts);
     }
 
-    private static string OutcomeLabel(CaseOutcome outcome) => outcome switch
+    internal static string OutcomeLabel(CaseOutcome outcome) => outcome switch
     {
         CaseOutcome.Succeeded => "Succeeded",
         CaseOutcome.Failed => "Failed",

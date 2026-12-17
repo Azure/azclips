@@ -37,6 +37,8 @@ internal static class HtmlParts
         tr.failed td:last-child, tr.incompatible td:last-child { background: #fff8c5; }
         tr.unmatched td { color: #656d76; }
         tr.diagnostics > td { border-top: none; }
+        svg.range { display: block; max-width: 100%; height: auto; margin: .5rem 0; }
+        .key { color: #656d76; font-size: .9rem; }
         """;
 
     /// <summary>The rows of the run table, in display order.</summary>

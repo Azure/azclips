@@ -85,7 +85,9 @@ cases that failed, and incompatible cases are listed without a delta. Conclusion
 compared cases. There is no suite total.
 
 `open <name>` shows one run in the same layout: mean ± SD, median, CV and outcome for each
-benchmark, with expandable diagnostics. Failed and not-run cases show `—`, never a zero. `run`
+benchmark, with expandable diagnostics. Each extension opens with a chart of its cases, slowest
+first: a bar from zero to the mean, a min–max whisker and a median tick. Failed and not-run cases
+show `—` in the tables and a labelled row without a bar in the chart, never a zero. `run`
 does not create a report; use `open` or `compare` afterwards.
 
 Local runs use 10 warmup and 10 measured iterations, set at the top of `tools\Perf\perf.ps1`; the
