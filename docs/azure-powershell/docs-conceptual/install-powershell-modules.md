@@ -26,16 +26,14 @@ Check your version with `$PSVersionTable.PSVersion`. Install or update PowerShel
 
 ## Install with the bootstrap
 
-All steps below run in **PowerShell 7.6+**.
-
-The bootstrap checks the GitHub release URL and SHA256 digest, extracts only expected files, and invokes the bundled module installer. It doesn't require a separate `tar` command.
+Run this command in **PowerShell 7.6+** to download, verify, and install the latest release automatically.
 
 ```powershell
 # Linux / macOS / WSL / Windows (PowerShell 7.6+)
 irm https://raw.githubusercontent.com/Azure/azclips/main/install/azps-install.ps1 -ErrorAction Stop | iex
 ```
 
-The bootstrap installs the `Az` roll-up and its dependencies for the current user by default. It uses a unique temporary local PSRepository and removes that repository and the extracted files afterward.
+The bootstrap checks the GitHub release URL and SHA256 digest before extracting the bundle. It installs the `Az` roll-up and its dependencies for the current user, then removes the temporary repository and files. You don't need a separate `tar` command.
 
 ### Alternative: download and run
 
@@ -70,18 +68,25 @@ Example — install just the Compute module for all users:
 
 ## Manual / offline installation
 
-Download `azps-cmdlets-<version>.tar.gz` from [GitHub Releases](https://github.com/Azure/azclips/releases). Copy the asset's SHA256 digest from the release page (without `sha256:`) and replace `<sha256>` below. Use a fresh extraction directory for each release:
+If the target machine has internet access, use the [one-command install](#install-with-the-bootstrap) instead.
+
+For offline installation, download the `azps-cmdlets-*.tar.gz` bundle from [GitHub Releases](https://github.com/Azure/azclips/releases) and transfer it to an empty folder on the target machine. Keep the release page open on the connected machine for the next step.
+
+> [!IMPORTANT]
+> Before extracting, run `(Get-FileHash ./azps-cmdlets-*.tar.gz -Algorithm SHA256).Hash` in that folder and compare the result with the SHA256 digest on the release page. If they don't match, stop. The bootstrap does this check automatically.
+
+From the same folder, run these commands in PowerShell 7.6+ with `tar` available:
 
 ```powershell
-$bundle = Get-Item -LiteralPath './azps-cmdlets-<version>.tar.gz' -ErrorAction Stop
-if ((Get-FileHash -LiteralPath $bundle.FullName -Algorithm SHA256).Hash -ne '<sha256>') { throw 'Bundle SHA256 mismatch.' }
+$bundle = @(Get-ChildItem -File -Filter 'azps-cmdlets-*.tar.gz')
+if ($bundle.Count -ne 1) { throw 'Expected exactly one PowerShell bundle in this folder.' }
 New-Item -ItemType Directory -Path azps-cmdlets -ErrorAction Stop | Out-Null
-tar -xzf $bundle.FullName -C azps-cmdlets
+tar -xzf $bundle[0].FullName -C azps-cmdlets
 if ($LASTEXITCODE -ne 0) { throw 'PowerShell bundle extraction failed.' }
 ./azps-cmdlets/InstallModule.ps1
 ```
 
-Replace `<version>` with the downloaded filename's version. The checksum covers the archive, not changes made after extraction. Run the bundled helper only from the fresh, unmodified directory. It accepts the same module/version/scope parameters and removes its temporary repository automatically. You can then remove the extraction directory.
+The helper accepts the same module, version, and scope options as the bootstrap. It removes its temporary repository automatically. You can then remove the extraction directory.
 
 ## Verify
 
