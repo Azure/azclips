@@ -151,6 +151,7 @@ namespace Core.Engine
                 OutputHandler: outputHandler,
                 Profile:session.Profile
             );
+            // Stamp the User-Agent header before the retry handlers run.
             httpPipeline.Prepend(httpPipelineService.HttpAddUserAgentStep);
             // Prepend last so correlation is available to User-Agent and other downstream handlers.
             httpPipeline.Prepend(httpPipelineService.HttpAddClientRequestIdStep);

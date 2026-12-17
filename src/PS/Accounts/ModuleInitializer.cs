@@ -30,8 +30,12 @@ public class ModuleInitializer : IModuleAssemblyInitializer, IModuleAssemblyClea
                 services.AddSingleton<IArgumentParsingProvider, PSArgumentParsingProvider>();
                 services.AddSingleton<ITelemetryProvider, PSTelemetryProvider>();
                 services.AddSingleton<IProductVersionProvider, PSVersionProvider>();
-                services.AddSingleton<IUserAgentProvider>(sp => new UserAgentProvider(
-                    RequestUserAgent.ForPowerShell(sp.GetRequiredService<IProductVersionProvider>().ProductVersion)));
+                services.AddSingleton<IUserAgentProvider>(sp =>
+                {
+                    var version = sp.GetRequiredService<IProductVersionProvider>().ProductVersion;
+                    ArgumentNullException.ThrowIfNull(version);
+                    return new UserAgentProvider($"AzurePowershell/{version} {UserAgentProvider.PreviewProduct}");
+                });
             });
             AzclipsServiceProvider.Initialize(
                 new ClientMetadata(ClientType.PowerShell, FirstPartyApplicationId));

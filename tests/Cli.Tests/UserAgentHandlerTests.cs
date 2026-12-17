@@ -150,7 +150,8 @@ public class UserAgentHandlerTests
         var services = new ServiceCollection().RegisterRuntimeServices();
         if (cliVersion is not null)
         {
-            services.AddSingleton<IUserAgentProvider>(new UserAgentProvider(RequestUserAgent.ForCli(cliVersion)));
+            services.AddSingleton<IUserAgentProvider>(
+                new UserAgentProvider($"AZURECLI/{cliVersion} {UserAgentProvider.PreviewProduct}"));
         }
 
         return services.BuildServiceProvider();

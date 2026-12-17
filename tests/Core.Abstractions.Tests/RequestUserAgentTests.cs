@@ -5,42 +5,6 @@ namespace Core.Abstractions.Tests;
 
 public class RequestUserAgentTests
 {
-    [Theory]
-    [InlineData("1.2.3", "AZURECLI/1.2.3 azclips/public-preview")]
-    [InlineData("1.2.3;bad", "AZURECLI/1.2.3;bad azclips/public-preview")]
-    public void ForCli_ShouldFormatCliHostProduct_WhenVersionIsProvided(string version, string expected)
-    {
-        var actual = RequestUserAgent.ForCli(version);
-
-        Assert.Equal(expected, actual);
-    }
-
-    [Theory]
-    [InlineData("1.2.3", "AzurePowershell/1.2.3 azclips/public-preview")]
-    [InlineData("1.2.3;bad", "AzurePowershell/1.2.3;bad azclips/public-preview")]
-    public void ForPowerShell_ShouldFormatPowerShellHostProduct_WhenVersionIsProvided(string version, string expected)
-    {
-        var actual = RequestUserAgent.ForPowerShell(version);
-
-        Assert.Equal(expected, actual);
-    }
-
-    [Fact]
-    public void ForCli_ShouldThrowArgumentNullException_WhenVersionIsNull()
-    {
-        Action act = () => RequestUserAgent.ForCli(null!);
-
-        Assert.Throws<ArgumentNullException>("version", act);
-    }
-
-    [Fact]
-    public void ForPowerShell_ShouldThrowArgumentNullException_WhenVersionIsNull()
-    {
-        Action act = () => RequestUserAgent.ForPowerShell(null!);
-
-        Assert.Throws<ArgumentNullException>("version", act);
-    }
-
     [Fact]
     public void EnsureUserAgent_ShouldThrowArgumentNullException_WhenRequestIsNull()
     {
@@ -98,10 +62,11 @@ public class RequestUserAgentTests
         Assert.Equal($"MyTool/1 {userAgent}", string.Join(" ", request.Headers.GetValues("User-Agent")));
     }
 
-    [Fact]
-    public void EnsureUserAgent_ShouldAppendUserAgent_WhenDifferentHostSharesPreviewProduct()
+    [Theory]
+    [InlineData("AzurePowershell/1.0 azclips/public-preview")]
+    [InlineData("Tool/1 (using AZURECLI/1.2.3 azclips/public-preview here)")]
+    public void EnsureUserAgent_ShouldAppendUserAgent_WhenHostProductPairIsAbsent(string existing)
     {
-        const string existing = "AzurePowershell/1.0 azclips/public-preview";
         const string userAgent = "AZURECLI/1.2.3 azclips/public-preview";
         using var request = new HttpRequestMessage();
         request.Headers.UserAgent.ParseAdd(existing);

@@ -98,8 +98,12 @@ public class Program
                 services.AddSingleton<ITelemetryProvider, CLITelemetryProvider>();
                 services.AddSingleton<ITelemetryLayerScopeFactory, TelemetryLayerScopeFactory>();
                 services.AddSingleton<ICommandTelemetryContext, CommandTelemetryContext>();
-                services.AddSingleton<IUserAgentProvider>(sp => new UserAgentProvider(
-                    RequestUserAgent.ForCli(sp.GetRequiredService<IProductVersionProvider>().ProductVersion)));
+                services.AddSingleton<IUserAgentProvider>(sp =>
+                {
+                    var version = sp.GetRequiredService<IProductVersionProvider>().ProductVersion;
+                    ArgumentNullException.ThrowIfNull(version);
+                    return new UserAgentProvider($"AZURECLI/{version} {UserAgentProvider.PreviewProduct}");
+                });
             });
             AzclipsServiceProvider.Initialize(new ClientMetadata(_clientType, FirstPartyApplicationId));
         }

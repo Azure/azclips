@@ -275,7 +275,7 @@ public class SubscriptionServiceLookupTests
             .AddSingleton(Mock.Of<ILoggingService>())
             .AddSingleton(version.Object)
             .AddSingleton<IUserAgentProvider>(sp => new UserAgentProvider(
-                RequestUserAgent.ForCli(sp.GetRequiredService<IProductVersionProvider>().ProductVersion)));
+                $"AZURECLI/{sp.GetRequiredService<IProductVersionProvider>().ProductVersion} {UserAgentProvider.PreviewProduct}"));
         return (services.BuildServiceProvider(), http, version, () => capturedUserAgent);
     }
 
