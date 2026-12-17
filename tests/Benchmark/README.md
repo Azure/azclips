@@ -93,10 +93,11 @@ median tick), then mean ± SD, median and CV. Click a row for its diagnostics. F
 cases come last and show their outcome and `—`, never a zero. `run`
 does not create a report; use `open` or `compare` afterwards.
 
-Local runs use 10 warmup and 10 measured iterations, set at the top of `tools\Perf\perf.ps1`; the
-threshold is `CaseComparer.ThresholdPercent`. Edit them by hand. With the default 10/10 counts,
-verdicts are noisy, so raise `$WarmupCount` and `$IterationCount` in `tools\Perf\perf.ps1` before
-relying on a result for a decision. Benchmarks still measure client
+Local runs default to 100 warmup and 100 measured iterations per case; change them for one run with
+`-WarmupCount <n>` and `-IterationCount <n>`. The threshold is `CaseComparer.ThresholdPercent`.
+Benchmarks are always subject to noise. Fewer iterations finish sooner but are noisier, so `run`
+ends with a warning when either count is below 100: treat such results as rough observations and
+rerun with the defaults (or more) before relying on a result for a decision. Benchmarks still measure client
 overhead only: HTTP is stubbed and authentication comes from a seeded cache (see below).
 
 

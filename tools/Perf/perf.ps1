@@ -22,6 +22,15 @@ cache. See tests/Benchmark/README.md.
 .EXAMPLE
 .\tools\Perf\perf.ps1 run after -Platform CLI -Extension Resources -Benchmark ListResourceGroups
 
+.PARAMETER WarmupCount
+run only. Warmup iterations per benchmark case. Defaults to 100. Fewer is faster but noisier.
+
+.PARAMETER IterationCount
+run only. Measured iterations per benchmark case. Defaults to 100. Fewer is faster but noisier.
+
+.EXAMPLE
+.\tools\Perf\perf.ps1 run quick -WarmupCount 10 -IterationCount 10
+
 .EXAMPLE
 .\tools\Perf\perf.ps1 compare before after
 
@@ -47,12 +56,19 @@ param(
 
     [string]$Extension,
 
-    [string]$Benchmark
+    [string]$Benchmark,
+
+    [ValidateRange(1, [int]::MaxValue)]
+    [int]$WarmupCount = 100,
+
+    [ValidateRange(1, [int]::MaxValue)]
+    [int]$IterationCount = 100
 )
 
-# Measurement counts for local runs. Edit by hand; without them, each class keeps its [MeasurementCounts].
-$WarmupCount = 10
-$IterationCount = 10
+# Keep in sync with the -WarmupCount and -IterationCount defaults above.
+$DefaultMeasurementCount = 100
+# The counts have defaults, so compare and open check whether they were passed, not their values.
+$countsPassed = $PSBoundParameters.ContainsKey('WarmupCount') -or $PSBoundParameters.ContainsKey('IterationCount')
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -78,6 +94,10 @@ function Get-SdkVersion([string]$SourceRoot) {
     finally {
         Pop-Location
     }
+}
+
+function Test-RunOnlyParameter {
+    $Ref -or $Platform -or $Extension -or $Benchmark -or $countsPassed
 }
 
 function New-PerfReportPath([string]$Stem) {
@@ -178,6 +198,12 @@ function Invoke-Run {
         if ($unsuccessful.Count -eq 0 -and $hostExit -ne 0) {
             Write-Warning "The benchmark host exited $hostExit although every case succeeded. See $(Join-Path $final 'logs/host.log')"
         }
+        if ($WarmupCount -lt $DefaultMeasurementCount -or $IterationCount -lt $DefaultMeasurementCount) {
+            Write-Warning ("This run used $WarmupCount warmup and $IterationCount measured iterations, fewer than the default " +
+                "$DefaultMeasurementCount of each. Benchmarks are always subject to noise, and fewer iterations make that worse: " +
+                'treat these numbers as a rough observation, not proof of a regression or improvement. Rerun with the ' +
+                'defaults (or more) before relying on them.')
+        }
         return [int]($unsuccessful.Count -gt 0)
     }
     finally {
@@ -202,8 +228,8 @@ function Invoke-Compare {
     if (-not $Second) {
         throw 'compare takes two run names: compare <before> <after>.'
     }
-    if ($Ref -or $Platform -or $Extension -or $Benchmark) {
-        throw 'compare takes no -Ref, -Platform, -Extension or -Benchmark.'
+    if (Test-RunOnlyParameter) {
+        throw 'compare takes no -Ref, -Platform, -Extension, -Benchmark, -WarmupCount or -IterationCount.'
     }
     foreach ($runName in $First, $Second) {
         Assert-PerfRunExists -RunsRoot $runsRoot -Name $runName
@@ -220,8 +246,8 @@ function Invoke-Open {
     if ($Second) {
         throw "open takes one run name; got '$First' and '$Second'."
     }
-    if ($Ref -or $Platform -or $Extension -or $Benchmark) {
-        throw 'open takes no -Ref, -Platform, -Extension or -Benchmark.'
+    if (Test-RunOnlyParameter) {
+        throw 'open takes no -Ref, -Platform, -Extension, -Benchmark, -WarmupCount or -IterationCount.'
     }
     Assert-PerfRunExists -RunsRoot $runsRoot -Name $First
 
