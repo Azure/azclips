@@ -165,6 +165,7 @@ public class SubscriptionService(HttpClient httpClient, ILoggingService logger, 
         var request = new HttpRequestMessage(method, uri);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         RequestCorrelation.EnsureClientRequestId(request);
+        // Temporary: this client bypasses the HTTP pipeline, so it applies the host User-Agent itself.
         RequestUserAgent.EnsureUserAgent(request, userAgentProvider.UserAgent);
         return request;
     }

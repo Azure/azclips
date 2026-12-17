@@ -114,7 +114,7 @@ public class SubscriptionServiceTenantResolutionTests
     }
 
     [Fact]
-    public async Task ResolveSubscriptionTenantAsync_AppliesUserAgent()
+    public async Task ResolveSubscriptionTenantAsync_ShouldApplyUserAgent_WhenProviderSuppliesValue()
     {
         string? capturedUserAgent = null;
         var service = CreateService(request =>

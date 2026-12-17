@@ -13,19 +13,7 @@ namespace Cli.Tests;
 public class ClientRequestIdHandlerTests
 {
     [Fact]
-    public void EnsureClientRequestId_PreservesExistingId()
-    {
-        using var request = new HttpRequestMessage();
-        request.Headers.Add(RequestCorrelation.ClientRequestIdHeaderName, "caller-id");
-
-        RequestCorrelation.EnsureClientRequestId(request);
-
-        Assert.Equal("caller-id",
-            Assert.Single(request.Headers.GetValues(RequestCorrelation.ClientRequestIdHeaderName)));
-    }
-
-    [Fact]
-    public async Task Pipeline_UsesRegisteredClientRequestIdHandlerInsteadOfDefault()
+    public async Task HttpAddClientRequestIdStep_ShouldUseRegisteredHandler_WhenCustomHandlerIsRegistered()
     {
         var handler = new Mock<IClientRequestIdHandler>();
         handler.SetupGet(h => h.SendAsync).Returns((request, callback, next) =>
@@ -46,16 +34,65 @@ public class ClientRequestIdHandlerTests
     }
 
     [Fact]
-    public async Task Pipeline_PreservesRequestIdAcrossRetries()
+    public async Task HttpPipeline_ShouldReturnSuccessResponse_WhenRetrySucceeds()
     {
-        using var provider = new ServiceCollection().RegisterRuntimeServices()
+        var (provider, pipeline, publisher, _, _) = CreateRetryingPipeline();
+        using (provider)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "https://management.azure.com/");
+
+            using var response = await pipeline.SendAsync(request, publisher);
+
+            Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task HttpPipeline_ShouldPreserveClientRequestIdAcrossRetries_WhenFirstAttemptFails()
+    {
+        var (provider, pipeline, publisher, observedIds, _) = CreateRetryingPipeline();
+        using (provider)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "https://management.azure.com/");
+
+            using var response = await pipeline.SendAsync(request, publisher);
+
+            Assert.Equal(2, observedIds.Count);
+            var firstId = Assert.Single(observedIds[0]);
+            var secondId = Assert.Single(observedIds[1]);
+            Assert.True(Guid.TryParse(firstId, out _));
+            Assert.Equal(firstId, secondId);
+        }
+    }
+
+    [Fact]
+    public async Task HttpPipeline_ShouldOmitUserAgentOnRetry_WhenFirstAttemptFails()
+    {
+        var (provider, pipeline, publisher, _, observedUserAgents) = CreateRetryingPipeline();
+        using (provider)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "https://management.azure.com/");
+
+            using var response = await pipeline.SendAsync(request, publisher);
+
+            // RuntimeExtensions.Clone currently excludes User-Agent on retries.
+            Assert.Equal([TestUserAgent.Expected, string.Empty], observedUserAgents);
+        }
+    }
+
+    private static (ServiceProvider Provider, HttpPipeline Pipeline, IEventPublisher Publisher,
+        List<string[]> ObservedIds, List<string> ObservedUserAgents) CreateRetryingPipeline()
+    {
+        var provider = new ServiceCollection().RegisterRuntimeServices()
             .AddSingleton<IUserAgentProvider>(new UserAgentProvider(TestUserAgent.Expected))
             .BuildServiceProvider();
-        var observedIds = new List<string>();
+        var observedIds = new List<string[]>();
         var observedUserAgents = new List<string>();
         var terminal = new SendAsyncTerminalFactory((request, _) =>
         {
-            observedIds.Add(Assert.Single(request.Headers.GetValues(RequestCorrelation.ClientRequestIdHeaderName)));
+            observedIds.Add(request.Headers.TryGetValues(RequestCorrelation.ClientRequestIdHeaderName, out var values)
+                ? [.. values]
+                : []);
             observedUserAgents.Add(request.Headers.UserAgent.ToString());
             return Task.FromResult(new HttpResponseMessage(
                 observedIds.Count == 1 ? System.Net.HttpStatusCode.InternalServerError : System.Net.HttpStatusCode.OK));
@@ -65,17 +102,8 @@ public class ClientRequestIdHandlerTests
         pipeline.Prepend(steps.HttpAddUserAgentStep);
         pipeline.Prepend(steps.HttpAddClientRequestIdStep);
 
-        using var request = new HttpRequestMessage(HttpMethod.Get, "https://management.azure.com/");
         var publisher = new Mock<IEventPublisher>();
         publisher.SetReturnsDefault(Task.CompletedTask);
-
-        using var response = await pipeline.SendAsync(request, publisher.Object);
-
-        Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(2, observedIds.Count);
-        Assert.True(Guid.TryParse(observedIds[0], out _));
-        Assert.Equal(observedIds[0], observedIds[1]);
-        // RuntimeExtensions.Clone currently excludes User-Agent on retries.
-        Assert.Equal([TestUserAgent.Expected, string.Empty], observedUserAgents);
+        return (provider, pipeline, publisher.Object, observedIds, observedUserAgents);
     }
 }

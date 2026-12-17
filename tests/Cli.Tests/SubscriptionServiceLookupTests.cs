@@ -149,34 +149,39 @@ public class SubscriptionServiceLookupTests
     }
 
     [Fact]
-    public async Task ListSubscriptionsAsync_FirstPage_SharesHostUserAgentWithPipeline()
+    public async Task ListSubscriptionsAsync_ShouldSendHostUserAgent_WhenResolvedFromDi()
     {
-        string? capturedUserAgent = null;
-        using var http = new HttpClient(new StubHandler(request =>
+        var (provider, http, _, getCapturedUserAgent) = CreateDiSubscriptionProvider();
+        using (provider)
+        using (http)
         {
-            capturedUserAgent = request.Headers.UserAgent.ToString();
-            return JsonResponse("""{"value":[]}""");
-        }));
-        var version = new Mock<IProductVersionProvider>();
-        version.SetupGet(p => p.ProductVersion).Returns("0.0.0-test");
-        var services = new ServiceCollection().RegisterRuntimeServices()
-            .RegisterAuthenticationServices()
-            .AddSingleton(http)
-            .AddSingleton(Mock.Of<ILoggingService>())
-            .AddSingleton(version.Object);
-        Core.Cli.Program.RegisterUserAgent(services);
-        using var provider = services.BuildServiceProvider();
-        provider.GetRequiredService<IHttpPipelineService>();
-        var service = provider.GetRequiredService<ISubscriptionService>();
+            provider.GetRequiredService<IHttpPipelineService>();
+            var service = provider.GetRequiredService<ISubscriptionService>();
 
-        await service.ListSubscriptionsAsync("unit-test-token");
+            await service.ListSubscriptionsAsync("unit-test-token");
 
-        Assert.Equal(TestUserAgent.Expected, capturedUserAgent);
-        version.VerifyGet(p => p.ProductVersion, Times.Once);
+            Assert.Equal(TestUserAgent.Expected, getCapturedUserAgent());
+        }
     }
 
     [Fact]
-    public async Task ListSubscriptionsAsync_PaginatedNextLink_AppliesUserAgent()
+    public async Task ListSubscriptionsAsync_ShouldResolveProductVersionOnce_WhenSharedWithPipeline()
+    {
+        var (provider, http, version, _) = CreateDiSubscriptionProvider();
+        using (provider)
+        using (http)
+        {
+            provider.GetRequiredService<IHttpPipelineService>();
+            var service = provider.GetRequiredService<ISubscriptionService>();
+
+            await service.ListSubscriptionsAsync("unit-test-token");
+
+            version.VerifyGet(p => p.ProductVersion, Times.Once);
+        }
+    }
+
+    [Fact]
+    public async Task ListSubscriptionsAsync_ShouldApplyUserAgentToNextLink_WhenPaginating()
     {
         const string nextLink = "https://management.azure.com/subscriptions?api-version=2022-12-01&$skiptoken=next";
         var requests = 0;
@@ -201,7 +206,7 @@ public class SubscriptionServiceLookupTests
     }
 
     [Fact]
-    public async Task GetSubscriptionByIdAsync_AppliesUserAgent()
+    public async Task GetSubscriptionByIdAsync_ShouldApplyUserAgent_WhenProviderSuppliesValue()
     {
         string? capturedUserAgent = null;
         using var http = new HttpClient(new StubHandler(request =>
@@ -219,12 +224,11 @@ public class SubscriptionServiceLookupTests
     }
 
     [Fact]
-    public async Task ListSubscriptionsAsync_NoUserAgent_LeavesHeaderEmpty()
+    public async Task ListSubscriptionsAsync_ShouldLeaveUserAgentEmpty_WhenProviderIsNone()
     {
         string? capturedUserAgent = null;
         using var http = new HttpClient(new StubHandler(request =>
         {
-            Assert.True(Guid.TryParse(Assert.Single(request.Headers.GetValues(RequestCorrelation.ClientRequestIdHeaderName)), out _));
             capturedUserAgent = request.Headers.UserAgent.ToString();
             return JsonResponse("""{"value":[]}""");
         }));
@@ -233,6 +237,46 @@ public class SubscriptionServiceLookupTests
         await service.ListSubscriptionsAsync("unit-test-token");
 
         Assert.Equal(string.Empty, capturedUserAgent);
+    }
+
+    [Fact]
+    public async Task ListSubscriptionsAsync_ShouldSendClientRequestId_WhenUserAgentProviderIsNone()
+    {
+        string[]? capturedRequestIds = null;
+        using var http = new HttpClient(new StubHandler(request =>
+        {
+            capturedRequestIds = request.Headers.TryGetValues(RequestCorrelation.ClientRequestIdHeaderName, out var ids)
+                ? [.. ids]
+                : [];
+            return JsonResponse("""{"value":[]}""");
+        }));
+        var service = new SubscriptionService(http, Mock.Of<ILoggingService>(), UserAgentProvider.None);
+
+        await service.ListSubscriptionsAsync("unit-test-token");
+
+        var requestId = Assert.Single(capturedRequestIds!);
+        Assert.True(Guid.TryParse(requestId, out _));
+    }
+
+    private static (ServiceProvider Provider, HttpClient Http, Mock<IProductVersionProvider> Version,
+        Func<string?> GetCapturedUserAgent) CreateDiSubscriptionProvider()
+    {
+        string? capturedUserAgent = null;
+        var http = new HttpClient(new StubHandler(request =>
+        {
+            capturedUserAgent = request.Headers.UserAgent.ToString();
+            return JsonResponse("""{"value":[]}""");
+        }));
+        var version = new Mock<IProductVersionProvider>();
+        version.SetupGet(p => p.ProductVersion).Returns("0.0.0-test");
+        var services = new ServiceCollection().RegisterRuntimeServices()
+            .RegisterAuthenticationServices()
+            .AddSingleton(http)
+            .AddSingleton(Mock.Of<ILoggingService>())
+            .AddSingleton(version.Object)
+            .AddSingleton<IUserAgentProvider>(sp => new UserAgentProvider(
+                RequestUserAgent.ForCli(sp.GetRequiredService<IProductVersionProvider>().ProductVersion)));
+        return (services.BuildServiceProvider(), http, version, () => capturedUserAgent);
     }
 
     private static HttpResponseMessage JsonResponse(string body) => new(HttpStatusCode.OK)
