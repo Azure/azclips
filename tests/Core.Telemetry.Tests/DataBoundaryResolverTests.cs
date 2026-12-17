@@ -328,7 +328,161 @@ public class DataBoundaryResolverTests
     {
         var key = DataBoundaryKey.ForProfile(ManagedIdentityProfile(identity));
 
-        Assert.Equal(new DataBoundaryKey(expected, null), key);
+        // Only the system-assigned key names no machine, so only it expires.
+        var lifetime = expected == DataBoundaryKey.SystemAssignedCacheKey
+            ? DataBoundaryKey.SystemAssignedLifetime
+            : (TimeSpan?)null;
+        Assert.Equal(new DataBoundaryKey(expected, null, lifetime), key);
+    }
+
+    [Fact]
+    public async Task ResolveAsync_SystemAssignedBoundary_ExpiresAfter24Hours()
+    {
+        using var home = new TestHome();
+        var lookups = 0;
+        Task<DataBoundaryResolution> Resolve() => home.Resolver.ResolveAsync(ManagedIdentityProfile(null),
+            _ => Task.FromResult<string?>("opaque-token"),
+            (_, _) => { lookups++; return Task.FromResult<string?>("EU"); },
+            TimeSpan.FromSeconds(1));
+
+        await Resolve();
+        home.Clock.Advance(TimeSpan.FromHours(23));
+        await Resolve();
+        Assert.Equal(1, lookups);
+
+        home.Clock.Advance(TimeSpan.FromHours(2));
+        var result = await Resolve();
+
+        Assert.Equal(2, lookups);
+        Assert.Equal(new DataBoundaryResolution("EU", DataBoundaryOutcome.Confirmed), result);
+    }
+
+    [Fact]
+    public async Task ResolveAsync_UserAssignedBoundary_DoesNotExpire()
+    {
+        using var home = new TestHome();
+        var lookups = 0;
+        Task<DataBoundaryResolution> Resolve() => home.Resolver.ResolveAsync(ManagedIdentityProfile("MSIClient@abc"),
+            _ => Task.FromResult<string?>("opaque-token"),
+            (_, _) => { lookups++; return Task.FromResult<string?>("EU"); },
+            TimeSpan.FromSeconds(1));
+
+        await Resolve();
+        home.Clock.Advance(TimeSpan.FromDays(30));
+        await Resolve();
+
+        Assert.Equal(1, lookups);
+    }
+
+    [Fact]
+    public async Task ForgetSystemAssignedIdentityAsync_DropsACopiedEntry_SoTheNextLookupAsksArm()
+    {
+        // A cache copied with a VM image: the entry was not confirmed by this process.
+        using var home = new TestHome();
+        await home.Cache.SetAsync(DataBoundaryKey.SystemAssignedCacheKey, "Global", TimeSpan.FromHours(24));
+        await home.Cache.SetAsync("managed-identity:msiclient@abc", "Global");
+        await home.Cache.SetAsync("tenant-1", "Global");
+
+        await home.Resolver.ForgetSystemAssignedIdentityAsync();
+        var result = await home.Resolver.ResolveAsync(ManagedIdentityProfile(null),
+            _ => Task.FromResult<string?>("opaque-token"),
+            (_, _) => Task.FromResult<string?>("EU"),
+            TimeSpan.FromSeconds(1));
+
+        Assert.Equal(new DataBoundaryResolution("EU", DataBoundaryOutcome.Confirmed), result);
+        Assert.Equal("Global", await home.Cache.GetAsync("managed-identity:msiclient@abc"));
+        Assert.Equal("Global", await home.Cache.GetAsync("tenant-1"));
+    }
+
+    [Fact]
+    public async Task ForgetSystemAssignedIdentityAsync_KeepsAnEntryThisProcessConfirmed()
+    {
+        // The CLI's startup lookup and the login command's own lookup must share one ARM call.
+        using var home = new TestHome();
+        var lookups = 0;
+        Task<DataBoundaryResolution> Resolve() => home.Resolver.ResolveAsync(ManagedIdentityProfile(null),
+            _ => Task.FromResult<string?>("opaque-token"),
+            (_, _) => { lookups++; return Task.FromResult<string?>("EU"); },
+            TimeSpan.FromSeconds(1));
+
+        await home.Resolver.ForgetSystemAssignedIdentityAsync();
+        await Resolve();
+        await home.Resolver.ForgetSystemAssignedIdentityAsync();
+        await Resolve();
+
+        Assert.Equal(1, lookups);
+    }
+
+    [Fact]
+    public async Task ForgetSystemAssignedIdentityAsync_CacheFailure_DoesNotFailTheLogin()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "azclips-data-boundary-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            var persistence = new FailingWriteStore(root,
+                JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string, string>
+                {
+                    [DataBoundaryKey.SystemAssignedCacheKey] = "Global",
+                }));
+            var resolver = new DataBoundaryResolver(persistence, new StubProfileService(seedDefault: false));
+
+            await resolver.ForgetSystemAssignedIdentityAsync();
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    private sealed class FailingWriteStore(string root, byte[] content) : StubPersistenceStore(root)
+    {
+        public override Task<byte[]?> ReadAsync(string relativePath, CancellationToken cancellationToken = default) =>
+            Task.FromResult<byte[]?>(content);
+
+        public override Task WriteAsync(string relativePath, ReadOnlyMemory<byte> content, CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("Simulated storage failure.");
+    }
+
+    [Fact]
+    public async Task Cache_ExpiringEntry_StaysAPlainStringMap()
+    {
+        using var home = new TestHome();
+        await home.Cache.SetAsync(DataBoundaryKey.SystemAssignedCacheKey, "eu", TimeSpan.FromHours(24));
+
+        var persisted = JsonSerializer.Deserialize<Dictionary<string, string>>(
+            File.ReadAllText(Path.Combine(home.Path, HomePaths.DataBoundaryCacheFileName)));
+
+        Assert.NotNull(persisted);
+        Assert.Equal("EU|2026-12-02T09:00:00.0000000+00:00", persisted[DataBoundaryKey.SystemAssignedCacheKey]);
+        Assert.Equal("EU", await home.Cache.GetAsync(DataBoundaryKey.SystemAssignedCacheKey));
+    }
+
+    [Theory]
+    [InlineData("EU|not-a-date")]
+    [InlineData("EU|2026-11-30T09:00:00.0000000+00:00")]
+    public async Task Cache_UnreadableOrPastExpiry_IsAMiss(string value)
+    {
+        using var home = new TestHome();
+        WriteCache(home.Path, new Dictionary<string, string> { [DataBoundaryKey.SystemAssignedCacheKey] = value });
+
+        Assert.Null(await home.Cache.GetAsync(DataBoundaryKey.SystemAssignedCacheKey));
+    }
+
+    [Fact]
+    public async Task Cache_Write_PrunesExpiredEntries()
+    {
+        using var home = new TestHome();
+        await home.Cache.SetAsync(DataBoundaryKey.SystemAssignedCacheKey, "EU", TimeSpan.FromHours(24));
+        home.Clock.Advance(TimeSpan.FromHours(25));
+
+        await home.Cache.SetAsync("tenant-1", "Global");
+
+        var persisted = JsonSerializer.Deserialize<Dictionary<string, string>>(
+            File.ReadAllText(Path.Combine(home.Path, HomePaths.DataBoundaryCacheFileName)));
+        Assert.NotNull(persisted);
+        Assert.False(persisted.ContainsKey(DataBoundaryKey.SystemAssignedCacheKey));
+        Assert.Equal("Global", persisted["tenant-1"]);
     }
 
     [Theory]
@@ -532,6 +686,15 @@ public class DataBoundaryResolverTests
             .Replace('/', '_');
     }
 
+    internal sealed class ManualClock : TimeProvider
+    {
+        private DateTimeOffset _now = new(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
+
+        public override DateTimeOffset GetUtcNow() => _now;
+
+        public void Advance(TimeSpan by) => _now += by;
+    }
+
     private sealed class TestHome : IDisposable
     {
         public TestHome(ILoggingService? loggingService = null)
@@ -541,12 +704,13 @@ public class DataBoundaryResolverTests
                 "azclips-data-boundary-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(Path);
             var persistence = new FilePersistenceStore(Path);
-            Cache = new DataBoundaryCache(persistence);
+            Cache = new DataBoundaryCache(persistence, Clock);
             Profiles = new ProfileService(new NullLoggingService(), persistence);
-            Resolver = new DataBoundaryResolver(persistence, Profiles, loggingService);
+            Resolver = new DataBoundaryResolver(persistence, Profiles, loggingService, Clock);
         }
 
         public string Path { get; }
+        public ManualClock Clock { get; } = new();
         public IProfileService Profiles { get; }
         public DataBoundaryCache Cache { get; }
         public DataBoundaryResolver Resolver { get; }

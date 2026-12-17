@@ -14,10 +14,20 @@ namespace Core.Telemetry;
 /// </remarks>
 /// <param name="CacheKey">The boundary cache key: the tenant ID, or the managed identity.</param>
 /// <param name="TenantId">The tenant the token must match, or null for a managed identity.</param>
-internal readonly record struct DataBoundaryKey(string CacheKey, string? TenantId)
+/// <param name="Lifetime">How long a cached boundary stays valid, or null when it never expires.</param>
+internal readonly record struct DataBoundaryKey(string CacheKey, string? TenantId, TimeSpan? Lifetime = null)
 {
     /// <summary>Prefix that keeps managed identity keys apart from tenant IDs in the shared cache file.</summary>
     internal const string ManagedIdentityPrefix = "managed-identity:";
+
+    /// <summary>
+    /// The key of the system-assigned identity. It names no machine, so a cache copied with a VM image
+    /// would carry it to a VM whose identity may belong to another tenant.
+    /// </summary>
+    internal const string SystemAssignedCacheKey = ManagedIdentityPrefix + "msi@";
+
+    /// <summary>How long a system-assigned boundary is trusted before ARM is asked again.</summary>
+    internal static readonly TimeSpan SystemAssignedLifetime = TimeSpan.FromHours(24);
 
     /// <summary>Returns the key for a tenant, or null when there is no tenant.</summary>
     internal static DataBoundaryKey? ForTenant(string? tenantId) =>
@@ -43,7 +53,10 @@ internal readonly record struct DataBoundaryKey(string CacheKey, string? TenantI
             // Parse then Format so a missing ID and "MSI@" both mean the system-assigned identity.
             var (idType, idValue) = ManagedIdentityIdCodec.Parse(profile.ManagedIdentityId);
             var identity = ManagedIdentityIdCodec.Format(idType, idValue).ToLowerInvariant();
-            return new DataBoundaryKey(ManagedIdentityPrefix + identity, null);
+            var cacheKey = ManagedIdentityPrefix + identity;
+            return idType == ManagedIdentityIdType.SystemAssigned
+                ? new DataBoundaryKey(cacheKey, null, SystemAssignedLifetime)
+                : new DataBoundaryKey(cacheKey, null);
         }
         catch (ArgumentException)
         {
