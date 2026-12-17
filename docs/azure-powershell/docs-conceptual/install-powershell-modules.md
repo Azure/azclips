@@ -58,7 +58,7 @@ After a successful download, review the script, then run:
 | `-ModuleName` | `Az` | Install a single module instead of the roll-up, e.g. `-ModuleName Az.Compute`. |
 | `-RequiredVersion` | highest packaged version of the module selected by `-ModuleName` | Pin a specific version. |
 | `-Scope` | `CurrentUser` | Use `AllUsers` for a machine-wide install (needs elevation). |
-| `-RepositoryName` | unique `AzclipsInstall-...` name | Name of the temporary local PSRepository; must not already exist. |
+| `-RepositoryName` | unique `AzclipsInstall-...` name | Name of the temporary local PSRepository; must not already exist. Quote names with spaces, e.g. `-RepositoryName 'Az Preview'`. |
 
 Example — install just the Compute module for all users:
 
@@ -117,7 +117,8 @@ with `Connect-AzAccount`, check your profile, and run a read-only command.
 | --- | --- |
 | Module fails to import / load error | Confirm PowerShell 7.6+ (`$PSVersionTable.PSVersion`). 7.5 and 5.1 cannot load these cmdlets. |
 | SHA256 mismatch | Don't run the installer. Download the bundle again and verify its digest against the same release. |
-| Requested module or version is not in this bundle | Check the package filenames in the extracted directory. Omit `-RequiredVersion` to use the latest bundled version of the requested module. |
+| Requested module is not in this bundle | Check the `-ModuleName` spelling against the package filenames in the bundle. |
+| Requested version is not in this bundle | Omit `-RequiredVersion` to use the latest bundled version of the requested module. |
 | Classic Az loads instead of the preview | Start a fresh PowerShell 7.6+ session and explicitly import the preview with the version constraint shown above before running any Az cmdlets. |
 | Need a machine-wide install | Use `-Scope AllUsers` from an elevated PowerShell session. |
 | Release lookup returns HTTP 403 or 429 | Check GitHub's response for an API rate limit; retry after it resets, or download the bundle manually from GitHub Releases. |

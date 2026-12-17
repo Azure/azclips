@@ -28,7 +28,8 @@ param(
   [string]$RequiredVersion,
   [ValidateSet('CurrentUser', 'AllUsers')]
   [string]$Scope = 'CurrentUser',
-  [ValidatePattern('\A[A-Za-z0-9._-]+\z')]
+  [ValidateNotNullOrWhiteSpace()]
+  [ValidatePattern('\A[A-Za-z0-9._ -]+\z')]
   [string]$RepositoryName = "AzclipsInstall-$([guid]::NewGuid().ToString('N'))"
 )
 

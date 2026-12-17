@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
-    [ValidatePattern('\A[A-Za-z0-9._-]+\z')]
+    [ValidateNotNullOrWhiteSpace()]
+    [ValidatePattern('\A[A-Za-z0-9._ -]+\z')]
     [string]$RepositoryName = "AzclipsInstall-$([guid]::NewGuid().ToString('N'))",
 
     [ValidatePattern('\AAz(?:\.[A-Za-z][A-Za-z0-9]*)*\z')]
@@ -33,13 +34,17 @@ $repositoryRoot = $PSScriptRoot
 $packageNamePattern = '^' + [regex]::Escape($ModuleName) + '\.(?<Version>\d+(?:\.\d+){1,3})$'
 $versions = @(Get-ChildItem -LiteralPath $repositoryRoot -File -Filter '*.nupkg' |
     ForEach-Object { if ($_.BaseName -match $packageNamePattern) { $Matches.Version } })
+if ($versions.Count -eq 0)
+{
+    throw "Requested module is not in this bundle: $ModuleName."
+}
 if (-not $RequiredVersion)
 {
     $RequiredVersion = $versions | Sort-Object { [version]$_ } -Descending | Select-Object -First 1
 }
 if ($RequiredVersion -notin $versions)
 {
-    throw "Requested module or version is not in this bundle: $ModuleName $RequiredVersion."
+    throw "Requested version is not in this bundle: $ModuleName $RequiredVersion."
 }
 
 Register-PSRepository -Name $RepositoryName -SourceLocation $repositoryRoot `

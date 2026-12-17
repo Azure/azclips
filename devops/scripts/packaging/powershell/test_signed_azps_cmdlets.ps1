@@ -187,12 +187,21 @@ function Assert-InstallerLifecycle
         }
         try
         {
+            & $fixtureInstaller -ModuleName 'Az.NonExistent'
+            throw 'Expected missing module to be rejected.'
+        }
+        catch
+        {
+            if ($_.Exception.Message -notlike '*not in this bundle*Az.NonExistent*') { throw }
+        }
+        try
+        {
             & $fixtureInstaller -RequiredVersion '1.0.0'
             throw 'Expected missing version to be rejected.'
         }
         catch
         {
-            if ($_.Exception.Message -notlike '*not in this bundle*') { throw }
+            if ($_.Exception.Message -notlike '*version is not in this bundle*Az 1.0.0*') { throw }
         }
         if ($capture.Registrations -ne 2) { throw 'Unexpected repository registration.' }
     }
@@ -330,7 +339,7 @@ function Assert-Cleanup {
     }
 }
 
-$repositoryName = "BootstrapFixture$PID"
+$repositoryName = "Az Preview $PID"
 & $BootstrapPath -ModuleName $ModuleName -RequiredVersion $ExpectedVersion -Scope CurrentUser -RepositoryName $repositoryName
 if ($fixture.Installed.Name -ne $ModuleName -or $fixture.Installed.Version -ne $ExpectedVersion -or
     $fixture.Installed.Repository -ne $repositoryName -or $fixture.Installed.Scope -ne 'CurrentUser') {
