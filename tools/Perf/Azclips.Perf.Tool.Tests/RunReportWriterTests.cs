@@ -56,7 +56,7 @@ public class RunReportWriterTests
     }
 
     [Fact]
-    public void Render_GroupsByPlatformThenExtensionWithOutcomeCounts()
+    public void Render_GroupsByPlatformThenExtension()
     {
         var html = Render(Run("after",
         [
@@ -66,12 +66,11 @@ public class RunReportWriterTests
             Case("List", 1e7, platform: "PS"),
         ]));
 
-        var cli = html.IndexOf("<h2>CLI", StringComparison.Ordinal);
-        var compute = html.IndexOf("<h3>Compute", StringComparison.Ordinal);
-        var ps = html.IndexOf("<h2>PS", StringComparison.Ordinal);
-        Assert.True(cli >= 0 && cli < compute && compute < ps, "CLI, then its Compute extension, then PS");
-        Assert.Contains("<h3>Resources</h3> <span class=\"pill good\">1 succeeded</span> <span class=\"pill warn\">1 failed</span>", html);
-        Assert.Contains("<h2>CLI</h2> <span class=\"pill good\">2 succeeded</span> <span class=\"pill warn\">1 failed</span>", html);
+        var cli = html.IndexOf("<h2>CLI</h2>", StringComparison.Ordinal);
+        var compute = html.IndexOf("<h3>Compute</h3>", StringComparison.Ordinal);
+        var resources = html.IndexOf("<h3>Resources</h3>", StringComparison.Ordinal);
+        var ps = html.IndexOf("<h2>PS</h2>", StringComparison.Ordinal);
+        Assert.True(cli >= 0 && cli < compute && compute < resources && resources < ps, "CLI, then its extensions in order, then PS");
     }
 
     [Fact]

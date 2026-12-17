@@ -37,10 +37,6 @@ internal static class HtmlParts
         tr.failed td:last-child, tr.incompatible td:last-child { background: #fff8c5; }
         tr.unmatched td { color: #656d76; }
         tr.diagnostics > td { border-top: none; }
-        .pill { display: inline-block; font-size: .75rem; font-weight: 500; padding: 1px 8px; border-radius: 999px; vertical-align: middle; margin-left: .25rem; }
-        .pill.good { background: #dafbe1; color: #1a7f37; }
-        .pill.warn { background: #fff8c5; color: #9a6700; }
-        .pill.muted { background: #eaeef2; color: #656d76; }
         .key { color: #656d76; font-size: .8rem; }
         .key i { display: inline-block; vertical-align: middle; margin: 0 .3rem 0 .6rem; }
         .key i.k-bar { width: 16px; height: 8px; background: rgba(84, 174, 255, .55); }

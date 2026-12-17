@@ -35,11 +35,11 @@ internal static class RunReportWriter
             .ThenBy(c => c.Key, StringComparer.Ordinal);
         foreach (var platform in ordered.GroupBy(c => c.Platform, StringComparer.Ordinal))
         {
-            html.AppendLine($"<details open><summary><h2>{E(platform.Key)}</h2> {Pills(platform.ToArray())}</summary>");
+            html.AppendLine($"<details open><summary><h2>{E(platform.Key)}</h2></summary>");
             foreach (var extension in platform.GroupBy(c => c.Extension, StringComparer.OrdinalIgnoreCase))
             {
                 var cases = extension.ToArray();
-                html.AppendLine($"<details open class=\"extension\"><summary><h3>{E(extension.Key)}</h3> {Pills(cases)}</summary>");
+                html.AppendLine($"<details open class=\"extension\"><summary><h3>{E(extension.Key)}</h3></summary>");
                 AppendCases(html, cases, runHref);
                 html.AppendLine("</details>");
             }
@@ -118,25 +118,6 @@ internal static class RunReportWriter
             : record.DisplayName;
     }
 
-    /// <summary>Already-escaped HTML: outcome counts as pills, omitting zero failed and not-run counts.</summary>
-    private static string Pills(IReadOnlyList<CaseRecord> cases)
-    {
-        var succeeded = cases.Count(c => c.Outcome == CaseOutcome.Succeeded);
-        var pills = new List<string> { Pill(succeeded > 0 ? "good" : "muted", $"{succeeded} succeeded") };
-        var failed = cases.Count(c => c.Outcome == CaseOutcome.Failed);
-        if (failed > 0)
-        {
-            pills.Add(Pill("warn", $"{failed} failed"));
-        }
-        var notRun = cases.Count(c => c.Outcome == CaseOutcome.NotRun);
-        if (notRun > 0)
-        {
-            pills.Add(Pill("muted", $"{notRun} not run"));
-        }
-        return string.Join(" ", pills);
-    }
-
-    private static string Pill(string kind, string text) => $"<span class=\"pill {kind}\">{E(text)}</span>";
     internal static string OutcomeLabel(CaseOutcome outcome) => outcome switch
     {
         CaseOutcome.Succeeded => "Succeeded",
