@@ -92,7 +92,10 @@ public sealed class ExtensionIndexHelpAdapter : IExtensionHelpProvider
                     SupportsPipeline: false,
                     SupportsWildcards: false,
                     GroupName: ProcessorParameterReflection.GetGroupName(property),
-                    ValueSources: ProcessorParameterReflection.GetValueSources(property));
+                    ValueSources: ProcessorParameterReflection.GetValueSources(property))
+                {
+                    ParameterType = kvp.Value.ParameterType,
+                };
             })
             .ToList();
 

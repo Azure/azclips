@@ -303,9 +303,18 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
             var aliases = parameter.Aliases.Length == 0
                 ? string.Empty
                 : $" -{string.Join(" -", parameter.Aliases)}";
+            var valueType = parameter.ParameterType is { } type ? $" ({FormatParameterType(type)})" : string.Empty;
             var required = parameter.Required ? " [Required]" : string.Empty;
-            lines.Add($"--{parameter.Name}{aliases}{required}:");
+            lines.Add($"--{parameter.Name}{aliases}{valueType}{required}:");
             lines.Add(parameter.Description);
+
+            // Boolean metadata can contain legacy spellings that the CLI parser does not accept.
+            if (parameter.AllowedValues.Length > 0
+                && parameter.ParameterType != typeof(bool)
+                && parameter.ParameterType != typeof(bool?))
+            {
+                lines.Add($"Allowed values: {string.Join(", ", parameter.AllowedValues)}.");
+            }
 
             if (!string.IsNullOrEmpty(parameter.ValueSources))
             {
@@ -315,6 +324,20 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
         }
 
         return [.. lines];
+    }
+
+    private static string FormatParameterType(Type type)
+    {
+        type = Nullable.GetUnderlyingType(type) ?? type;
+
+        if (type == typeof(string)) return "string";
+        if (type == typeof(bool)) return "boolean";
+        if (type == typeof(int) || type == typeof(long)) return "integer";
+        if (type == typeof(float) || type == typeof(double) || type == typeof(decimal)) return "number";
+
+        return CLIArgumentParsingProvider.TryGetCollectionElementType(type, out var elementType)
+            ? $"list<{FormatParameterType(elementType)}>"
+            : type.Name;
     }
 
     internal string[] RenderExamplesSection(IReadOnlyList<RuntimeHelpExample> examples, uint? terminalWidth)
