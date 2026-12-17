@@ -33,7 +33,9 @@ public static class RequestUserAgent
         {
             return false;
         }
-        var header = string.Join(" ", values);
+
+        // Keep comments as separators without matching product names inside them.
+        var header = string.Join(" ", values.Select(value => value.StartsWith('(') ? "()" : value));
         return $" {header} ".Contains($" {userAgent} ", StringComparison.Ordinal);
     }
 }
