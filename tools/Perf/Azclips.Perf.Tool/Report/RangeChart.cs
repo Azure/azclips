@@ -8,85 +8,33 @@ using static Azclips.Perf.Tool.Report.HtmlParts;
 
 namespace Azclips.Perf.Tool.Report;
 
+/// <summary>An axis from zero to the last tick, in nanoseconds.</summary>
+internal sealed record RangeScale(IReadOnlyList<double> Ticks)
+{
+    internal double Max => Ticks[^1];
+
+    /// <summary>The position of <paramref name="nanoseconds"/> as a percentage of the axis.</summary>
+    internal double Percent(double nanoseconds) => nanoseconds / Max * 100;
+}
+
 /// <summary>
-/// An inline SVG of one extension's cases, slowest first: a bar from zero to the mean, a min–max
-/// whisker and a median tick on a shared axis. Cases without statistics follow as labelled rows
-/// with no marks, so they never read as a zero.
+/// The pieces of an extension's range column: a header axis and, per case, a glyph with a bar
+/// from zero to the mean, a min–max whisker and a median tick. Cases share one scale so their
+/// glyphs compare directly. A case without statistics gets its outcome instead, never a zero.
 /// </summary>
 internal static class RangeChart
 {
-    internal const double PlotWidth = 440;
-
-    private const double RowHeight = 26;
-    private const double Top = 10;
-    private const double AxisHeight = 24;
-    private const double ValueWidth = 100;
-    private const double CharWidth = 6.5;
-
+    private const double Height = 22;
     private const string Ink = "#1f2328";
-    private const string Muted = "#656d76";
-    private const string Grid = "#d0d7de";
+    private const string Grid = "#eaeef2";
     private const string Bar = "#54aeff";
     private const string Median = "#0969da";
-    private const string Warning = "#9a6700";
 
-    /// <summary>Already-escaped SVG, or an empty string when no case has statistics.</summary>
-    internal static string Render(IReadOnlyList<CaseRecord> cases)
+    /// <summary>The shared scale for <paramref name="cases"/>, or <see langword="null"/> when none has statistics.</summary>
+    internal static RangeScale? Scale(IEnumerable<CaseRecord> cases)
     {
-        var measured = cases
-            .Where(c => c.Statistics is not null)
-            .OrderByDescending(c => c.Statistics!.Mean)
-            .ToArray();
-        if (measured.Length == 0)
-        {
-            return "";
-        }
-
-        var rows = measured.Concat(cases.Where(c => c.Statistics is null)).ToArray();
-        var ticks = Ticks(measured.Max(c => c.Statistics!.Max));
-        var axisMax = ticks[^1];
-        var labelWidth = Math.Clamp(rows.Max(c => c.DisplayName.Length) * CharWidth + 16, 120, 340);
-        double X(double nanoseconds) => labelWidth + nanoseconds / axisMax * PlotWidth;
-
-        var width = labelWidth + PlotWidth + ValueWidth;
-        var plotBottom = Top + rows.Length * RowHeight;
-        var height = plotBottom + AxisHeight;
-        var svg = new StringBuilder()
-            .Append($"<svg class=\"range\" viewBox=\"0 0 {N(width)} {N(height)}\" width=\"{N(width)}\" height=\"{N(height)}\" font-size=\"12\" ")
-            .AppendLine("role=\"img\" aria-label=\"Mean, median and min–max per benchmark\">");
-
-        foreach (var tick in ticks)
-        {
-            var x = N(X(tick));
-            svg.AppendLine($"<line x1=\"{x}\" y1=\"{N(Top - 4)}\" x2=\"{x}\" y2=\"{N(plotBottom)}\" stroke=\"{Grid}\"/>")
-                .AppendLine($"<text x=\"{x}\" y=\"{N(plotBottom + 16)}\" text-anchor=\"middle\" fill=\"{Muted}\">{E(Format.AxisDuration(tick, axisMax))}</text>");
-        }
-
-        for (var i = 0; i < rows.Length; i++)
-        {
-            var record = rows[i];
-            var y = Top + i * RowHeight + RowHeight / 2;
-            var color = record.Statistics is null ? Warning : Ink;
-            svg.AppendLine($"<text x=\"{N(labelWidth - 10)}\" y=\"{N(y + 4)}\" text-anchor=\"end\" fill=\"{color}\">{E(record.DisplayName)}</text>");
-
-            if (record.Statistics is not { } s)
-            {
-                svg.AppendLine($"<text x=\"{N(X(0) + 4)}\" y=\"{N(y + 4)}\" fill=\"{Warning}\" font-style=\"italic\">{E(RunReportWriter.OutcomeLabel(record.Outcome))}</text>");
-                continue;
-            }
-
-            svg.AppendLine($"<g><title>{E(Tooltip(record.DisplayName, s))}</title>")
-                .AppendLine($"<rect x=\"{N(X(0))}\" y=\"{N(y - 7)}\" width=\"{N(X(s.Mean) - X(0))}\" height=\"14\" fill=\"{Bar}\" fill-opacity=\".55\"/>")
-                .AppendLine($"<line x1=\"{N(X(s.Min))}\" y1=\"{N(y)}\" x2=\"{N(X(s.Max))}\" y2=\"{N(y)}\" stroke=\"{Ink}\" stroke-width=\"1.3\"/>");
-            foreach (var end in (double[])[s.Min, s.Max])
-            {
-                svg.AppendLine($"<line x1=\"{N(X(end))}\" y1=\"{N(y - 4)}\" x2=\"{N(X(end))}\" y2=\"{N(y + 4)}\" stroke=\"{Ink}\" stroke-width=\"1.3\"/>");
-            }
-            svg.AppendLine($"<line x1=\"{N(X(s.Median))}\" y1=\"{N(y - 9)}\" x2=\"{N(X(s.Median))}\" y2=\"{N(y + 9)}\" stroke=\"{Median}\" stroke-width=\"2.5\"/>")
-                .AppendLine($"<text x=\"{N(labelWidth + PlotWidth + 8)}\" y=\"{N(y + 4)}\" fill=\"{Ink}\">{E(Format.Duration(s.Mean))}</text></g>");
-        }
-
-        return svg.Append("</svg>").ToString();
+        var maxima = cases.Where(c => c.Statistics is not null).Select(c => c.Statistics!.Max).ToArray();
+        return maxima.Length == 0 ? null : new RangeScale(Ticks(maxima.Max()));
     }
 
     /// <summary>Evenly spaced ticks from zero, about five of them, with a 1, 2, 2.5 or 5 step; the last covers <paramref name="max"/>.</summary>
@@ -99,8 +47,45 @@ internal static class RangeChart
         return Enumerable.Range(0, count + 1).Select(i => i * step).ToArray();
     }
 
-    private static string Tooltip(string name, CaseStatistics s) =>
-        $"{name}: mean {Format.Measurement(s)}, median {Format.Duration(s.Median)}, min {Format.Duration(s.Min)}, max {Format.Duration(s.Max)}";
+    /// <summary>Already-escaped HTML: the tick labels, positioned to line up with the glyphs below.</summary>
+    internal static string Axis(RangeScale scale) =>
+        "<span class=\"axis\">" +
+        string.Concat(scale.Ticks.Select(t => $"<span style=\"left:{P(scale.Percent(t))}%\">{E(Format.AxisDuration(t, scale.Max))}</span>")) +
+        "</span>";
 
-    private static string N(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
+    /// <summary>Already-escaped HTML: the case's glyph, or its outcome when it has no statistics.</summary>
+    internal static string Glyph(CaseRecord record, RangeScale? scale)
+    {
+        if (record.Statistics is not { } s || scale is null)
+        {
+            return $"<span class=\"plot\">{Svg(scale, "")}<span class=\"outcome\">{E(RunReportWriter.OutcomeLabel(record.Outcome))}</span></span>";
+        }
+
+        var y = Height / 2;
+        var marks = new StringBuilder()
+            .Append($"<rect x=\"0\" y=\"{P(y - 6)}\" width=\"{P(scale.Percent(s.Mean))}\" height=\"12\" fill=\"{Bar}\" fill-opacity=\".55\"/>")
+            .Append(Line(scale.Percent(s.Min), y, scale.Percent(s.Max), y, Ink, 1.3));
+        foreach (var end in (double[])[s.Min, s.Max])
+        {
+            marks.Append(Line(scale.Percent(end), y - 4, scale.Percent(end), y + 4, Ink, 1.3));
+        }
+        marks.Append(Line(scale.Percent(s.Median), y - 8, scale.Percent(s.Median), y + 8, Median, 2.5));
+
+        var tooltip = $"Mean {Format.Measurement(s)}, median {Format.Duration(s.Median)}, min {Format.Duration(s.Min)}, max {Format.Duration(s.Max)}";
+        return $"<span class=\"plot\" title=\"{E(tooltip)}\">{Svg(scale, marks.ToString())}</span>";
+    }
+
+    // The viewBox is 100 wide so x is a percentage; non-scaling strokes keep lines crisp as it stretches.
+    private static string Svg(RangeScale? scale, string marks)
+    {
+        var grid = scale is null
+            ? ""
+            : string.Concat(scale.Ticks.Select(t => Line(scale.Percent(t), 0, scale.Percent(t), Height, Grid, 1)));
+        return $"<svg viewBox=\"0 0 100 {P(Height)}\" preserveAspectRatio=\"none\" aria-hidden=\"true\">{grid}{marks}</svg>";
+    }
+
+    private static string Line(double x1, double y1, double x2, double y2, string stroke, double width) =>
+        $"<line x1=\"{P(x1)}\" y1=\"{P(y1)}\" x2=\"{P(x2)}\" y2=\"{P(y2)}\" stroke=\"{stroke}\" stroke-width=\"{P(width)}\" vector-effect=\"non-scaling-stroke\"/>";
+
+    private static string P(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 }
