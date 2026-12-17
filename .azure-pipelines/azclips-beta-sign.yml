@@ -19,6 +19,9 @@ resources:
     # Scheduled/manual runs default to the latest successful main build, without requiring a tag.
     branch: refs/heads/main
     trigger:
+      branches:
+        include:
+        - refs/heads/main
       tags:
       - sign-beta
 
@@ -54,7 +57,6 @@ stages:
     pool:
       name: $(ubuntu_pool)
     steps:
-    - checkout: none
     - template: templates/dist/steps/validate-release-project.yml
       parameters:
         error_message: azclips-beta-sign must run in the 'release' project for ESRP access.
@@ -76,12 +78,16 @@ stages:
           echo 'ERROR: betaBuild resource run id was not resolved. Ensure a successful azclips-beta-build run exists on main, or select a resource version when queueing this pipeline manually.'
           exit 1
         fi
-        if ! [[ "$source_build_id" =~ ^[0-9]+$ ]]; then
-          echo "ERROR: betaBuild resource run id must be numeric. Got: $(log_value "$source_build_id")"
+        if ! [[ "$source_build_id" =~ ^[1-9][0-9]*$ ]]; then
+          echo "ERROR: betaBuild resource run id must be a positive integer. Got: $(log_value "$source_build_id")"
           exit 1
         fi
-        if [[ "$source_branch" != 'refs/heads/main' && "$source_branch" != "$pipeline_branch" ]]; then
-          echo "ERROR: beta signing only supports refs/heads/main or the branch running this signing pipeline. Got: $(log_value "$source_branch"); signing pipeline branch: $(log_value "$pipeline_branch")"
+        if [[ "$pipeline_branch" != 'refs/heads/main' ]]; then
+          echo 'ERROR: run the signing pipeline from refs/heads/main.'
+          exit 1
+        fi
+        if [[ "$source_branch" != 'refs/heads/main' && ( "$SIGNING_REASON" != 'Manual' || "$source_branch" != refs/heads/?* ) ]]; then
+          echo 'ERROR: only manual signing can select a PR source branch.'
           exit 1
         fi
 
@@ -98,11 +104,40 @@ stages:
         SOURCE_BUILD_ID: $(resources.pipeline.betaBuild.runID)
         SOURCE_BRANCH: $(resources.pipeline.betaBuild.sourceBranch)
         PIPELINE_BRANCH: $(Build.SourceBranch)
+        SIGNING_REASON: $(Build.Reason)
         SOURCE_PROJECT: $(SourceProject)
         SOURCE_PIPELINE_NAME: $(SourcePipelineName)
         SOURCE_RUN_NAME: $(resources.pipeline.betaBuild.runName)
         SOURCE_COMMIT: $(resources.pipeline.betaBuild.sourceCommit)
         SOURCE_ARTIFACT_NAME: $(SourceArtifactName)
+    - checkout: self
+      clean: true
+      fetchDepth: 0
+      fetchTags: false
+    - bash: |
+        set -euo pipefail
+        git merge-base --is-ancestor HEAD refs/remotes/origin/main || {
+          echo 'ERROR: signing revision is not verifiable on main.'
+          exit 1
+        }
+        # Non-main builds must instead match the live PR head in the provenance check.
+        if [[ "$SOURCE_BRANCH" == 'refs/heads/main' ]]; then
+          if ! [[ "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]] || ! git merge-base --is-ancestor "$SOURCE_COMMIT" refs/remotes/origin/main; then
+            echo 'ERROR: beta build revision is not verifiable on main.'
+            exit 1
+          fi
+        fi
+      displayName: Verify Beta Commit Ancestry
+      env:
+        SOURCE_BRANCH: $(resources.pipeline.betaBuild.sourceBranch)
+        SOURCE_COMMIT: $(resources.pipeline.betaBuild.sourceCommit)
+    - bash: python3 -I devops/scripts/ci/verify_beta_build.py
+      displayName: Verify Beta Build Provenance
+      env:
+        SOURCE_BUILD_ID: $(resources.pipeline.betaBuild.runID)
+        SOURCE_BRANCH: $(resources.pipeline.betaBuild.sourceBranch)
+        SOURCE_COMMIT: $(resources.pipeline.betaBuild.sourceCommit)
+        SIGNING_REASON: $(Build.Reason)
 
 - template: templates/dist/stages/sign-with-esrp.yml
   parameters:

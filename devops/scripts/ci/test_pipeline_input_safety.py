@@ -8,6 +8,12 @@ import subprocess
 import tempfile
 import textwrap
 import unittest
+from unittest.mock import patch
+
+if __package__:
+    from . import verify_beta_build
+else:
+    import verify_beta_build
 
 
 _expression_token = re.compile(r"\s*(?:(?P<string>'(?:[^']|'')*')|(?P<name>[A-Za-z_][\w.]*)|(?P<punct>[(),\[\]]))")
@@ -343,6 +349,7 @@ class PipelineInputSafetyTests(PipelineStepTestCase):
 
     def run_beta_preflight(self, **overrides):
         replacements = {
+            "$(Build.Reason)": "ResourceTrigger",
             "$(resources.pipeline.betaBuild.runID)": "123",
             "$(resources.pipeline.betaBuild.sourceBranch)": "refs/heads/main",
             "$(Build.SourceBranch)": "refs/heads/main",
@@ -405,8 +412,10 @@ class PipelineInputSafetyTests(PipelineStepTestCase):
     def test_beta_preflight_source_guards(self):
         for build_id, branch, pipeline_branch, succeeds in (
             ("123", "refs/heads/main", "refs/heads/main", True),
-            ("123", "refs/heads/test", "refs/heads/test", True),
+            ("123", "refs/heads/test", "refs/heads/test", False),
+            ("123", "refs/heads/main", "refs/heads/test", False),
             ("123", "refs/heads/other", "refs/heads/main", False),
+            ("0", "refs/heads/main", "refs/heads/main", False),
             ("", "refs/heads/main", "refs/heads/main", False),
             ("not-a-number", "refs/heads/main", "refs/heads/main", False),
             (self.payloads[0], "refs/heads/main", "refs/heads/main", False),
@@ -418,6 +427,47 @@ class PipelineInputSafetyTests(PipelineStepTestCase):
                     "$(Build.SourceBranch)": pipeline_branch,
                 })
                 self.assertEqual(result.returncode == 0, succeeds, result.stdout + result.stderr)
+
+    def test_manual_beta_selection_uses_main_signer(self):
+        for reason, signer, allowed in (
+            ("Manual", "main", True), ("Manual", "feature", False),
+            ("ResourceTrigger", "main", False), ("Schedule", "main", False),
+        ):
+            with self.subTest(reason=reason, signer=signer):
+                result = self.run_beta_preflight(**{
+                    "$(Build.Reason)": reason,
+                    "$(Build.SourceBranch)": f"refs/heads/{signer}",
+                    "$(resources.pipeline.betaBuild.sourceBranch)": "refs/heads/feature",
+                })
+                self.assertEqual(result.returncode == 0, allowed, result.stdout + result.stderr)
+
+    def test_beta_commit_ancestry(self):
+        with tempfile.TemporaryDirectory() as directory:
+            def git(*args):
+                return subprocess.check_output(["git", *args], cwd=directory, text=True).strip()
+
+            git("init", "-q", "-b", "main")
+            git("config", "user.name", "Test")
+            git("config", "user.email", "test@example.org")
+            git("commit", "--no-gpg-sign", "--allow-empty", "-qm", "main")
+            main = git("rev-parse", "HEAD")
+            git("update-ref", "refs/remotes/origin/main", main)
+            git("commit", "--no-gpg-sign", "--allow-empty", "-qm", "other")
+            other = git("rev-parse", "HEAD")
+            for signer, source, branch, allowed in (
+                (other, main, "main", False), (main, other, "main", False),
+                (main, "main", "main", False), (main, main, "main", True),
+                (main, other, "feature", True), (other, other, "feature", False),
+            ):
+                with self.subTest(signer=signer, source=source, branch=branch):
+                    git("switch", "--detach", "-q", signer)
+                    script, env = self.load_step(
+                        "azclips-beta-sign.yml", "Verify Beta Commit Ancestry",
+                        {"$(resources.pipeline.betaBuild.sourceCommit)": source,
+                         "$(resources.pipeline.betaBuild.sourceBranch)": f"refs/heads/{branch}"},
+                    )
+                    result = self.run_step(script, env, Path(directory))
+                    self.assertEqual(result.returncode == 0, allowed, result.stderr)
 
     def test_beta_sign_has_no_queue_parameters(self):
         pipeline = (self.pipeline_root / "azclips-beta-sign.yml").read_text(encoding="utf-8")
@@ -603,6 +653,93 @@ class PipelineInputSafetyTests(PipelineStepTestCase):
         ):
             with self.subTest(always=statuses):
                 self.assertEqual(self.run_publish_template(always_calls, 2, statuses=statuses), expected)
+
+
+class BetaBuildProvenanceTests(unittest.TestCase):
+    def setUp(self):
+        self.commit = "a" * 40
+        self.build = {
+            "id": 123, "definition": {"id": 1312, "name": "azclips-beta-build"},
+            "repository": {"type": "GitHub", "url": "https://github.com:443/Azure/azclips"},
+            "sourceVersion": self.commit, "sourceBranch": "refs/heads/main",
+            "status": "completed", "result": "succeeded", "reason": "manual", "tags": [],
+        }
+        self.stage = {"type": "Stage", "identifier": "MarkBetaForSigning",
+                      "state": "completed", "result": "succeeded"}
+        self.artifact = {"name": "Final_Build_Distribution", "resource": {"type": "PipelineArtifact"}}
+        responses = {"": self.build, "/timeline": {"records": [self.stage]}, "/artifacts": {"value": [self.artifact]}}
+
+        def read(build_id, suffix=""):
+            self.assertEqual(build_id, "123")
+            return responses[suffix]
+
+        mock = patch.object(verify_beta_build, "read_build", side_effect=read)
+        self.read = mock.start()
+        self.addCleanup(mock.stop)
+
+    def test_untagged_scheduled_and_manual_selection(self):
+        self.build["reason"] = "batchedCI"
+        for reason in ("Schedule", "Manual"):
+            verify_beta_build.verify("123", self.commit, reason, "refs/heads/main")
+        self.assertEqual([call.args for call in self.read.call_args_list], [("123",), ("123", "/artifacts")] * 2)
+
+    @patch.object(verify_beta_build, "read_json")
+    def test_manual_pr_requires_exact_open_same_repo_head(self, lookup):
+        branch = "refs/heads/team/feature"
+        self.build["sourceBranch"] = branch
+        head = {"repo": {"full_name": "Azure/azclips"}, "ref": "team/feature", "sha": self.commit}
+        pull = {"number": 42, "state": "open", "base": {"ref": "main"}, "head": head}
+        lookup.return_value = [pull]
+        verify_beta_build.verify("123", self.commit, "Manual", branch)
+        self.assertIn("head=Azure%3Ateam%2Ffeature", lookup.call_args.args[1])
+        self.read.assert_called_with("123", "/artifacts")
+        for pulls in (
+            [], [dict(pull, state="closed")], [dict(pull, base={"ref": "other"})],
+            [dict(pull, head=dict(head, repo={"full_name": "fork/azclips"}))],
+            [dict(pull, head=dict(head, sha="b" * 40))], [dict(pull, head=dict(head, ref="other"))],
+        ):
+            with self.subTest(pulls=pulls), self.assertRaises(ValueError):
+                lookup.return_value = pulls
+                verify_beta_build.verify("123", self.commit, "Manual", branch)
+
+    @patch.object(verify_beta_build, "read_json")
+    def test_pr_build_needs_two_manual_runs_and_a_branch_ref(self, lookup):
+        for reason, producer, branch in (
+            ("ResourceTrigger", "manual", "refs/heads/feature"), ("Schedule", "manual", "refs/heads/feature"),
+            ("Manual", "pullRequest", "refs/heads/feature"), ("Manual", "manual", "refs/pull/42/merge"),
+            ("Manual", "manual", "refs/tags/v1"),
+        ):
+            self.build.update(sourceBranch=branch, reason=producer, tags=["sign-beta"])
+            with self.subTest(reason=reason, producer=producer, branch=branch), self.assertRaises(ValueError):
+                verify_beta_build.verify("123", self.commit, reason, branch)
+        lookup.assert_not_called()
+
+    def test_trigger_needs_tag_and_successful_stage(self):
+        with self.assertRaises(ValueError):
+            verify_beta_build.verify("123", self.commit, "ResourceTrigger", "refs/heads/main")
+        self.build["tags"] = ["sign-beta"]
+        verify_beta_build.verify("123", self.commit, "ResourceTrigger", "refs/heads/main")
+        for change in ({"result": "skipped"}, {"identifier": "OtherStage"}, {"type": "Job"}):
+            with self.subTest(change=change), patch.dict(self.stage, change), self.assertRaises(ValueError):
+                verify_beta_build.verify("123", self.commit, "ResourceTrigger", "refs/heads/main")
+
+    def test_reject_unverified_build_or_artifact(self):
+        for change in (
+            {"id": 456}, {"status": "inProgress"}, {"result": "partiallySucceeded"},
+            {"sourceVersion": "b" * 40}, {"sourceBranch": "refs/heads/test"},
+            {"definition": {"id": 999, "name": "azclips-beta-build"}},
+            {"repository": {"type": "GitHub", "url": "https://github.com/other/azclips"}},
+        ):
+            with self.subTest(change=change), patch.dict(self.build, change), self.assertRaises(ValueError):
+                verify_beta_build.verify("123", self.commit, "Manual", "refs/heads/main")
+        self.artifact["name"] = "Other"
+        with self.assertRaises(ValueError):
+            verify_beta_build.verify("123", self.commit, "Manual", "refs/heads/main")
+
+    def test_unknown_trigger_fails_before_lookup(self):
+        with self.assertRaises(ValueError):
+            verify_beta_build.verify("123", self.commit, "PullRequest", "refs/heads/main")
+        self.read.assert_not_called()
 
 
 class RecordingRefreshPipelineTests(PipelineStepTestCase):
