@@ -74,6 +74,23 @@ public class RunReportWriterTests
     }
 
     [Fact]
+    public void Render_ChartsEachExtensionWithStatisticsAboveItsTable()
+    {
+        var html = Render(Run("after",
+        [
+            Case("List", 1e7),
+            Case("List", null, CaseOutcome.Failed, extension: "Compute", @class: "VirtualMachineBenchmarks"),
+        ]));
+
+        var resources = html.IndexOf("<h3>Resources", StringComparison.Ordinal);
+        var chart = html.IndexOf("<svg class=\"range\"", StringComparison.Ordinal);
+        var table = html.IndexOf("<table>", resources, StringComparison.Ordinal);
+        Assert.True(resources < chart && chart < table, "the chart sits between the extension heading and its table");
+        Assert.Equal(1, html.Split("<svg class=\"range\"").Length - 1);
+        Assert.Contains("<p class=\"key\">Charts:", html);
+    }
+
+    [Fact]
     public void Render_ShowsRunDetailsCoverageAndEvidenceLinks()
     {
         var html = Render(Run("after", [Case("List", 1e7), Case("Get", null, CaseOutcome.NotRun)]));
