@@ -517,16 +517,30 @@ public class StreamRoutingIntegrationTests
         }
         finally
         {
-            if (longRunning && File.Exists(pidPath))
+            try
             {
-                using var child = Process.GetProcessById(int.Parse(await File.ReadAllTextAsync(pidPath)));
-                if (!child.HasExited)
+                if (longRunning && File.Exists(pidPath))
                 {
-                    child.Kill(entireProcessTree: true);
-                    await child.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
+                    var pid = int.Parse(await File.ReadAllTextAsync(pidPath));
+                    try
+                    {
+                        using var child = Process.GetProcessById(pid);
+                        if (!child.HasExited)
+                        {
+                            child.Kill(entireProcessTree: true);
+                        }
+                    }
+                    catch (ArgumentException)
+                    {
+                        // The opener may already have been reaped.
+                    }
+                    await WaitForLinuxProcessToStopAsync(pid);
                 }
             }
-            directory.Delete(recursive: true);
+            finally
+            {
+                directory.Delete(recursive: true);
+            }
         }
     }
 
@@ -578,28 +592,56 @@ public class StreamRoutingIntegrationTests
             if (startOpener)
             {
                 var openerPid = int.Parse(await File.ReadAllTextAsync(openerPidPath));
-                try
-                {
-                    using var child = Process.GetProcessById(openerPid);
-                    Assert.True(child.WaitForExit(5000), "The fake opener must stop before fixture cleanup.");
-                }
-                catch (ArgumentException)
-                {
-                    // The killed child may already have been reaped.
-                }
+                await WaitForLinuxProcessToStopAsync(openerPid);
             }
         }
         finally
         {
-            await cancel.CancelAsync();
             try
             {
-                await running;
+                await cancel.CancelAsync();
+                try
+                {
+                    await running;
+                }
+                catch (OperationCanceledException) when (linked.IsCancellationRequested)
+                {
+                }
             }
-            catch (OperationCanceledException) when (linked.IsCancellationRequested)
+            finally
             {
+                directory.Delete(recursive: true);
             }
-            directory.Delete(recursive: true);
+        }
+    }
+
+    private static async Task WaitForLinuxProcessToStopAsync(int pid)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (true)
+        {
+            string stat;
+            try
+            {
+                stat = await File.ReadAllTextAsync($"/proc/{pid}/stat", timeout.Token);
+            }
+            catch (FileNotFoundException)
+            {
+                return;
+            }
+            catch (DirectoryNotFoundException)
+            {
+                return;
+            }
+
+            // Non-child zombies cannot be reaped by this test, but no longer execute.
+            var nameEnd = stat.LastIndexOf(')');
+            Assert.True(nameEnd >= 0 && nameEnd + 2 < stat.Length, $"Invalid /proc/{pid}/stat contents.");
+            if (stat[nameEnd + 2] == 'Z')
+            {
+                return;
+            }
+            await Task.Delay(20, timeout.Token);
         }
     }
 
