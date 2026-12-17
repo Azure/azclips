@@ -302,6 +302,31 @@ public class RuntimeHelpRendererTests
         Assert.DoesNotContain("\u001b[1maz vm create", actual);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RenderParameterGroupSection_ShouldStyleOnlyParameterName_WhenStylingIsEnabled(bool styling)
+    {
+        var renderer = new RuntimeHelpRenderer(boldHeaders: styling);
+        RuntimeHelpParameter[] parameters =
+        [
+            new("name", ["n"], true, "VM name.", "VM name.", ["vm1", "vm2"], "(All)", false, false,
+                ValueSources: "az vm list")
+            {
+                ParameterType = typeof(string),
+            },
+        ];
+
+        var lines = renderer.RenderParameterGroupSection("Arguments", parameters, terminalWidth: null);
+
+        var header = styling ? "\u001b[1m# ARGUMENTS\u001b[0m" : "# ARGUMENTS";
+        var name = styling ? "\u001b[97m--name\u001b[39m" : "--name";
+        Assert.Equal(
+            [header, $"{name} -n (string) [Required]:", "VM name.",
+                "Allowed values: vm1, vm2.", "Values from: az vm list."],
+            lines);
+    }
+
     [Fact]
     public void RenderGroupsSection_ShouldSortGroupsAndHaveNoExteriorBlankLines()
     {

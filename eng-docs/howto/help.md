@@ -75,6 +75,9 @@ Command arguments show their input type beside the option name, for example
 `list<string>`; see the argument description for input syntax. Help lists
 choices from command metadata when available, except for boolean options,
 which use the CLI's boolean syntax (`true`/`false` or a bare flag for `true`).
+When terminal styling is enabled, parameter names use bright palette white
+(`ConsoleColor.White`), and the foreground resets before aliases and type labels.
+The existing color policy controls styling, including `NO_COLOR` and redirection.
 
 | Resolved topic | Applicable selectors |
 | --- | --- |
