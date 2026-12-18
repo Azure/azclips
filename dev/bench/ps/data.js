@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797567114686,
+  "lastUpdate": 1797569938843,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips Compute PS Benchmarks": [
@@ -8022,6 +8022,48 @@ window.BENCHMARK_DATA = {
             "value": 4795324.490648506,
             "unit": "ns",
             "range": "± 112537.69456314428"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "f3babd5ec62bba32a89801e79e8157762b720ac5",
+          "message": "[CLI] Add composable online help and destination preference (#1600)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n`az <topic> --help output=online`, existing explicit help aliases, and\n`az config set/get/delete --key clients.cli.help.output`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\nFixes Azure/CLIPS#1303. Builds on the merged terminal-help slice in\nAzure/azclips#1595.\n\n- Add `output=online` and the CLI-only `clients.cli.help.output`\npreference (`terminal` by default). Explicit output overrides the\npreference; explicit bare help and aliases follow it. Bare invocations,\nsynthesized group help, and automatic error help remain terminal-only.\n- Open the resolved command/group's authored absolute HTTPS URL through\nthe OS URL handler. Preserve discovery-selected packages, shared\ncontributors, and command-first/group-fallback resolution. No resource\nexecution, resource-argument validation, or HTTP probe is required.\n- Explain and fall back successfully to terminal help when URL metadata\nis absent. Invalid URLs and failed/null browser handoffs produce\nactionable errors with a terminal-help hint. Dispose the process handle\nwithout waiting for browser exit.\n- Implement the agreed online/sections decision: preserve destination\nprecedence, explain that online section selection is unsupported, and\nopen the full topic. Validate selectors/applicability before launch;\nretain selections when missing metadata requires terminal fallback.\n- Update help metadata, fixtures, configuration schema, tests, and\nuser/engineering documentation. No PowerShell help behavior changes or\nattached help-value syntax.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\nExecuted locally on Windows:\n\n```powershell\ndotnet test tests\\Cli.Tests\\Cli.Tests.csproj --no-restore --filter 'FullyQualifiedName~OnlineHelpTests|FullyQualifiedName~RuntimeHelpDispatcherTests|FullyQualifiedName~GlobalArgParserTests|FullyQualifiedName~ConfigurationSchemaTests|FullyQualifiedName~ConfigurationServiceTests|FullyQualifiedName~ConfigCliTests|FullyQualifiedName~StreamRoutingIntegrationTests|FullyQualifiedName~RuntimeHelpRendererTests|FullyQualifiedName~KnownGlobalFlagsTests|FullyQualifiedName~ErrorHelpPolicyTests|FullyQualifiedName~CompletionGeneratorTests' --verbosity quiet --logger 'console;verbosity=minimal'\n```\n\nResult: **469 passed**, 0 failed. Covers preference precedence/bypass,\nconfiguration defaults/set/get/delete/validation, exact authored URLs,\nsection combinations, missing/invalid metadata, startup failures/null\nresults, handle disposal, and existing help compatibility. Automated\nlaunch tests use a stub and do not open real browsers.\n\n```powershell\ndotnet build azclips.slnx --no-restore --verbosity quiet\n```\n\nResult: **passed**, 0 errors; existing unrelated warnings.\n\n```powershell\ndotnet run --project tools\\Help\\Azclips.Help.Tool --no-build -- --artifacts-root artifacts\\Debug\n```\n\nResult: **passed**; generated 20 manifests and the help index. Expected\nwarning: the intrinsic version command has no published online\nreference.\n\n```powershell\ngit diff --check\n```\n\nResult: **passed**.\n\nWindows browser-handoff smoke check, with an isolated temporary\n`AZCLIPS_HOME` and telemetry disabled:\n\n```powershell\ndotnet .\\artifacts\\Debug\\Core.Cli\\az.dll vm create --help output=online sections=examples\n```\n\nResult: **exit 0**; printed the section-selection explanation and handed\nthe exact authored VM-create URL to the OS URL handler. This confirms\nthe handoff, not page-load success. Temporary configuration was removed.\n\nNot run: macOS/Linux browser smoke checks, the full repository test\nsuite, or the author's broader local manual runbook pass. CI results are\npending.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n[CLI] Add composable online help with `output=online` and the\n`clients.cli.help.output` destination preference\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-18T03:31:43Z",
+          "tree_id": "96b38af016585a537ef308cb337f9b4537ef23c0",
+          "url": "https://github.com/Azure/azclips/commit/f3babd5ec62bba32a89801e79e8157762b720ac5"
+        },
+        "date": 1797569938843,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.ListVirtualMachines",
+            "value": 5105877.650868233,
+            "unit": "ns",
+            "range": "± 258324.91627561173"
+          },
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.CreateVirtualMachine",
+            "value": 9683351.445868947,
+            "unit": "ns",
+            "range": "± 306369.97849083244"
+          },
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.GetVirtualMachine",
+            "value": 4546344.913038993,
+            "unit": "ns",
+            "range": "± 125711.9206480749"
           }
         ]
       }
@@ -20374,6 +20416,48 @@ window.BENCHMARK_DATA = {
             "range": "± 95800.79002069123"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "f3babd5ec62bba32a89801e79e8157762b720ac5",
+          "message": "[CLI] Add composable online help and destination preference (#1600)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n`az <topic> --help output=online`, existing explicit help aliases, and\n`az config set/get/delete --key clients.cli.help.output`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\nFixes Azure/CLIPS#1303. Builds on the merged terminal-help slice in\nAzure/azclips#1595.\n\n- Add `output=online` and the CLI-only `clients.cli.help.output`\npreference (`terminal` by default). Explicit output overrides the\npreference; explicit bare help and aliases follow it. Bare invocations,\nsynthesized group help, and automatic error help remain terminal-only.\n- Open the resolved command/group's authored absolute HTTPS URL through\nthe OS URL handler. Preserve discovery-selected packages, shared\ncontributors, and command-first/group-fallback resolution. No resource\nexecution, resource-argument validation, or HTTP probe is required.\n- Explain and fall back successfully to terminal help when URL metadata\nis absent. Invalid URLs and failed/null browser handoffs produce\nactionable errors with a terminal-help hint. Dispose the process handle\nwithout waiting for browser exit.\n- Implement the agreed online/sections decision: preserve destination\nprecedence, explain that online section selection is unsupported, and\nopen the full topic. Validate selectors/applicability before launch;\nretain selections when missing metadata requires terminal fallback.\n- Update help metadata, fixtures, configuration schema, tests, and\nuser/engineering documentation. No PowerShell help behavior changes or\nattached help-value syntax.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\nExecuted locally on Windows:\n\n```powershell\ndotnet test tests\\Cli.Tests\\Cli.Tests.csproj --no-restore --filter 'FullyQualifiedName~OnlineHelpTests|FullyQualifiedName~RuntimeHelpDispatcherTests|FullyQualifiedName~GlobalArgParserTests|FullyQualifiedName~ConfigurationSchemaTests|FullyQualifiedName~ConfigurationServiceTests|FullyQualifiedName~ConfigCliTests|FullyQualifiedName~StreamRoutingIntegrationTests|FullyQualifiedName~RuntimeHelpRendererTests|FullyQualifiedName~KnownGlobalFlagsTests|FullyQualifiedName~ErrorHelpPolicyTests|FullyQualifiedName~CompletionGeneratorTests' --verbosity quiet --logger 'console;verbosity=minimal'\n```\n\nResult: **469 passed**, 0 failed. Covers preference precedence/bypass,\nconfiguration defaults/set/get/delete/validation, exact authored URLs,\nsection combinations, missing/invalid metadata, startup failures/null\nresults, handle disposal, and existing help compatibility. Automated\nlaunch tests use a stub and do not open real browsers.\n\n```powershell\ndotnet build azclips.slnx --no-restore --verbosity quiet\n```\n\nResult: **passed**, 0 errors; existing unrelated warnings.\n\n```powershell\ndotnet run --project tools\\Help\\Azclips.Help.Tool --no-build -- --artifacts-root artifacts\\Debug\n```\n\nResult: **passed**; generated 20 manifests and the help index. Expected\nwarning: the intrinsic version command has no published online\nreference.\n\n```powershell\ngit diff --check\n```\n\nResult: **passed**.\n\nWindows browser-handoff smoke check, with an isolated temporary\n`AZCLIPS_HOME` and telemetry disabled:\n\n```powershell\ndotnet .\\artifacts\\Debug\\Core.Cli\\az.dll vm create --help output=online sections=examples\n```\n\nResult: **exit 0**; printed the section-selection explanation and handed\nthe exact authored VM-create URL to the OS URL handler. This confirms\nthe handoff, not page-load success. Temporary configuration was removed.\n\nNot run: macOS/Linux browser smoke checks, the full repository test\nsuite, or the author's broader local manual runbook pass. CI results are\npending.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n[CLI] Add composable online help with `output=online` and the\n`clients.cli.help.output` destination preference\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-18T03:31:43Z",
+          "tree_id": "96b38af016585a537ef308cb337f9b4537ef23c0",
+          "url": "https://github.com/Azure/azclips/commit/f3babd5ec62bba32a89801e79e8157762b720ac5"
+        },
+        "date": 1797569938843,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.ListResourceGroups",
+            "value": 2780008.82851365,
+            "unit": "ns",
+            "range": "± 69427.71441847632"
+          },
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.CreateResourceGroup",
+            "value": 2417807.9579476863,
+            "unit": "ns",
+            "range": "± 71694.72090708213"
+          },
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.GetResourceGroup",
+            "value": 2384224.7973135523,
+            "unit": "ns",
+            "range": "± 76336.57229555686"
+          }
+        ]
       }
     ],
     "Azclips Managedserviceidentity PS Benchmarks": [
@@ -27462,6 +27546,90 @@ window.BENCHMARK_DATA = {
             "range": "± 70660.05514734304"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "f3babd5ec62bba32a89801e79e8157762b720ac5",
+          "message": "[CLI] Add composable online help and destination preference (#1600)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n`az <topic> --help output=online`, existing explicit help aliases, and\n`az config set/get/delete --key clients.cli.help.output`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\nFixes Azure/CLIPS#1303. Builds on the merged terminal-help slice in\nAzure/azclips#1595.\n\n- Add `output=online` and the CLI-only `clients.cli.help.output`\npreference (`terminal` by default). Explicit output overrides the\npreference; explicit bare help and aliases follow it. Bare invocations,\nsynthesized group help, and automatic error help remain terminal-only.\n- Open the resolved command/group's authored absolute HTTPS URL through\nthe OS URL handler. Preserve discovery-selected packages, shared\ncontributors, and command-first/group-fallback resolution. No resource\nexecution, resource-argument validation, or HTTP probe is required.\n- Explain and fall back successfully to terminal help when URL metadata\nis absent. Invalid URLs and failed/null browser handoffs produce\nactionable errors with a terminal-help hint. Dispose the process handle\nwithout waiting for browser exit.\n- Implement the agreed online/sections decision: preserve destination\nprecedence, explain that online section selection is unsupported, and\nopen the full topic. Validate selectors/applicability before launch;\nretain selections when missing metadata requires terminal fallback.\n- Update help metadata, fixtures, configuration schema, tests, and\nuser/engineering documentation. No PowerShell help behavior changes or\nattached help-value syntax.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\nExecuted locally on Windows:\n\n```powershell\ndotnet test tests\\Cli.Tests\\Cli.Tests.csproj --no-restore --filter 'FullyQualifiedName~OnlineHelpTests|FullyQualifiedName~RuntimeHelpDispatcherTests|FullyQualifiedName~GlobalArgParserTests|FullyQualifiedName~ConfigurationSchemaTests|FullyQualifiedName~ConfigurationServiceTests|FullyQualifiedName~ConfigCliTests|FullyQualifiedName~StreamRoutingIntegrationTests|FullyQualifiedName~RuntimeHelpRendererTests|FullyQualifiedName~KnownGlobalFlagsTests|FullyQualifiedName~ErrorHelpPolicyTests|FullyQualifiedName~CompletionGeneratorTests' --verbosity quiet --logger 'console;verbosity=minimal'\n```\n\nResult: **469 passed**, 0 failed. Covers preference precedence/bypass,\nconfiguration defaults/set/get/delete/validation, exact authored URLs,\nsection combinations, missing/invalid metadata, startup failures/null\nresults, handle disposal, and existing help compatibility. Automated\nlaunch tests use a stub and do not open real browsers.\n\n```powershell\ndotnet build azclips.slnx --no-restore --verbosity quiet\n```\n\nResult: **passed**, 0 errors; existing unrelated warnings.\n\n```powershell\ndotnet run --project tools\\Help\\Azclips.Help.Tool --no-build -- --artifacts-root artifacts\\Debug\n```\n\nResult: **passed**; generated 20 manifests and the help index. Expected\nwarning: the intrinsic version command has no published online\nreference.\n\n```powershell\ngit diff --check\n```\n\nResult: **passed**.\n\nWindows browser-handoff smoke check, with an isolated temporary\n`AZCLIPS_HOME` and telemetry disabled:\n\n```powershell\ndotnet .\\artifacts\\Debug\\Core.Cli\\az.dll vm create --help output=online sections=examples\n```\n\nResult: **exit 0**; printed the section-selection explanation and handed\nthe exact authored VM-create URL to the OS URL handler. This confirms\nthe handoff, not page-load success. Temporary configuration was removed.\n\nNot run: macOS/Linux browser smoke checks, the full repository test\nsuite, or the author's broader local manual runbook pass. CI results are\npending.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n[CLI] Add composable online help with `output=online` and the\n`clients.cli.help.output` destination preference\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-18T03:31:43Z",
+          "tree_id": "96b38af016585a537ef308cb337f9b4537ef23c0",
+          "url": "https://github.com/Azure/azclips/commit/f3babd5ec62bba32a89801e79e8157762b720ac5"
+        },
+        "date": 1797569938843,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.ListFederatedIdentityCredentials",
+            "value": 3092475.8039513677,
+            "unit": "ns",
+            "range": "± 113333.02878335936"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.CreateFederatedIdentityCredential",
+            "value": 2613701.9378185524,
+            "unit": "ns",
+            "range": "± 91084.01786952712"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.GetFederatedIdentityCredential",
+            "value": 2603010.442857143,
+            "unit": "ns",
+            "range": "± 101247.80279123542"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.UpdateFederatedIdentityCredential",
+            "value": 2841786.2835209826,
+            "unit": "ns",
+            "range": "± 120363.77658752803"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.DeleteFederatedIdentityCredential",
+            "value": 2059807.592938733,
+            "unit": "ns",
+            "range": "± 82397.92205173183"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.ListUserAssignedIdentities",
+            "value": 3068840.823684745,
+            "unit": "ns",
+            "range": "± 123593.09000153269"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.CreateUserAssignedIdentity",
+            "value": 2708706.4498777506,
+            "unit": "ns",
+            "range": "± 108463.30580220975"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.GetUserAssignedIdentity",
+            "value": 2602092.52997553,
+            "unit": "ns",
+            "range": "± 102400.0740907329"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.UpdateUserAssignedIdentity",
+            "value": 2582432.1775443605,
+            "unit": "ns",
+            "range": "± 105442.21190235681"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.DeleteUserAssignedIdentity",
+            "value": 2081972.2910539217,
+            "unit": "ns",
+            "range": "± 88282.47017723361"
+          }
+        ]
       }
     ],
     "Azclips Keyvault PS Benchmarks": [
@@ -31122,6 +31290,66 @@ window.BENCHMARK_DATA = {
             "value": 4621590.931540342,
             "unit": "ns",
             "range": "± 294357.5094123945"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "f3babd5ec62bba32a89801e79e8157762b720ac5",
+          "message": "[CLI] Add composable online help and destination preference (#1600)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n`az <topic> --help output=online`, existing explicit help aliases, and\n`az config set/get/delete --key clients.cli.help.output`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\nFixes Azure/CLIPS#1303. Builds on the merged terminal-help slice in\nAzure/azclips#1595.\n\n- Add `output=online` and the CLI-only `clients.cli.help.output`\npreference (`terminal` by default). Explicit output overrides the\npreference; explicit bare help and aliases follow it. Bare invocations,\nsynthesized group help, and automatic error help remain terminal-only.\n- Open the resolved command/group's authored absolute HTTPS URL through\nthe OS URL handler. Preserve discovery-selected packages, shared\ncontributors, and command-first/group-fallback resolution. No resource\nexecution, resource-argument validation, or HTTP probe is required.\n- Explain and fall back successfully to terminal help when URL metadata\nis absent. Invalid URLs and failed/null browser handoffs produce\nactionable errors with a terminal-help hint. Dispose the process handle\nwithout waiting for browser exit.\n- Implement the agreed online/sections decision: preserve destination\nprecedence, explain that online section selection is unsupported, and\nopen the full topic. Validate selectors/applicability before launch;\nretain selections when missing metadata requires terminal fallback.\n- Update help metadata, fixtures, configuration schema, tests, and\nuser/engineering documentation. No PowerShell help behavior changes or\nattached help-value syntax.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\nExecuted locally on Windows:\n\n```powershell\ndotnet test tests\\Cli.Tests\\Cli.Tests.csproj --no-restore --filter 'FullyQualifiedName~OnlineHelpTests|FullyQualifiedName~RuntimeHelpDispatcherTests|FullyQualifiedName~GlobalArgParserTests|FullyQualifiedName~ConfigurationSchemaTests|FullyQualifiedName~ConfigurationServiceTests|FullyQualifiedName~ConfigCliTests|FullyQualifiedName~StreamRoutingIntegrationTests|FullyQualifiedName~RuntimeHelpRendererTests|FullyQualifiedName~KnownGlobalFlagsTests|FullyQualifiedName~ErrorHelpPolicyTests|FullyQualifiedName~CompletionGeneratorTests' --verbosity quiet --logger 'console;verbosity=minimal'\n```\n\nResult: **469 passed**, 0 failed. Covers preference precedence/bypass,\nconfiguration defaults/set/get/delete/validation, exact authored URLs,\nsection combinations, missing/invalid metadata, startup failures/null\nresults, handle disposal, and existing help compatibility. Automated\nlaunch tests use a stub and do not open real browsers.\n\n```powershell\ndotnet build azclips.slnx --no-restore --verbosity quiet\n```\n\nResult: **passed**, 0 errors; existing unrelated warnings.\n\n```powershell\ndotnet run --project tools\\Help\\Azclips.Help.Tool --no-build -- --artifacts-root artifacts\\Debug\n```\n\nResult: **passed**; generated 20 manifests and the help index. Expected\nwarning: the intrinsic version command has no published online\nreference.\n\n```powershell\ngit diff --check\n```\n\nResult: **passed**.\n\nWindows browser-handoff smoke check, with an isolated temporary\n`AZCLIPS_HOME` and telemetry disabled:\n\n```powershell\ndotnet .\\artifacts\\Debug\\Core.Cli\\az.dll vm create --help output=online sections=examples\n```\n\nResult: **exit 0**; printed the section-selection explanation and handed\nthe exact authored VM-create URL to the OS URL handler. This confirms\nthe handoff, not page-load success. Temporary configuration was removed.\n\nNot run: macOS/Linux browser smoke checks, the full repository test\nsuite, or the author's broader local manual runbook pass. CI results are\npending.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n[CLI] Add composable online help with `output=online` and the\n`clients.cli.help.output` destination preference\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-18T03:31:43Z",
+          "tree_id": "96b38af016585a537ef308cb337f9b4537ef23c0",
+          "url": "https://github.com/Azure/azclips/commit/f3babd5ec62bba32a89801e79e8157762b720ac5"
+        },
+        "date": 1797569938843,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.SetSecret",
+            "value": 3879297.2355904877,
+            "unit": "ns",
+            "range": "± 126696.02853355947"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.GetSecret",
+            "value": 3758937.4864619114,
+            "unit": "ns",
+            "range": "± 120291.74693772412"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.ListSecrets",
+            "value": 4185683.680975413,
+            "unit": "ns",
+            "range": "± 115755.97097798024"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.CreateCertificate",
+            "value": 6233025.138401957,
+            "unit": "ns",
+            "range": "± 126017.64262790115"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.GetCertificate",
+            "value": 4388867.8653613245,
+            "unit": "ns",
+            "range": "± 116231.28924398203"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.ListCertificates",
+            "value": 4201238.187966889,
+            "unit": "ns",
+            "range": "± 126902.74857329456"
           }
         ]
       }
