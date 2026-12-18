@@ -7,10 +7,8 @@ COPY local-repo/ /opt/azclips/local-repo/
 COPY InstallModule.ps1 /opt/azclips/local-repo/InstallModule.ps1
 
 RUN pwsh -NoLogo -NoProfile -File /opt/azclips/local-repo/InstallModule.ps1 \
-        -RepositoryName LocalAzclips \
         -ModuleName Az \
         -Scope AllUsers \
-    && pwsh -NoLogo -NoProfile -Command "Unregister-PSRepository -Name LocalAzclips -ErrorAction SilentlyContinue" \
     && rm -rf /opt/azclips/local-repo
 
 FROM ${BASE_IMAGE}
