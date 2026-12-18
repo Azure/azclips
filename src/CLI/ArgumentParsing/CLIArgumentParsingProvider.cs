@@ -4,6 +4,7 @@
 namespace Core.Cli;
 
 using System.Collections;
+using System.Diagnostics.CodeAnalysis;
 using Core.Abstractions;
 
 public class CLIArgumentParsingProvider(PropertyParser propertyParser, ILoggingService loggingService) : IArgumentParsingProvider
@@ -176,7 +177,7 @@ public class CLIArgumentParsingProvider(PropertyParser propertyParser, ILoggingS
             _ => [source?.ToString() ?? string.Empty],
         };
 
-    private static bool TryGetCollectionElementType(Type type, out Type? elementType)
+    internal static bool TryGetCollectionElementType(Type type, [NotNullWhen(true)] out Type? elementType)
     {
         if (type == typeof(string))
         {
