@@ -64,6 +64,25 @@ internal static class IdentityCliArgumentParser
         string raw = string.Join(' ', resourceRestriction).Trim();
         if (raw.StartsWith('{'))
         {
+            List<string> fromJson = ParseResourceRestrictionJson(raw);
+            ResourceRestrictionValidator.Validate(fromJson);
+            return fromJson;
+        }
+
+        var parsed = new List<string>();
+        foreach (var value in resourceRestriction)
+        {
+            parsed.AddRange(value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        }
+
+        ResourceRestrictionValidator.Validate(parsed);
+        return parsed;
+    }
+
+    private static List<string> ParseResourceRestrictionJson(string raw)
+    {
+        try
+        {
             using JsonDocument document = JsonDocument.Parse(raw);
             if (!document.RootElement.TryGetProperty("providers", out JsonElement providers)
                 || providers.ValueKind != JsonValueKind.Array)
@@ -76,13 +95,10 @@ internal static class IdentityCliArgumentParser
                 .Where(provider => !string.IsNullOrWhiteSpace(provider))
                 .Select(provider => provider!)];
         }
-
-        var parsed = new List<string>();
-        foreach (var value in resourceRestriction)
+        catch (JsonException)
         {
-            parsed.AddRange(value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+            throw AzclipsErrorException.InvalidInput(
+                $"Invalid resource restriction '{raw}'. Expected JSON such as '{{\"providers\":[\"Microsoft.Compute\"]}}' or a comma-separated list such as 'Microsoft.Compute,Microsoft.Web'.");
         }
-
-        return parsed;
     }
 }
