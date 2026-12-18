@@ -411,6 +411,23 @@ describe("request", () => {
     expect(command.steps[0]!.request.query).toEqual([]);
     expect(command.steps[0]!.request.headers[0]!.wireName).toBe("x-ms-version");
   });
+
+  it.each(["query", "header"])("does not send an unknown %s version stamp for an unversioned operation", (location) => {
+    const command = only(document([
+      operation({
+        apiVersion: { value: "unknown", location, parameterName: "api-version" },
+        queryParameters: [param("filter", { optional: true })],
+        headerParameters: [param("trace", { wireName: "x-trace", optional: true })],
+      }),
+    ]));
+
+    expect(command.steps[0]!.request.query).toEqual([
+      { wireName: "filter", value: { kind: "parameter", parameter: "Filter" } },
+    ]);
+    expect(command.steps[0]!.request.headers).toEqual([
+      { wireName: "x-trace", value: { kind: "parameter", parameter: "Trace" } },
+    ]);
+  });
 });
 
 describe("body", () => {

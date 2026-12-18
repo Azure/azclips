@@ -6,8 +6,8 @@
  * leaf method. Drops override methods (`isOverride`), diagnosed once.
  *
  * Per-op we delegate the bulk of the work to `http.ts` (HTTP framing) and
- * `semantics.ts` (paging/LRO). Each operation carries the source's api-version
- * stamp and a reference to its shared server definition.
+ * `semantics.ts` (paging/LRO). Each operation resolves its own api-version
+ * binding, falling back to the source default, and references its shared server.
  */
 
 import { NoTarget } from "@typespec/compiler";
@@ -31,6 +31,7 @@ import { bodyFrom, parametersByLocation, responsesFrom } from "./http.js";
 import { semanticsFor } from "./semantics.js";
 import { accessFrom } from "./annotations.js";
 import { operationIdFor } from "./operation-id.js";
+import { resolveOperationApiVersion } from "./api-version.js";
 
 const VALID_HTTP_METHODS: ReadonlySet<string> = new Set([
   "GET",
@@ -90,6 +91,8 @@ function methodToOperation(
   }
 
   const id = operationIdFor(ctx, method.__raw ?? method.operation.__raw.operation);
+  const version = resolveOperationApiVersion(ctx, http, apiVersion);
+  if (!version) return undefined;
   const clientLocation = clientLocationOf(ctx, method.__raw ?? method.operation.__raw.operation);
   const body = bodyFrom(ctx, http, method.name);
   if (!body.ok) return undefined; // streaming-body-dropped already reported
@@ -98,6 +101,7 @@ function methodToOperation(
     ctx,
     http,
     id,
+    version.parameter,
   );
   const responses = responsesFrom(ctx, http, method.name);
   if (responses.length === 0) {
@@ -108,7 +112,7 @@ function methodToOperation(
     });
   }
 
-  const semantics = semanticsFor(ctx, method, id);
+  const semantics = semanticsFor(ctx, method, id, version.parameter);
   const access = accessFrom(method.access);
 
   const op: IROperation = {
@@ -122,7 +126,7 @@ function methodToOperation(
     headerParameters,
     ...(body.body !== undefined ? { requestBody: body.body } : {}),
     responses,
-    apiVersion,
+    apiVersion: version.stamp,
     server,
     ...(clientLocation !== undefined ? { clientLocation } : {}),
     ...(semantics !== undefined ? { semantics } : {}),

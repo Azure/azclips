@@ -33,6 +33,7 @@ import type { BuildContext } from "./context.js";
 import { reportDiagnostic } from "./lib.js";
 import { typeRefFor } from "./types.js";
 import { pagingFor } from "./paging.js";
+import type { ApiVersionParameter } from "./api-version.js";
 
 // ─── LRO: shared builder + both detection paths ─────────────────────────
 
@@ -199,8 +200,9 @@ export function semanticsFor(
   ctx: BuildContext,
   method: SdkServiceMethod<SdkHttpOperation>,
   operationId: IRId,
+  apiVersionParameter: ApiVersionParameter | undefined,
 ): IROperationSemantics | undefined {
-  const pageable = pagingFor(ctx, method, operationId);
+  const pageable = pagingFor(ctx, method, operationId, apiVersionParameter);
   const longRunning = method.kind === "lro" || method.kind === "lropaging"
     ? lroSemantics(ctx, method)
     : lroFromDecorators(ctx, method.name, method.operation.__raw.operation);

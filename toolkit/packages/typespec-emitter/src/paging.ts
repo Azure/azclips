@@ -9,7 +9,7 @@ import {
 } from "@typespec/http";
 import {
   getClientTypeWithDiagnostics, getDisablePageable, getGeneratedName, getLibraryName,
-  getMarkAsPageable, getNextLinkVerb, getPropertyNames, isApiVersion,
+  getMarkAsPageable, getNextLinkVerb, getPropertyNames,
   type SdkHttpOperation, type SdkServiceMethod,
 } from "@azure-tools/typespec-client-generator-core";
 import { getParameterizedNextLinkArguments } from "@azure-tools/typespec-azure-core";
@@ -22,6 +22,7 @@ import { parameterIdFor, statusCodeFrom } from "./http.js";
 import { reportDiagnostic } from "./lib.js";
 import { operationIdFor } from "./operation-id.js";
 import { sourceId, typeRefFor, unwrapNullable } from "./types.js";
+import type { ApiVersionParameter } from "./api-version.js";
 
 const inputRoles = ["offset", "pageIndex", "pageSize", "continuationToken"] as const;
 const outputRoles = ["pageItems", "nextLink", "prevLink", "firstLink", "lastLink", "continuationToken"] as const;
@@ -177,6 +178,7 @@ function valuePaths(
 function bindingsFor(
   ctx: BuildContext, method: SdkServiceMethod<SdkHttpOperation>, operationId: IRId,
   target: ModelProperty, direction: "input" | "output",
+  apiVersionParameter: ApiVersionParameter | undefined,
 ): IRPagingBinding[] {
   const http = method.operation.__raw;
   const bindings: IRPagingBinding[] = [];
@@ -184,7 +186,7 @@ function bindingsFor(
     function parameterFor(property: ModelProperty): IRId | undefined {
       const parameter = method.operation.parameters.find((p) => sameProperty(p.__raw, property));
       return parameter && parameter.kind !== "cookie"
-        && !(parameter.__raw && isApiVersion(ctx.sdkContext, parameter.__raw))
+        && parameter !== apiVersionParameter
         ? parameterIdFor(operationId, parameter) : undefined;
     }
     const visibility = resolveRequestVisibility(ctx.program, http.operation, http.verb);
@@ -268,6 +270,7 @@ function nextLinkArguments(ctx: BuildContext, type: Type, visited = new Set<Type
 
 export function pagingFor(
   ctx: BuildContext, method: SdkServiceMethod<SdkHttpOperation>, operationId: IRId,
+  apiVersionParameter: ApiVersionParameter | undefined,
 ): IRPageableSemantics | undefined {
   const raw = method.operation.__raw.operation;
   const [resolved, diagnostics] = getPagingOperation(ctx.program, raw);
@@ -317,7 +320,7 @@ export function pagingFor(
       type: typeRefFor(ctx, type, `${raw.name}.paging.${value.property.name}`),
       optional: value.property.optional,
       nullable,
-      bindings: bindingsFor(ctx, method, operationId, value.property, direction),
+      bindings: bindingsFor(ctx, method, operationId, value.property, direction, apiVersionParameter),
     };
   }
 

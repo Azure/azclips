@@ -23,7 +23,7 @@ import type {
   SdkQueryParameter,
   SdkServiceResponseHeader,
 } from "@azure-tools/typespec-client-generator-core";
-import { getSdkModelPropertyType, isApiVersion } from "@azure-tools/typespec-client-generator-core";
+import { getSdkModelPropertyType } from "@azure-tools/typespec-client-generator-core";
 import type { HttpOperationResponseContent, HttpStatusCodeRange } from "@typespec/http";
 import type {
   CollectionFormat,
@@ -42,6 +42,7 @@ import { pascalCase } from "./naming.js";
 import { typeRefFor, unwrapNullable } from "./types.js";
 import { multipartFrom, sdkTypeFromHttp } from "./multipart.js";
 import { reportSdkDiagnostics } from "./discriminators.js";
+import type { ApiVersionParameter } from "./api-version.js";
 
 const VALID_COLLECTION_FORMATS: ReadonlySet<string> = new Set([
   "csv",
@@ -105,6 +106,7 @@ export function parametersByLocation(
   ctx: BuildContext,
   op: SdkHttpOperation,
   operationId: IRId,
+  apiVersionParameter: ApiVersionParameter | undefined,
 ): {
   pathParameters: IRParameter[];
   queryParameters: IRParameter[];
@@ -115,9 +117,8 @@ export function parametersByLocation(
   const headerParameters: IRParameter[] = [];
 
   for (const p of op.parameters) {
-    // The api-version parameter is denormalized onto IROperation.apiVersion;
-    // skip it here so it doesn't appear twice in the IR.
-    if (p.__raw && isApiVersion(ctx.sdkContext, p.__raw)) continue;
+    // Consume exactly the binding resolved onto IROperation.apiVersion.
+    if (p === apiVersionParameter) continue;
 
     switch (p.kind) {
       case "path":
