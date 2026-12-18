@@ -139,7 +139,7 @@ public static class CliExtensionServiceRegistration
             return currentRegistry;
         }
 
-        var discovered = new ExtensionRegistry { SchemaVersion = ExtensionRegistry.CurrentSchemaVersion };
+        var discovered = new ExtensionRegistry();
         var timer = Stopwatch.StartNew();
         selectedLocations?.Clear();
         foreach (var info in SelectInstalledCandidates(infos, currentRegistry, loggingService))

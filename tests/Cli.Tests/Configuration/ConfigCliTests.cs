@@ -590,6 +590,39 @@ public class ConfigCliTests
     }
 
     [Fact]
+    public void CliHelpPreference_SetGetAndDeleteRestoreTheDefault()
+    {
+        using var fixture = new ConfigCommandFixture();
+
+        AssertConfigEntry(fixture.ExecuteCli(["config", "get", "clients.cli.help.output"]),
+            "clients.cli.help.output", "terminal", "default");
+        fixture.ExecuteCli(["config", "set", "clients.cli.help.output", "online"]);
+        AssertConfigEntry(fixture.ExecuteCli(["config", "get", "clients.cli.help.output"]),
+            "clients.cli.help.output", "online", "global config");
+        fixture.ExecuteCli(["config", "delete", "clients.cli.help.output"]);
+        AssertConfigEntry(fixture.ExecuteCli(["config", "get", "clients.cli.help.output"]),
+            "clients.cli.help.output", "terminal", "default");
+    }
+
+    [Fact]
+    public void CliHelpPreference_RejectsNullWithoutChangingConfiguration_AndStillAllowsDeletion()
+    {
+        using var fixture = new ConfigCommandFixture();
+        const string key = "clients.cli.help.output";
+        fixture.ExecuteCli(["config", "set", "--key", key, "--value", "online"]);
+
+        var exception = Assert.Throws<InvalidInputException>(() =>
+            fixture.ExecuteCli(["config", "set", "--key", key, "--value", "null"]));
+
+        Assert.Equal($"Value for '{key}' cannot be null.", exception.Message);
+        Assert.Equal(2, exception.ExitCode);
+        AssertConfigEntry(fixture.ExecuteCli(["config", "get", key]), key, "online", "global config");
+
+        fixture.ExecuteCli(["config", "delete", key]);
+        AssertConfigEntry(fixture.ExecuteCli(["config", "get", key]), key, "terminal", "default");
+    }
+
+    [Fact]
     public void CliInvocation_ShouldResolveDefaultsNamespace()
     {
         using var fixture = new ConfigCommandFixture();
@@ -610,6 +643,7 @@ public class ConfigCliTests
     [Theory]
     [InlineData("core.output.color", "auto", "adsf", "auto, always, never")]
     [InlineData("core.logging.level", "warn", "verbose", "debug, info, warn, error")]
+    [InlineData("clients.cli.help.output", "terminal", "browser", "terminal, online")]
     public void CliInvocation_ShouldRejectInvalidValue_WithAllowedValues_WithoutChangingConfiguration(
         string key, string validValue, string invalidValue, string allowedValues)
     {

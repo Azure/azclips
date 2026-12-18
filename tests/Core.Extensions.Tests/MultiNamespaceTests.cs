@@ -62,9 +62,8 @@ namespace Core.Extensions.Tests
         }
 
         [Fact]
-        public void ExtensionResolver_ShouldFallBackToLegacyVerb_WhenNamespacesEmpty()
+        public void ExtensionResolver_ShouldIgnoreLegacyVerb_WhenNamespacesEmpty()
         {
-            // v1 entries (no Namespaces, no Contributions) still resolve via the legacy Verb field.
             var registry = new ExtensionRegistry();
             registry.Extensions["Legacy.Package"] = new ExtensionRegistryEntry
             {
@@ -74,8 +73,7 @@ namespace Core.Extensions.Tests
             };
             var resolver = new ExtensionResolver(new InMemoryRegistryStore(registry));
 
-            Assert.True(resolver.TryResolve("legacy", out var legacy));
-            Assert.Equal("Legacy.Package", legacy!.PackageId);
+            Assert.False(resolver.TryResolve("legacy", out _));
         }
 
         [Fact]

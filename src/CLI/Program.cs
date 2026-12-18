@@ -486,7 +486,10 @@ public class Program
         using (debugTiming?.MeasureLocal("AzureCLI.DispatchHelp"))
         {
             var engine = AzclipsServiceProvider.GetRequiredService<IEngine>();
-            var renderer = new RuntimeHelpDispatcher(engine, streams, output, help.Sections)
+            var destination = HelpOutputPolicy.Resolve(help, () =>
+                _configurationService!.GetConfiguration<CliHelpOptions>("clients.cli.help").Output);
+            var renderer = new RuntimeHelpDispatcher(
+                engine, streams, output, help.Sections, destination, new HelpBrowserLauncher())
             {
                 Performance = debugTiming,
                 SelectedPackageIds = verb => CliExtensionServiceRegistration.GetRoutingSelectedPackageIds(

@@ -52,19 +52,12 @@ namespace Core.Extensions
                 return false;
             }
 
-            // Registry is the sole source of truth. An entry may claim multiple namespaces
-            // (e.g. Compute contributes both `vm` and `disk`); consult Namespaces first, fall
-            // back to the legacy v1 `Verb` field or the first contribution.
+            // Runtime registry entries get their namespaces from discovery. The file registry
+            // stores preferences only and cannot claim a verb.
             var registry = _registryStore.Load();
             foreach (var (packageId, entry) in registry.Extensions)
             {
-                IReadOnlyList<string> entryVerbs =
-                    entry.Namespaces.Count > 0 ? entry.Namespaces :
-                    entry.Verb is not null ? new[] { entry.Verb } :
-                    entry.Contributions.Count > 0 ? new[] { entry.Contributions[0].Verb } :
-                    Array.Empty<string>();
-
-                foreach (var entryVerb in entryVerbs)
+                foreach (var entryVerb in entry.Namespaces)
                 {
                     if (string.Equals(entryVerb, verb, StringComparison.OrdinalIgnoreCase))
                     {

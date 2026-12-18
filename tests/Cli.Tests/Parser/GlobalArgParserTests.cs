@@ -48,6 +48,17 @@ public class GlobalArgParserTests
     }
 
     [Fact]
+    public void Parse_OnlineHelp_PreservesOutputAndSectionsIndependentlyOfResultFormat()
+    {
+        var result = GlobalArgParser.Parse(
+            ["vm", "create", "--help", "OUTPUT=ONLINE", "sections=examples,arguments", "--output", "json"]);
+
+        Assert.Equal(HelpOutput.Online, result.Help!.Output);
+        Assert.Equal(["examples", "arguments"], result.Help.Sections);
+        Assert.Equal(OutputFormat.Json, result.Output);
+    }
+
+    [Fact]
     public void Parse_SectionNamesFromRenderer_NormalizesCaseAndRetainsHyphens()
     {
         var result = GlobalArgParser.Parse(
@@ -57,7 +68,7 @@ public class GlobalArgParserTests
     }
 
     [Theory]
-    [InlineData("vm create --help output=online", "Expected: terminal")]
+    [InlineData("vm create --help output=browser", "Expected: terminal, online")]
     [InlineData("vm create --help output=", "Expected: terminal")]
     [InlineData("vm create --help out=terminal", "Expected: output, sections")]
     [InlineData("vm create --help sections=", "Unknown help section")]
