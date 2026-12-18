@@ -615,15 +615,36 @@ public class StreamRoutingIntegrationTests
         }
     }
 
-    private static async Task WaitForLinuxProcessToStopAsync(int pid)
+    [Theory]
+    [InlineData(3, true)]
+    [InlineData(5, false)]
+    public async Task LinuxProcessStopCheck_OnlyAcceptsProcessDisappearedIoError(int error, bool processDisappeared)
     {
+        var exception = new IOException("procfs read failed", error);
+        var waiting = WaitForLinuxProcessToStopAsync(123,
+            (_, _) => Task.FromException<string>(exception));
+
+        if (processDisappeared)
+        {
+            await waiting;
+        }
+        else
+        {
+            Assert.Same(exception, await Assert.ThrowsAsync<IOException>(() => waiting));
+        }
+    }
+
+    private static async Task WaitForLinuxProcessToStopAsync(
+        int pid, Func<string, CancellationToken, Task<string>>? readStat = null)
+    {
+        readStat ??= File.ReadAllTextAsync;
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         while (true)
         {
             string stat;
             try
             {
-                stat = await File.ReadAllTextAsync($"/proc/{pid}/stat", timeout.Token);
+                stat = await readStat($"/proc/{pid}/stat", timeout.Token);
             }
             catch (FileNotFoundException)
             {
@@ -631,6 +652,11 @@ public class StreamRoutingIntegrationTests
             }
             catch (DirectoryNotFoundException)
             {
+                return;
+            }
+            catch (IOException ex) when (ex.HResult == 3)
+            {
+                // Linux ESRCH: the process was reaped after procfs opened its stat file.
                 return;
             }
 
