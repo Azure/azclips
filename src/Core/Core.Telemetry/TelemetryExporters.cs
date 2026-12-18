@@ -58,6 +58,22 @@ internal static class TelemetryExporters
         }
     }
 
+    /// <summary>
+    /// Local mode's batch delay. Short batches open the connection while the command runs, so the
+    /// exit flush sends only the last spans (about 5 ms instead of about 80 ms).
+    /// </summary>
+    internal const int LocalCollectorBatchDelayMilliseconds = 50;
+
+    internal static void AddLocalCollectorExporter(TracerProviderBuilder builder, Uri endpoint)
+    {
+        TelemetryNetworkGuard.EnsureAllowed();
+        builder.AddOtlpExporter(options =>
+        {
+            options.Endpoint = endpoint;
+            options.BatchExportProcessorOptions.ScheduledDelayMilliseconds = LocalCollectorBatchDelayMilliseconds;
+        });
+    }
+
     internal static (string ConnectionString, Uri? Endpoint) ResolveAriaExporter(
         UploadRegion uploadRegion)
     {

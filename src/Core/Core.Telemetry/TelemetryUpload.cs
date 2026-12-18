@@ -25,6 +25,13 @@ public sealed class TelemetryUpload
     }
 
     /// <summary>
+    /// False in local mode. The process then sends its spans straight to the local collector and
+    /// writes no trace files, so it takes no upload hold, starts no uploader and leaves the shared
+    /// queue to the modes that fill it.
+    /// </summary>
+    public static bool IsNeeded => !TelemetryTargetResolver.BypassesRules;
+
+    /// <summary>
     /// Sends all pending trace files, then deletes the ones that were delivered.
     /// </summary>
     public void RunPending() => _uploader.Run();

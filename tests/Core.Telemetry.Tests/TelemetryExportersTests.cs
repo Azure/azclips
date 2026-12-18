@@ -37,6 +37,23 @@ public class TelemetryExportersTests
         Assert.IsType<OtlpTraceExporter>(GetSingleExporter(provider));
     }
 
+    [Fact]
+    public void AddLocalCollectorExporter_RegistersOtlp_InShortBatches()
+    {
+        var builder = Sdk.CreateTracerProviderBuilder().AddSource("test-source");
+
+        TelemetryExporters.AddLocalCollectorExporter(builder, new Uri("http://localhost:4317"));
+
+        using var provider = builder.Build();
+        var processor = Assert.IsType<BatchActivityExportProcessor>(GetSingleProcessor(provider));
+        Assert.IsType<OtlpTraceExporter>(GetSingleExporter(provider));
+        // The SDK keeps the delay internal. Its 5 s default leaves the connection cold until exit.
+        var delay = typeof(BatchExportProcessor<Activity>)
+            .GetField("ScheduledDelayMilliseconds", BindingFlags.Instance | BindingFlags.NonPublic)?
+            .GetValue(processor);
+        Assert.Equal(TelemetryExporters.LocalCollectorBatchDelayMilliseconds, delay);
+    }
+
     [Theory]
     [InlineData(TelemetryTarget.Local)]
     [InlineData(TelemetryTarget.Remote)]
@@ -108,15 +125,20 @@ public class TelemetryExportersTests
             TelemetryExporters.ResolveAriaExporter((UploadRegion)region));
     }
 
-    private static BaseExporter<Activity> GetSingleExporter(TracerProvider provider)
+    private static BaseExportProcessor<Activity> GetSingleProcessor(TracerProvider provider)
     {
         const BindingFlags Flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         // The SDK has no public pipeline inspection API; a composite processor indicates extra exporters.
         var processorProperty = provider.GetType().GetProperty("Processor", Flags);
         Assert.NotNull(processorProperty);
-        var processor = Assert.IsAssignableFrom<BaseExportProcessor<Activity>>(processorProperty.GetValue(provider));
+        return Assert.IsAssignableFrom<BaseExportProcessor<Activity>>(processorProperty.GetValue(provider));
+    }
+
+    private static BaseExporter<Activity> GetSingleExporter(TracerProvider provider)
+    {
+        const BindingFlags Flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
         var exporterProperty = typeof(BaseExportProcessor<Activity>).GetProperty("Exporter", Flags);
         Assert.NotNull(exporterProperty);
-        return Assert.IsAssignableFrom<BaseExporter<Activity>>(exporterProperty.GetValue(processor));
+        return Assert.IsAssignableFrom<BaseExporter<Activity>>(exporterProperty.GetValue(GetSingleProcessor(provider)));
     }
 }

@@ -65,7 +65,9 @@ public class Program
 
         if (args.Length > 0 && args[0] == "--upload-telemetry")
         {
-            new TelemetryUpload(new Core.Runtime.Persistence.FilePersistenceStore()).RunPending();
+            // A local-mode uploader would send the other modes' queue to the local collector only.
+            if (TelemetryUpload.IsNeeded)
+                new TelemetryUpload(new Core.Runtime.Persistence.FilePersistenceStore()).RunPending();
             return 0;
         }
 
@@ -95,7 +97,7 @@ public class Program
             {
                 services.AddSingleton<IAssemblyLoadingProvider, CLIAssemblyLoadingProvider>();
                 services.AddSingleton<IArgumentParsingProvider, CLIArgumentParsingProvider>();
-                services.AddSingleton<ITelemetrySender, FileTelemetrySender>();
+                services.AddClientTelemetrySender();
                 services.AddSingleton<ITelemetryProvider, CLITelemetryProvider>();
                 services.AddSingleton<ITelemetryLayerScopeFactory, TelemetryLayerScopeFactory>();
                 services.AddSingleton<ICommandTelemetryContext, CommandTelemetryContext>();
@@ -130,9 +132,12 @@ public class Program
         }
 
         Activity? activity = null;
+        // Local mode exports straight to the collector: no trace files, so no hold and no uploader.
+        var uploadNeeded = TelemetryUpload.IsNeeded;
         var uploadReservation = AzclipsServiceProvider.GetRequiredService<TelemetryUploadReservation>();
         var uploaderStartInfo = BuildTelemetryUploaderStartInfo(
-            Environment.ProcessPath, AzclipsServiceProvider.GetRequiredService<IPersistenceStore>().RootDirectory);
+            Environment.ProcessPath, uploadNeeded,
+            AzclipsServiceProvider.GetRequiredService<IPersistenceStore>().RootDirectory);
         var invocationTelemetryEnabled = false;
         string? uploadReservationId = null;
         IDisposable? startupLoggingScope = null;
@@ -157,7 +162,6 @@ public class Program
             using (performance.Measure("AzureCLI.Startup.Telemetry"))
             using (debugTiming.MeasureLocal("AzureCLI.Startup.Telemetry"))
             {
-                _telemetryService = AzclipsServiceProvider.GetRequiredService<ITelemetryService>();
                 invocationTelemetryEnabled = _configurationService.GetConfiguration<TelemetryOptions>().Enabled;
                 var coreOptions = _configurationService.GetConfiguration<CoreOptions>();
                 var clientsOptions = _configurationService.GetConfiguration<ClientsOptions>();
@@ -174,8 +178,12 @@ public class Program
                 // Startup/profile reads happen before the session logger is set in ExecutionSession.
                 startupLoggingScope = ScopedLoggingService.UseScope(new OutputStreamAdapter(streams, _cancellationTokenSource.Token));
 
+                // Build the pipeline inside the logging scope. In local mode it checks the collector's
+                // port, and only --debug shows that a stopped collector dropped this command's telemetry.
+                _telemetryService = AzclipsServiceProvider.GetRequiredService<ITelemetryService>();
                 activity = _telemetryService.StartRootActivity(performance.StartedAt);
-                uploadReservationId = BeginCommandUploadReservation(activity, invocationTelemetryEnabled, uploadReservation);
+                uploadReservationId = BeginCommandUploadReservation(
+                    activity, invocationTelemetryEnabled, uploadReservation, uploadNeeded);
                 AzclipsServiceProvider.GetRequiredService<ICommandTelemetryContext>().BindCommand(activity);
 
                 // Tag routing before replayed startup spans export on disposal.
@@ -587,8 +595,11 @@ public class Program
     }
 
     internal static string? BeginCommandUploadReservation(
-        Activity? root, bool telemetryEnabled, TelemetryUploadReservation reservation)
+        Activity? root, bool telemetryEnabled, TelemetryUploadReservation reservation, bool uploadNeeded)
     {
+        if (!uploadNeeded)
+            return null;
+
         // Startup and command children can export before the command fails.
         var context = TelemetryInvocationContext.Capture(root, telemetryEnabled);
         try
@@ -734,9 +745,10 @@ public class Program
     /// Builds the start info for the detached <c>--upload-telemetry</c> process, or
     /// <see langword="null"/> when this process must not spawn one.
     /// </summary>
-    internal static ProcessStartInfo? BuildTelemetryUploaderStartInfo(string? exePath, string? persistenceRoot = null)
+    internal static ProcessStartInfo? BuildTelemetryUploaderStartInfo(
+        string? exePath, bool uploadNeeded, string? persistenceRoot = null)
     {
-        if (string.IsNullOrEmpty(exePath)) return null;
+        if (!uploadNeeded || string.IsNullOrEmpty(exePath)) return null;
 
         // In-process benchmark mode: do not attempt to flush telemetry as in benchmark execution process
         var exeName = Path.GetFileName(exePath);
