@@ -20,9 +20,25 @@ public class PSTelemetryProviderTests
         var provider = new PSTelemetryProvider([], new StubTelemetrySender(), Mock.Of<IConfigurationService>());
         try
         {
-            var tag = Assert.Single(provider.ActivityTags);
-            Assert.Equal(TelemetryTags.PowerShellVersion, tag.Key);
+            var tag = Assert.Single(provider.ActivityTags, t => t.Key == TelemetryTags.PowerShellVersion);
             Assert.Equal(PSVersionInfo.PSVersion.ToString(), tag.Value);
+        }
+        finally
+        {
+            provider.TracerProvider.Dispose();
+            provider.ActivitySource.Dispose();
+        }
+    }
+
+    [Fact]
+    public void ActivityTags_ShouldContainCodingAgent()
+    {
+        var provider = new PSTelemetryProvider([], new StubTelemetrySender(), Mock.Of<IConfigurationService>());
+        try
+        {
+            var tag = Assert.Single(provider.ActivityTags, t => t.Key == TelemetryTags.CodingAgent);
+            var expected = CodingAgentDetector.Detect(Environment.GetEnvironmentVariable) ?? CodingAgentDetector.None;
+            Assert.Equal(expected, tag.Value);
         }
         finally
         {

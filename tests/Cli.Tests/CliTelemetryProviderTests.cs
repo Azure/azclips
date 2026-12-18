@@ -2,6 +2,7 @@
 // Licensed under the MIT License.
 
 using System.Diagnostics;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Core.Abstractions;
 using Core.Agent.Tools.Resource.Cache;
@@ -10,6 +11,7 @@ using Core.Configuration.Abstractions;
 using Core.Configuration.Implementation;
 using Core.Configuration.Schema;
 using Core.Telemetry;
+using Moq;
 using OpenTelemetry;
 using OpenTelemetry.Trace;
 using Xunit;
@@ -63,6 +65,79 @@ public sealed class CliTelemetryProviderTests : IDisposable
         Assert.Empty(ReadBufferedTraces());
     }
 
+    [Theory]
+    [InlineData(null, "none")]
+    [InlineData("COPILOT_CLI", "copilot-cli")]
+    [InlineData("AGENT_CLI", "generic_agent")]
+    public void InvocationSpans_ExportAgentClassification(string? marker, string expectedAgent)
+    {
+        var exported = new List<ExportedActivity>();
+        var provider = CreateProvider("{}", new CapturingTelemetrySender(exported),
+            key => key == marker ? "private-environment-value" : null);
+        using var telemetry = CreateTelemetry(provider);
+        using (var root = telemetry.StartRootActivity())
+        {
+            Assert.NotNull(root);
+            using var child = telemetry.StartActivity("AzureCLI.ProcessCommand");
+            Assert.NotNull(child);
+        }
+        using (var independent = telemetry.StartIndependentRootActivity("CLI.Activity.AiRecoverySkipped"))
+        {
+            Assert.NotNull(independent);
+        }
+
+        Assert.Equal(3, exported.Count);
+        Assert.All(exported, activity =>
+        {
+            Assert.False(activity.Tags.ContainsKey("isAgentInitiated"));
+            Assert.Equal(expectedAgent, activity.Tags[TelemetryTags.CodingAgent]);
+            Assert.DoesNotContain("private-environment-value", activity.Tags.Values);
+        });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InvocationSpans_BufferAgentClassification(bool agentInitiated)
+    {
+        var provider = CreateProvider("{}", getEnvironmentVariable:
+            key => agentInitiated && key == "COPILOT_GITHUB_TOKEN" ? "private-token-value" : null);
+        using var telemetry = CreateTelemetry(provider);
+        using (var root = telemetry.StartRootActivity())
+        {
+            Assert.NotNull(root);
+            using var child = telemetry.StartActivity("AzureCLI.ProcessCommand");
+            Assert.NotNull(child);
+        }
+
+        var buffered = ReadBufferedTraces();
+        Assert.DoesNotContain("private-token-value", buffered);
+        var batches = buffered.Split("--- Batch at ", StringSplitOptions.RemoveEmptyEntries)
+            .Where(batch => !string.IsNullOrWhiteSpace(batch))
+            .ToArray();
+        Assert.Equal(2, batches.Length);
+        foreach (var batch in batches)
+        {
+            using var json = JsonDocument.Parse(batch[batch.IndexOf('[')..]);
+            var record = Assert.Single(json.RootElement.EnumerateArray());
+            var tags = record.GetProperty("tags").EnumerateArray()
+                .ToDictionary(tag => tag.GetProperty("Key").GetString()!, tag => tag.GetProperty("Value"));
+            Assert.Equal(agentInitiated ? "copilot-cli" : "none", tags[TelemetryTags.CodingAgent].GetString());
+        }
+    }
+
+    [Fact]
+    public void DisabledTelemetry_DoesNotInspectAgentEnvironment_OrEmitSpans()
+    {
+        var provider = CreateProvider("""{"telemetry":{"enabled":false}}""",
+            getEnvironmentVariable: _ => throw new InvalidOperationException("Environment must not be read."));
+        using var telemetry = CreateTelemetry(provider);
+
+        Assert.Empty(provider.ActivityTags);
+        Assert.Null(telemetry.StartRootActivity());
+        Assert.Empty(ReadBufferedTraces());
+    }
+
     [Fact]
     public async Task FailedHttpActivity_DirectExporterDoesNotReceiveExceptionDetails()
     {
@@ -105,13 +180,10 @@ public sealed class CliTelemetryProviderTests : IDisposable
 
     private CLITelemetryProvider CreateProvider(
         string configurationText,
-        ITelemetrySender? sender = null)
+        ITelemetrySender? sender = null,
+        Func<string, string?>? getEnvironmentVariable = null)
     {
-        var configurationPath = Path.Combine(_home.FullName, "config.json");
-        File.WriteAllText(configurationPath, configurationText);
-        var schema = new ConfigurationSchema();
-        var configuration = new ConfigurationService(
-            new FixedPathConfigurationProvider(configurationPath), schema, new DefaultConfigurationValidator(schema));
+        var configuration = CreateConfiguration(configurationText);
 
         return new CLITelemetryProvider(
             [
@@ -119,8 +191,24 @@ public sealed class CliTelemetryProviderTests : IDisposable
                 new DefaultTelemetryPropertyFilterProcessor(new DefaultTelemetryPropertyFilter()),
             ],
             sender ?? new FileTelemetrySender(new FixedTraceDirectory(TraceDirectory)),
-            configuration);
+            configuration,
+            getEnvironmentVariable ?? (_ => null));
     }
+
+    private IConfigurationService CreateConfiguration(string? configurationText = null)
+    {
+        var configurationPath = Path.Combine(_home.FullName, "config.json");
+        if (configurationText is not null)
+            File.WriteAllText(configurationPath, configurationText);
+        var schema = new ConfigurationSchema();
+        return new ConfigurationService(
+            new FixedPathConfigurationProvider(configurationPath), schema, new DefaultConfigurationValidator(schema));
+    }
+
+    private TelemetryService CreateTelemetry(CLITelemetryProvider provider) =>
+        new(provider, CreateConfiguration(),
+            new ClientMetadata(ClientType.CLI, "00000000-0000-0000-0000-000000000000"),
+            Mock.Of<IAssemblyLoadingService>(service => service.GetProductVersion() == "1.0.0"));
 
     private static void RunFindResourcesTool()
     {
@@ -168,6 +256,7 @@ public sealed class CliTelemetryProviderTests : IDisposable
                     activity.OperationName,
                     activity.Status,
                     activity.StatusDescription,
+                    activity.TagObjects.ToDictionary(tag => tag.Key, tag => tag.Value),
                     [.. activity.Events]));
             }
 
@@ -179,5 +268,6 @@ public sealed class CliTelemetryProviderTests : IDisposable
         string Name,
         ActivityStatusCode Status,
         string? StatusDescription,
+        Dictionary<string, object?> Tags,
         ActivityEvent[] Events);
 }
