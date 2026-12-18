@@ -28,6 +28,7 @@ public static class TelemetryTags
     public const string Locale = "locale";
     public const string DotNetVersion = "dotnetVersion";
     public const string PowerShellVersion = "powerShellVersion";
+    public const string CodingAgent = "codingAgent";
 
     // Per-command tags (set on the per-invocation activity).
     public const string CommandName = "commandName";
