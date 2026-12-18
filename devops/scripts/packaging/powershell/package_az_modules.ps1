@@ -46,10 +46,7 @@ function Copy-ExtensionFromPackage
 {
     param(
         [Parameter(Mandatory = $true)]
-        [string]$ArtifactsRoot,
-
-        [Parameter(Mandatory = $true)]
-        [string]$PackageId,
+        [string]$PackagePath,
 
         [Parameter(Mandatory = $true)]
         [string]$AssemblyName,
@@ -58,19 +55,10 @@ function Copy-ExtensionFromPackage
         [string]$DestinationDirectory
     )
 
-    $packagePath = Get-ChildItem -Path $ArtifactsRoot -Filter "$PackageId.*.nupkg" -File -Recurse |
-        Sort-Object -Property FullName -Descending |
-        Select-Object -First 1 -ExpandProperty FullName
-
-    if (-not $packagePath)
-    {
-        throw "Extension package was not found for '$PackageId' under $ArtifactsRoot."
-    }
-
     $extractRoot = Join-Path ([System.IO.Path]::GetTempPath()) ([System.Guid]::NewGuid().ToString())
     try
     {
-        Expand-Archive -Path $packagePath -DestinationPath $extractRoot -Force
+        Expand-Archive -LiteralPath $PackagePath -DestinationPath $extractRoot -Force
         $extensionDll = Join-Path $extractRoot "lib/net10.0/$AssemblyName.dll"
         Copy-RequiredFile -Path $extensionDll -Destination (Join-Path $DestinationDirectory "$AssemblyName.dll")
     }
@@ -96,48 +84,21 @@ function New-AzModulePackage
         [string]$ModulesRoot,
 
         [Parameter(Mandatory = $true)]
+        [hashtable]$ExtensionPackages,
+
+        [Parameter(Mandatory = $true)]
         [string[]]$CoreAssemblies
     )
 
     $moduleRoot = Join-Path $ModulesRoot $Definition.PackageName
     Remove-Item -Path $moduleRoot -Recurse -Force -ErrorAction SilentlyContinue
 
+    $null = New-Item -ItemType Directory -Path $moduleRoot -Force
+    $rootModulePath = Join-Path $moduleRoot "$($Definition.PackageName).psm1"
+    $template = if ($Definition.IsRollup) { 'Az.Rollup.psm1' } else { 'Az.Module.psm1' }
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot "templates/$template") -Destination $rootModulePath
     if ($Definition.IsRollup)
     {
-        $null = New-Item -ItemType Directory -Path $moduleRoot -Force
-
-        $rootModulePath = Join-Path $moduleRoot "$($Definition.PackageName).psm1"
-        $rootModuleContent = @(
-            '$ErrorActionPreference = ''Stop'''
-            ''
-        )
-        foreach ($dependency in @($Definition.ModuleList))
-        {
-            $rootModuleContent += "Import-Module $($dependency.ModuleName) -RequiredVersion '$($dependency.ModuleVersion)' -Global -ErrorAction Stop"
-        }
-        Set-Content -Path $rootModulePath -Value $rootModuleContent -Encoding utf8
-
-        $manifestPath = Join-Path $moduleRoot "$($Definition.PackageName).psd1"
-        New-ModuleManifest `
-            -Path $manifestPath `
-            -RootModule "$($Definition.PackageName).psm1" `
-            -ModuleVersion $Definition.Version `
-            -Guid $Definition.Guid `
-            -Author 'Microsoft Corporation' `
-            -CompanyName 'Microsoft Corporation' `
-            -Copyright 'Microsoft Corporation. All rights reserved.' `
-            -Description 'Azclips PowerShell cmdlets rollup module' `
-            -PowerShellVersion '7.6' `
-            -CompatiblePSEditions @('Core') `
-            -RequiredModules @() `
-            -ModuleList @() `
-            -FunctionsToExport @() `
-            -CmdletsToExport @() `
-            -Tags @('Azure', 'ResourceManager', 'ARM', 'Provider', 'Azclips') `
-            -ProjectUri 'https://github.com/Azure/azclips' `
-            -LicenseUri 'https://aka.ms/azps-license' `
-            -ReleaseNotes '* First preview'
-
         return $moduleRoot
     }
 
@@ -154,14 +115,14 @@ function New-AzModulePackage
         }
     }
 
-    $requiredExtensionNames = @($Definition.SourceModule)
-    foreach ($extensionName in $requiredExtensionNames)
+    $extensionName = $Definition.SourceModule
+    if (-not $ExtensionPackages.ContainsKey($extensionName))
     {
-        Copy-ExtensionFromPackage -ArtifactsRoot $ArtifactsRoot `
-            -PackageId "azcli.extensions.$($extensionName.ToLowerInvariant())" `
-            -AssemblyName "Microsoft.Azure.Azclips.Extensions.$extensionName" `
-            -DestinationDirectory $extensionsRoot
+        throw "Extension package was not found for 'azcli.extensions.$extensionName' under $ArtifactsRoot."
     }
+    Copy-ExtensionFromPackage -PackagePath $ExtensionPackages[$extensionName] `
+        -AssemblyName "Microsoft.Azure.Azclips.Extensions.$extensionName" `
+        -DestinationDirectory $extensionsRoot
 
     Copy-RequiredFile -Path (Join-Path $ArtifactsRoot "Microsoft.Azure.Azclips.Cmdlets.$($Definition.SourceModule).dll") -Destination (Join-Path $binRoot "Microsoft.Azure.Azclips.Cmdlets.$($Definition.SourceModule).dll")
 
@@ -169,54 +130,25 @@ function New-AzModulePackage
     $sourceHelp = Join-Path $SourcePsRoot "$($Definition.SourceModule)/en-US/$helpFileName"
     Copy-RequiredFile -Path $sourceHelp -Destination (Join-Path $helpRoot $helpFileName)
 
-    $requiredAssemblies = @()
-    if ($Definition.SourceModule -eq 'Accounts')
-    {
-        $requiredAssemblies += @($CoreAssemblies | ForEach-Object { "Core/$_" })
-        $requiredAssemblies += "Extensions/Microsoft.Azure.Azclips.Extensions.$($Definition.SourceModule).dll"
-    }
+    return $moduleRoot
+}
 
-    $rootModulePath = Join-Path $moduleRoot "$($Definition.PackageName).psm1"
-    $cmdletsToExportLiteral = "@('$(($Definition.CmdletsToExport | ForEach-Object { $_.Replace("'", "''") }) -join "', '")')"
-    $rootModuleContent = @(
-        '$ErrorActionPreference = ''Stop'''
-        ''
+function Write-AzPackageManifest
+{
+    param(
+        [Parameter(Mandatory = $true)]
+        [pscustomobject]$Definition,
+
+        [Parameter(Mandatory = $true)]
+        [string]$ModuleRoot,
+
+        [Parameter(Mandatory = $true)]
+        [string[]]$CoreAssemblies,
+
+        [switch]$IncludeModuleList
     )
 
-    if ($Definition.SourceModule -ne 'Accounts')
-    {
-        $dependency = @($Definition.ModuleList | Select-Object -First 1)
-        if (-not $dependency)
-        {
-            throw "Module '$($Definition.SourceModule)' does not declare a required source module dependency."
-        }
-
-        $rootModuleContent += @(
-            "`$dependencyModule = Get-Module -Name '$($dependency.ModuleName)'"
-            "if (`$dependencyModule -ne `$null -and `$dependencyModule.Version -ne [System.Version]'$($dependency.ModuleVersion)')",
-            '{',
-            "    Write-Error 'This module requires $($dependency.ModuleName) version $($dependency.ModuleVersion). A different version of $($dependency.ModuleName) is imported in the current PowerShell session. Please open a new session before importing this module.' -ErrorAction Stop",
-            '}',
-            'elseif ($dependencyModule -eq $null)',
-            '{',
-            "    Import-Module $($dependency.ModuleName) -RequiredVersion '$($dependency.ModuleVersion)' -Scope Global -ErrorAction Stop",
-            '}',
-            ''
-        )
-    }
-
-    if ($Definition.SourceModule -ne 'Accounts')
-    {
-        $rootModuleContent += "Add-Type -Path (Join-Path -Path `$PSScriptRoot -ChildPath 'Extensions/Microsoft.Azure.Azclips.Extensions.$($Definition.SourceModule).dll')"
-    }
-
-    $rootModuleContent += @(
-        "Import-Module (Join-Path -Path `$PSScriptRoot -ChildPath 'bin/Microsoft.Azure.Azclips.Cmdlets.$($Definition.SourceModule).dll')",
-        "Export-ModuleMember -Cmdlet $cmdletsToExportLiteral"
-    )
-    Set-Content -Path $rootModulePath -Value $rootModuleContent -Encoding utf8
-
-    $manifestPath = Join-Path $moduleRoot "$($Definition.PackageName).psd1"
+    $manifestPath = Join-Path $ModuleRoot "$($Definition.PackageName).psd1"
     $manifestParameters = @{
         Path = $manifestPath
         RootModule = "$($Definition.PackageName).psm1"
@@ -228,8 +160,6 @@ function New-AzModulePackage
         Description = "Azclips - $($Definition.SourceModule)"
         PowerShellVersion = '7.6'
         CompatiblePSEditions = @('Core')
-        RequiredAssemblies = $requiredAssemblies
-        NestedModules = @()
         ModuleList = @()
         RequiredModules = @()
         FunctionsToExport = @()
@@ -239,72 +169,45 @@ function New-AzModulePackage
         LicenseUri = 'https://aka.ms/azps-license'
         ReleaseNotes = '* First preview'
     }
+    if ($Definition.IsRollup)
+    {
+        $manifestParameters.Description = 'Azclips PowerShell cmdlets rollup module'
+        $manifestParameters.Tags = @('Azure', 'ResourceManager', 'ARM', 'Provider', 'Azclips')
+        $manifestParameters.CmdletsToExport = @()
+    }
+    else
+    {
+        $manifestParameters.PrivateData = @{ SourceModule = $Definition.SourceModule }
+        $manifestParameters.NestedModules = @()
+        $manifestParameters.RequiredAssemblies = @()
+        if ($Definition.SourceModule -eq 'Accounts')
+        {
+            $manifestParameters.RequiredAssemblies = @($CoreAssemblies | ForEach-Object { "Core/$_" })
+            $manifestParameters.RequiredAssemblies += "Extensions/Microsoft.Azure.Azclips.Extensions.$($Definition.SourceModule).dll"
+        }
+    }
+    # Publish-Module validates ModuleList against installed modules before packaging.
+    if ($IncludeModuleList)
+    {
+        $manifestParameters.ModuleList = $Definition.ModuleList
+    }
     New-ModuleManifest @manifestParameters
-
-    $manifestContent = Get-Content -Path $manifestPath -Raw
-    $manifestContent = $manifestContent -replace '(?m)^# RequiredModules = @\(\)$', 'RequiredModules = @()'
-    Set-Content -Path $manifestPath -Value $manifestContent -Encoding utf8
-
-    return $moduleRoot
+    if (-not $Definition.IsRollup)
+    {
+        $manifestContent = Get-Content -LiteralPath $manifestPath -Raw
+        $manifestContent = $manifestContent -replace '(?m)^# RequiredModules = @\(\)(?=\r?$)', 'RequiredModules = @()'
+        Set-Content -LiteralPath $manifestPath -Value $manifestContent -Encoding utf8
+    }
 }
 
-function Add-NupkgDependency
+function Update-NupkgMetadata
 {
     param(
         [Parameter(Mandatory = $true)]
         [string]$PackagePath,
 
         [Parameter(Mandatory = $true)]
-        [string]$DependencyId,
-
-        [Parameter(Mandatory = $true)]
-        [string]$DependencyVersion
-    )
-
-    $extractRoot = Join-Path ([System.IO.Path]::GetTempPath()) ([System.Guid]::NewGuid().ToString())
-    try
-    {
-        Expand-Archive -Path $PackagePath -DestinationPath $extractRoot -Force
-        $nuspecPath = Get-ChildItem -Path $extractRoot -Filter '*.nuspec' -File | Select-Object -First 1 -ExpandProperty FullName
-        if (-not $nuspecPath)
-        {
-            throw "No nuspec was found in package: $PackagePath"
-        }
-
-        [xml]$nuspec = Get-Content -Path $nuspecPath -Raw
-        $namespaceUri = $nuspec.package.NamespaceURI
-        $metadata = $nuspec.package.metadata
-        $dependencies = $metadata.dependencies
-        if (-not $dependencies)
-        {
-            $dependencies = $nuspec.CreateElement('dependencies', $namespaceUri)
-            $null = $metadata.AppendChild($dependencies)
-        }
-
-        $existingDependency = @($dependencies.dependency | Where-Object { $_.id -eq $DependencyId })
-        if ($existingDependency.Count -eq 0)
-        {
-            $dependency = $nuspec.CreateElement('dependency', $namespaceUri)
-            $dependency.SetAttribute('id', $DependencyId)
-            $dependency.SetAttribute('version', $DependencyVersion)
-            $null = $dependencies.AppendChild($dependency)
-        }
-
-        $nuspec.Save($nuspecPath)
-        Remove-Item -Path $PackagePath -Force
-        [System.IO.Compression.ZipFile]::CreateFromDirectory($extractRoot, $PackagePath)
-    }
-    finally
-    {
-        Remove-Item -Path $extractRoot -Recurse -Force -ErrorAction SilentlyContinue
-    }
-}
-
-function Update-NupkgManifestModuleList
-{
-    param(
-        [Parameter(Mandatory = $true)]
-        [string]$PackagePath,
+        [string]$ManifestPath,
 
         [Parameter(Mandatory = $true)]
         [object[]]$ModuleList
@@ -313,25 +216,69 @@ function Update-NupkgManifestModuleList
     $extractRoot = Join-Path ([System.IO.Path]::GetTempPath()) ([System.Guid]::NewGuid().ToString())
     try
     {
-        Expand-Archive -Path $PackagePath -DestinationPath $extractRoot -Force
-        $manifestPath = Get-ChildItem -Path $extractRoot -Filter '*.psd1' -File | Select-Object -First 1 -ExpandProperty FullName
-        if (-not $manifestPath)
+        $contents = Join-Path $extractRoot 'contents'
+        Expand-Archive -LiteralPath $PackagePath -DestinationPath $contents -Force
+        $destination = Join-Path $contents (Split-Path -Leaf $ManifestPath)
+        if (-not (Test-Path -LiteralPath $destination -PathType Leaf))
         {
             throw "No module manifest was found in package: $PackagePath"
         }
+        Copy-Item -LiteralPath $ManifestPath -Destination $destination -Force
 
-        $moduleListEntries = @($ModuleList | ForEach-Object { "@{ModuleName = '$($_.ModuleName)'; ModuleVersion = '$($_.ModuleVersion)'; }" }) -join ', '
-        $manifestContent = Get-Content -Path $manifestPath -Raw
-        $manifestContent = $manifestContent -replace '(?m)^#?\s*ModuleList = @\(\)$', "ModuleList = @($moduleListEntries)"
-        Set-Content -Path $manifestPath -Value $manifestContent -Encoding utf8
+        $nuspecPath = [IO.Path]::ChangeExtension($destination, '.nuspec')
+        if (-not (Test-Path -LiteralPath $nuspecPath -PathType Leaf))
+        {
+            throw "No nuspec was found in package: $PackagePath"
+        }
 
-        Remove-Item -Path $PackagePath -Force
-        [System.IO.Compression.ZipFile]::CreateFromDirectory($extractRoot, $PackagePath)
+        [xml]$nuspec = Get-Content -Path $nuspecPath -Raw
+        $namespaceUri = $nuspec.package.NamespaceURI
+        $metadata = $nuspec.package.metadata
+        $dependencies = $metadata.SelectSingleNode("*[local-name()='dependencies']")
+        if ($null -eq $dependencies)
+        {
+            $dependencies = $nuspec.CreateElement('dependencies', $namespaceUri)
+            $null = $metadata.AppendChild($dependencies)
+        }
+
+        $entries = @{}
+        foreach ($entry in $dependencies.SelectNodes("*[local-name()='dependency']"))
+        {
+            $entries[$entry.id] = $entry
+        }
+        foreach ($module in $ModuleList)
+        {
+            if (-not $entries.ContainsKey($module.ModuleName))
+            {
+                $entry = $nuspec.CreateElement('dependency', $namespaceUri)
+                $entry.SetAttribute('id', $module.ModuleName)
+                $entries[$module.ModuleName] = $dependencies.AppendChild($entry)
+            }
+            # A bare NuGet version means "at least", but the loaders require this exact version.
+            $entries[$module.ModuleName].SetAttribute('version', "[$($module.ModuleVersion)]")
+        }
+        $nuspec.Save($nuspecPath)
+
+        $repacked = Join-Path $extractRoot 'updated.nupkg'
+        [IO.Compression.ZipFile]::CreateFromDirectory($contents, $repacked)
+        Move-Item -LiteralPath $repacked -Destination $PackagePath -Force
     }
     finally
     {
         Remove-Item -Path $extractRoot -Recurse -Force -ErrorAction SilentlyContinue
     }
+}
+
+function Get-PackageModuleVersion
+{
+    param([string]$Value)
+
+    $version = $Value -as [version]
+    if ($null -eq $version)
+    {
+        throw 'Invalid or missing ModuleVersion in PowerShell package definition.'
+    }
+    return $version.ToString()
 }
 
 function Resolve-ModuleDependency
@@ -341,18 +288,16 @@ function Resolve-ModuleDependency
         [string]$ModuleName,
 
         [Parameter(Mandatory = $true)]
-        [string]$ManifestDirectory
+        [string]$ManifestDirectory,
+
+        [Parameter(Mandatory = $true)]
+        [System.Collections.Generic.Dictionary[string,string]]$SourceModules
     )
 
     # A bare name means a sibling module directory; a path points at the manifest itself.
     if ($ModuleName -notmatch '[\\/]')
     {
-        $siblingManifest = Join-Path (Split-Path $ManifestDirectory -Parent) $ModuleName "$ModuleName.psd1"
-        if (-not (Test-Path -Path $siblingManifest -PathType Leaf))
-        {
-            throw "Required module manifest was not found: $siblingManifest"
-        }
-        return $ModuleName
+        $ModuleName = Join-Path (Split-Path $ManifestDirectory -Parent) $ModuleName "$ModuleName.psd1"
     }
 
     $dependencyPath = $ModuleName
@@ -362,12 +307,12 @@ function Resolve-ModuleDependency
     }
 
     $dependencyPath = [System.IO.Path]::GetFullPath($dependencyPath)
-    if (-not (Test-Path -Path $dependencyPath -PathType Leaf))
+    if (-not $SourceModules.ContainsKey($dependencyPath))
     {
-        throw "Required module manifest was not found: $dependencyPath"
+        throw 'Required module must refer to a manifest in the package source tree.'
     }
 
-    return [System.IO.Path]::GetFileNameWithoutExtension($dependencyPath)
+    return $SourceModules[$dependencyPath]
 }
 
 function Assert-InstalledModuleImport
@@ -435,41 +380,113 @@ $modulesRoot = Join-Path $resolvedOutputRoot 'modules'
 $repositoryRoot = Join-Path $resolvedOutputRoot 'local-repo'
 $installRoot = Join-Path $resolvedOutputRoot 'installed-modules'
 
-Remove-Item -Path $modulesRoot, $repositoryRoot, $installRoot -Recurse -Force -ErrorAction SilentlyContinue
-$null = New-Item -ItemType Directory -Path $modulesRoot, $repositoryRoot, $installRoot -Force
+$manifests = @(Get-ChildItem -LiteralPath $resolvedSourcePsRoot -Filter '*.psd1' -File -Recurse |
+    Sort-Object -Property @{ Expression = { if ($_.BaseName -eq 'Accounts') { 0 } elseif ($_.BaseName -eq 'Az') { 2 } else { 1 } } }, FullName)
+if ($manifests.Count -eq 0)
+{
+    throw 'No PowerShell source module manifests were found.'
+}
 
-$packageDefinitions = Get-ChildItem -Path $resolvedSourcePsRoot -Filter '*.psd1' -Recurse |
-    Sort-Object -Property @{ Expression = { if ($_.BaseName -eq 'Accounts') { 0 } elseif ($_.BaseName -eq 'Az') { 2 } else { 1 } } }, FullName |
+# Resolve dependencies only to validated manifests in this build.
+$pathComparer = if ($IsWindows) { [StringComparer]::OrdinalIgnoreCase } else { [StringComparer]::Ordinal }
+$sourceModules = [System.Collections.Generic.Dictionary[string,string]]::new($pathComparer)
+$sourceData = @{}
+foreach ($manifest in $manifests)
+{
+    if ($manifest.BaseName -cnotmatch '\A[A-Za-z][A-Za-z0-9]*(?:[._-][A-Za-z0-9]+)*\z')
+    {
+        throw 'Invalid PowerShell source module name.'
+    }
+    if ($sourceData.ContainsKey($manifest.BaseName))
+    {
+        throw "Duplicate PowerShell source module name: $($manifest.BaseName)"
+    }
+    $sourceModules.Add($manifest.FullName, $manifest.BaseName)
+    $data = Import-PowerShellDataFile -LiteralPath $manifest.FullName
+    $data.ModuleVersion = Get-PackageModuleVersion -Value $data.ModuleVersion
+    $sourceData[$manifest.BaseName] = $data
+}
+
+$packageDefinitions = $manifests |
     ForEach-Object {
-        $manifestData = Import-PowerShellDataFile -Path $_.FullName
         $sourceModule = $_.BaseName
+        $manifestData = $sourceData[$sourceModule]
         $manifestDirectory = Split-Path -Parent $_.FullName
 
-        $moduleList = @()
-        foreach ($requiredModule in @($manifestData.RequiredModules | Where-Object { $_ -and $_.ModuleName }))
+        foreach ($cmdlet in $manifestData.CmdletsToExport)
         {
-            $dependencySourceModule = Resolve-ModuleDependency -ModuleName $requiredModule.ModuleName -ManifestDirectory $manifestDirectory
-            $moduleList += @{ ModuleName = (Get-AzPackageName -SourceModule $dependencySourceModule); ModuleVersion = [string]$requiredModule.ModuleVersion }
+            if ($cmdlet -isnot [string] -or $cmdlet -cnotmatch '\A[A-Za-z][A-Za-z0-9]*-[A-Za-z][A-Za-z0-9]*\z')
+            {
+                throw "Invalid CmdletsToExport entry for '$sourceModule'."
+            }
+        }
+
+        $dependencyNames = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+        $moduleList = @(
+            foreach ($requiredModule in $manifestData.RequiredModules)
+            {
+                if ($requiredModule.ModuleName -isnot [string] -or [string]::IsNullOrWhiteSpace($requiredModule.ModuleName))
+                {
+                    throw "Invalid RequiredModules entry for '$sourceModule'."
+                }
+                $dependencySourceModule = Resolve-ModuleDependency -ModuleName $requiredModule.ModuleName -ManifestDirectory $manifestDirectory -SourceModules $sourceModules
+                if (-not $dependencyNames.Add($dependencySourceModule))
+                {
+                    throw "Duplicate dependency '$dependencySourceModule' for '$sourceModule'."
+                }
+                $requiredVersion = Get-PackageModuleVersion -Value $requiredModule.ModuleVersion
+                $sourceVersion = $sourceData[$dependencySourceModule].ModuleVersion
+                if ($requiredVersion -ne $sourceVersion)
+                {
+                    throw "Module '$sourceModule' requires '$dependencySourceModule' version $requiredVersion but this build packages $sourceVersion."
+                }
+                @{
+                    ModuleName = Get-AzPackageName -SourceModule $dependencySourceModule
+                    ModuleVersion = $requiredVersion
+                }
+            }
+        )
+
+        if ($sourceModule -notin 'Accounts', 'Az' -and $moduleList.Count -eq 0)
+        {
+            throw "Module '$sourceModule' does not declare a required source module dependency."
         }
 
         [pscustomobject]@{
             SourceModule = $sourceModule
             PackageName = Get-AzPackageName -SourceModule $sourceModule
-            Version = [string]$manifestData.ModuleVersion
-            CmdletsToExport = @($manifestData.CmdletsToExport)
+            Version = $manifestData.ModuleVersion
+            CmdletsToExport = [string[]]@($manifestData.CmdletsToExport)
             Guid = [string]$manifestData.Guid
             ModuleList = $moduleList
             IsRollup = $sourceModule -eq 'Az'
         }
     }
 
+Remove-Item -Path $modulesRoot, $repositoryRoot, $installRoot -Recurse -Force -ErrorAction SilentlyContinue
+$null = New-Item -ItemType Directory -Path $modulesRoot, $repositoryRoot, $installRoot -Force
+
 $coreAssemblies = Get-ChildItem -Path (Join-Path $resolvedArtifactsRoot 'Core') -Filter '*.dll' -File |
     Sort-Object -Property Name |
     Select-Object -ExpandProperty Name
 
+# Index once, retaining the last path in the original full-name sort order.
+$extensionPackages = @{}
+Get-ChildItem -LiteralPath $resolvedArtifactsRoot -Filter 'azcli.extensions.*.nupkg' -File -Recurse |
+    Sort-Object -Property FullName |
+    ForEach-Object {
+        if ($_.BaseName -match '^azcli\.extensions\.(?<Name>.+?)\.\d+(?:\.\d+){1,3}(?:[-+].*)?$')
+        {
+            $extensionPackages[$Matches.Name] = $_.FullName
+        }
+    }
+
 foreach ($definition in $packageDefinitions)
 {
-    $moduleRoot = New-AzModulePackage -Definition $definition -ArtifactsRoot $resolvedArtifactsRoot -SourcePsRoot $resolvedSourcePsRoot -ModulesRoot $modulesRoot -CoreAssemblies $coreAssemblies
+    $moduleRoot = New-AzModulePackage -Definition $definition -ArtifactsRoot $resolvedArtifactsRoot `
+        -SourcePsRoot $resolvedSourcePsRoot -ModulesRoot $modulesRoot -CoreAssemblies $coreAssemblies `
+        -ExtensionPackages $extensionPackages
+    Write-AzPackageManifest -Definition $definition -ModuleRoot $moduleRoot -CoreAssemblies $coreAssemblies
     Write-Host "Created $($definition.PackageName) module folder: $moduleRoot"
 }
 
@@ -488,25 +505,23 @@ try
         Publish-Module -Path (Join-Path $modulesRoot $definition.PackageName) -Repository $RepositoryName -Force
     }
 
-    $publishedPackages = Get-ChildItem -Path $repositoryRoot -Filter 'Az.*.nupkg' -File | Sort-Object -Property Name
     foreach ($definition in $packageDefinitions)
     {
-        $packageFile = $publishedPackages | Where-Object { $_.Name -eq "$($definition.PackageName).$($definition.Version).nupkg" } | Select-Object -First 1
-        if (-not $packageFile)
+        $packagePath = Join-Path $repositoryRoot "$($definition.PackageName).$($definition.Version).nupkg"
+        if (-not (Test-Path -LiteralPath $packagePath -PathType Leaf))
         {
             throw "$($definition.PackageName) package was not published to local repository: $repositoryRoot"
         }
 
-        if ($definition.SourceModule -ne 'Accounts')
+        if ($definition.ModuleList.Count -gt 0)
         {
-            Update-NupkgManifestModuleList -PackagePath $packageFile.FullName -ModuleList $definition.ModuleList
-            foreach ($dependency in @($definition.ModuleList))
-            {
-                Add-NupkgDependency -PackagePath $packageFile.FullName -DependencyId $dependency.ModuleName -DependencyVersion $dependency.ModuleVersion
-            }
+            $moduleRoot = Join-Path $modulesRoot $definition.PackageName
+            Write-AzPackageManifest -Definition $definition -ModuleRoot $moduleRoot -CoreAssemblies $coreAssemblies -IncludeModuleList
+            Update-NupkgMetadata -PackagePath $packagePath -ModuleList $definition.ModuleList `
+                -ManifestPath (Join-Path $moduleRoot "$($definition.PackageName).psd1")
         }
 
-        Write-Host "Published $($definition.PackageName) package: $($packageFile.FullName)"
+        Write-Host "Published $($definition.PackageName) package: $packagePath"
     }
 
     if (-not $SkipInstallValidation)
