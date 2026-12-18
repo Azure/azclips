@@ -60,7 +60,7 @@ Expand a trace to see all the spans the command emitted during its lifetime:
 - **Telemetry properties:** almost all properties are bubbled up to the `Root`
   span. Check this span when adding or updating telemetry properties.
 - **Performance:** each span records the execution time of the region it
-  encloses. Use span durations to measure the performance of a unit of work.
+  encloses. Use span durations to measure the performance of a unit of work. These all add up to the execution time a user experiences when running a command.
 
 ![Expanded trace showing spans and their durations](images/telemetry/jaeger-trace-spans.png)
 
