@@ -50,7 +50,7 @@ public static class KnownGlobalFlags
         new KnownGlobalFlag(
             Name: "--help",
             Aliases: ["-h", "-help", "-?", "--?"],
-            Summary: $"Show help for the command or group and exit. Long --help accepts output=terminal and sections=<comma-separated-list>. Sections (topic-dependent): {string.Join(", ", RuntimeHelpRenderer.SectionNames)}.",
+            Summary: $"Show help for the command or group and exit. Long --help accepts output=terminal|online and sections=<comma-separated-list>. Online help opens the full topic, without section selection. Default destination: clients.cli.help.output. Sections (topic-dependent): {string.Join(", ", RuntimeHelpRenderer.SectionNames)}.",
             Default: null,
             Choices: null,
             Action: null),

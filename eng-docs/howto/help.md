@@ -66,7 +66,7 @@ az vm --help sections=commands,subgroups
 az --help sections=groups
 ```
 
-Only the selected sections are printed, with their headings, in normal document order
+For terminal output, only the selected sections are printed in normal document order
 (not the order in the list). `arguments` includes all command parameter groups and
 preserves their labels; `global-arguments` is separate.
 
@@ -77,9 +77,13 @@ preserves their labels; `global-arguments` is separate.
 | Command | `command`, `arguments`, `global-arguments`, `examples` |
 
 Runnable group roots resolve as commands first, just as ordinary full help does.
-An inapplicable selector is a usage error listing the topic's applicable selectors.
-An applicable section with no content prints its heading and `(none)` and succeeds.
-Plain help still prints the full document.
+An inapplicable selector is a usage error (exit 2) naming the command or group
+and listing its available selectors. A selected applicable section with no
+content prints a section-specific explanation naming the invocation and succeeds
+(exit 0). Both include a full-help hint with `output=terminal` so an online
+preference does not redirect the user to a browser. Nonempty selected sections
+retain their headings. Plain terminal help still prints the full document with
+its existing empty markers.
 
 Keys and values are case-insensitive. Do not put spaces around `=` or commas.
 Unknown keys or values, duplicate keys or sections, and empty values are usage errors.
@@ -94,7 +98,7 @@ An assignment block immediately after long `--help` takes precedence over that
 ownership: `--tags team=dev --help sections=examples` selects examples.
 Global `--output json|table|...` controls command results, not help rendering.
 
-`output=terminal` is currently the only help output value. It is optional.
+`output=terminal` and `output=online` select the help destination. The assignment is optional.
 Attached forms such as `--help=terminal` are not supported. The existing aliases
 `-h`, `-help`, `-?`, `--?`, and `az help <path>` remain bare-only:
 use long `--help` for assignments.
@@ -104,11 +108,67 @@ and `az vm -h create` still resolve the `vm create` topic. Once an assignment
 block is present, all topic words must precede `--help`.
 
 The runtime renderer's root, group, and command section definitions pair each
-selector name with its rendering function. Those definitions determine topic
+selector name with its rendering function and, where needed, an emptiness predicate.
+Those definitions determine topic
 applicability and document order, and supply the parser's supported selectors and
 global-help metadata. Add a section to the relevant definition rather than
 maintaining a separate enum or selector-name list. The `arguments` definition
 renders all command parameter groups, including their dynamic headings.
+
+### Online help and destination policy
+
+```powershell
+az vm create --help output=online
+az config set --key clients.cli.help.output --value online
+az vm create -h
+az vm create --help output=terminal sections=examples
+```
+
+`HelpOutputPolicy` resolves explicit output, then `clients.cli.help.output`
+(`terminal` by default). Synthesized requests always use terminal output and
+never resolve the preference; explicit overrides also bypass preference
+resolution. Invalid stored values are actionable errors only when needed.
+This preference is CLI-only and does not change PowerShell help.
+
+The dispatcher keeps its existing discovery, selected-package, contributor,
+command-first/group-fallback, and intrinsic-topic resolution. `OnlineHelpRenderer`
+uses the resolved model's authored `OnlineVersion` rather than inferring URLs
+from topic names. Root help currently has no URL metadata. Missing metadata
+explains the absence and falls back successfully to terminal rendering, retaining
+any selected sections.
+
+With an effective online destination, valid section selections do not change the
+destination: print an explanation and open the full topic. Section names and topic
+applicability are still validated before launch. The CLI does not invent Learn
+section anchors or claim to filter the online document.
+
+Fallback and section-selection notices name the actual invocation rather than
+"this topic". A successful browser handoff prints the plain-text message
+`Opening online help for '<invocation>' at <URL>.` without identifying the browser or claiming
+that a browser opened or the page has loaded.
+
+`IHelpBrowserLauncher.Open` isolates OS handoff for tests, owns process handles,
+and throws on detectable launch failure. It accepts a prevalidated absolute
+HTTPS URI whose original string is well-formed, and passes `OriginalString` to
+the opener so canonicalization does not change the authored URL.
+
+On Windows, the launcher uses `Process.Start` with `UseShellExecute`. A successful
+shell handoff may return no process handle when an existing browser is reused;
+that is not an error. A returned handle is disposed without waiting.
+
+On Linux/macOS, a shell redirects stdin/stdout/stderr to `/dev/null` before
+executing the opener, so browser descendants cannot retain the CLI's pipes.
+The URL is passed as one positional argument, never interpolated into shell code.
+macOS uses `/usr/bin/open`; Linux selects `xdg-open`, `gnome-open`, or
+`kfmclient openURL` in that order. The launcher waits at most 500 ms for an early
+exit, treating a nonzero exit as a failed handoff. If the opener remains running,
+the handle is disposed without terminating it or waiting for the browser to close.
+Failures after that window and page-load failures cannot be detected.
+
+Startup failures produce an actionable error containing the URL and
+`--help output=terminal` hint. No HTTP probe or resource operation is performed.
+Redirected stdout does not suppress launch; successful handoff prints a concise
+destination message, not terminal help or a claim that the page loaded.
 
 ### Updating CLI online-help URLs
 

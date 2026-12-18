@@ -58,7 +58,7 @@ public class ConfigurationSchemaTests
         {
             "agent.interactive.verbose", "agent.provider", "agent.reasoningEffort", "agent.recovery.historySize", "agent.recovery.style", "agent.recovery.trigger", "agent.trace.enabled", "agent.trace.path",
             "assemblyLoading.bypassExtensionCache", "assemblyLoading.extensionFolderPrefix", "assemblyLoading.installedExtensionsRoot",
-            "clients.cli.output.format", "clients.cli.output.simpleFormat", "clients.powershell.output.format", "completion.enabled",
+            "clients.cli.help.output", "clients.cli.output.format", "clients.cli.output.simpleFormat", "clients.powershell.output.format", "completion.enabled",
             "core.engine.extensionIndexCacheSize", "core.http.maxRetries", "core.http.maxRetriesFor429", "core.logging.level", "core.output.color",
             "defaults.acr", "defaults.group", "defaults.location", "defaults.vm", "defaults.vmss", "defaults.web",
             "extensions.resources.arm.apiVersionOverride", "telemetry.enabled"
@@ -111,6 +111,7 @@ public class ConfigurationSchemaTests
     [InlineData("core.logging.level", "verbose", "debug, info, warn, error")]
     [InlineData("core.output.color", "adsf", "auto, always, never")]
     [InlineData("clients.cli.output.format", "xml", "json, jsonc, table, tsv, yaml, yamlc")]
+    [InlineData("clients.cli.help.output", "browser", "terminal, online")]
     public void ValidateValue_ShouldRejectInvalidAllowedValue_WithAllowedValues(string key, string value, string allowedValues)
     {
         var validator = new DefaultConfigurationValidator(_schema);
