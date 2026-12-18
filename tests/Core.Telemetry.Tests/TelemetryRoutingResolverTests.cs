@@ -65,10 +65,11 @@ public class TelemetryRoutingResolverTests
     public async Task ResolveAsync_PreservesSubscriptionIdAndAuthType_ForManagedIdentityProfile()
     {
         // Managed-identity profiles deliberately do not persist a TenantId (see
-        // ManagedIdentityE2ETests.cs), so no boundary lookup can run -- but SubscriptionId/
-        // AuthMethod are still populated on the profile and must not be dropped alongside
-        // TenantId/Boundary.
+        // ManagedIdentityE2ETests.cs). The boundary lookup still runs, keyed on the identity,
+        // so a token is requested; the stub returns no token, so ARM is never called.
+        // SubscriptionId/AuthMethod must be kept and TenantId stays unset.
         var profileService = new StubProfileService(seedDefault: false);
+        var authService = new NoTokenAuthService();
         await profileService.SaveAndActivateProfileAsync(new Profile
         {
             Name = "default",
@@ -81,7 +82,7 @@ public class TelemetryRoutingResolverTests
         var (tenantId, boundary, subscriptionId, authType) = await TelemetryRoutingResolver.ResolveAsync(
             _boundaryResolver,
             profileService,
-            new StubAuthService(),
+            authService,
             profileNameOverride: null,
             CancellationToken.None);
 
@@ -89,6 +90,7 @@ public class TelemetryRoutingResolverTests
         Assert.Null(boundary);
         Assert.Equal("sub-1", subscriptionId);
         Assert.Equal(nameof(AuthMethod.ManagedIdentity), authType);
+        Assert.Equal(1, authService.AcquireCount);
     }
 
     [Fact]
@@ -186,6 +188,19 @@ public class TelemetryRoutingResolverTests
         Assert.Null(boundary);
         Assert.Null(subscriptionId);
         Assert.Null(authType);
+    }
+
+    private sealed class NoTokenAuthService : StubAuthService
+    {
+        protected override Task<AuthResult> AcquireTokenAsync(
+            string[]? scopes, string? tenantId, CancellationToken cancellationToken) =>
+            Task.FromResult(new AuthResult
+            {
+                AccessToken = string.Empty,
+                ExpiresOn = DateTimeOffset.UtcNow.AddHours(1),
+                Scopes = [],
+                TenantId = string.Empty,
+            });
     }
 
     private sealed class ThrowingProfileService : StubProfileService
