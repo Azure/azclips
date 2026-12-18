@@ -18,6 +18,94 @@ namespace Cmdlets.Accounts.Tests;
 public class ImportTelemetryTests
 {
     [Fact]
+    public async Task Drain_TracksAllConcurrentlyScheduledEmits()
+    {
+        var pending = new ImportTelemetry.PendingEmits();
+        var timeout = TimeSpan.FromSeconds(10);
+        var release = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var emitted = 0;
+        const int importCount = 16;
+        var allStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = 0;
+
+        await Task.WhenAll(Enumerable.Range(0, importCount).Select(_ => Task.Run(() =>
+            pending.Schedule(_ =>
+            {
+                if (Interlocked.Increment(ref started) == importCount)
+                {
+                    allStarted.SetResult();
+                }
+
+                return release.Task.WaitAsync(timeout);
+            }, _ => Interlocked.Increment(ref emitted))))).WaitAsync(timeout);
+        await allStarted.Task.WaitAsync(timeout);
+
+        var drain = Task.Run(() =>
+        {
+            pending.Drain(timeout);
+            return Volatile.Read(ref emitted);
+        });
+        release.SetResult(0);
+
+        Assert.Equal(importCount, await drain.WaitAsync(timeout));
+    }
+
+    [Fact]
+    public async Task Drain_CancelsRoutingAndWaitsForAnExportAlreadyInProgress()
+    {
+        var pending = new ImportTelemetry.PendingEmits();
+        var timeout = TimeSpan.FromSeconds(10);
+        var routingStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var routingCancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseRouting = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var exportStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var releaseExport = new ManualResetEventSlim();
+        var staleExports = 0;
+        var exportFinished = false;
+
+        pending.Schedule(async cancellationToken =>
+        {
+            using var registration = cancellationToken.Register(() => routingCancelled.SetResult());
+            routingStarted.SetResult();
+            // Model routing that returns successfully despite a cancellation request.
+            return await releaseRouting.Task.WaitAsync(timeout);
+        }, _ => Interlocked.Increment(ref staleExports));
+        pending.Schedule(_ => Task.FromResult(0), _ =>
+        {
+            exportStarted.SetResult();
+            exportFinished = releaseExport.Wait(timeout);
+        });
+
+        Task<bool>? drain = null;
+        try
+        {
+            await Task.WhenAll(routingStarted.Task, exportStarted.Task).WaitAsync(timeout);
+            drain = Task.Run(DrainAndCheckExport);
+            await routingCancelled.Task.WaitAsync(timeout);
+            pending.Schedule(_ => Task.FromResult(0), _ => Interlocked.Increment(ref staleExports));
+            releaseRouting.SetResult(0);
+
+            Assert.False(drain.IsCompleted);
+        }
+        finally
+        {
+            releaseRouting.TrySetResult(0);
+            releaseExport.Set();
+            drain ??= Task.Run(DrainAndCheckExport);
+            await drain.WaitAsync(timeout);
+        }
+
+        Assert.True(await drain);
+        Assert.Equal(0, Volatile.Read(ref staleExports));
+
+        bool DrainAndCheckExport()
+        {
+            pending.Drain(TimeSpan.Zero);
+            return exportFinished;
+        }
+    }
+
+    [Fact]
     public void Emit_TagsTheRootWithTheImportKind()
     {
         using var telemetry = new RecordingTelemetryService();
