@@ -41,7 +41,34 @@ if [ -e "$pwsh_root" ]; then
 fi
 
 resolved_version="$powershell_version"
-if printf '%s\n' "$powershell_version" | grep -Eq '^[0-9]+\.[0-9]+$'; then
+pinned_url=""
+pinned_hash=""
+# A release recorded in the azclips-powershell-release variable group gives a direct,
+# checksummed link and skips live discovery; anything missing falls back to discovery.
+case "${POWERSHELL_RELEASES_JSON:-}" in
+  ''|'$('*) ;;
+  *)
+    command -v jq >/dev/null 2>&1 || { echo "ERROR: jq is required to read the pinned PowerShell release." >&2; exit 1; }
+    pinned=$(printf '%s' "$POWERSHELL_RELEASES_JSON" | jq -r \
+      --arg line "$powershell_version" --arg asset "$powershell_platform-$powershell_arch" '
+      (.[$line] // ([.[] | select(.version == $line)] | first)) // empty |
+      [.version, (.assets[$asset].url // ""), (.assets[$asset].sha256 // "")] | @tsv' 2>/dev/null || true)
+    if [ -n "$pinned" ]; then
+      pinned_version=$(printf '%s' "$pinned" | cut -f1)
+      pinned_url=$(printf '%s' "$pinned" | cut -f2)
+      pinned_hash=$(printf '%s' "$pinned" | cut -f3 | tr 'A-F' 'a-f')
+    fi
+    if [ -n "$pinned_url" ] && printf '%s\n' "$pinned_hash" | grep -Eq '^[0-9a-f]{64}$'; then
+      resolved_version="$pinned_version"
+    else
+      pinned_url=""
+      pinned_hash=""
+      echo "No pinned PowerShell release for $powershell_version on $powershell_platform-$powershell_arch; discovering it."
+    fi
+    ;;
+esac
+
+if [ -z "$pinned_url" ] && printf '%s\n' "$powershell_version" | grep -Eq '^[0-9]+\.[0-9]+$'; then
   command -v jq >/dev/null 2>&1 || { echo "ERROR: jq is required to resolve a PowerShell release line." >&2; exit 1; }
   download_powershell_file \
     'https://api.github.com/repos/PowerShell/PowerShell/releases?per_page=100' \
@@ -59,13 +86,19 @@ release_url="https://github.com/PowerShell/PowerShell/releases/download/v$resolv
 archive_path="$work_root/$archive_name"
 hashes_path="$work_root/powershell-hashes.sha256"
 echo "Installing standalone PowerShell $resolved_version ($powershell_platform-$powershell_arch)"
-download_powershell_file "$release_url/$archive_name" "$archive_path"
-download_powershell_file "$release_url/hashes.sha256" "$hashes_path"
+if [ -n "$pinned_url" ]; then
+  echo "Using pinned download: $pinned_url"
+  download_powershell_file "$pinned_url" "$archive_path"
+  expected_hash="$pinned_hash"
+else
+  download_powershell_file "$release_url/$archive_name" "$archive_path"
+  download_powershell_file "$release_url/hashes.sha256" "$hashes_path"
 
-# Published manifests can be UTF-16LE or UTF-8, with a BOM and CRLF.
-expected_hash=$(LC_ALL=C tr -d '\000\r' < "$hashes_path" |
-  LC_ALL=C sed '1s/^[^0-9A-Fa-f]*//' |
-  awk -v file="$archive_name" '$2 == file || $2 == "*" file { print tolower($1) }')
+  # Published manifests can be UTF-16LE or UTF-8, with a BOM and CRLF.
+  expected_hash=$(LC_ALL=C tr -d '\000\r' < "$hashes_path" |
+    LC_ALL=C sed '1s/^[^0-9A-Fa-f]*//' |
+    awk -v file="$archive_name" '$2 == file || $2 == "*" file { print tolower($1) }')
+fi
 if ! printf '%s\n' "$expected_hash" | grep -Eq '^[0-9a-f]{64}$' ||
   [ "${#expected_hash}" -ne 64 ]; then
   echo "ERROR: Expected exactly one SHA256 checksum for $archive_name." >&2
