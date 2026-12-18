@@ -12,7 +12,13 @@ namespace Core.Engine;
 internal class ExecutionSession : ISession
 {
     private bool _disposed = false;
+    private bool _isLogin;
     private ClientType clientType;
+
+    // Login lives in the Accounts extension, which Core does not reference; matched by name as
+    // ArgumentParsingService already does for profile defaults.
+    internal static bool IsLoginProcessor(Type processorType) =>
+        string.Equals(processorType.Name, "LoginProcessor", StringComparison.Ordinal);
     private OutputStreamDelegate sessionOutputWriter = null!;
     private IDisposable loggingScope;
 
@@ -34,6 +40,11 @@ internal class ExecutionSession : ISession
     /// visible to the disposing flow when resolution runs on a PowerShell worker.
     /// </summary>
     internal Action<UploadRegion> TagUploadRegion { get; set; } = null!;
+    /// <summary>
+    /// Drops a cached system-assigned identity boundary before a login resolves its upload region,
+    /// so the login's own telemetry never relies on an entry copied from another machine.
+    /// </summary>
+    internal Func<CancellationToken, Task> ForgetSystemAssignedBoundaryAsync { get; set; } = _ => Task.CompletedTask;
     internal CoreOptions Option { get; set; } = null!;
     internal OutputStreamDelegate ProcessorOutputWriter = null!;
     internal Profile? Profile { get; set; } = null!;
@@ -87,7 +98,7 @@ internal class ExecutionSession : ISession
         {
             processor = await GetProcessor();
 
-            TagUploadRegion(await ResolveUploadRegionAsync(Profile, EventBus.Token));
+            await ResolveAndTagUploadRegionAsync();
         }
 
         await EventBus.Publish(Events.ProcessorAcquired);
@@ -135,7 +146,7 @@ internal class ExecutionSession : ISession
                 EventBus.Token.ThrowIfCancellationRequested();
                 var processor = await GetProcessor();
 
-                TagUploadRegion(await ResolveUploadRegionAsync(Profile, EventBus.Token));
+                await ResolveAndTagUploadRegionAsync();
 
                 await EventBus.Publish(Events.ProcessorAcquired);
                 await processor.ProcessAsync();
@@ -248,9 +259,18 @@ internal class ExecutionSession : ISession
             }
         );
 
+    private async Task ResolveAndTagUploadRegionAsync()
+    {
+        if (_isLogin)
+            await ForgetSystemAssignedBoundaryAsync(EventBus.Token);
+
+        TagUploadRegion(await ResolveUploadRegionAsync(Profile, EventBus.Token));
+    }
+
     private async Task<IProcessor> GetProcessor()
     {
         CommandMetadata commandMetadata = GetExtensionIndex().GetCommandMetadata(Invocation.CommandName, clientType);
+        _isLogin = IsLoginProcessor(commandMetadata.ProcessorType);
 
         // Global-parameter pre-binding pass: resolve and normalize the global --profile/-Profile
         // value from the raw invocation parameters BEFORE the processor context is created, because
