@@ -13,15 +13,15 @@ Debug build in real time.
 
 ## 1. Start Jaeger
 
-From the repository root, start the Jaeger container:
+From the repository root, start the Jaeger stack:
 
 ```text
 podman compose -f tools/observability/docker-compose.yml up -d
 ```
 
-Then open the Jaeger UI at http://localhost:16686. The portal looks like the following
+Then open the Jaeger UI at http://localhost:16686. It looks like this:
 
-![alt text](image-1.png)
+![Jaeger UI search page](image-1.png)
 
 ## 2. Send traces locally
 
@@ -31,51 +31,55 @@ First, build the solution in Debug:
 dotnet build azclips.slnx
 ```
 
-Next, run a command locally with the Debug build, for example:
-```
-# CLI
-az group list | ./artifacts/Debug/Core.Cli/az.exe group list
+Next, run a command with the Debug build. For example, from the repository root:
 
-# Powershell
+**CLI**
+
+```text
+./artifacts/Debug/Core.Cli/az.exe group list
+```
+
+**PowerShell**
+
+```powershell
 Import-Module ./src/PS/Accounts/Accounts.psd1
 Import-Module ./src/PS/Resources/Resources.psd1
 Get-AzResourceGroup
 ```
 
-
 Go back to Jaeger at http://localhost:16686, select the service, and click
-**Find Traces**. You can now observe all of the spans and telemetry properties
-for that command.
+**Find Traces**.
 
-![alt text](image-3.png)
+> TIP: After running another command, click **Find Traces** again to load its trace.
+> Refreshing the page (F5 or Ctrl+R) doesn't show it.
 
-With the trace expanded, you can observe all the spans the command execution emitted during its life time. 
+![Jaeger search results listing traces](image-3.png)
 
-By default almost all telemetry properties are bubbled up to the `Root` span, which should be observed when adding/updating telemetry properties
+Expand a trace to see all the spans the command emitted during its lifetime:
 
-Each span records the execution time of that span's enclosed region, which should be used to observe the execution performance of the unit of work.
+- **Telemetry properties:** almost all properties are bubbled up to the `Root`
+  span. Check this span when adding or updating telemetry properties.
+- **Performance:** each span records the execution time of the region it
+  encloses. Use span durations to measure the performance of a unit of work.
 
-![alt text](image-4.png)
+![Expanded trace showing spans and their durations](image-4.png)
 
-> **Pro tip:** After running another command, don't refresh the page (F5 or
-> Ctrl+R) to see its trace. Click **Find Traces** again instead to load the
-> latest traces.
-
-> **Note:** By default, a Debug build emits telemetry both locally and to the
-> dogfood environment, which results in some items being redacted. If you would
-> like all spans and properties to be shown, including sensitive properties, set
-> the `AZCLIPS_TELEMETRY_TARGET` environment variable to `local`:
+> NOTE: By default, a Debug build emits telemetry both locally and to the dogfood
+> environment, which results in some items being redacted. To show all spans and
+> properties, including sensitive properties, set the `AZCLIPS_TELEMETRY_TARGET`
+> environment variable to `local`, then start the CLI or PowerShell session from
+> that terminal:
 >
 > | Shell | Command |
 > |---|---|
 > | Bash/zsh | `export AZCLIPS_TELEMETRY_TARGET=local` |
 > | PowerShell | `$env:AZCLIPS_TELEMETRY_TARGET = 'local'` |
 >
-> ![alt text](image-5.png)
+> ![Trace with all properties shown when the target is local](image-5.png)
 
 ## 3. Stop Jaeger
 
-When you're done, stop and remove the Jaeger container from the repository root:
+When you're done, stop and remove the Jaeger stack from the repository root:
 
 ```text
 podman compose -f tools/observability/docker-compose.yml down
