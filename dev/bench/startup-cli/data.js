@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797473956073,
+  "lastUpdate": 1797567114686,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips CLI Startup (warm)": [
@@ -8276,6 +8276,48 @@ window.BENCHMARK_DATA = {
             "range": "± 10352352.568825677"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "aryasadeghi@microsoft.com",
+            "name": "aryasadeghi1",
+            "username": "aryasadeghi1"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "2c2257f1572ea4a841cbeee3cb304dadacaef281",
+          "message": "{Telemetry} Resolve the data boundary for managed identity profiles (#1602)\n\nFixes #1535\n\n## Problem\nManaged identity logins store an empty tenant ID in the profile\n(`ManagedIdentityAuthenticator` returns `TenantId = string.Empty` and\n`LoginProcessor` keeps it, by design since\n[#1340](https://github.com/Azure/azclips/pull/1340)).\n`DataBoundaryResolver` and `TelemetryRoutingResolver` stopped at the\nempty tenant with `TenantUnavailable`, before the ARM boundary lookup,\nso telemetry from managed identity profiles always routed to ROW,\nincluding identities in EU tenants.\n\n## Change\nThe ARM boundary call only needs the token. The tenant ID was only used\nas the cache key and for the token tenant check.\n\n- New `DataBoundaryKey` picks the cache key for a profile: the tenant ID\nwhen there is one, otherwise for a managed identity profile\n`managed-identity:<ManagedIdentityId>` (lowercased; a missing ID and\n`MSI@` both mean system-assigned).\n- For a managed identity key the tenant-match check is skipped, since\nthe token comes from that same identity. The token is only checked for a\nJWT shape, so a malformed token never reaches ARM.\n- `Engine` and `TelemetryRoutingResolver` pass the profile instead of\n`profile.TenantId`; `ResolveCachedUploadRegionAsync` uses the same key.\n- Tenant profiles keep the same cache key and tenant check. The profile\nstill stores an empty tenant, and the reported tenant stays empty for\nmanaged identity.\n\nNo token decoding, no tenant lookup and no dependency on the\nsubscription ID.\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [ ] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [ ] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-18T03:20:11Z",
+          "tree_id": "38e906667ea5a6a90876616c510e95c96e6940ee",
+          "url": "https://github.com/Azure/azclips/commit/2c2257f1572ea4a841cbeee3cb304dadacaef281"
+        },
+        "date": 1797567114686,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.CliWarmStartupBenchmarks.Config",
+            "value": 301791083.95,
+            "unit": "ns",
+            "range": "± 383129703.3155443"
+          },
+          {
+            "name": "Benchmark.Startup.CliWarmStartupBenchmarks.Login",
+            "value": 306408325.2,
+            "unit": "ns",
+            "range": "± 257311921.25792977"
+          },
+          {
+            "name": "Benchmark.Startup.CliWarmStartupBenchmarks.Extension",
+            "value": 302702592.86,
+            "unit": "ns",
+            "range": "± 381245505.22367525"
+          }
+        ]
       }
     ],
     "Azclips CLI Startup (cold)": [
@@ -16550,6 +16592,48 @@ window.BENCHMARK_DATA = {
             "value": 356678573.38,
             "unit": "ns",
             "range": "± 4170441.90583219"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "aryasadeghi@microsoft.com",
+            "name": "aryasadeghi1",
+            "username": "aryasadeghi1"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "2c2257f1572ea4a841cbeee3cb304dadacaef281",
+          "message": "{Telemetry} Resolve the data boundary for managed identity profiles (#1602)\n\nFixes #1535\n\n## Problem\nManaged identity logins store an empty tenant ID in the profile\n(`ManagedIdentityAuthenticator` returns `TenantId = string.Empty` and\n`LoginProcessor` keeps it, by design since\n[#1340](https://github.com/Azure/azclips/pull/1340)).\n`DataBoundaryResolver` and `TelemetryRoutingResolver` stopped at the\nempty tenant with `TenantUnavailable`, before the ARM boundary lookup,\nso telemetry from managed identity profiles always routed to ROW,\nincluding identities in EU tenants.\n\n## Change\nThe ARM boundary call only needs the token. The tenant ID was only used\nas the cache key and for the token tenant check.\n\n- New `DataBoundaryKey` picks the cache key for a profile: the tenant ID\nwhen there is one, otherwise for a managed identity profile\n`managed-identity:<ManagedIdentityId>` (lowercased; a missing ID and\n`MSI@` both mean system-assigned).\n- For a managed identity key the tenant-match check is skipped, since\nthe token comes from that same identity. The token is only checked for a\nJWT shape, so a malformed token never reaches ARM.\n- `Engine` and `TelemetryRoutingResolver` pass the profile instead of\n`profile.TenantId`; `ResolveCachedUploadRegionAsync` uses the same key.\n- Tenant profiles keep the same cache key and tenant check. The profile\nstill stores an empty tenant, and the reported tenant stays empty for\nmanaged identity.\n\nNo token decoding, no tenant lookup and no dependency on the\nsubscription ID.\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [ ] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [ ] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-18T03:20:11Z",
+          "tree_id": "38e906667ea5a6a90876616c510e95c96e6940ee",
+          "url": "https://github.com/Azure/azclips/commit/2c2257f1572ea4a841cbeee3cb304dadacaef281"
+        },
+        "date": 1797567114686,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.CliColdStartupBenchmarks.Config",
+            "value": 336836225.08,
+            "unit": "ns",
+            "range": "± 8012402.891079541"
+          },
+          {
+            "name": "Benchmark.Startup.CliColdStartupBenchmarks.Login",
+            "value": 354904344.62,
+            "unit": "ns",
+            "range": "± 5754302.886286609"
+          },
+          {
+            "name": "Benchmark.Startup.CliColdStartupBenchmarks.Extension",
+            "value": 337034305.61,
+            "unit": "ns",
+            "range": "± 4152904.091459186"
           }
         ]
       }
