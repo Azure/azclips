@@ -51,13 +51,15 @@ Examples:
 
 | Setting | Location | Default |
 | --- | --- | --- |
-| Warmup count | `run -WarmupCount` | 100 |
-| Iteration (measurement) count | `run -IterationCount` | 100 |
+| Warmup count | `run -WarmupCount` | Each class's `[MeasurementCounts]` (5000 for most) |
+| Iteration (measurement) count | `run -IterationCount` | Each class's `[MeasurementCounts]` (5000 for most) |
 | Regression/improvement threshold | compare tool (constant) | 15% |
 
-Both counts must be at least 1. `compare` and `open` reject them. When either count is below its
-default, `run` ends with a warning that the results are noisier than usual and should be treated as
-rough observations rather than evidence of a regression or improvement.
+Without either count, `perf.ps1` passes no count options and the host keeps each class's own
+counts. Given either, both are passed and apply to every class; an omitted one is 5000. Both must
+be at least 1. `compare` and `open` reject them. When either given count is below 5000, `run` ends
+with a warning that local results are subject to noise and should be treated as rough observations
+rather than evidence of a regression or improvement.
 
 ## Components
 
@@ -398,7 +400,7 @@ definitions.
 | Verdict | Fixed ±15% threshold. |
 | Location | `tools\Perf\`. |
 | `-Ref` worktree cleanup | Remove on success; keep on failure. |
-| Measurement counts | `run -WarmupCount`/`-IterationCount`, 100 each by default; a closing warning when either is lower. |
+| Measurement counts | Each class's `[MeasurementCounts]` (5000 for most) unless `run -WarmupCount`/`-IterationCount` is given; a closing warning when either is below 5000. |
 | Git warnings | Never recorded as changed paths; `perf.ps1` keeps git's stderr out of command output. |
 | Single-run report | `open <name>`, tables only, same style as the comparison report; `run` does not create one. |
 | Report generator | Only `Azclips.Perf.Tool`; the benchmark host's `ChartGenerator` is removed. |

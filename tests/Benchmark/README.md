@@ -93,11 +93,12 @@ median tick), then mean ± SD, median and CV. Click a row for its diagnostics. F
 cases come last and show their outcome and `—`, never a zero. `run`
 does not create a report; use `open` or `compare` afterwards.
 
-Local runs default to 100 warmup and 100 measured iterations per case; change them for one run with
-`-WarmupCount <n>` and `-IterationCount <n>`. The threshold is `CaseComparer.ThresholdPercent`.
-Benchmarks are always subject to noise. Fewer iterations finish sooner but are noisier, so `run`
-ends with a warning when either count is below 100: treat such results as rough observations and
-rerun with the defaults (or more) before relying on a result for a decision. Benchmarks still measure client
+By default, local runs use each class's `[MeasurementCounts]`: 5000 warmup and 5000 measured
+iterations for most classes. `-WarmupCount <n>` and `-IterationCount <n>` replace them for every
+class in one run (an omitted one is 5000). The threshold is `CaseComparer.ThresholdPercent`.
+Local benchmarks are always subject to noise. Fewer iterations finish sooner but are noisier, so `run`
+ends with a warning when either count is below 5000: treat such results as rough observations and
+rerun with the defaults before relying on a result for a decision. Benchmarks still measure client
 overhead only: HTTP is stubbed and authentication comes from a seeded cache (see below).
 
 
