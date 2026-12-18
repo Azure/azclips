@@ -39,6 +39,9 @@ public sealed class HelpCatalogProvider
     private readonly Func<CancellationToken, Task<string>> _regenerate;
     private readonly SemaphoreSlim _generationGate = new(1, 1);
 
+    // GenerationSucceeded parses JSON, so regeneration must not use the user's default output format.
+    internal static readonly string[] RegenerateArguments = ["agent", "tool", "docs", "generate", "--output", "json"];
+
     public HelpCatalogProvider(
         string azExePath,
         IConfigurationService configuration,
@@ -50,8 +53,7 @@ public sealed class HelpCatalogProvider
         _azExePath = azExePath;
         _configuration = configuration;
         _cacheDirectory = cacheDirectory ?? HomePaths.GetDefaultAgentHelpDirectory();
-        _regenerate = regenerate ?? (ct => ShellOutHelper.InvokeAzAsync(
-            _azExePath, ["agent", "tool", "docs", "generate"], ct));
+        _regenerate = regenerate ?? (ct => ShellOutHelper.InvokeAzAsync(_azExePath, RegenerateArguments, ct));
     }
 
     public async Task<string> ListJsonAsync(CancellationToken ct = default) =>

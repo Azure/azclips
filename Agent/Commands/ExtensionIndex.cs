@@ -74,7 +74,7 @@ namespace Microsoft.Azure.Azclips.Extensions.Agent
             ProcessorType: typeof(ResourceFindProcessor),
             Parameters: new Dictionary<string, ParameterMetadata>
             {
-                ["name"] = new("Name", "name", typeof(string), "Name pattern to match against cached Azure resource names.", IsRequired: true, Aliases: [], AllowedValues: []),
+                ["name"] = new("Name", "name", typeof(string), "Name to search for in cached Azure resource names. A case-insensitive similarity search that tolerates typos: returns names with similarity >= 0.75, most similar first; each result carries its score, and 1.0 means the name is identical. No wildcard or substring matching.", IsRequired: true, Aliases: [], AllowedValues: []),
                 ["kind"] = new("Kind", "kind", typeof(string), "Optional kind filter (tenant | subscription | resourceGroup | resource). Defaults to all kinds.", IsRequired: false, Aliases: [], AllowedValues: []),
                 ["subscription-id"] = new("Subscription", "subscription-id", typeof(string), "Optional subscription id or display name to narrow the search.", IsRequired: false, Aliases: [], AllowedValues: []),
                 ["resource-group"] = new("ResourceGroup", "resource-group", typeof(string), "Optional resource group name to narrow the search (only meaningful for kind=resource).", IsRequired: false, Aliases: [], AllowedValues: []),

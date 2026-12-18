@@ -25,7 +25,7 @@ public class DocsGenerateProcessor : AgentProcessorBase
             AzclipsServiceProvider.GetRequiredService<IConfigurationService>(),
             Path.Combine(AppContext.BaseDirectory, "az.dll"),
             HomePaths.GetDefaultAgentHelpDirectory(), Token);
-        await WriteOutput(json);
+        await WriteOutput(DocsProcessorBase.ParseJson(json));
         await Publisher.Publish(Events.ProcessorProcessAsyncEnd);
     }
 

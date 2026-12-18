@@ -43,7 +43,7 @@ namespace Microsoft.Azure.Azclips.Extensions.Agent.Processors.Resource
             }
 
             var result = await tool.FindAvailableLocations.InvokeAsync(args, Token);
-            await WriteOutput(result?.ToString() ?? "{}");
+            await WriteOutput(DocsProcessorBase.ParseJson(result?.ToString() ?? "{}"));
 
         }
     }

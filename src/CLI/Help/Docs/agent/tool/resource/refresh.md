@@ -16,7 +16,11 @@ az agent tool resource refresh
 Typical output when the tenant has ~15k resources:
 
 ```json
-{"status":"ok","tenantId":"72f988bf-86f1-41af-91ab-2d7cd011db47","elapsedSeconds":68.4}
+{
+  "status": "ok",
+  "tenantId": "72f988bf-86f1-41af-91ab-2d7cd011db47",
+  "elapsedSeconds": 68.4
+}
 ```
 
 ### After creating new resources you want to query immediately

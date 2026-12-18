@@ -77,7 +77,7 @@ namespace Microsoft.Azure.Azclips.Extensions.Agent.Processors.Resource
                 WriteIndented = false,
             });
 
-            await WriteOutput(json);
+            await WriteOutput(DocsProcessorBase.ParseJson(json));
             await Publisher.Publish(Events.ProcessorProcessAsyncEnd);
         }
     }
