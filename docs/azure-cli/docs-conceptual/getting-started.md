@@ -97,8 +97,8 @@ the terminal regardless of the preference.
 
 Online help opens the resolved topic's authored HTTPS URL with the operating
 system's default URL handler. After a successful handoff, the CLI prints
-`A web browser has been opened for '<invocation>' at <URL>.` in plain text. This doesn't confirm that the
-page loaded or identify the browser chosen by the OS.
+`Opening online help for '<invocation>' at <URL>.` in plain text. This doesn't confirm that a browser
+opened or the page loaded, or identify the browser chosen by the OS.
 Redirecting stdout doesn't suppress an online request.
 On Linux/macOS, the CLI checks for an immediate opener failure for up to 500 ms
 without waiting for the browser to close. Later browser or page-load failures

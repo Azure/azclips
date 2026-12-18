@@ -144,8 +144,8 @@ section anchors or claim to filter the online document.
 
 Fallback and section-selection notices name the actual invocation rather than
 "this topic". A successful browser handoff prints the plain-text message
-`A web browser has been opened for '<invocation>' at <URL>.` without identifying the browser or claiming
-the page has loaded.
+`Opening online help for '<invocation>' at <URL>.` without identifying the browser or claiming
+that a browser opened or the page has loaded.
 
 `IHelpBrowserLauncher.Open` isolates OS handoff for tests, owns process handles,
 and throws on detectable launch failure. It accepts a prevalidated absolute

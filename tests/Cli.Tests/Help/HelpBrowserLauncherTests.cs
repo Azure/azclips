@@ -76,7 +76,7 @@ public class HelpBrowserLauncherTests
             if (exitCode == 0)
             {
                 Assert.Equal(
-                    ["A web browser has been opened for 'az vm create' at https://example.test."],
+                    ["Opening online help for 'az vm create' at https://example.test."],
                     renderer.RenderCommand(command, null));
             }
             else

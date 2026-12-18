@@ -508,7 +508,7 @@ public class StreamRoutingIntegrationTests
             Assert.DoesNotContain("opener stdout", stdout);
             Assert.DoesNotContain("opener stderr", stderr);
             Assert.Equal(0, exit);
-            Assert.Contains($"A web browser has been opened for 'az vm create' at {expectedUrl}.", stdout);
+            Assert.Contains($"Opening online help for 'az vm create' at {expectedUrl}.", stdout);
             if (longRunning)
             {
                 using var child = Process.GetProcessById(int.Parse(await File.ReadAllTextAsync(pidPath)));
