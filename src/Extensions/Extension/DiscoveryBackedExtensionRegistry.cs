@@ -31,7 +31,7 @@ internal static class DiscoveryBackedExtensionRegistry
             _ = ex;
         }
 
-        var discovered = new ExtensionRegistry { SchemaVersion = ExtensionRegistry.CurrentSchemaVersion };
+        var discovered = new ExtensionRegistry();
         var selections = new Dictionary<string, SelectedExtensionCandidate>(StringComparer.OrdinalIgnoreCase);
         var infos = RunDiscoverySession();
 

@@ -201,7 +201,7 @@ namespace Core.Engine
             // Do not export discovery calls before their routing outcome is known.
             using var _ = SuppressInstrumentationScope.Begin();
             return await boundaryResolver.ResolveUploadRegionAsync(
-                profile?.TenantId,
+                profile,
                 async tokenCancellationToken =>
                 {
                     var result = await authService.AcquireTokenSilentlyAsync(

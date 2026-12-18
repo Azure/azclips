@@ -18,9 +18,9 @@ namespace Core.Extensions.Tests
             var registry = new ExtensionRegistry();
             registry.Extensions[packageId] = new ExtensionRegistryEntry
             {
-                Verb = verb,
                 Version = version,
                 InstalledAt = DateTimeOffset.UtcNow,
+                Namespaces = { verb },
             };
             return new InMemoryRegistryStore(registry);
         }

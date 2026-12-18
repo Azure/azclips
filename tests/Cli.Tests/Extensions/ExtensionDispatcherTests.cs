@@ -247,7 +247,7 @@ public class ExtensionDispatcherTests
     [Fact]
     public void Parse_ShouldFallBackToVerbOnly_WhenNoLeafMatches_ButVerbIsKnown()
     {
-        // Verb is known via the resolver's registry lookup but no leaf with that (verb, "") path
+        // Verb is known via the runtime namespace projection but no leaf with that (verb, "") path
         // exists in the leaf index — exercises the verb-only fallback in the dispatcher.
         var registry = new ExtensionRegistry
         {
@@ -256,7 +256,7 @@ public class ExtensionDispatcherTests
                 ["Microsoft.Azure.Azclips.Extensions.Accounts"] = new ExtensionRegistryEntry
                 {
                     Version = "0.0.0",
-                    Verb = "login",
+                    Namespaces = { "login" },
                 },
             },
         };

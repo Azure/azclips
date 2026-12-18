@@ -46,7 +46,7 @@ Use `az --help` to list installed command groups, or append `--help` to a group 
 command to read its full help. Help doesn't execute the resource command or require
 its mandatory parameters.
 
-To print only selected sections, add separate assignments immediately after long
+To print only selected terminal sections, add separate assignments immediately after long
 `--help`. These examples work in PowerShell and Bash:
 
 ```powershell
@@ -64,18 +64,60 @@ az --help sections=groups
 
 `command` and `group` select the topic's name and summary. `arguments` includes all
 command parameter groups; `global-arguments` selects shared flags separately.
-Selected sections retain their headings and appear in normal document order,
-regardless of list order. No other sections are added. An empty section shows
-`(none)`; a section that doesn't apply to the topic produces a usage error listing
-the available sections. A runnable group root resolves as a command first.
+Selected sections with content retain their headings and appear in normal document
+order, regardless of list order. No other sections are added. A supported but empty
+section prints an explanation naming the command or group and succeeds. A section
+that doesn't apply produces a usage error listing the available sections. Both
+messages include a command to view full terminal help, overriding any online
+preference. Full, unfiltered help keeps its existing layout and empty markers.
+A runnable group root resolves as a command first.
 
 Keys and values are case-insensitive. Don't put spaces around `=` or commas, repeat
 keys or sections, or leave values empty. Another option ends the assignment block;
-assignments can't resume after it. Only `output=terminal` is currently supported,
-and it is optional. Global `--output` formats command results, not help.
+assignments can't resume after it. Help accepts `output=terminal` or `output=online`;
+the output assignment is optional. Global `--output` formats command results, not help.
 
-Bare aliases such as `-h` and `az help <path>` still display full help, but don't
-accept assignments. Use long `--help`, not `--help=terminal`, for composable help.
+Bare aliases such as `-h` and `az help <path>` request full help and follow your
+destination preference, but don't accept assignments. Use long `--help`, not
+`--help=terminal` or `--help=online`, for composable help.
+
+### Open online help
+
+```powershell
+az vm create --help output=online
+az config set --key clients.cli.help.output --value online
+az vm create --help
+az vm create --help output=terminal sections=examples
+```
+
+An explicit help output overrides `clients.cli.help.output`, which defaults to
+`terminal`. The preference also applies to explicit aliases such as `-h`. Bare
+invocation (`az`), bare-group help (`az vm`), and automatic error help remain in
+the terminal regardless of the preference.
+
+Online help opens the resolved topic's authored HTTPS URL with the operating
+system's default URL handler. After a successful handoff, the CLI prints
+`Opening online help for '<invocation>' at <URL>.` in plain text. This doesn't confirm that a browser
+opened or the page loaded, or identify the browser chosen by the OS.
+Redirecting stdout doesn't suppress an online request.
+On Linux/macOS, the CLI checks for an immediate opener failure for up to 500 ms
+without waiting for the browser to close. Later browser or page-load failures
+cannot be detected.
+If sections are supplied with an effective online destination, the CLI explains
+that section filtering is not supported online and opens the full topic. Use
+`output=terminal` to select terminal sections instead.
+
+Commands or groups without an online URL are named in an explanation and fall
+back to terminal help, as does root help.
+An invalid URL or failed browser handoff produces an error with a terminal-help
+hint. Authored URLs must be well-formed; malformed text isn't silently repaired.
+Preference writes accept only `terminal` or `online`, not JSON `null`; delete the
+override to restore the default. Invalid stored preference values surface only when explicit help needs the
+preference; `--help output=terminal` bypasses it. Reset the preference with:
+
+```powershell
+az config delete --key clients.cli.help.output
+```
 
 ## Authentication
 

@@ -417,10 +417,26 @@ public class StreamRoutingIntegrationTests
     }
 
     [Theory]
-    [InlineData("vm create --help sections=examples,commands", "Applicable sections")]
-    [InlineData("--help sections=arguments", "Applicable sections")]
+    [InlineData("vm --help output=terminal sections=subgroups", "subgroups", "az vm")]
+    [InlineData("version --help output=terminal sections=arguments", "arguments", "az version")]
+    public async Task SelectedEmptySection_SucceedsWithFullTerminalHelpHint(
+        string args, string section, string invocation)
+    {
+        var (exit, stdout, stderr) = await RunCliAsync(args.Split(' '));
+
+        Assert.Equal(0, exit);
+        Assert.Equal(
+            $"No {section} are available for '{invocation}'.{Environment.NewLine}" +
+            $"Run '{invocation} --help output=terminal' to view all help.",
+            stdout.TrimEnd());
+        Assert.DoesNotContain("ERROR:", stderr);
+    }
+
+    [Theory]
+    [InlineData("vm create --help sections=examples,commands", "Available sections")]
+    [InlineData("--help sections=arguments", "Available sections")]
     [InlineData("vm create --help sections=examples --debug sections=arguments", "contiguous")]
-    [InlineData("vm create --help output=online", "Expected: terminal")]
+    [InlineData("vm create --help output=browser", "Expected: terminal, online")]
     [InlineData("--help output = terminal", "key=value")]
     public async Task InvalidComposableHelp_IsUsageError_WithoutPartialOutput(string args, string diagnostic)
     {
@@ -428,7 +444,287 @@ public class StreamRoutingIntegrationTests
 
         Assert.Equal(2, exit);
         Assert.Empty(stdout);
+        Assert.Contains("ERROR: [UsageError]", stderr);
         Assert.Contains(diagnostic, stderr);
+    }
+
+    [Fact]
+    public async Task InvalidHelpPreference_OnlyFailsWhenExplicitHelpNeedsIt()
+    {
+        const string configuration =
+            """{"clients":{"cli":{"help":{"output":"browser"}}},"agent":{"recovery":{"trigger":"off"}},"telemetry":{"enabled":false}}""";
+
+        var (exit, stdout, stderr) = await RunCliWithConfigurationAsync(configuration, "vm", "--help");
+
+        Assert.Equal(2, exit);
+        Assert.Empty(stdout);
+        Assert.Contains("clients.cli.help.output", stderr);
+        Assert.Contains("--help output=terminal", stderr);
+    }
+
+    [LinuxBrowserTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LinuxOnlineHelp_IsolatesOpenerStreams(bool longRunning)
+    {
+        var directory = Directory.CreateTempSubdirectory("azclips-help-opener-");
+        var pidPath = Path.Combine(directory.FullName, "opener.pid");
+        var argsPath = Path.Combine(directory.FullName, "opener.args");
+        var readyPath = Path.Combine(directory.FullName, "opener.ready");
+        var opener = Path.Combine(directory.FullName, "xdg-open");
+        await File.WriteAllTextAsync(opener, """
+            #!/bin/sh
+            printf '%s\n' "$$" > "$AZCLIPS_HELP_OPENER_PID"
+            printf '%s\n' "$#" "$1" > "$AZCLIPS_HELP_OPENER_ARGS"
+            printf 'opener stdout\n'
+            printf 'opener stderr\n' >&2
+            : > "$AZCLIPS_HELP_OPENER_READY"
+            if [ "$AZCLIPS_HELP_OPENER_LONG" = true ]; then exec /bin/sleep 60; fi
+            exit 0
+            """.Replace("\r\n", "\n") + "\n");
+        if (OperatingSystem.IsLinux())
+        {
+            File.SetUnixFileMode(opener, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+        await File.WriteAllTextAsync(Path.Combine(directory.FullName, "config.json"),
+            """{"telemetry":{"enabled":false},"agent":{"recovery":{"trigger":"off"}}}""");
+        var environment = new Dictionary<string, string>
+        {
+            ["PATH"] = directory.FullName,
+            ["AZCLIPS_HELP_OPENER_PID"] = pidPath,
+            ["AZCLIPS_HELP_OPENER_ARGS"] = argsPath,
+            ["AZCLIPS_HELP_OPENER_LONG"] = longRunning ? "true" : "false",
+            ["AZCLIPS_HELP_OPENER_READY"] = readyPath,
+        };
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            var (exit, stdout, stderr) = await RunCliInHomeWithEnvAsync(directory.FullName, environment,
+                ["vm", "create", "--help", "output=online"], ResolveCliBinary(), timeout.Token);
+            await WaitForFileAsync(readyPath, timeout.Token);
+
+            var expectedUrl = "https://learn.microsoft.com/cli/azure/vm?view=azure-cli-preview#az-vm-create";
+            Assert.Equal(["1", expectedUrl], await File.ReadAllLinesAsync(argsPath));
+            Assert.DoesNotContain("opener stdout", stdout);
+            Assert.DoesNotContain("opener stderr", stderr);
+            Assert.Equal(0, exit);
+            Assert.Contains($"Opening online help for 'az vm create' at {expectedUrl}.", stdout);
+            if (longRunning)
+            {
+                using var child = Process.GetProcessById(int.Parse(await File.ReadAllTextAsync(pidPath)));
+                Assert.False(child.HasExited, "Output capture must finish while the opener is still running.");
+            }
+        }
+        finally
+        {
+            try
+            {
+                if (longRunning && File.Exists(pidPath))
+                {
+                    var pid = int.Parse(await File.ReadAllTextAsync(pidPath));
+                    try
+                    {
+                        using var child = Process.GetProcessById(pid);
+                        if (!child.HasExited)
+                        {
+                            child.Kill(entireProcessTree: true);
+                        }
+                    }
+                    catch (ArgumentException)
+                    {
+                        // The opener may already have been reaped.
+                    }
+                    await WaitForLinuxProcessToStopAsync(pid);
+                }
+            }
+            finally
+            {
+                directory.Delete(recursive: true);
+            }
+        }
+    }
+
+    [LinuxBrowserTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CliRunner_CancellationStopsAndReapsTheChildBeforeReturning(bool startOpener)
+    {
+        var directory = Directory.CreateTempSubdirectory("azclips-help-runner-");
+        var pidPath = Path.Combine(directory.FullName, "cli.pid");
+        var readyPath = Path.Combine(directory.FullName, "cli.ready");
+        var binary = Path.Combine(directory.FullName, "fake-az");
+        await File.WriteAllTextAsync(binary, """
+            #!/bin/sh
+            printf '%s\n' "$$" > "$AZCLIPS_HELP_CLI_PID"
+            if [ "$AZCLIPS_HELP_START_OPENER" = true ]; then
+                /bin/sleep 60 &
+                printf '%s\n' "$!" > "$AZCLIPS_HELP_OPENER_PID"
+            fi
+            : > "$AZCLIPS_HELP_CLI_READY"
+            exec /bin/sleep 60
+            """.Replace("\r\n", "\n") + "\n");
+        if (OperatingSystem.IsLinux())
+        {
+            File.SetUnixFileMode(binary, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+        var openerPidPath = Path.Combine(directory.FullName, "opener.pid");
+        var environment = new Dictionary<string, string>
+        {
+            ["PATH"] = directory.FullName,
+            ["AZCLIPS_HELP_CLI_PID"] = pidPath,
+            ["AZCLIPS_HELP_CLI_READY"] = readyPath,
+            ["AZCLIPS_HELP_START_OPENER"] = startOpener ? "true" : "false",
+            ["AZCLIPS_HELP_OPENER_PID"] = openerPidPath,
+        };
+        using var cancel = new CancellationTokenSource();
+        using var guard = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancel.Token, guard.Token);
+        var running = RunCliInHomeWithEnvAsync(directory.FullName, environment, [], binary, linked.Token);
+        try
+        {
+            await WaitForFileAsync(readyPath, guard.Token);
+            cancel.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => running);
+            Assert.False(guard.IsCancellationRequested);
+
+            var pid = int.Parse(await File.ReadAllTextAsync(pidPath));
+            Assert.Throws<ArgumentException>(() => Process.GetProcessById(pid));
+            if (startOpener)
+            {
+                var openerPid = int.Parse(await File.ReadAllTextAsync(openerPidPath));
+                await WaitForLinuxProcessToStopAsync(openerPid);
+            }
+        }
+        finally
+        {
+            try
+            {
+                await cancel.CancelAsync();
+                try
+                {
+                    await running;
+                }
+                catch (OperationCanceledException) when (linked.IsCancellationRequested)
+                {
+                }
+            }
+            finally
+            {
+                directory.Delete(recursive: true);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(3, true)]
+    [InlineData(5, false)]
+    public async Task LinuxProcessStopCheck_OnlyAcceptsProcessDisappearedIoError(int error, bool processDisappeared)
+    {
+        var exception = new IOException("procfs read failed", error);
+        var waiting = WaitForLinuxProcessToStopAsync(123,
+            (_, _) => Task.FromException<string>(exception));
+
+        if (processDisappeared)
+        {
+            await waiting;
+        }
+        else
+        {
+            Assert.Same(exception, await Assert.ThrowsAsync<IOException>(() => waiting));
+        }
+    }
+
+    private static async Task WaitForLinuxProcessToStopAsync(
+        int pid, Func<string, CancellationToken, Task<string>>? readStat = null)
+    {
+        readStat ??= File.ReadAllTextAsync;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (true)
+        {
+            string stat;
+            try
+            {
+                stat = await readStat($"/proc/{pid}/stat", timeout.Token);
+            }
+            catch (FileNotFoundException)
+            {
+                return;
+            }
+            catch (DirectoryNotFoundException)
+            {
+                return;
+            }
+            catch (IOException ex) when (ex.HResult == 3)
+            {
+                // Linux ESRCH: the process was reaped after procfs opened its stat file.
+                return;
+            }
+
+            // Non-child zombies cannot be reaped by this test, but no longer execute.
+            var nameEnd = stat.LastIndexOf(')');
+            Assert.True(nameEnd >= 0 && nameEnd + 2 < stat.Length, $"Invalid /proc/{pid}/stat contents.");
+            if (stat[nameEnd + 2] == 'Z')
+            {
+                return;
+            }
+            await Task.Delay(20, timeout.Token);
+        }
+    }
+
+    private static async Task WaitForFileAsync(string path, CancellationToken cancellationToken)
+    {
+        while (!File.Exists(path))
+        {
+            await Task.Delay(20, cancellationToken);
+        }
+    }
+
+    private sealed class LinuxBrowserTheoryAttribute : TheoryAttribute
+    {
+        public LinuxBrowserTheoryAttribute()
+        {
+            if (!OperatingSystem.IsLinux())
+            {
+                Skip = "Requires Linux and a fake xdg-open; no real browser is launched.";
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("vm create --help output=terminal", 0, "az vm create:", false)]
+    [InlineData("vm", 0, "az vm:", false)]
+    [InlineData("vm create", 2, "--name", true)]
+    [InlineData("version", 0, "", false)]
+    public async Task InvalidHelpPreference_DoesNotAffectOverridesAutomaticHelpOrCommands(
+        string args, int expectedExit, string expected, bool helpOnStderr)
+    {
+        const string configuration =
+            """{"clients":{"cli":{"help":{"output":"browser"}}},"agent":{"recovery":{"trigger":"off"}},"telemetry":{"enabled":false}}""";
+
+        var (exit, stdout, stderr) = await RunCliWithConfigurationAsync(configuration, args.Split(' '));
+
+        Assert.Equal(expectedExit, exit);
+        Assert.Contains(expected, helpOnStderr ? stderr : stdout);
+        Assert.DoesNotContain("Invalid value 'browser'", stderr);
+        Assert.DoesNotContain("OS URL handler", stdout + stderr);
+    }
+
+    [Theory]
+    [InlineData("--help", "# GROUPS")]
+    [InlineData("-h", "# GROUPS")]
+    [InlineData("help", "# GROUPS")]
+    [InlineData("version --help", "az version:")]
+    public async Task OnlinePreference_MissingUrlExplainsFallbackEvenWithRedirectedOutput(string args, string expected)
+    {
+        const string configuration =
+            """{"clients":{"cli":{"help":{"output":"online"}}},"agent":{"recovery":{"trigger":"off"}},"telemetry":{"enabled":false}}""";
+
+        var (exit, stdout, stderr) = await RunCliWithConfigurationAsync(configuration, args.Split(' '));
+
+        Assert.Equal(0, exit);
+        Assert.Contains("Online help is not available", stdout);
+        Assert.Contains(expected, stdout);
+        Assert.DoesNotContain("ERROR:", stderr);
     }
 
     [Fact]
@@ -757,7 +1053,8 @@ public class StreamRoutingIntegrationTests
         string homeDirectory,
         IReadOnlyDictionary<string, string>? env,
         string[] args,
-        string cliBinary)
+        string cliBinary,
+        CancellationToken cancellationToken = default)
     {
         var psi = new ProcessStartInfo
         {
@@ -796,9 +1093,21 @@ public class StreamRoutingIntegrationTests
         // trailing lines. Event-based capture (OutputDataReceived) can race the process exit
         // and drop the last few lines under CI scheduling. Same pattern as
         // tests/Benchmark/Startup/StartupBenchmarkBase.RunToExit.
-        var stdoutTask = proc.StandardOutput.ReadToEndAsync();
-        var stderrTask = proc.StandardError.ReadToEndAsync();
-        await proc.WaitForExitAsync();
+        var stdoutTask = proc.StandardOutput.ReadToEndAsync(cancellationToken);
+        var stderrTask = proc.StandardError.ReadToEndAsync(cancellationToken);
+        try
+        {
+            await Task.WhenAll(proc.WaitForExitAsync(cancellationToken), stdoutTask, stderrTask);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            if (!proc.HasExited)
+            {
+                proc.Kill(entireProcessTree: true);
+            }
+            await proc.WaitForExitAsync();
+            throw;
+        }
         var stdout = await stdoutTask;
         var stderr = await stderrTask;
         return (proc.ExitCode, stdout, stderr);

@@ -197,42 +197,29 @@ Each contributor row under a verb carries the same `candidates` array as the def
 
 ## 4. Internals
 
-### 4.1 Registry schema (v2)
+### 4.1 Registry preferences
 
 A single JSON file at `~/.azclips/extensions/registry.json`:
 
 ```jsonc
 {
-    "schemaVersion": 2,
     "extensions": {
         "Microsoft.Azure.Azclips.Extensions.Compute": {
             "version": "1.1.0",
             "pinned": false,
             "source": "https://api.nuget.org/v3/index.json",
-            "installedAt": "2026-04-12T10:23:00Z",
-            "namespaces": ["vm", "disk", "disk-access"],
-            "contributions": [
-                { "verb": "vm", "path": "create" },
-                { "verb": "vm", "path": "show" },
-                { "verb": "vm", "path": "list" },
-                { "verb": "vm", "path": "delete" },
-                { "verb": "disk", "path": "create" },
-                { "verb": "disk", "path": "list" },
-                { "verb": "disk-access", "path": "show" },
-            ],
+            "installedAt": "2026-04-12T10:23:00Z"
         },
-    },
+    }
 }
 ```
 
-- `contributions` is the authoritative per-leaf list. The dispatcher builds an in-memory `{(verb, path) → packageId}` index from this at startup.
-- `namespaces` is derived (distinct `verb` values across contributions). Persisted as a convenience for fast `extension list --by-verb` rendering. Kept in sync on write.
-    - **Ordering contract.** `namespaces` preserves the order of _first appearance_ in `contributions` (case-insensitive distinct, first-seen casing wins). Hand-editing `contributions` may temporarily desynchronize the order until the next `Save()`, which re-derives the field. Tools that compare two registries should treat `namespaces` as a derived field and compare on `contributions` instead.
-- `version` / `pinned` / `source` / `installedAt` are per-extension, not per-leaf.
-- The reader is tolerant of v1 entries: a v1 entry with `verb: "<verb>"` and no `contributions` array reads as a single namespace-wide contribution `[{verb, path: ""}]`. No on-disk rewrite is forced; the next `add`/`update`/`remove` write triggers a transparent schema-2 upgrade for the touched entry.
+- The registry stores extension preferences only: selected `version`, `pinned`, `source`, and `installedAt`.
+- Command leaves and namespaces are discovered from installed extension metadata at runtime; they are not persisted in this file.
+- Older files may include `schemaVersion`, `verb`, `namespaces`, and `contributions`. The reader ignores these obsolete fields and preserves the preferences; the next write emits only the current preference fields.
 - Built-in extensions (`extension`, `login`, `config`) are not in this file — they live in the in-memory seed (§4.6).
 
-**Future-proofing commitments.** These are cheap to honor now and keep the vNext explicit-override path additive rather than a schema break:
+**Future-proofing commitments.** These describe runtime ownership behavior. Any future persisted override state needs a separately designed registry format.
 
 1. **Per-leaf ownership is a stack of contributors, top-wins.** Each `(verb, path)` resolves to an ordered list; dispatch routes to the top. v1 enforces depth ≤ 1 via install-time rejection (§3.2), so callers always observe stacks of length 1. vNext `--override` pushes; `extension remove` pops, which naturally restores the contributor underneath. Built-ins are seeded as the bottom entry of their leaves' stacks at process start (§4.6); the seed is not persisted to `registry.json`. Collision-detection and dispatch code never branch on builtin-ness, only on "is the stack non-empty."
 2. **Error details enumerate per-leaf conflicts as an array.** `LeafConflict` `details` carries every colliding `(verb, path)` from a single `add`. Stderr is human-readable text (§3.4), so `message`, the symbolic category, and field names inside `details` are internal and free to evolve. Automation keys on the process exit code. Tests MUST assert on the exception type or symbolic category, never on `message`.
@@ -526,10 +513,10 @@ Tracked, not v1.
 - **Bounded LRU on the ALC cache** if memory matters (§4.5). Worst case ~100MB for 20 extensions today, acceptable for the TUI. Revisit only if profiling demands it.
 - **Side-by-side lifecycle.** `add` and `update` retain versions using discovery plus the package-scoped pin preference, without a schema change. `pin --version` selects a discovered version for rollback; `remove --version` cleans up an individual Installed version and `remove --all` removes all Installed versions.
 - **Latency / cache guardrails.** (a) If needed, add caching around discovery metadata collection on network home dirs (SMB/NFS/OneDrive); local-SSD impact today is negligible. (b) BenchmarkDotNet target in `tests/Benchmark/` asserting a leaf-miss hot path stays under a p99 budget (~300ms), plus an assembly-load-counter contract test asserting the dispatcher never spins up an ALC on miss. Insurance against drift toward az-cli's load-everything-on-CNF behavior.
-- **Explicit `--override` for `extension add`** (informed by az-cli's `overwrite_order_in_cli.md`). v1 rejects all leaf collisions at install time, no exceptions. vNext relaxes this with an opt-in `--override "verb path[, ...]"` flag that lets a new extension take ownership of specific leaves while preserving the **stack** model committed in §4.1: the displaced contributor is pushed down (not removed), `extension list --by-verb` annotates the override, and `extension remove` of the top-of-stack contributor restores the next one underneath. Built-in displacement uses the same mechanism. This is a strict improvement over az-cli's silent alphabetical-name-wins overwrite (no audit trail, no restore-on-remove, see [`doc/overwrite_order_in_cli.md`](https://github.com/Azure/azure-cli/blob/main/doc/overwrite_order_in_cli.md)). Schema cost: additive only — a `displaced: [...]` field on the contribution object plus an `overriddenAt` timestamp.
+- **Explicit `--override` for `extension add`** (informed by az-cli's `overwrite_order_in_cli.md`). v1 rejects all leaf collisions at install time, no exceptions. vNext relaxes this with an opt-in `--override "verb path[, ...]"` flag that lets a new extension take ownership of specific leaves while preserving the **stack** model committed in §4.1: the displaced contributor is pushed down (not removed), `extension list --by-verb` annotates the override, and `extension remove` of the top-of-stack contributor restores the next one underneath. Built-in displacement uses the same mechanism. This is a strict improvement over az-cli's silent alphabetical-name-wins overwrite (no audit trail, no restore-on-remove, see [`doc/overwrite_order_in_cli.md`](https://github.com/Azure/azure-cli/blob/main/doc/overwrite_order_in_cli.md)). Persisting overrides would require an explicit additive registry design.
 - **Aggregated namespace help.** Whether `az vm --help` auto-merges leaves across contributors or each contributor advertises separately. The per-leaf ownership model guarantees the data shape; help branch decides the rendering.
 - **Trust / signing / provenance.** Anything in `~/.azclips/extensions/` loads today. Shared namespaces mean unsigned third-party extensions can contribute leaves under first-party verbs (namespace squatting). Revisit before the first third-party extension ships.
-- **Registry hygiene gaps.** Schema-versioning commitment ("how many versions back do we read indefinitely?"); roaming home directories; system-wide installs. Current posture: per-user, unsupported on roaming.
+- **Registry hygiene gaps.** Roaming home directories; system-wide installs. Current posture: per-user, unsupported on roaming. The registry stores preferences only; a future breaking format change should use a new file or an explicit versioning design.
 - **PowerShell parity definition.** "Same surface" vs. "same shape when both exist." Decide post-v1.
 - **PowerShell CNF integration with the embedded hint catalog.** The hint catalog already works for the CLI dispatcher's verb-miss → extension-name suggestion path. Whether the PS surface should consume the same catalog from a CNF (Command-Not-Found) handler is open: PS modules are loaded by name (`Import-Module Az.Compute`) rather than dispatched by verb, so the unknown-verb shape doesn't map cleanly. Revisit when the PS team has a concrete scenario.
 - **Empty-namespace declarations.** How does an extension declare a namespace it owns but ships zero leaves under (e.g. a future "Networking" extension wanting `network` for help-text purposes only)? Low priority; revisit if a use case appears.
@@ -556,21 +543,17 @@ Fresh-eyes review pass against `origin/main`. Findings ordered by severity. Each
 
 4. **TOCTOU between compatibility check and registry persistence in `Add.cs`.** `CompatibilityGuard.CheckAssembly(installPath, ...)` runs ~40 lines before the registry write. Between those points, another process can mutate `installPath`. Fix: move the compat check next to the write, or hold the registry concurrency guard across both. **[deferred]**
 
-5. **`NormalizeEntry` skips contributions validation when a v1 entry already has a `Contributions` array.** Hand-edited or partially upgraded registry files can carry duplicates / null verbs / malformed paths past `Load()`. Run `ValidateNoDuplicateContributions` per-entry during normalization, not only at the cross-entry level. **[fixed — `ValidateNoDuplicateContributions` now flags intra-entry duplicates as well as cross-entry.]**
+5. **`ExtensionHints.targets` regex is fragile.** `s_cliTable\s*=\s*new[^{}]*\{(?<body>[^{}]*)\}` breaks on nested braces (collection initializers with object initializers, lambdas, string interpolation, `//` comments containing `{`). Today's first-party tables happen to be flat, but a contributor adding a single nested `new()` silently produces an incomplete hint catalog with no error. Either codify the constraint as a build-time assertion ("no nested braces inside `s_cliTable`") or replace the regex with a Roslyn syntax walk. **[deferred]**
 
-6. **Whitespace-only paths bypass key collapse.** `string.IsNullOrEmpty(c.Path) ? c.Verb : $"{c.Verb} {c.Path}"` treats `" "` as a non-empty path, producing `"vm "` keys that collide with neither `"vm"` nor `"vm create"`. Trim on load; reject or coerce to `string.Empty`. **[fixed — `NormalizeEntry` now trims `Verb`/`Path` and coerces whitespace-only verbs to `null` and whitespace-only paths to empty.]**
-
-7. **`ExtensionHints.targets` regex is fragile.** `s_cliTable\s*=\s*new[^{}]*\{(?<body>[^{}]*)\}` breaks on nested braces (collection initializers with object initializers, lambdas, string interpolation, `//` comments containing `{`). Today's first-party tables happen to be flat, but a contributor adding a single nested `new()` silently produces an incomplete hint catalog with no error. Either codify the constraint as a build-time assertion ("no nested braces inside `s_cliTable`") or replace the regex with a Roslyn syntax walk. **[deferred]**
-
-8. **No concurrency / corruption tests.** Test suite covers single-process happy paths and cross-entry duplicate detection. Missing: simultaneous writes from two processes, mtime going backward (clock skew, NTP, restored backup), temp-file cleanup when the rename step fails, and recovery from a half-written `registry.json`. These are the scenarios the §4.7 hardening was specifically designed for. **[deferred]**
+6. **No concurrency / corruption tests.** Registry tests cover single-process preference persistence and a simulated interleaved write conflict. Missing: simultaneous writes from two processes, mtime going backward (clock skew, NTP, restored backup), temp-file cleanup when the rename step fails, and recovery from a half-written `registry.json`. These are the scenarios the §4.7 hardening was specifically designed for. **[deferred]**
 
 ### Low
 
-9. **`ExtensionResolver.TryResolve` is O(n) per call** with no caching. Negligible at today's installed-extension counts; flag for revisit if anyone actually ships dozens of extensions in a single user profile.
+7. **`ExtensionResolver.TryResolve` is O(n) per call** with no caching. Negligible at today's installed-extension counts; flag for revisit if anyone actually ships dozens of extensions in a single user profile.
 
-10. **`SplitLeafKey` accepts garbage.** `""`, `"   "`, leading/trailing whitespace produce `("", "")` or surprising splits. Add input guards or trim+revalidate. **[fixed — already throws via `ArgumentException.ThrowIfNullOrWhiteSpace` and trims; verified no further hardening required.]**
+8. **`SplitLeafKey` accepts garbage.** `""`, `"   "`, leading/trailing whitespace produce `("", "")` or surprising splits. Add input guards or trim+revalidate. **[fixed — already throws via `ArgumentException.ThrowIfNullOrWhiteSpace` and trims; verified no further hardening required.]**
 
-11. **Namespace ordering contract is implicit.** §4.1 says "kept in sync on write" but doesn't pin order semantics. Implementation preserves first-seen casing from `Contributions`. Either document the contract in the spec ("Namespaces order = first appearance in Contributions; reordering Contributions may diverge until next save") or sort canonically (case-insensitive ordinal) for determinism across writers. **[fixed — see §4.1 contract note.]**
+9. **Namespace ordering contract is implicit.** `DiscoveryBackedExtensionRegistry.BuildRegistryEntry` preserves the order of discovered verbs in the runtime `Namespaces` list. The serialized `az extension list` contract doesn't specify namespace ordering; either document it or sort canonically for deterministic output. **[deferred]**
 
 ### Nits
 

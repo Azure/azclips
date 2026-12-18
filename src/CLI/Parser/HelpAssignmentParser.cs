@@ -187,13 +187,17 @@ internal static class HelpAssignmentParser
 
     private static HelpOutput ParseOutput(string value)
     {
-        if (!value.Equals("terminal", StringComparison.OrdinalIgnoreCase))
+        if (value.Equals("terminal", StringComparison.OrdinalIgnoreCase))
         {
-            throw AzclipsErrorException.UsageError(
-                $"Unknown help output '{value}'. Expected: terminal.");
+            return HelpOutput.Terminal;
+        }
+        if (value.Equals("online", StringComparison.OrdinalIgnoreCase))
+        {
+            return HelpOutput.Online;
         }
 
-        return HelpOutput.Terminal;
+        throw AzclipsErrorException.UsageError(
+            $"Unknown help output '{value}'. Expected: terminal, online.");
     }
 
     private static IReadOnlyList<string> ParseSections(string value)

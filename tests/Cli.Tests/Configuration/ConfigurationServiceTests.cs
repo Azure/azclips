@@ -43,6 +43,22 @@ public class ConfigurationServiceTests
     }
 
     [Fact]
+    public async Task CliHelpPreference_RoundTripsAndDeletionRestoresDefault_WithoutChangingPowerShell()
+    {
+        using var fixture = new TempConfigurationFixture();
+        var service = fixture.CreateService();
+
+        Assert.Equal("terminal", service.GetConfiguration<ClientsOptions>().Cli.Help.Output);
+        Assert.Equal("terminal", (await service.ListConfigurationAsync(includeDefaults: true))["clients.cli.help.output"]);
+        await service.SetConfigurationAsync("clients.cli.help.output", "online");
+        Assert.Equal("online", service.GetConfiguration<ClientsOptions>().Cli.Help.Output);
+        Assert.Equal("online", service.GetConfiguration<CliHelpOptions>("clients.cli.help").Output);
+        Assert.Equal("object", service.GetConfiguration<ClientsOptions>().PowerShell.Output.Format);
+        await service.DeleteConfigurationAsync("clients.cli.help.output");
+        Assert.Equal("terminal", service.GetConfiguration<ClientsOptions>().Cli.Help.Output);
+    }
+
+    [Fact]
     public async Task DeleteConfigurationAsync_ShouldPruneEmptyParents()
     {
         using var fixture = new TempConfigurationFixture();

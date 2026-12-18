@@ -505,13 +505,39 @@ public class RuntimeHelpRendererTests
     {
         var renderer = new RuntimeHelpRenderer(sections: [section]);
 
-        var lines = renderer.RenderCommand(Command([], []), null);
+        var lines = renderer.RenderCommand(Command(
+            [new("name", [], true, "VM name.", "VM name.", [], "(All)", false, false)],
+            [new("Create", "az vm create --name vm1")]), null);
 
         Assert.Equal([heading], lines.Where(line => line.StartsWith("# ")));
-        if (section is "arguments" or "examples")
-        {
-            Assert.Equal([heading, "(none)"], lines);
-        }
+    }
+
+    [Theory]
+    [InlineData("arguments", false)]
+    [InlineData("examples", true)]
+    [InlineData("EXAMPLES", false)]
+    public void SelectedEmptyCommandSection_ExplainsAbsenceAndLinksToFullTerminalHelp(string section, bool boldHeaders)
+    {
+        var renderer = new RuntimeHelpRenderer([section], boldHeaders);
+
+        Assert.Equal(
+            [$"No {section.ToLowerInvariant()} are available for 'az vm create'.",
+             "Run 'az vm create --help output=terminal' to view all help."],
+            renderer.RenderCommand(Command([], []), null));
+    }
+
+    [Fact]
+    public void SelectedEmptyGroupSections_ExplainAbsenceInCanonicalOrder()
+    {
+        var renderer = new RuntimeHelpRenderer(["commands", "subgroups"]);
+
+        Assert.Equal(
+            ["No subgroups are available for 'az deployment group'.",
+             "Run 'az deployment group --help output=terminal' to view all help.",
+             "",
+             "No commands are available for 'az deployment group'.",
+             "Run 'az deployment group --help output=terminal' to view all help."],
+            renderer.RenderGroup(new("deployment group", "", [], []), null));
     }
 
     [Fact]
@@ -522,7 +548,10 @@ public class RuntimeHelpRendererTests
 
         var lines = renderer.RenderGroup(group, null);
 
-        Assert.Equal(["# SUBGROUPS", "(none)", "", "# COMMANDS", "create:", "Create a VM."], lines);
+        Assert.Equal(
+            ["No subgroups are available for 'az vm'.",
+             "Run 'az vm --help output=terminal' to view all help.",
+             "", "# COMMANDS", "create:", "Create a VM."], lines);
     }
 
     [Fact]
@@ -532,7 +561,9 @@ public class RuntimeHelpRendererTests
 
         Assert.Equal(["# GROUPS", "vm:", "Manage VMs."],
             renderer.RenderRoot([new("vm", "Manage VMs.", [], [])], null));
-        Assert.Equal(["# GROUPS", "(none)"], renderer.RenderRoot([], null));
+        Assert.Equal(
+            ["No groups are available for 'az'.", "Run 'az --help output=terminal' to view all help."],
+            renderer.RenderRoot([], null));
     }
 
     [Theory]
@@ -554,7 +585,24 @@ public class RuntimeHelpRendererTests
         });
 
         Assert.Equal(2, error.ExitCode);
-        Assert.Contains($"Applicable sections: {applicable}.", error.Message);
+        var invocation = topic switch { "root" => "az", "group" => "az vm", _ => "az vm create" };
+        Assert.Equal(
+            $"Help section '{section}' is not available for '{invocation}'." + Environment.NewLine +
+            $"Available sections: {applicable}." + Environment.NewLine +
+            $"Run '{invocation} --help output=terminal' to view all help.",
+            error.Message);
+    }
+
+    [Fact]
+    public void MultipleInapplicableSections_AreNamedWithoutRenderingPartialHelp()
+    {
+        var renderer = new RuntimeHelpRenderer(["examples", "arguments"]);
+
+        var error = Assert.Throws<UsageErrorException>(() =>
+            renderer.RenderGroup(new("vm", "", [], []), null));
+
+        Assert.Contains("Help sections 'examples', 'arguments' are not available for 'az vm'.", error.Message);
+        Assert.Equal(2, error.ExitCode);
     }
 
     private static RuntimeHelpCommand Command(

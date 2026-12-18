@@ -25,27 +25,33 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
     private const string ExamplePrompt = "$ ";
 
     private sealed record SectionDefinition<T>(
-        string Name, Func<RuntimeHelpRenderer, T, uint?, string[]> Render);
+        string Name, Func<RuntimeHelpRenderer, T, uint?, string[]> Render,
+        Func<T, bool>? IsEmpty = null);
 
     private static readonly SectionDefinition<IEnumerable<RuntimeHelpGroup>>[] RootSections =
     [
-        new("groups", static (renderer, groups, width) => renderer.RenderGroupsSection(groups, width)),
+        new("groups", static (renderer, groups, width) => renderer.RenderGroupsSection(groups, width),
+            static groups => !groups.Any()),
     ];
 
     private static readonly SectionDefinition<RuntimeHelpGroup>[] GroupSections =
     [
         new("group", static (renderer, group, width) => renderer.RenderGroupIdentitySection(group, width)),
-        new("subgroups", static (renderer, group, width) => renderer.RenderSubgroupsSection(group.Subgroups, width)),
-        new("commands", static (renderer, group, width) => renderer.RenderCommandsSection(group.Commands, width)),
+        new("subgroups", static (renderer, group, width) => renderer.RenderSubgroupsSection(group.Subgroups, width),
+            static group => group.Subgroups.Count == 0),
+        new("commands", static (renderer, group, width) => renderer.RenderCommandsSection(group.Commands, width),
+            static group => group.Commands.Count == 0),
         new("global-arguments", static (renderer, _, width) => renderer.RenderGlobalArgumentsSection(width)),
     ];
 
     private static readonly SectionDefinition<RuntimeHelpCommand>[] CommandSections =
     [
         new("command", static (renderer, command, width) => renderer.RenderCommandIdentitySection(command, width)),
-        new("arguments", static (renderer, command, width) => renderer.RenderParameterSections(command.Parameters, width)),
+        new("arguments", static (renderer, command, width) => renderer.RenderParameterSections(command.Parameters, width),
+            static command => command.Parameters.Count == 0),
         new("global-arguments", static (renderer, _, width) => renderer.RenderGlobalArgumentsSection(width)),
-        new("examples", static (renderer, command, width) => renderer.RenderExamplesSection(command.Examples, width)),
+        new("examples", static (renderer, command, width) => renderer.RenderExamplesSection(command.Examples, width),
+            static command => command.Examples.Count == 0),
     ];
 
     internal static IReadOnlyList<string> SectionNames { get; } = Array.AsReadOnly(
@@ -76,15 +82,21 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
     }
 
     public string[] RenderRoot(IEnumerable<RuntimeHelpGroup> groups, uint? terminalWidth)
-        => RenderSelected(groups, terminalWidth, RootSections);
+        => RenderSelected(groups, terminalWidth, RootSections, "az");
 
     public string[] RenderGroup(RuntimeHelpGroup group, uint? terminalWidth)
-        => RenderSelected(group, terminalWidth, GroupSections);
+        => RenderSelected(group, terminalWidth, GroupSections, $"az {group.GroupPath}");
 
     public string[] RenderCommand(RuntimeHelpCommand command, uint? terminalWidth)
-        => RenderSelected(command, terminalWidth, CommandSections);
+        => RenderSelected(command, terminalWidth, CommandSections, $"az {command.CommandPath}");
 
-    private string[] RenderSelected<T>(T topic, uint? terminalWidth, SectionDefinition<T>[] available)
+    internal void ValidateRootSelection() => ValidateSelection(RootSections, "az");
+
+    internal void ValidateGroupSelection(RuntimeHelpGroup group) => ValidateSelection(GroupSections, $"az {group.GroupPath}");
+
+    internal void ValidateCommandSelection(RuntimeHelpCommand command) => ValidateSelection(CommandSections, $"az {command.CommandPath}");
+
+    private void ValidateSelection<T>(SectionDefinition<T>[] available, string invocation)
     {
         if (_sections is not null)
         {
@@ -93,11 +105,24 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
             if (inapplicable.Length > 0)
             {
                 throw AzclipsErrorException.UsageError(
-                    $"Help section(s) {string.Join(", ", inapplicable)} do not apply to this topic. " +
-                    $"Applicable sections: {string.Join(", ", available.Select(item => item.Name))}.");
+                    $"Help {(inapplicable.Length == 1 ? "section" : "sections")} " +
+                    $"{string.Join(", ", inapplicable.Select(section => $"'{section}'"))} " +
+                    $"{(inapplicable.Length == 1 ? "is" : "are")} not available for '{invocation}'." +
+                    Environment.NewLine +
+                    $"Available sections: {string.Join(", ", available.Select(item => item.Name))}." +
+                    Environment.NewLine + FullHelpHint(invocation));
             }
         }
 
+    }
+
+    private static string FullHelpHint(string invocation)
+        => $"Run '{invocation} --help output=terminal' to view all help.";
+
+    private string[] RenderSelected<T>(
+        T topic, uint? terminalWidth, SectionDefinition<T>[] available, string invocation)
+    {
+        ValidateSelection(available, invocation);
         var sections = new List<string[]>();
         foreach (var section in available)
         {
@@ -106,18 +131,9 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
                 continue;
             }
 
-            var lines = section.Render(this, topic, terminalWidth);
-            if (_sections is not null)
-            {
-                if (lines.Length == 0)
-                {
-                    lines = [SectionHeader(section.Name.Replace('-', ' ')), "(none)"];
-                }
-                else if (lines.Length == 1)
-                {
-                    lines = [lines[0], "(none)"];
-                }
-            }
+            var lines = _sections is not null && section.IsEmpty?.Invoke(topic) == true
+                ? [$"No {section.Name.Replace('-', ' ')} are available for '{invocation}'.", FullHelpHint(invocation)]
+                : section.Render(this, topic, terminalWidth);
             sections.Add(lines);
         }
 

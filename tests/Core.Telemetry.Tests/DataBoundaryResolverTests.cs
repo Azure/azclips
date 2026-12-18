@@ -318,6 +318,171 @@ public class DataBoundaryResolverTests
             "tenant-2", _ => Task.FromResult<string?>(null), TimeSpan.FromSeconds(1)));
     }
 
+    [Theory]
+    [InlineData(null, "managed-identity:msi@")]
+    [InlineData("MSI@", "managed-identity:msi@")]
+    [InlineData("MSIClient@ABC-123", "managed-identity:msiclient@abc-123")]
+    [InlineData("MSIObject@obj-1", "managed-identity:msiobject@obj-1")]
+    [InlineData("MSIResource@/subscriptions/s/RG/id", "managed-identity:msiresource@/subscriptions/s/rg/id")]
+    public void DataBoundaryKey_ManagedIdentityWithoutTenant_KeysOnTheIdentity(string? identity, string expected)
+    {
+        var key = DataBoundaryKey.ForProfile(ManagedIdentityProfile(identity));
+
+        Assert.Equal(new DataBoundaryKey(expected, null), key);
+    }
+
+    [Theory]
+    [InlineData(AuthMethod.ManagedIdentity, "MSIClient@abc")]
+    [InlineData(AuthMethod.Browser, null)]
+    public void DataBoundaryKey_ProfileWithTenant_KeysOnTheTenant(AuthMethod authMethod, string? identity)
+    {
+        var key = DataBoundaryKey.ForProfile(new Profile
+        {
+            Name = "p", TenantId = "tenant-1", AuthMethod = authMethod, ManagedIdentityId = identity,
+        });
+
+        Assert.Equal(new DataBoundaryKey("tenant-1", "tenant-1"), key);
+    }
+
+    [Theory]
+    [InlineData(AuthMethod.Browser, null)]
+    [InlineData(AuthMethod.ManagedIdentity, "Unknown@abc")]
+    public void DataBoundaryKey_NoTenantAndNoUsableIdentity_IsNull(AuthMethod authMethod, string? identity)
+    {
+        Assert.Null(DataBoundaryKey.ForProfile(null));
+        Assert.Null(DataBoundaryKey.ForProfile(new Profile
+        {
+            Name = "p", TenantId = "", AuthMethod = authMethod, ManagedIdentityId = identity,
+        }));
+    }
+
+    [Theory]
+    [InlineData("EU", UploadRegion.EU)]
+    [InlineData("Global", UploadRegion.ROW)]
+    public async Task ResolveUploadRegionAsync_ManagedIdentityProfile_LooksUpAndCachesUnderTheIdentity(
+        string boundary, UploadRegion expected)
+    {
+        using var home = new TestHome();
+        string? lookupToken = null;
+
+        // The managed identity token carries no tenant the profile could match.
+        var token = JwtWithoutTenant();
+        var region = await home.Resolver.ResolveUploadRegionAsync(ManagedIdentityProfile("MSIClient@abc"),
+            _ => Task.FromResult<string?>(token),
+            (t, _) => { lookupToken = t; return Task.FromResult<string?>(boundary); },
+            TimeSpan.FromSeconds(1));
+
+        Assert.Equal(expected, region);
+        Assert.Equal(token, lookupToken);
+        Assert.Equal(boundary, await home.Cache.GetAsync("managed-identity:msiclient@abc"));
+    }
+
+    [Fact]
+    public async Task ResolveAsync_ManagedIdentityProfile_UsesItsCachedBoundaryWithoutCallingProviders()
+    {
+        using var home = new TestHome();
+        WriteCache(home.Path, new Dictionary<string, string> { ["managed-identity:msiclient@abc"] = "EU" });
+
+        var result = await home.Resolver.ResolveAsync(ManagedIdentityProfile("MSIClient@abc"),
+            _ => throw new InvalidOperationException("Token must not be requested."),
+            (_, _) => throw new InvalidOperationException("Boundary must not be requested."),
+            TimeSpan.FromSeconds(1));
+
+        Assert.Equal(new DataBoundaryResolution("EU", DataBoundaryOutcome.Confirmed), result);
+    }
+
+    [Fact]
+    public async Task ResolveAsync_ManagedIdentityProfile_DoesNotBorrowAnotherIdentitysBoundary()
+    {
+        using var home = new TestHome();
+        WriteCache(home.Path, new Dictionary<string, string> { ["managed-identity:msiclient@abc"] = "EU" });
+
+        var result = await home.Resolver.ResolveAsync(ManagedIdentityProfile("MSIClient@other"),
+            _ => Task.FromResult<string?>(JwtWithoutTenant()),
+            (_, _) => Task.FromResult<string?>("Global"),
+            TimeSpan.FromSeconds(1));
+
+        Assert.Equal(new DataBoundaryResolution("Global", DataBoundaryOutcome.Confirmed), result);
+        Assert.Equal("EU", await home.Cache.GetAsync("managed-identity:msiclient@abc"));
+        Assert.Equal("Global", await home.Cache.GetAsync("managed-identity:msiclient@other"));
+    }
+
+    [Fact]
+    public async Task ResolveAsync_ManagedIdentityProfile_AcceptsAnOpaqueToken()
+    {
+        // Entra access tokens are opaque to clients, so the token's format is never checked.
+        using var home = new TestHome();
+        string? lookupToken = null;
+
+        var result = await home.Resolver.ResolveAsync(ManagedIdentityProfile("MSIClient@abc"),
+            _ => Task.FromResult<string?>("opaque-token"),
+            (t, _) => { lookupToken = t; return Task.FromResult<string?>("EU"); },
+            TimeSpan.FromSeconds(1));
+
+        Assert.Equal(new DataBoundaryResolution("EU", DataBoundaryOutcome.Confirmed), result);
+        Assert.Equal("opaque-token", lookupToken);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task ResolveAsync_ManagedIdentityProfile_MissingToken_IsAuthenticationUnavailable(string? token)
+    {
+        using var home = new TestHome();
+
+        var result = await home.Resolver.ResolveAsync(ManagedIdentityProfile("MSIClient@abc"),
+            _ => Task.FromResult(token),
+            (_, _) => throw new InvalidOperationException("Boundary must not be requested."),
+            TimeSpan.FromSeconds(1));
+
+        Assert.Equal(new DataBoundaryResolution(null, DataBoundaryOutcome.AuthenticationUnavailable), result);
+        Assert.Null(await home.Cache.GetAsync("managed-identity:msiclient@abc"));
+    }
+
+    [Fact]
+    public async Task ResolveAsync_ProfileWithTenant_StillRequiresTheTokenTenantToMatch()
+    {
+        using var home = new TestHome();
+        var profile = new Profile { Name = "p", TenantId = "tenant-1", AuthMethod = AuthMethod.Browser };
+
+        var result = await home.Resolver.ResolveAsync(profile,
+            _ => Task.FromResult<string?>(JwtForTenant("tenant-2")),
+            (_, _) => throw new InvalidOperationException("Boundary must not be requested."),
+            TimeSpan.FromSeconds(1));
+
+        Assert.Equal(new DataBoundaryResolution(null, DataBoundaryOutcome.AuthenticationUnavailable), result);
+    }
+
+    [Fact]
+    public async Task ResolveAsync_ProfileWithoutTenantOrManagedIdentity_SkipsProviders()
+    {
+        using var home = new TestHome();
+        var profile = new Profile { Name = "p", TenantId = "", AuthMethod = AuthMethod.Browser };
+
+        var result = await home.Resolver.ResolveAsync(profile,
+            _ => throw new InvalidOperationException("Token must not be requested."),
+            (_, _) => throw new InvalidOperationException("Boundary must not be requested."),
+            TimeSpan.FromSeconds(1));
+
+        Assert.Equal(new DataBoundaryResolution(null, DataBoundaryOutcome.TenantUnavailable), result);
+    }
+
+    [Theory]
+    [InlineData("EU", UploadRegion.EU)]
+    [InlineData("Global", UploadRegion.ROW)]
+    public async Task ResolveCachedUploadRegion_ManagedIdentityProfile_ReadsTheIdentityBoundary(
+        string boundary, UploadRegion expected)
+    {
+        using var home = new TestHome();
+        await home.Profiles.SaveAndActivateProfileAsync(ManagedIdentityProfile("MSIClient@abc"));
+        WriteCache(home.Path, new Dictionary<string, string> { ["managed-identity:msiclient@abc"] = boundary });
+
+        var (tenant, region) = await home.Resolver.ResolveCachedUploadRegionAsync();
+
+        Assert.True(string.IsNullOrEmpty(tenant));
+        Assert.Equal(expected, region);
+    }
+
     [Fact]
     public void ResolveAriaExporter_DoesNotBorrowTheActiveProfileBoundary()
     {
@@ -347,6 +512,18 @@ public class DataBoundaryResolverTests
         return $"{header}.{payload}.signature";
     }
 
+    private static string JwtWithoutTenant() =>
+        $"{Base64Url("{}")}.{Base64Url(JsonSerializer.Serialize(new { oid = "identity" }))}.signature";
+
+    private static Profile ManagedIdentityProfile(string? identity) => new()
+    {
+        Name = "mi",
+        TenantId = "",
+        SubscriptionId = "00000000-0000-0000-0000-000000000001",
+        AuthMethod = AuthMethod.ManagedIdentity,
+        ManagedIdentityId = identity,
+    };
+
     private static string Base64Url(string value)
     {
         return Convert.ToBase64String(Encoding.UTF8.GetBytes(value))
@@ -365,11 +542,12 @@ public class DataBoundaryResolverTests
             Directory.CreateDirectory(Path);
             var persistence = new FilePersistenceStore(Path);
             Cache = new DataBoundaryCache(persistence);
-            Resolver = new DataBoundaryResolver(
-                persistence, new ProfileService(new NullLoggingService(), persistence), loggingService);
+            Profiles = new ProfileService(new NullLoggingService(), persistence);
+            Resolver = new DataBoundaryResolver(persistence, Profiles, loggingService);
         }
 
         public string Path { get; }
+        public IProfileService Profiles { get; }
         public DataBoundaryCache Cache { get; }
         public DataBoundaryResolver Resolver { get; }
 

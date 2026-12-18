@@ -130,6 +130,10 @@ public class ManagedIdentityE2ETests : IAsyncLifetime
         }
         await File.WriteAllTextAsync(Path.Combine(_profileDirectory, "config.json"),
             """{"agent":{"recovery":{"trigger":"off"}},"telemetry":{"enabled":false}}""");
+        // Telemetry routing resolves the data boundary even with telemetry off. Seed the managed
+        // identity boundaries so the subprocess never sends the mock token to the real ARM endpoint.
+        await File.WriteAllTextAsync(Path.Combine(_profileDirectory, HomePaths.DataBoundaryCacheFileName),
+            $$"""{"managed-identity:msi@":"Global","managed-identity:msiclient@{{MockClientId}}":"Global"}""");
 
         using var process = new Process { StartInfo = psi };
         process.OutputDataReceived += (_, e) =>
