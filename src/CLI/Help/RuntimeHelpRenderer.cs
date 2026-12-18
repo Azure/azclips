@@ -341,7 +341,7 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
         if (type == typeof(float) || type == typeof(double) || type == typeof(decimal)) return "number";
 
         return CLIArgumentParsingProvider.TryGetCollectionElementType(type, out var elementType)
-            ? $"list<{FormatParameterType(elementType)}>"
+            ? $"{FormatParameterType(elementType)}[]"
             : type.Name;
     }
 

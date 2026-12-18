@@ -91,9 +91,9 @@ public class ExtensionIndexHelpAdapterTests
     [InlineData(typeof(string), "string", new[] { "Hot", "Cool" }, "Allowed values: Hot, Cool.")]
     [InlineData(typeof(bool), "boolean", new[] { "yes", "no" }, null)]
     [InlineData(typeof(int?), "integer", new string[0], null)]
-    [InlineData(typeof(string[]), "list<string>", new string[0], null)]
-    [InlineData(typeof(List<string>), "list<string>", new[] { "1", "2" }, "Allowed values: 1, 2.")]
-    [InlineData(typeof(List<List<string>>), "list<list<string>>", new string[0], null)]
+    [InlineData(typeof(string[]), "string[]", new string[0], null)]
+    [InlineData(typeof(List<string>), "string[]", new[] { "1", "2" }, "Allowed values: 1, 2.")]
+    [InlineData(typeof(List<List<string>>), "string[][]", new string[0], null)]
     public void RenderCommand_ShouldShowCliTypeAndChoicesFromMetadata(
         Type type, string label, string[] allowedValues, string? expectedChoices)
     {
