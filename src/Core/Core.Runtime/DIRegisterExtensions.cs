@@ -27,7 +27,9 @@ public static class DIRegisterExtensions
         services.AddSingleton<ILoggingService, ScopedLoggingService>();
         services.AddSingleton<IHttpTerminateHandler, DefaultHttpTerminateHandler>();
         services.AddSingleton<ITracingInterceptor, DefaultTracingInterceptor>();
-        services.AddSingleton<IUserAgentHandler, DefaultUserAgentHandler>();
+        // Hosts override this; agent mode and TUI deliberately send no User-Agent.
+        services.AddSingleton<IUserAgentProvider>(UserAgentProvider.None);
+        services.AddSingleton<IUserAgentHandler, UserAgentHandler>();
         services.AddSingleton<IClientRequestIdHandler, ClientRequestIdHandler>();
         services.AddSingleton<IHttpPipelineService, HttpPipelineService>();
         services.AddSingleton<IProfileService, ProfileService>();

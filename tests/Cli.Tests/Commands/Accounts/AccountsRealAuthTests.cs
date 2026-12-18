@@ -60,7 +60,7 @@ public sealed class AccountsRealAuthTests : IDisposable
         {
             services.AddSingleton<IProfileService>(profiles);
             services.AddSingleton<IAuthService>(auth);
-            services.AddSingleton<ISubscriptionService>(new SubscriptionService(_azure.GetHttpClient(), logger));
+            services.AddSingleton<ISubscriptionService>(new SubscriptionService(_azure.GetHttpClient(), logger, UserAgentProvider.None));
             services.AddSingleton<IServicePrincipalSecretStore>(secrets);
             services.AddSingleton(logger);
         });

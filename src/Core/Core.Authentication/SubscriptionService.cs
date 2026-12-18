@@ -8,7 +8,8 @@ using Core.Abstractions;
 namespace Core.Authentication;
 
 /// <summary>Lists subscriptions with the supplied ARM token, outside the normal auth pipeline.</summary>
-public class SubscriptionService(HttpClient httpClient, ILoggingService logger) : ISubscriptionService
+public class SubscriptionService(HttpClient httpClient, ILoggingService logger, IUserAgentProvider userAgentProvider)
+    : ISubscriptionService
 {
     private const string ArmBaseUrl = "https://management.azure.com";
     private const string ApiVersion = "2022-12-01";
@@ -159,11 +160,13 @@ public class SubscriptionService(HttpClient httpClient, ILoggingService logger) 
             subscription.State ?? "");
     }
 
-    private static HttpRequestMessage ConstructRequest(HttpMethod method, string accessToken, string uri)
+    private HttpRequestMessage ConstructRequest(HttpMethod method, string accessToken, string uri)
     {
         var request = new HttpRequestMessage(method, uri);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         RequestCorrelation.EnsureClientRequestId(request);
+        // Temporary: this client bypasses the HTTP pipeline, so it applies the host User-Agent itself.
+        RequestUserAgent.EnsureUserAgent(request, userAgentProvider.UserAgent);
         return request;
     }
 
