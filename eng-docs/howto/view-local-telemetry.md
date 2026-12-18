@@ -1,4 +1,4 @@
-# Local Telemetry Observability
+# View Telemetry Locally with Jaeger
 
 This guide goes through the setup needed to emit development telemetry to the
 local Jaeger sink. Whether you're monitoring telemetry properties or observing
@@ -21,7 +21,7 @@ podman compose -f tools/observability/docker-compose.yml up -d
 
 Then open the Jaeger UI at http://localhost:16686. It looks like this:
 
-![Jaeger UI search page](image-1.png)
+![Jaeger UI search page](images/telemetry/jaeger-search.png)
 
 ## 2. Send traces locally
 
@@ -53,7 +53,7 @@ Go back to Jaeger at http://localhost:16686, select the service, and click
 > TIP: After running another command, click **Find Traces** again to load its trace.
 > Refreshing the page (F5 or Ctrl+R) doesn't show it.
 
-![Jaeger search results listing traces](image-3.png)
+![Jaeger search results listing traces](images/telemetry/jaeger-traces.png)
 
 Expand a trace to see all the spans the command emitted during its lifetime:
 
@@ -62,7 +62,7 @@ Expand a trace to see all the spans the command emitted during its lifetime:
 - **Performance:** each span records the execution time of the region it
   encloses. Use span durations to measure the performance of a unit of work.
 
-![Expanded trace showing spans and their durations](image-4.png)
+![Expanded trace showing spans and their durations](images/telemetry/jaeger-trace-spans.png)
 
 > NOTE: By default, a Debug build emits telemetry both locally and to the dogfood
 > environment, which results in some items being redacted. To show all spans and
@@ -75,7 +75,7 @@ Expand a trace to see all the spans the command emitted during its lifetime:
 > | Bash/zsh | `export AZCLIPS_TELEMETRY_TARGET=local` |
 > | PowerShell | `$env:AZCLIPS_TELEMETRY_TARGET = 'local'` |
 >
-> ![Trace with all properties shown when the target is local](image-5.png)
+> ![Trace with all properties shown when the target is local](images/telemetry/jaeger-local-target.png)
 
 ## 3. Stop Jaeger
 
