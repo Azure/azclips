@@ -11,9 +11,9 @@
 #     Extensions/Microsoft.Azure.Azclips.Extensions.Agent/
 #       prompts/                            agent-only assets grouped
 #       deps/                               under the Agent extension dir:
-#         <agent-only nugets>/<ver>/lib/<tfm>/*.dll   NuGet-style so
-#         runtimes/<rid>/native/copilot[.exe]         additionalProbingPaths
-#                                                      + SdkNativeDir resolve them
+#         <agent-only nugets>/<ver>/lib/<tfm>/*.dll   deps.json localPath
+#         runtimes/<rid>/native/copilot[.exe]         + SdkNativeDir
+#                                                      resolve them
 #
 # Runtime pack files (System.*.dll, hostpolicy.dll, etc.) come from the CLI's
 # own publish and are byte-identical between the two publishes; this script
@@ -120,8 +120,9 @@ foreach ($tfmProp in $deps.targets.PSObject.Properties) {
                 $relPath = $fileProp.Name
                 $fileName = [System.IO.Path]::GetFileName($relPath)
                 # hostfxr resolves the agent subprocess's deps two ways:
-                #   package (NuGet): probed under deps/ using the SDK-lowercased
-                #     libraries[id].path (e.g. "azure.core/1.54.0").
+                #   package (NuGet): from the asset's localPath, which step 5
+                #     sets to the file's place under deps/ (relative to the
+                #     deps.json directory, so it does not depend on the cwd).
                 #   project ref (libraries[id].path == null): resolves from the APP
                 #     BASE (CLI publish root, next to azclips-agent). Every project
                 #     ref except agent-only Azclips.Agent.Tools already has a copy
@@ -139,7 +140,10 @@ foreach ($tfmProp in $deps.targets.PSObject.Properties) {
                     if ($libVal.PSObject.Properties.Match('type').Count -gt 0) { $isProject = ($libVal.type -eq 'project') }
                 }
                 $subdir = if ($libPath) { $libPath.Replace('\', '/') } else { "$pkg/$ver" }
-                $dllMap[$fileName] = @{ subdir = $subdir; rel = $relPath; isProject = $isProject }
+                if (-not $dllMap.ContainsKey($fileName)) {
+                    $dllMap[$fileName] = @{ subdir = $subdir; rel = $relPath; isProject = $isProject; assets = [System.Collections.Generic.List[object]]::new() }
+                }
+                $dllMap[$fileName].assets.Add($fileProp.Value)
             }
         }
     }
@@ -152,6 +156,7 @@ foreach ($tfmProp in $deps.targets.PSObject.Properties) {
 #    - unclassified: warn (packaging break)
 $runtimePackDeduped = 0
 $nugetMoved = 0
+$localPathCount = 0
 $purged = 0
 $unclassified = @()
 $flatKeptAtExtTop = @{}   # agent-only project dlls we copy flat to ext top
@@ -200,8 +205,21 @@ foreach ($file in Get-ChildItem -Path $AgentPublishDir -File) {
         $relDir = [System.IO.Path]::GetDirectoryName($entry.rel)
         if ($relDir) { $dstDir = Join-Path $dstDir $relDir }
         $null = New-Item -Path $dstDir -ItemType Directory -Force
-        Move-Item -Path $file.FullName -Destination (Join-Path $dstDir $name) -Force
+        $dstFile = Join-Path $dstDir $name
+        Move-Item -Path $file.FullName -Destination $dstFile -Force
         $nugetMoved++
+        # Point each package asset at its file under deps/, relative to the
+        # deps.json directory. Project refs keep resolving from the CLI root.
+        if (-not $entry.isProject) {
+            $localPath = [System.IO.Path]::GetRelativePath($CliPublishDir, $dstFile).Replace('\', '/')
+            if ($localPath.StartsWith('../') -or [System.IO.Path]::IsPathRooted($localPath)) {
+                throw "stage_agent: $dstFile is not under the CLI publish root $CliPublishDir"
+            }
+            foreach ($asset in $entry.assets) {
+                $asset | Add-Member -NotePropertyName 'localPath' -NotePropertyValue $localPath -Force
+            }
+            $localPathCount++
+        }
         continue
     }
 
@@ -216,6 +234,11 @@ foreach ($file in Get-ChildItem -Path $AgentPublishDir -File) {
 
 Write-Host "  [4/6] runtime pack: deduped $runtimePackDeduped files (byte-identical to CLI root)"
 Write-Host "  [5/6] agent NuGet: moved $nugetMoved dlls to deps/<pkg>/<ver>/<lib-path>/"
+if ($localPathCount -gt 0) {
+    $depsJsonText = $deps | ConvertTo-Json -Depth 64
+    [System.IO.File]::WriteAllText($depsPath, $depsJsonText, [System.Text.UTF8Encoding]::new($false))
+    Write-Host "        (set localPath for $localPathCount package dlls in azclips-agent.deps.json)"
+}
 if ($purged -gt 0) {
     Write-Host "        (purged $purged non-shipping files: pdb / .env / dll.config)"
 }
@@ -282,9 +305,8 @@ foreach ($file in Get-ChildItem -Path $AgentExtensionDir -File) {
 }
 
 # Drop the netstandard fallback runtimes/ subdir wholesale: every native it
-# carries is already staged under deps/<pkg>/.../runtimes/ (the NuGet-style
-# path additionalProbingPaths resolves), so the extension-top copy is dead
-# weight. Count the files removed so the [6/6] tally is accurate.
+# carries is already staged under deps/<pkg>/.../runtimes/, so the extension-top
+# copy is dead weight. Count the files removed so the [6/6] tally is accurate.
 $extRuntimes = Join-Path $AgentExtensionDir 'runtimes'
 if (Test-Path -Path $extRuntimes -PathType Container) {
     $extCleaned += @(Get-ChildItem -Path $extRuntimes -Recurse -File).Count

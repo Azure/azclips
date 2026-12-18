@@ -348,6 +348,67 @@ then
 fi
 echo "PASS: every Agent extension runtime dependency is resolvable by the CLI extension loader"
 
+# The azclips-agent subprocess resolves its package assemblies from the
+# localPath entries in azclips-agent.deps.json, relative to the install root.
+# The .NET host must not resolve them from the working directory: run
+# azclips-agent with host tracing from an empty directory and from a directory
+# that holds a copy of the Agent deps/ folder (without the native runtimes/
+# folder), and require every trusted platform assembly to be an existing file
+# under the install root.
+if ! python3 - "$SIM_ROOT/install" "$AGENT_EXT_DIR" "$SIM_ROOT/agent-cwd" <<'PY'
+import json, os, shutil, subprocess, sys
+
+install_root, ext_dir, probe_root = sys.argv[1:4]
+deps = json.load(open(os.path.join(install_root, 'azclips-agent.deps.json')))
+local_paths = [asset['localPath']
+               for target in deps['targets'].values()
+               for lib in target.values()
+               for section in lib.values() if isinstance(section, dict)
+               for asset in section.values() if isinstance(asset, dict) and 'localPath' in asset]
+if not local_paths:
+    print('FAIL: azclips-agent.deps.json has no localPath entries for the agent package assemblies.')
+    sys.exit(1)
+missing = [p for p in local_paths if not os.path.isfile(os.path.join(install_root, p))]
+if missing:
+    print('FAIL: azclips-agent.deps.json localPath files are missing: ' + ', '.join(missing))
+    sys.exit(1)
+print(f'PASS: all {len(local_paths)} localPath entries in azclips-agent.deps.json exist')
+
+empty_cwd = os.path.join(probe_root, 'empty')
+real_deps = os.path.join(ext_dir, 'deps')
+os.makedirs(empty_cwd, exist_ok=True)
+shutil.copytree(real_deps, os.path.join(probe_root, 'decoy', 'Extensions', 'Microsoft.Azure.Azclips.Extensions.Agent', 'deps'),
+                ignore=lambda d, names: ['runtimes'] if d == real_deps else [])
+prefixes = tuple({os.path.join(install_root, ''), os.path.join(os.path.realpath(install_root), '')})
+for cwd in (empty_cwd, os.path.join(probe_root, 'decoy')):
+    trace = os.path.join(probe_root, os.path.basename(cwd) + '.corehost.trace')
+    env = dict(os.environ, COREHOST_TRACE='1', COREHOST_TRACEFILE=trace)
+    try:
+        result = subprocess.run([os.path.join(install_root, 'azclips-agent')], cwd=cwd, env=env,
+                                stdin=subprocess.DEVNULL, timeout=60)
+    except subprocess.TimeoutExpired:
+        print(f'FAIL: azclips-agent did not exit within 60 seconds (cwd: {cwd}).')
+        sys.exit(1)
+    if result.returncode != 0:
+        print(f'FAIL: azclips-agent exited with code {result.returncode} (cwd: {cwd}).')
+        sys.exit(1)
+    marker = 'Property TRUSTED_PLATFORM_ASSEMBLIES = '
+    with open(trace, errors='replace') as f:
+        tpa_line = next((line for line in f if marker in line), None)
+    if tpa_line is None:
+        print(f'FAIL: host trace has no TRUSTED_PLATFORM_ASSEMBLIES (cwd: {cwd}): {trace}')
+        sys.exit(1)
+    tpa = [p for p in tpa_line.split(marker, 1)[1].strip().split(os.pathsep) if p]
+    bad = [p for p in tpa if not p.startswith(prefixes) or not os.path.isfile(p)]
+    if bad:
+        print(f'FAIL: azclips-agent resolved assemblies outside the install root or missing (cwd: {cwd}): ' + ', '.join(bad))
+        sys.exit(1)
+PY
+then
+  exit 1
+fi
+echo "PASS: azclips-agent resolves every assembly from the install root, independent of the working directory"
+
 echo ""
 echo "[2/17] Verify bundled extension sidecars are present"
 sidecar_count=0

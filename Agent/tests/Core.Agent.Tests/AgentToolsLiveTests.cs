@@ -79,7 +79,7 @@ public class AgentToolsLiveTests
     }
 
     // The OTHER load path: `az <failing-command>` spawns the azclips-agent
-    // SUBPROCESS (hostfxr + azclips-agent.deps.json + additionalProbingPaths),
+    // SUBPROCESS (hostfxr + azclips-agent.deps.json localPath entries),
     // which is DISTINCT from the `agent tool` CLI-command path above. A packaging
     // layout that satisfies one loader can still break the other (that's exactly
     // the bug this pair guards against), so both are exercised together. one-shot

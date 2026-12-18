@@ -11,9 +11,9 @@
 #     Extensions/Microsoft.Azure.Azclips.Extensions.Agent/
 #       prompts/                            agent-only assets grouped
 #       deps/                               under the Agent extension dir:
-#         <agent-only nugets>/<ver>/lib/<tfm>/*.dll   NuGet-style so
-#         runtimes/<rid>/native/copilot                additionalProbingPaths
-#                                                      + SdkNativeDir resolve them
+#         <agent-only nugets>/<ver>/lib/<tfm>/*.dll   deps.json localPath
+#         runtimes/<rid>/native/copilot                + SdkNativeDir
+#                                                      resolve them
 #
 # Runtime pack files (System.*.dll, libhostpolicy.so, etc.) come from the
 # CLI's own publish and are byte-identical between the two publishes; this
@@ -107,11 +107,11 @@ def sha(p):
 deps = json.load(open(deps_json))
 
 # hostfxr resolves the agent subprocess's deps two ways:
-#   - NuGet packages: probed under deps/ (from additionalProbingPaths) using the
-#     SDK-lowercased libraries[].path — deps/<path>/ is the only home they need.
-#   - project refs (libraries[].path == null): the deps/ probing path does NOT
-#     actually help these (hostfxr appends <id>/<ver>/ there, but more to the
-#     point the CLI already carries them). They resolve from the APP BASE dir —
+#   - NuGet packages: resolved from each asset's localPath, which the move loop
+#     below sets to the file's place under deps/ (relative to the deps.json
+#     directory, so it does not depend on the cwd).
+#   - project refs (libraries[].path == null): get no localPath, because the
+#     CLI already carries them. They resolve from the APP BASE dir —
 #     which after staging is the CLI publish root, right next to azclips-agent.
 #     Every project ref EXCEPT the agent-only Azclips.Agent.Tools already has a
 #     byte-identical copy in the CLI root, which is why only that one dll goes
@@ -149,12 +149,16 @@ for tfm, tge in deps['targets'].items():
         if pkg.endswith('.Reference'):
             continue
         if 'runtime' in lib:
-            for fp in lib['runtime']:
-                dll_map[os.path.basename(fp)] = (probe_subdir(lib_id, pkg, ver), fp, is_project_ref(lib_id))
+            for fp, asset in lib['runtime'].items():
+                name = os.path.basename(fp)
+                if name not in dll_map:
+                    dll_map[name] = (probe_subdir(lib_id, pkg, ver), fp, is_project_ref(lib_id), [])
+                dll_map[name][3].append(asset)
 
 # 4-5. Remaining top-level files in agent publish:
 runtimepack_deduped = 0
 nuget_moved = 0
+local_path_count = 0
 purged = 0
 unclassified = []
 flat_kept_at_ext_top = set()   # agent-only project dlls we copy flat to ext top
@@ -178,7 +182,7 @@ for name in os.listdir(agent_publish):
         continue
 
     if name in dll_map:
-        subdir, rel, is_proj = dll_map[name]
+        subdir, rel, is_proj, assets = dll_map[name]
         # An agent-only project ref (only Azclips.Agent.Tools today) must satisfy
         # BOTH loaders, which look in different flat dirs:
         #   - agent subprocess: app base = CLI root (flat) → copy there.
@@ -200,8 +204,18 @@ for name in os.listdir(agent_publish):
         # rel's directory part is the lib-relative path (e.g. lib/<tfm>).
         dst_dir = os.path.join(deps_dir, subdir, os.path.dirname(rel))
         os.makedirs(dst_dir, exist_ok=True)
-        shutil.move(src, os.path.join(dst_dir, name))
+        dst_file = os.path.join(dst_dir, name)
+        shutil.move(src, dst_file)
         nuget_moved += 1
+        # Point each package asset at its file under deps/, relative to the
+        # deps.json directory. Project refs keep resolving from the CLI root.
+        if not is_proj:
+            local_path = os.path.relpath(dst_file, cli_publish).replace(os.sep, '/')
+            if local_path.startswith('../') or os.path.isabs(local_path):
+                sys.exit(f'stage_agent: {dst_file} is not under the CLI publish root {cli_publish}')
+            for asset in assets:
+                asset['localPath'] = local_path
+            local_path_count += 1
         continue
 
     if name.endswith('.pdb') or name == '.env' or name.endswith('.dll.config'):
@@ -213,6 +227,10 @@ for name in os.listdir(agent_publish):
 
 print(f'  [4/6] runtime pack: deduped {runtimepack_deduped} files (byte-identical to CLI root)')
 print(f'  [5/6] agent NuGet: moved {nuget_moved} dlls to deps/<pkg>/<ver>/<lib-path>/')
+if local_path_count:
+    with open(deps_json, 'w', encoding='utf-8') as f:
+        json.dump(deps, f, indent=2)
+    print(f'        (set localPath for {local_path_count} package dlls in azclips-agent.deps.json)')
 if purged:
     print(f'        (purged {purged} non-shipping files: pdb / .env / dll.config)')
 
