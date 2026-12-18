@@ -139,7 +139,7 @@ public class ManagedIdentityE2ETests : IAsyncLifetime
         // Telemetry routing resolves the data boundary even with telemetry off. Seed the managed
         // identity boundaries so commands other than login skip the lookup entirely.
         await File.WriteAllTextAsync(Path.Combine(_profileDirectory, HomePaths.DataBoundaryCacheFileName),
-            $$"""{"managed-identity:msi@":"Global","managed-identity:msiclient@{{MockClientId}}":"Global"}""");
+            $$"""{"managed-identity:msi@":"Global|2099-01-01T00:00:00.0000000+00:00","managed-identity:msiclient@{{MockClientId}}":"Global"}""");
 
         using var process = new Process { StartInfo = psi };
         process.OutputDataReceived += (_, e) =>

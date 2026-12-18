@@ -20,6 +20,10 @@ internal sealed class DataBoundaryCache(IPersistenceStore persistence, TimeProvi
 {
     private const char ExpirySeparator = '|';
 
+    /// <summary>An already expired value: a cache miss that never falls back to the file.</summary>
+    private static readonly string RemovedMarker =
+        $"{ExpirySeparator}{DateTimeOffset.MinValue.ToString("O", CultureInfo.InvariantCulture)}";
+
     private readonly ConcurrentDictionary<string, string> _memoryCache = new();
     private readonly TimeProvider _time = timeProvider ?? TimeProvider.System;
 
@@ -36,7 +40,7 @@ internal sealed class DataBoundaryCache(IPersistenceStore persistence, TimeProvi
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (_memoryCache.TryGetValue(key, out var memoryValue))
-            return Unexpired(memoryValue);
+            return Unexpired(key, memoryValue);
 
         try
         {
@@ -49,7 +53,7 @@ internal sealed class DataBoundaryCache(IPersistenceStore persistence, TimeProvi
             if (cache is not null && cache.TryGetValue(key, out var value))
             {
                 _memoryCache[key] = value;
-                return Unexpired(value);
+                return Unexpired(key, value);
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
@@ -84,7 +88,9 @@ internal sealed class DataBoundaryCache(IPersistenceStore persistence, TimeProvi
     internal async Task RemoveAsync(string key, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        _memoryCache.TryRemove(key, out _);
+        // Keep a miss in memory even if the file cannot be rewritten, so this process never reads the
+        // removed value back from disk; SetAsync replaces the marker once a fresh boundary is confirmed.
+        _memoryCache[key] = RemovedMarker;
         try
         {
             var content = await persistence.ReadAsync(HomePaths.DataBoundaryCacheFileName, cancellationToken).ConfigureAwait(false);
@@ -111,7 +117,7 @@ internal sealed class DataBoundaryCache(IPersistenceStore persistence, TimeProvi
                 ? new Dictionary<string, string>()
                 : Deserialize(content);
 
-            foreach (var expired in cache.Where(e => IsExpired(e.Value)).Select(e => e.Key).ToList())
+            foreach (var expired in cache.Where(e => IsExpired(e.Key, e.Value)).Select(e => e.Key).ToList())
                 cache.Remove(expired);
             update(cache);
 
@@ -125,21 +131,24 @@ internal sealed class DataBoundaryCache(IPersistenceStore persistence, TimeProvi
     }
 
     /// <summary>Returns the boundary part of a value, or null when the value has expired.</summary>
-    private string? Unexpired(string value)
+    private string? Unexpired(string key, string value)
     {
-        var separator = value.IndexOf(ExpirySeparator);
-        if (separator < 0)
-            return value;
+        if (IsExpired(key, value))
+            return null;
 
-        return IsExpired(value) ? null : value[..separator];
+        var separator = value.IndexOf(ExpirySeparator);
+        return separator < 0 ? value : value[..separator];
     }
 
-    /// <summary>True for a value with an expiry that has passed or cannot be read.</summary>
-    private bool IsExpired(string value)
+    /// <summary>
+    /// True for a value with an expiry that has passed or cannot be read, and for a value without an
+    /// expiry under a key that requires one.
+    /// </summary>
+    private bool IsExpired(string key, string value)
     {
         var separator = value.IndexOf(ExpirySeparator);
         if (separator < 0)
-            return false;
+            return DataBoundaryKey.RequiresExpiry(key);
 
         return !DateTimeOffset.TryParse(value[(separator + 1)..], CultureInfo.InvariantCulture,
                 DateTimeStyles.RoundtripKind, out var expiresAt)

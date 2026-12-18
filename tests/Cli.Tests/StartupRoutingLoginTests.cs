@@ -36,6 +36,7 @@ public class StartupRoutingLoginTests
     [Theory]
     [InlineData(new[] { "login", "--identity" }, UploadRegion.ROW, false)]
     [InlineData(new[] { "login", "--profile", "mi" }, UploadRegion.ROW, false)]
+    [InlineData(new[] { "--debug", "login", "--identity" }, UploadRegion.ROW, false)]
     [InlineData(new[] { "group", "list" }, UploadRegion.EU, true)]
     public async Task ResolveStartupRoutingAsync_LoginDropsTheCopiedSystemAssignedBoundaryFirst(
         string[] args, UploadRegion expected, bool entryKept)
@@ -56,7 +57,7 @@ public class StartupRoutingLoginTests
             });
             // The cache a VM image carried over from a machine whose tenant is in the EU boundary.
             var cachePath = Path.Combine(home, HomePaths.DataBoundaryCacheFileName);
-            File.WriteAllText(cachePath, JsonSerializer.Serialize(new Dictionary<string, string> { [SystemAssignedKey] = "EU" }));
+            File.WriteAllText(cachePath, JsonSerializer.Serialize(new Dictionary<string, string> { [SystemAssignedKey] = "EU|2099-01-01T00:00:00.0000000+00:00" }));
 
             var (_, region, _, _) = await Core.Cli.Program.ResolveStartupRoutingAsync(
                 args, new DataBoundaryResolver(persistence, profiles), profiles, new NoTokenAuthService(),

@@ -725,9 +725,12 @@ public class Program
             loggingService: loggingService);
     }
 
-    /// <summary>True when the invocation is <c>az login</c>, before the command is parsed.</summary>
+    /// <summary>
+    /// True when the invocation is <c>az login</c>, before the command is parsed. Global flags are
+    /// skipped first, so <c>az --debug login</c> counts too.
+    /// </summary>
     internal static bool IsLoginCommand(string[] args) =>
-        string.Equals(GetCommandGroupFromArgs(args), "login", StringComparison.OrdinalIgnoreCase);
+        string.Equals(GlobalArgParser.Parse(args).Positional.FirstOrDefault(), "login", StringComparison.OrdinalIgnoreCase);
 
 
     /// <summary>

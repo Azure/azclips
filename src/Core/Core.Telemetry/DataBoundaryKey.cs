@@ -29,6 +29,13 @@ internal readonly record struct DataBoundaryKey(string CacheKey, string? TenantI
     /// <summary>How long a system-assigned boundary is trusted before ARM is asked again.</summary>
     internal static readonly TimeSpan SystemAssignedLifetime = TimeSpan.FromHours(24);
 
+    /// <summary>
+    /// True for keys whose cached value must carry an expiry. A value without one, such as a
+    /// system-assigned entry written before the expiry existed, is treated as a miss and pruned.
+    /// </summary>
+    internal static bool RequiresExpiry(string cacheKey) =>
+        string.Equals(cacheKey, SystemAssignedCacheKey, StringComparison.Ordinal);
+
     /// <summary>Returns the key for a tenant, or null when there is no tenant.</summary>
     internal static DataBoundaryKey? ForTenant(string? tenantId) =>
         string.IsNullOrWhiteSpace(tenantId) ? null : new DataBoundaryKey(tenantId, tenantId);

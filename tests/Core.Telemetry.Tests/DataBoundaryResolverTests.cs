@@ -420,11 +420,8 @@ public class DataBoundaryResolverTests
         Directory.CreateDirectory(root);
         try
         {
-            var persistence = new FailingWriteStore(root,
-                JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string, string>
-                {
-                    [DataBoundaryKey.SystemAssignedCacheKey] = "Global",
-                }));
+            var persistence = new FailingWriteStore(root, CopiedSystemAssignedCache(),
+                new InvalidOperationException("Simulated storage failure."));
             var resolver = new DataBoundaryResolver(persistence, new StubProfileService(seedDefault: false));
 
             await resolver.ForgetSystemAssignedIdentityAsync();
@@ -435,13 +432,70 @@ public class DataBoundaryResolverTests
         }
     }
 
-    private sealed class FailingWriteStore(string root, byte[] content) : StubPersistenceStore(root)
+    [Fact]
+    public async Task ForgetSystemAssignedIdentityAsync_FileNotRewritten_StillAsksArm()
+    {
+        // The copied file stays on disk; this process must not read the entry back from it.
+        var root = Path.Combine(Path.GetTempPath(), "azclips-data-boundary-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            var persistence = new FailingWriteStore(root, CopiedSystemAssignedCache(),
+                new IOException("Simulated read-only file."));
+            var resolver = new DataBoundaryResolver(persistence, new StubProfileService(seedDefault: false));
+            var lookups = 0;
+
+            await resolver.ForgetSystemAssignedIdentityAsync();
+            var result = await resolver.ResolveAsync(ManagedIdentityProfile(null),
+                _ => Task.FromResult<string?>("opaque-token"),
+                (_, _) => { lookups++; return Task.FromResult<string?>("EU"); },
+                TimeSpan.FromSeconds(1));
+
+            Assert.Equal(new DataBoundaryResolution("EU", DataBoundaryOutcome.Confirmed), result);
+            Assert.Equal(1, lookups);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    private static byte[] CopiedSystemAssignedCache() =>
+        JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string, string>
+        {
+            [DataBoundaryKey.SystemAssignedCacheKey] = "Global|2099-01-01T00:00:00.0000000+00:00",
+        });
+
+    private sealed class FailingWriteStore(string root, byte[] content, Exception writeFailure) : StubPersistenceStore(root)
     {
         public override Task<byte[]?> ReadAsync(string relativePath, CancellationToken cancellationToken = default) =>
             Task.FromResult<byte[]?>(content);
 
         public override Task WriteAsync(string relativePath, ReadOnlyMemory<byte> content, CancellationToken cancellationToken = default) =>
-            throw new InvalidOperationException("Simulated storage failure.");
+            throw writeFailure;
+    }
+
+    [Fact]
+    public async Task Cache_SystemAssignedEntryWithoutExpiry_IsAMissAndPruned()
+    {
+        // Entries written before the expiry existed must not outlive it; other keys keep plain values.
+        using var home = new TestHome();
+        WriteCache(home.Path, new Dictionary<string, string>
+        {
+            [DataBoundaryKey.SystemAssignedCacheKey] = "Global",
+            ["managed-identity:msiclient@abc"] = "Global",
+        });
+
+        Assert.Null(await home.Cache.GetAsync(DataBoundaryKey.SystemAssignedCacheKey));
+        Assert.Equal("Global", await home.Cache.GetAsync("managed-identity:msiclient@abc"));
+
+        await home.Cache.SetAsync("tenant-1", "EU");
+
+        var persisted = JsonSerializer.Deserialize<Dictionary<string, string>>(
+            File.ReadAllText(Path.Combine(home.Path, HomePaths.DataBoundaryCacheFileName)));
+        Assert.NotNull(persisted);
+        Assert.False(persisted.ContainsKey(DataBoundaryKey.SystemAssignedCacheKey));
+        Assert.Equal("Global", persisted["managed-identity:msiclient@abc"]);
     }
 
     [Fact]
