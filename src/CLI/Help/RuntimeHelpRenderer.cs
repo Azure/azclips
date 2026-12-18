@@ -20,8 +20,6 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
 {
     private const string Bold = "\u001b[1m";
     private const string Reset = "\u001b[0m";
-    private const string ParameterNameWhite = "\u001b[97m"; // ConsoleColor.White (bright palette white).
-    private const string ResetForeground = "\u001b[39m";
     private const string ExamplePrompt = "$ ";
 
     private sealed record SectionDefinition<T>(
@@ -61,7 +59,7 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray());
 
-    private readonly bool _styleEnabled;
+    private readonly bool _boldHeaders;
     private readonly IReadOnlyList<string>? _sections;
 
     public RuntimeHelpRenderer(bool boldHeaders = false)
@@ -71,14 +69,14 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
 
     public RuntimeHelpRenderer(IReadOnlyList<string>? sections, bool boldHeaders = false)
     {
-        _styleEnabled = boldHeaders;
+        _boldHeaders = boldHeaders;
         _sections = sections;
     }
 
     private string SectionHeader(string title)
     {
         var header = $"# {title.ToUpperInvariant()}";
-        return _styleEnabled ? $"{Bold}{header}{Reset}" : header;
+        return _boldHeaders ? $"{Bold}{header}{Reset}" : header;
     }
 
     public string[] RenderRoot(IEnumerable<RuntimeHelpGroup> groups, uint? terminalWidth)
@@ -318,15 +316,12 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
             }
 
             var parameter = parameters[index];
-            var name = _styleEnabled
-                ? $"{ParameterNameWhite}--{parameter.Name}{ResetForeground}"
-                : $"--{parameter.Name}";
             var aliases = parameter.Aliases.Length == 0
                 ? string.Empty
                 : $" -{string.Join(" -", parameter.Aliases)}";
             var valueType = parameter.ParameterType is { } type ? $" ({FormatParameterType(type)})" : string.Empty;
             var required = parameter.Required ? " [Required]" : string.Empty;
-            lines.Add($"{name}{aliases}{valueType}{required}:");
+            lines.Add($"--{parameter.Name}{aliases}{valueType}{required}:");
             lines.Add(parameter.Description);
 
             // Boolean metadata can contain legacy spellings that the CLI parser does not accept.
