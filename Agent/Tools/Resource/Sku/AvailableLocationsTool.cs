@@ -126,6 +126,16 @@ public sealed partial class AvailableLocationsTool
             }
         }
 
+        // subscriptionId goes into the ARM URL path; only a GUID without surrounding
+        // whitespace is accepted, the same rule as SubscriptionIdValidator.
+        if (subscriptionId != subscriptionId.Trim() || !Guid.TryParse(subscriptionId, out _))
+        {
+            var err = JsonSerializer.Serialize(new { error = "invalid_argument", argument = "subscriptionId" }, Json);
+            scope.SetResult("error=invalid_argument");
+            scope.RecordResponse("error");
+            return err;
+        }
+
         string token;
         try
         {

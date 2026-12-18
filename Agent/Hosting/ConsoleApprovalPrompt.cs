@@ -207,18 +207,18 @@ public sealed class ConsoleApprovalPrompt
             // The tool description tells the model to leave it empty when it would
             // just repeat the plan.
             if (!string.IsNullOrWhiteSpace(message))
-                Console.WriteLine(message);
+                Console.WriteLine(AgentEventStyle.MaskControlCharacters(message));
         }
         else if (string.Equals(status, "rejected", StringComparison.OrdinalIgnoreCase))
         {
             WriteColor(ConsoleColor.DarkYellow, "✗ Out of scope");
-            Console.WriteLine($"  {ExplainOutOfScope(message)}");
+            Console.WriteLine($"  {AgentEventStyle.MaskControlCharacters(ExplainOutOfScope(message))}");
         }
         else
         {
             WriteColor(ConsoleColor.Red, "✗ Couldn't finish");
             if (!string.IsNullOrWhiteSpace(message))
-                Console.WriteLine($"  {message}");
+                Console.WriteLine($"  {AgentEventStyle.MaskControlCharacters(message)}");
         }
     }
 
@@ -360,9 +360,10 @@ public sealed class ConsoleApprovalPrompt
     }
 
     // Collapse newlines/tabs/runs of whitespace to single spaces so a stray
-    // multi-line name or description can't break the single-line layout.
+    // multi-line name or description can't break the single-line layout, then
+    // show the remaining control characters in caret notation.
     private static string OneLine(string? s) =>
-        string.IsNullOrEmpty(s) ? string.Empty : WhitespaceRun.Replace(s, " ").Trim();
+        string.IsNullOrEmpty(s) ? string.Empty : AgentEventStyle.MaskControlCharacters(WhitespaceRun.Replace(s, " ").Trim());
 
     private static readonly Regex WhitespaceRun = new(@"\s+", RegexOptions.Compiled);
 
@@ -730,7 +731,7 @@ public sealed class ConsoleApprovalPrompt
         int width = TryGetWindowWidth();
         int budget = Math.Max(20, width - ArgsLabel.Length);
         bool first = true;
-        foreach (var line in WrapAtWhitespace(args, budget))
+        foreach (var line in WrapAtWhitespace(AgentEventStyle.MaskControlCharacters(args), budget))
         {
             Console.Write(first ? ArgsLabel : ArgsContinue);
             Console.WriteLine(line);

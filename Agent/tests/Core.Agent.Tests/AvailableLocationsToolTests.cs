@@ -109,6 +109,29 @@ public class AvailableLocationsToolTests
         Assert.Contains("403", entry.GetProperty("error").GetString());
     }
 
+    [Theory]
+    [InlineData("00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/vm?api-version=2024-07-01#")]
+    [InlineData("../providers/Microsoft.Authorization/roleDefinitions?api-version=2022-04-01#")]
+    [InlineData(" 00000000-0000-0000-0000-000000000000 ")]
+    public async Task FindAvailableLocations_NonGuidSubscriptionId_ReturnsErrorWithoutTokenOrRequest(string subscriptionId)
+    {
+        var auth = new StubAuthService();
+        var http = new AgentOfflineHttp();
+        var tool = new AvailableLocationsTool(auth, new StubProfileService(), new HttpClient(http));
+
+        var root = await InvokeAsync(tool.FindAvailableLocations, new
+        {
+            vmSize = "Standard_D2s_v5",
+            candidateLocations = new[] { "eastus" },
+            subscriptionId,
+        });
+
+        Assert.Equal(0, http.Requests);
+        Assert.Equal(0, auth.AcquireCount);
+        Assert.Equal("invalid_argument", root.GetProperty("error").GetString());
+        Assert.Equal("subscriptionId", root.GetProperty("argument").GetString());
+    }
+
     // ── helpers ──
 
     private static async Task<JsonElement> InvokeAsync(AIFunction fn, object args)

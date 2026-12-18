@@ -1,7 +1,15 @@
+using Core.Agent.AgentMode;
+
 namespace Core.Agent.Tests;
 
 public class PromptCommandsTests
 {
+    [Theory]
+    [InlineData("oneshot")]
+    [InlineData("inline")]
+    public void LoadSystemPrompt_DescribesTheErrorOutputBlock(string entrypoint) =>
+        Assert.Contains($"`<{AgentModeEntry.ErrorOutputTag} id=\"...\">`", ChatAgent.LoadSystemPrompt(AgentFlavor.AzureCli, entrypoint));
+
     [Theory]
     [InlineData("oneshot")]
     [InlineData("inline")]
