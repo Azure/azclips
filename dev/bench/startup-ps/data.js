@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797569938843,
+  "lastUpdate": 1797816208236,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips PS Startup (warm)": [
@@ -7166,6 +7166,42 @@ window.BENCHMARK_DATA = {
             "range": "± 7581821.9796453705"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jaysontai@microsoft.com",
+            "name": "JaysonTaiMicrosoft",
+            "username": "JaysonTaiMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1715322d75c567945b2896433aa0153f468a1015",
+          "message": "{Benchmark} Select single benchmarks and override measurement counts (#1611)\n\n**Related command**\nN/A. Benchmark host (`tests\\Benchmark`) only.\n\n**Description**\nThis is **layer 1 of a 6-PR stack** for the local perf workflow. The\nfull design is in\n[`eng-docs/spec/local-perf-workflow-design.md`](eng-docs/spec/local-perf-workflow-design.md).\nIt is included here in its final form so reviewers can see the whole\ndesign before the later layers.\n\nThis layer adds the host-side hooks that the later layers use:\n- `--benchmark <name>` selects a single benchmark method, either by bare\nmethod name or as `Class.Method`. It combines with `--product` and\n`--extension`. `Selection\\` (`BenchmarkCatalog`, `BenchmarkSelection`,\n`SelectionResolver`) validates the filters and fails with exit code 2 if\na combination is invalid or matches nothing.\n- `--warmup-count <n>` and `--iteration-count <n>` override the\nmeasurement counts. `[MeasurementCounts]` replaces BenchmarkDotNet's\n`[WarmupCount]`/`[IterationCount]` because BDN applies those after the\nrunner's config, so they can't be overridden. `BenchmarkConfigFactory`\nturns the attribute (or the override) into the job settings. The\noverride is rejected for `--product STARTUP`.\n- `--list-cases <file>` writes the expected cases and their resolved\nsettings as JSON without running anything (`Selection\\CaseList`).\n- `--artifacts <dir>` writes results to the given directory instead of a\ntimestamped one.\n- `detect_benchmark_changes.py` treats `tests/Benchmark/Selection/` as\nshared, so a change there runs every suite.\n- README option table and `eng-docs/spec/benchmark-workflows.md` are\nupdated to cover these.\n\nDefault behaviour is unchanged: 5,000/5,000 iterations (1,000/1,000 for\nthe Federated Identity Credential classes), the same output layout, and\n`ChartGenerator` output.\n\nLater layers:\n2. Perf tool run model + normalize\n3. Compare + comparison report\n4. `perf.ps1` run/compare + CI + docs\n5. Single-run report + `perf.ps1 open`\n6. Remove the host `ChartGenerator`\n\nNotes for reviewers: two comments in `Program.cs` refer to\n`tools/Perf/perf.ps1`, which arrives in layer 4. The host's\n`ChartGenerator` and its docs are deliberately kept until layer 6.\n\n**Testing Guide**\n- `dotnet build azclips.slnx`: succeeded (0 errors)\n- `dotnet test tests\\Benchmark.Tests\\Benchmark.Tests.csproj`: passed\n(44/44)\n- `py -m unittest test_detect_benchmark_changes` (run from\n`devops\\scripts\\benchmark`): OK (13 tests)\n- `dotnet run -c Release --project tests\\Benchmark\\Benchmark.csproj --\n--list`: listed all 10 command classes\n- `dotnet run -c Release --project tests\\Benchmark\\Benchmark.csproj --\n--product CLI --benchmark ListResourceGroups --warmup-count 3\n--iteration-count 4 --list-cases <tmp>.json`: wrote 1 case,\n`CLI/Resources/ResourceGroupBenchmarks.ListResourceGroups`, with\nwarmupCount 3 and iterationCount 4\n- `dotnet run -c Release --project tests\\Benchmark\\Benchmark.csproj --\n--product CLI --extension Resources --benchmark ListResourceGroups\n--warmup-count 2 --iteration-count 2 --artifacts <tmp>`: PASS, exit 0.\nBDN `results\\`, `telemetry\\` and the ChartGenerator HTML/JSON were\nwritten to `<tmp>`\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-20T23:51:08Z",
+          "tree_id": "566c05ebfe9deda7f5ccc32c280268bd8abc2395",
+          "url": "https://github.com/Azure/azclips/commit/1715322d75c567945b2896433aa0153f468a1015"
+        },
+        "date": 1797816208236,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.PsWarmStartupBenchmarks.Config",
+            "value": 251381941.97,
+            "unit": "ns",
+            "range": "± 8932380.369843733"
+          },
+          {
+            "name": "Benchmark.Startup.PsWarmStartupBenchmarks.Login",
+            "value": 249681526.13,
+            "unit": "ns",
+            "range": "± 8837280.683827022"
+          }
+        ]
       }
     ],
     "Azclips PS Startup (cold)": [
@@ -14330,6 +14366,42 @@ window.BENCHMARK_DATA = {
             "value": 393853025.51,
             "unit": "ns",
             "range": "± 9218110.011719033"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jaysontai@microsoft.com",
+            "name": "JaysonTaiMicrosoft",
+            "username": "JaysonTaiMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1715322d75c567945b2896433aa0153f468a1015",
+          "message": "{Benchmark} Select single benchmarks and override measurement counts (#1611)\n\n**Related command**\nN/A. Benchmark host (`tests\\Benchmark`) only.\n\n**Description**\nThis is **layer 1 of a 6-PR stack** for the local perf workflow. The\nfull design is in\n[`eng-docs/spec/local-perf-workflow-design.md`](eng-docs/spec/local-perf-workflow-design.md).\nIt is included here in its final form so reviewers can see the whole\ndesign before the later layers.\n\nThis layer adds the host-side hooks that the later layers use:\n- `--benchmark <name>` selects a single benchmark method, either by bare\nmethod name or as `Class.Method`. It combines with `--product` and\n`--extension`. `Selection\\` (`BenchmarkCatalog`, `BenchmarkSelection`,\n`SelectionResolver`) validates the filters and fails with exit code 2 if\na combination is invalid or matches nothing.\n- `--warmup-count <n>` and `--iteration-count <n>` override the\nmeasurement counts. `[MeasurementCounts]` replaces BenchmarkDotNet's\n`[WarmupCount]`/`[IterationCount]` because BDN applies those after the\nrunner's config, so they can't be overridden. `BenchmarkConfigFactory`\nturns the attribute (or the override) into the job settings. The\noverride is rejected for `--product STARTUP`.\n- `--list-cases <file>` writes the expected cases and their resolved\nsettings as JSON without running anything (`Selection\\CaseList`).\n- `--artifacts <dir>` writes results to the given directory instead of a\ntimestamped one.\n- `detect_benchmark_changes.py` treats `tests/Benchmark/Selection/` as\nshared, so a change there runs every suite.\n- README option table and `eng-docs/spec/benchmark-workflows.md` are\nupdated to cover these.\n\nDefault behaviour is unchanged: 5,000/5,000 iterations (1,000/1,000 for\nthe Federated Identity Credential classes), the same output layout, and\n`ChartGenerator` output.\n\nLater layers:\n2. Perf tool run model + normalize\n3. Compare + comparison report\n4. `perf.ps1` run/compare + CI + docs\n5. Single-run report + `perf.ps1 open`\n6. Remove the host `ChartGenerator`\n\nNotes for reviewers: two comments in `Program.cs` refer to\n`tools/Perf/perf.ps1`, which arrives in layer 4. The host's\n`ChartGenerator` and its docs are deliberately kept until layer 6.\n\n**Testing Guide**\n- `dotnet build azclips.slnx`: succeeded (0 errors)\n- `dotnet test tests\\Benchmark.Tests\\Benchmark.Tests.csproj`: passed\n(44/44)\n- `py -m unittest test_detect_benchmark_changes` (run from\n`devops\\scripts\\benchmark`): OK (13 tests)\n- `dotnet run -c Release --project tests\\Benchmark\\Benchmark.csproj --\n--list`: listed all 10 command classes\n- `dotnet run -c Release --project tests\\Benchmark\\Benchmark.csproj --\n--product CLI --benchmark ListResourceGroups --warmup-count 3\n--iteration-count 4 --list-cases <tmp>.json`: wrote 1 case,\n`CLI/Resources/ResourceGroupBenchmarks.ListResourceGroups`, with\nwarmupCount 3 and iterationCount 4\n- `dotnet run -c Release --project tests\\Benchmark\\Benchmark.csproj --\n--product CLI --extension Resources --benchmark ListResourceGroups\n--warmup-count 2 --iteration-count 2 --artifacts <tmp>`: PASS, exit 0.\nBDN `results\\`, `telemetry\\` and the ChartGenerator HTML/JSON were\nwritten to `<tmp>`\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-20T23:51:08Z",
+          "tree_id": "566c05ebfe9deda7f5ccc32c280268bd8abc2395",
+          "url": "https://github.com/Azure/azclips/commit/1715322d75c567945b2896433aa0153f468a1015"
+        },
+        "date": 1797816208236,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.PsColdStartupBenchmarks.Config",
+            "value": 433769685.17,
+            "unit": "ns",
+            "range": "± 12925975.904065885"
+          },
+          {
+            "name": "Benchmark.Startup.PsColdStartupBenchmarks.Login",
+            "value": 426398483.7,
+            "unit": "ns",
+            "range": "± 9028055.351428825"
           }
         ]
       }
