@@ -71,33 +71,37 @@ internal static class ImportTelemetry
     }
 
     /// <summary>
-    /// Runs <see cref="Emit"/> off the import path. Best effort: nothing is emitted if the
-    /// process exits before the thread is scheduled, which is accepted because such a
-    /// session runs no cmdlets and so produces no telemetry either way.
+    /// Resolves routing and replays the import trace off the import path, as best-effort telemetry.
     /// </summary>
-    internal static void EmitInBackground(PerformanceTimeline timeline, string importKind, DateTime importEnd)
+    internal static void EmitInBackground(
+        PendingEmits pendingEmits, PerformanceTimeline timeline, string importKind, DateTime importEnd)
     {
-        _ = Task.Run(async () =>
-        {
-            try
+        pendingEmits.Schedule<(string? TenantId, UploadRegion UploadRegion, string? SubscriptionId, string? AuthType)?>(
+            async cancellationToken =>
             {
                 // Check the opt-out before resolving ITelemetryService: resolving it builds
                 // the exporter, which a user who disabled telemetry should never get.
                 var configuration = AzclipsServiceProvider.GetRequiredService<IConfigurationService>();
                 if (!configuration.GetConfiguration<TelemetryOptions>().Enabled)
                 {
-                    return;
+                    return null;
                 }
 
-                // Best-effort: resolves the CURRENTLY ACTIVE profile (module import precedes
-                // any command, so there is no --profile override to bind against yet). Runs
-                // BEFORE Emit so the tag is on the root before Replay creates the phase spans.
-                var (tenantId, uploadRegion, subscriptionId, authType) = await TelemetryRoutingResolver.ResolveRoutingAsync(
+                // Import precedes commands, so use the active profile and resolve routing before
+                // Replay creates and exports the phase spans.
+                return await TelemetryRoutingResolver.ResolveRoutingAsync(
                     AzclipsServiceProvider.GetRequiredService<DataBoundaryResolver>(),
                     AzclipsServiceProvider.GetRequiredService<IProfileService>(),
                     AzclipsServiceProvider.GetRequiredService<IAuthService>(),
                     profileNameOverride: null,
-                    CancellationToken.None);
+                    cancellationToken).ConfigureAwait(false);
+            },
+            routing =>
+            {
+                if (routing is not { } route)
+                {
+                    return;
+                }
 
                 Emit(
                     AzclipsServiceProvider.GetRequiredService<ITelemetryService>(),
@@ -106,16 +110,82 @@ internal static class ImportTelemetry
                     importEnd,
                     root =>
                     {
-                        if (tenantId is not null) root?.SetTag(TelemetryTags.TenantId, tenantId);
-                        root?.SetTag(TelemetryTags.DataBoundary, uploadRegion.ToDataBoundary());
-                        if (subscriptionId is not null) root?.SetTag(TelemetryTags.SubscriptionId, subscriptionId);
-                        if (authType is not null) root?.SetTag(TelemetryTags.AuthType, authType);
+                        if (route.TenantId is not null) root?.SetTag(TelemetryTags.TenantId, route.TenantId);
+                        root?.SetTag(TelemetryTags.DataBoundary, route.UploadRegion.ToDataBoundary());
+                        if (route.SubscriptionId is not null) root?.SetTag(TelemetryTags.SubscriptionId, route.SubscriptionId);
+                        if (route.AuthType is not null) root?.SetTag(TelemetryTags.AuthType, route.AuthType);
                     });
+            });
+    }
+
+    internal sealed class PendingEmits
+    {
+        private readonly object _gate = new();
+        private readonly CancellationTokenSource _abandon = new();
+        private Task _pending = Task.CompletedTask;
+        private bool _closed;
+
+        internal void Schedule<T>(Func<CancellationToken, Task<T>> prepare, Action<T> emit)
+        {
+            lock (_gate)
+            {
+                if (_closed)
+                {
+                    return;
+                }
+
+                var cancellationToken = _abandon.Token;
+                var work = Task.Run(async () =>
+                {
+                    try
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        var prepared = await prepare(cancellationToken).ConfigureAwait(false);
+                        // A routing operation that ignores cancellation must not start an export
+                        // after the grace period. Work already admitted here is drained below.
+                        cancellationToken.ThrowIfCancellationRequested();
+                        emit(prepared);
+                    }
+                    catch
+                    {
+                        // Telemetry is best effort and must not break module import or teardown.
+                    }
+                });
+                _pending = _pending.IsCompleted ? work : Task.WhenAll(_pending, work);
+            }
+        }
+
+        internal void Drain(TimeSpan gracePeriod)
+        {
+            Task pending;
+            lock (_gate)
+            {
+                if (_closed)
+                {
+                    return;
+                }
+
+                _closed = true;
+                pending = _pending;
+            }
+
+            try
+            {
+                if (!pending.Wait(gracePeriod))
+                {
+                    // Cancel routing, but never detach a worker using the provider. In particular,
+                    // tearing down during native TLS initialization can abort the process on musl.
+                    Task.WhenAll(pending, _abandon.CancelAsync()).GetAwaiter().GetResult();
+                }
             }
             catch
             {
-                // Best effort. Telemetry must never break module import.
+                // Cancellation callbacks can fault; WhenAll still drains the workers.
             }
-        });
+            finally
+            {
+                _abandon.Dispose();
+            }
+        }
     }
 }
