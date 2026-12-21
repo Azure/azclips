@@ -72,8 +72,12 @@ public sealed class CliTelemetryProviderTests : IDisposable
     public void InvocationSpans_ExportAgentClassification(string? marker, string expectedAgent)
     {
         var exported = new List<ExportedActivity>();
-        var provider = CreateProvider("{}", new CapturingTelemetrySender(exported),
-            key => key == marker ? "private-environment-value" : null);
+        var environment = new Mock<IEnvironment>();
+        if (marker is not null)
+        {
+            environment.Setup(e => e.GetEnvironmentVariable(marker)).Returns("private-environment-value");
+        }
+        var provider = CreateProvider("{}", new CapturingTelemetrySender(exported), environment.Object);
         using var telemetry = CreateTelemetry(provider);
         using (var root = telemetry.StartRootActivity())
         {
@@ -89,7 +93,6 @@ public sealed class CliTelemetryProviderTests : IDisposable
         Assert.Equal(3, exported.Count);
         Assert.All(exported, activity =>
         {
-            Assert.False(activity.Tags.ContainsKey("isAgentInitiated"));
             Assert.Equal(expectedAgent, activity.Tags[TelemetryTags.CodingAgent]);
             Assert.DoesNotContain("private-environment-value", activity.Tags.Values);
         });
@@ -100,8 +103,10 @@ public sealed class CliTelemetryProviderTests : IDisposable
     [InlineData(true)]
     public void InvocationSpans_BufferAgentClassification(bool agentInitiated)
     {
-        var provider = CreateProvider("{}", getEnvironmentVariable:
-            key => agentInitiated && key == "COPILOT_GITHUB_TOKEN" ? "private-token-value" : null);
+        var environment = new Mock<IEnvironment>();
+        environment.Setup(e => e.GetEnvironmentVariable("COPILOT_GITHUB_TOKEN"))
+            .Returns(agentInitiated ? "private-token-value" : null);
+        var provider = CreateProvider("{}", environment: environment.Object);
         using var telemetry = CreateTelemetry(provider);
         using (var root = telemetry.StartRootActivity())
         {
@@ -129,8 +134,8 @@ public sealed class CliTelemetryProviderTests : IDisposable
     [Fact]
     public void DisabledTelemetry_DoesNotInspectAgentEnvironment_OrEmitSpans()
     {
-        var provider = CreateProvider("""{"telemetry":{"enabled":false}}""",
-            getEnvironmentVariable: _ => throw new InvalidOperationException("Environment must not be read."));
+        var environment = new Mock<IEnvironment>(MockBehavior.Strict);
+        var provider = CreateProvider("""{"telemetry":{"enabled":false}}""", environment: environment.Object);
         using var telemetry = CreateTelemetry(provider);
 
         Assert.Empty(provider.ActivityTags);
@@ -181,7 +186,7 @@ public sealed class CliTelemetryProviderTests : IDisposable
     private CLITelemetryProvider CreateProvider(
         string configurationText,
         ITelemetrySender? sender = null,
-        Func<string, string?>? getEnvironmentVariable = null)
+        IEnvironment? environment = null)
     {
         var configuration = CreateConfiguration(configurationText);
 
@@ -192,7 +197,7 @@ public sealed class CliTelemetryProviderTests : IDisposable
             ],
             sender ?? new FileTelemetrySender(new FixedTraceDirectory(TraceDirectory)),
             configuration,
-            getEnvironmentVariable ?? (_ => null));
+            new CodingAgentTelemetry(environment ?? Mock.Of<IEnvironment>()));
     }
 
     private IConfigurationService CreateConfiguration(string? configurationText = null)

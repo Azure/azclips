@@ -134,7 +134,7 @@ Neither `uploadRegion` nor `dataBoundaryOutcome` is allowed in new trace tags.
 | `locale`                  | All | Current process locale |
 | `dotnetVersion`           | All | .NET runtime description |
 | `powerShellVersion`       | PS | PowerShell runtime version |
-| `codingAgent`             | CLI/PS | Detected agent names in stable order, comma-and-space separated; `none` when no markers match |
+| `codingAgent`             | CLI/PS/TUI | Detected agent names in stable order, comma-and-space separated; `none` when no markers match |
 | `mode`                    | CLI/PS | Product-defined execution mode |
 | `importKind`              | PS | `cold` or `warm` module import |
 | `schema`                  | Managed layer | Layer-specific schema contract |
@@ -150,8 +150,8 @@ currently emitted AI recovery fields are listed below.
 
 Tracks [Azure/CLIPS#1123](https://github.com/Azure/CLIPS/issues/1123): detect whether an
 invocation came from a known coding agent (Copilot CLI, Claude, Cursor, Codex, etc.) based on
-process environment markers (see `CodingAgentDetector` in `Core.Telemetry`). CLI and PowerShell
-spans always carry `codingAgent`: the matched agent name(s), comma-separated, or `none` when
+process environment markers (see `CodingAgentDetector` in `Core.Telemetry`). CLI, PowerShell, and
+TUI spans always carry `codingAgent`: the matched agent name(s), comma-separated, or `none` when
 nothing matches. Older records with no `codingAgent` predate this change and should be treated as
 unclassified, not human. Only the fixed agent label is emitted, never the raw environment value.
 

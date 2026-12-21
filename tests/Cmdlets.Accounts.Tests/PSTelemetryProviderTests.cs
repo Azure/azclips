@@ -17,7 +17,7 @@ public class PSTelemetryProviderTests
     [Fact]
     public void ActivityTags_ShouldContainPowerShellVersion()
     {
-        var provider = new PSTelemetryProvider([], new StubTelemetrySender(), Mock.Of<IConfigurationService>());
+        var provider = new PSTelemetryProvider([], new StubTelemetrySender(), Mock.Of<IConfigurationService>(), new CodingAgentTelemetry(new SystemEnvironment()));
         try
         {
             var tag = Assert.Single(provider.ActivityTags, t => t.Key == TelemetryTags.PowerShellVersion);
@@ -31,14 +31,33 @@ public class PSTelemetryProviderTests
     }
 
     [Fact]
-    public void ActivityTags_ShouldContainCodingAgent()
+    public void ActivityTags_ShouldNotContainCodingAgent()
     {
-        var provider = new PSTelemetryProvider([], new StubTelemetrySender(), Mock.Of<IConfigurationService>());
+        // CodingAgent is computed lazily via GetDynamicActivityTags, not cached in ActivityTags,
+        // so the environment scan isn't frozen at construction time regardless of telemetry.enabled.
+        var provider = new PSTelemetryProvider([], new StubTelemetrySender(), Mock.Of<IConfigurationService>(), new CodingAgentTelemetry(new SystemEnvironment()));
         try
         {
-            var tag = Assert.Single(provider.ActivityTags, t => t.Key == TelemetryTags.CodingAgent);
-            var expected = CodingAgentDetector.Detect(Environment.GetEnvironmentVariable) ?? CodingAgentDetector.None;
-            Assert.Equal(expected, tag.Value);
+            Assert.DoesNotContain(provider.ActivityTags, t => t.Key == TelemetryTags.CodingAgent);
+        }
+        finally
+        {
+            provider.TracerProvider.Dispose();
+            provider.ActivitySource.Dispose();
+        }
+    }
+
+    [Fact]
+    public void GetDynamicActivityTags_ShouldContainCodingAgent()
+    {
+        var environment = new Mock<IEnvironment>();
+        environment.Setup(e => e.GetEnvironmentVariable("COPILOT_CLI")).Returns("1");
+        var codingAgentTelemetry = new CodingAgentTelemetry(environment.Object);
+        var provider = new PSTelemetryProvider([], new StubTelemetrySender(), Mock.Of<IConfigurationService>(), codingAgentTelemetry);
+        try
+        {
+            var tag = Assert.Single(provider.GetDynamicActivityTags(), t => t.Key == TelemetryTags.CodingAgent);
+            Assert.Equal("copilot-cli", tag.Value);
         }
         finally
         {
@@ -50,7 +69,7 @@ public class PSTelemetryProviderTests
     [Fact]
     public void ShellType_ShouldBePwsh()
     {
-        var provider = new PSTelemetryProvider([], new StubTelemetrySender(), Mock.Of<IConfigurationService>());
+        var provider = new PSTelemetryProvider([], new StubTelemetrySender(), Mock.Of<IConfigurationService>(), new CodingAgentTelemetry(new SystemEnvironment()));
         try
         {
             Assert.Equal("pwsh", provider.ShellType);
@@ -75,7 +94,8 @@ public class PSTelemetryProviderTests
                 new DefaultTelemetryPropertyFilterProcessor(new DefaultTelemetryPropertyFilter()),
             ],
             new CapturingTelemetrySender(exported),
-            configuration.Object);
+            configuration.Object,
+            new CodingAgentTelemetry(new SystemEnvironment()));
 
         try
         {

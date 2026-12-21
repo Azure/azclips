@@ -1,25 +1,65 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
+// Licensed to the .NET Foundation under one or more agreements.
+// The .NET Foundation licenses this file to you under the MIT license.
+
 namespace Core.Telemetry;
 
-public static class CodingAgentDetector
-{
-    // Emitted when no known agent marker is detected, so new human traffic is
-    // distinguishable from older builds that did not send codingAgent at all.
-    public const string None = "none";
+// Ported byte-for-byte (aside from visibility and namespace) from Aspire's CodingAgentDetector:
+// https://github.com/microsoft/aspire/blob/005375592f33f7796fab23e813dacafa54d1947a/src/Aspire.Cli/Telemetry/CodingAgentDetector.cs
+// so that when Aspire ships this in a public package, swapping it in only touches this file,
+// ICodingAgentDetector.cs, and IEnvironment.cs. Do not add azclips-specific logic here — see
+// CodingAgentTelemetry.cs for the None sentinel and the Func<string, string?> convenience path.
+//
+// The MIT License (MIT)
+//
+// Copyright (c) .NET Foundation and Contributors
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+//
+// TODO: switch to Aspire's NuGet package once they publish this detector separately.
+// https://github.com/Azure/CLIPS/issues/1351
+//
 
-    // Agent names and ordering follow Aspire's CodingAgentDetector:
-    // https://github.com/microsoft/aspire/blob/005375592f33f7796fab23e813dacafa54d1947a/src/Aspire.Cli/Telemetry/CodingAgentDetector.cs
-    private static readonly Rule[] Rules =
+/// <summary>
+/// Detects coding agents for CLI process telemetry from known environment variables,
+/// independently of the agent hook scripts' client-name classification.
+/// </summary>
+public sealed class CodingAgentDetector(IEnvironment environment) : ICodingAgentDetector
+{
+    // Keep this in sync with the dotnet CLI's LLMEnvironmentDetectorForTelemetry detection
+    // order so Aspire reports the same agent names when the same environment variables are set.
+    // https://github.com/dotnet/sdk/blob/main/src/Cli/dotnet/Telemetry/LLMEnvironmentDetectorForTelemetry.cs
+    private static readonly DetectionRule[] s_detectionRules =
     [
         new("cowork", ["CLAUDE_CODE_IS_COWORK"]),
         new("claude", ["CLAUDECODE", "CLAUDE_CODE", "CLAUDE_CODE_ENTRYPOINT"]),
         new("cursor", ["CURSOR_EDITOR", "CURSOR_AI", "CURSOR_TRACE_ID", "CURSOR_AGENT"]),
         new("gemini", ["GEMINI_CLI"]),
-        new("copilot-cli", ["COPILOT_CLI", "GITHUB_COPILOT_CLI_MODE", "GH_COPILOT_WORKING_DIRECTORY",
-            "COPILOT_MODEL", "COPILOT_ALLOW_ALL", "COPILOT_GITHUB_TOKEN"]),
+        // GitHub Copilot CLI (legacy gh extension: GITHUB_COPILOT_CLI_MODE; new Copilot CLI: GH_COPILOT_WORKING_DIRECTORY, COPILOT_CLI, COPILOT_MODEL, COPILOT_ALLOW_ALL, or COPILOT_GITHUB_TOKEN is set).
+        new("copilot-cli", ["COPILOT_CLI", "GITHUB_COPILOT_CLI_MODE", "GH_COPILOT_WORKING_DIRECTORY", "COPILOT_MODEL", "COPILOT_ALLOW_ALL", "COPILOT_GITHUB_TOKEN"]),
+        // GitHub Copilot app (the desktop GitHub application running as an AI agent), which sets AI_AGENT=github_copilot_app_agent.
+        // Keep this before copilot-vscode to preserve the dotnet CLI's detection order.
         new("copilot-app", ["AI_AGENT"], "github_copilot_app_agent"),
+        // GitHub Copilot agent mode in VS Code, which sets AI_AGENT=github_copilot_vscode_agent and COPILOT_AGENT=1 on the terminals it runs commands in.
+        // See https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/terminalContrib/chatAgentTools/browser/toolTerminalCreator.ts
         new("copilot-vscode", ["AI_AGENT"], "github_copilot_vscode_agent"),
         new("copilot-vscode", ["COPILOT_AGENT"]),
         new("codex", ["CODEX_CLI", "CODEX_SANDBOX", "CODEX_CI", "CODEX_THREAD_ID"]),
@@ -30,7 +70,7 @@ public static class CodingAgentDetector
         new("droid", ["DROID_CLI"]),
         new("opencode", ["OPENCODE_AI"]),
         new("opencode", ["OPENCODE"], "1"),
-        new("opencode", ["OPENCODE_PID"], AllowEmpty: true),
+        new("opencode", ["OPENCODE_PID"], allowEmptyValue: true),
         new("zed", ["ZED_ENVIRONMENT", "ZED_TERM"]),
         new("kimi", ["KIMI_CLI"]),
         new("openhands", ["OR_APP_NAME"], "OpenHands"),
@@ -41,37 +81,59 @@ public static class CodingAgentDetector
         new("replit", ["REPL_ID"]),
         new("augment", ["AUGMENT_AGENT"]),
         new("antigravity", ["ANTIGRAVITY_AGENT"]),
-        new("generic_agent", ["AGENT_CLI"]),
+        new("generic_agent", ["AGENT_CLI"])
     ];
 
-    // Runs every rule rather than stopping at the first match, since more than
-    // one agent's markers can legitimately be present at once (e.g. a wrapper
-    // CLI running inside an editor).
-    public static string? Detect(Func<string, string?> getEnvironmentVariable)
+    // Settings files must not introduce or override process-level agent markers.
+    private readonly IEnvironment _environment = environment;
+
+    /// <inheritdoc />
+    public string? GetCodingAgent()
     {
-        List<string> agents = [];
-        foreach (var rule in Rules)
+        List<string>? agentNames = null;
+
+        foreach (var rule in s_detectionRules)
         {
-            if (rule.Variables.Any(variable => Matches(rule, getEnvironmentVariable(variable))) &&
-                !agents.Contains(rule.Agent, StringComparer.Ordinal))
+            if (rule.IsMatch(_environment))
             {
-                agents.Add(rule.Agent);
+                agentNames ??= [];
+                if (!agentNames.Contains(rule.AgentName, StringComparer.Ordinal))
+                {
+                    agentNames.Add(rule.AgentName);
+                }
             }
         }
 
-        return agents.Count == 0 ? null : string.Join(", ", agents);
+        return agentNames is { Count: > 0 } ? string.Join(", ", agentNames) : null;
     }
 
-    // Three cases: exact value (OR_APP_NAME == "Aider"), non-empty (CLAUDECODE
-    // set to anything), or just present (OPENCODE_PID, AllowEmpty).
-    private static bool Matches(Rule rule, string? value) =>
-        rule.ExpectedValue is { } expected
-            ? string.Equals(value, expected, StringComparison.OrdinalIgnoreCase)
-            : value is not null && (rule.AllowEmpty || value.Length > 0);
+    private sealed class DetectionRule(string agentName, string[] variableNames, string? expectedValue = null, bool allowEmptyValue = false)
+    {
+        private readonly string[] _variableNames = variableNames;
+        private readonly string? _expectedValue = expectedValue;
+        private readonly bool _allowEmptyValue = allowEmptyValue;
 
-    private sealed record Rule(
-        string Agent,
-        string[] Variables,
-        string? ExpectedValue = null,
-        bool AllowEmpty = false);
+        public string AgentName { get; } = agentName;
+
+        public bool IsMatch(IEnvironment environment)
+        {
+            foreach (var variableName in _variableNames)
+            {
+                var value = environment.GetEnvironmentVariable(variableName);
+                if (_expectedValue is null)
+                {
+                    if (value is not null && (_allowEmptyValue || value.Length > 0))
+                    {
+                        return true;
+                    }
+                }
+                else if (string.Equals(value, _expectedValue, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
 }

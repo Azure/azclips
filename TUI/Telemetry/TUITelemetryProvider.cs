@@ -18,7 +18,9 @@ public class TUITelemetryProvider : DefaultTelemetryProvider
     public TUITelemetryProvider(
         IEnumerable<BaseProcessor<Activity>> filterProcessors,
         ITelemetrySender sender,
-        IConfigurationService configuration)
+        IConfigurationService configuration,
+        ICodingAgentTelemetry codingAgentTelemetry)
+        : base(codingAgentTelemetry)
     {
         ActivitySource = new ActivitySource(ClientType.TUI.ToString());
         var builder = Sdk.CreateTracerProviderBuilder()

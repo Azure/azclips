@@ -15,8 +15,6 @@ namespace Core.Cli.Telemetry;
 
 public class CLITelemetryProvider : DefaultTelemetryProvider
 {
-    public override IReadOnlyCollection<KeyValuePair<string, object?>> ActivityTags { get; } = [];
-
     // TelemetryService.Start*Activity checks telemetry.enabled for the CLI's own spans. Agent
     // tools that run in this process (for example `az agent tool resource find`) start their
     // tool.* spans on a source with the same name directly, which skips that check, so the
@@ -25,16 +23,9 @@ public class CLITelemetryProvider : DefaultTelemetryProvider
     public CLITelemetryProvider(
         IEnumerable<BaseProcessor<Activity>> filterProcessors,
         ITelemetrySender sender,
-        IConfigurationService configuration)
-        : this(filterProcessors, sender, configuration, Environment.GetEnvironmentVariable)
-    {
-    }
-
-    internal CLITelemetryProvider(
-        IEnumerable<BaseProcessor<Activity>> filterProcessors,
-        ITelemetrySender sender,
         IConfigurationService configuration,
-        Func<string, string?> getEnvironmentVariable)
+        ICodingAgentTelemetry codingAgentTelemetry)
+        : base(codingAgentTelemetry)
     {
         ActivitySource = new ActivitySource(ClientType.CLI.ToString());
 
@@ -43,9 +34,6 @@ public class CLITelemetryProvider : DefaultTelemetryProvider
             TracerProvider = TracerProvider.Default;
             return;
         }
-
-        var codingAgent = CodingAgentDetector.Detect(getEnvironmentVariable);
-        ActivityTags = [new(TelemetryTags.CodingAgent, codingAgent ?? CodingAgentDetector.None)];
 
         var builder = Sdk.CreateTracerProviderBuilder()
             .AddSource(ClientType.CLI.ToString())

@@ -15,4 +15,5 @@ public interface ITelemetryProvider
     public TracerProvider TracerProvider { get; }
     public string? ShellType => null;
     public IReadOnlyCollection<KeyValuePair<string, object?>> ActivityTags => [];
+    public IReadOnlyCollection<KeyValuePair<string, object?>> GetDynamicActivityTags() => [];
 }

@@ -12,13 +12,13 @@ public sealed class CodingAgentDetectorTests
     [InlineData("COPILOT_CLI", "copilot-cli")]
     [InlineData("CODEX_CLI", "codex")]
     [InlineData("AGENT_CLI", "generic_agent")]
-    public void Detect_RecognizesPresenceMarkers_WithoutReturningValues(string variable, string agent)
+    public void GetCodingAgent_RecognizesPresenceMarkers_WithoutReturningValues(string variable, string agent)
     {
         Assert.Equal(agent, Detect(new() { [variable] = "/private/value-not-for-telemetry" }));
     }
 
     [Fact]
-    public void Detect_IgnoresEmptyMarkers_ExceptOpenCodePid()
+    public void GetCodingAgent_IgnoresEmptyMarkers_ExceptOpenCodePid()
     {
         Assert.Null(Detect(new() { ["COPILOT_CLI"] = "" }));
         Assert.Equal("opencode", Detect(new() { ["OPENCODE_PID"] = "" }));
@@ -30,13 +30,13 @@ public sealed class CodingAgentDetectorTests
     [InlineData("OPENCODE", "1", "opencode")]
     [InlineData("OPENCODE", "0", null)]
     [InlineData("AI_AGENT", "unknown", null)]
-    public void Detect_RequiresKnownValues(string variable, string value, string? agent)
+    public void GetCodingAgent_RequiresKnownValues(string variable, string value, string? agent)
     {
         Assert.Equal(agent, Detect(new() { [variable] = value }));
     }
 
     [Fact]
-    public void Detect_ReturnsAllMatchesInStableOrder_WithoutDuplicates()
+    public void GetCodingAgent_ReturnsAllMatchesInStableOrder_WithoutDuplicates()
     {
         Assert.Equal("claude, copilot-cli, generic_agent", Detect(new()
         {
@@ -48,11 +48,16 @@ public sealed class CodingAgentDetectorTests
     }
 
     [Fact]
-    public void Detect_ReturnsNull_WhenNoKnownMarkersExist()
+    public void GetCodingAgent_ReturnsNull_WhenNoKnownMarkersExist()
     {
         Assert.Null(Detect(new() { ["TERM_PROGRAM"] = "vscode", ["CI"] = "true" }));
     }
 
     private static string? Detect(Dictionary<string, string> environment) =>
-        CodingAgentDetector.Detect(key => environment.GetValueOrDefault(key));
+        new CodingAgentDetector(new StubEnvironment(environment)).GetCodingAgent();
+
+    private sealed class StubEnvironment(Dictionary<string, string> values) : IEnvironment
+    {
+        public string? GetEnvironmentVariable(string variable) => values.GetValueOrDefault(variable);
+    }
 }

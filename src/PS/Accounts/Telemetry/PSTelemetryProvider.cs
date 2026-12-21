@@ -21,8 +21,6 @@ public class PSTelemetryProvider : DefaultTelemetryProvider
     public override IReadOnlyCollection<KeyValuePair<string, object?>> ActivityTags { get; } =
     [
         new(TelemetryTags.PowerShellVersion, PSVersionInfo.PSVersion.ToString()),
-        new(TelemetryTags.CodingAgent,
-            CodingAgentDetector.Detect(Environment.GetEnvironmentVariable) ?? CodingAgentDetector.None),
     ];
 
     // The Enabled check no longer lives here — TelemetryService gates every
@@ -31,7 +29,9 @@ public class PSTelemetryProvider : DefaultTelemetryProvider
     public PSTelemetryProvider(
         IEnumerable<BaseProcessor<Activity>> filterProcessors,
         ITelemetrySender sender,
-        IConfigurationService configuration)
+        IConfigurationService configuration,
+        ICodingAgentTelemetry codingAgentTelemetry)
+        : base(codingAgentTelemetry)
     {
         ActivitySource = new ActivitySource(ClientType.PowerShell.ToString());
         var builder = Sdk.CreateTracerProviderBuilder()

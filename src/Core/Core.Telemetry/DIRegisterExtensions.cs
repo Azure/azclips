@@ -18,6 +18,8 @@ public static class DIRegisterExtensions
     /// </summary>
     public static IServiceCollection RegisterTelemetryServices(this IServiceCollection services)
     {
+        services.AddSingleton<IEnvironment, SystemEnvironment>();
+        services.AddSingleton<ICodingAgentTelemetry, CodingAgentTelemetry>();
         services.AddSingleton<ITelemetryProvider, DefaultTelemetryProvider>();
         services.AddSingleton<ITelemetryService, TelemetryService>();
         services.AddSingleton<ITraceDirectoryProvider, DefaultTraceDirectoryProvider>();
