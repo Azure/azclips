@@ -9,8 +9,9 @@ Swagger pipeline wiring and the alternate C# SDK pipeline are out of scope.
 
 This is a **new analysis and proposal**, separate from the existing
 [AutoRest PowerShell transformer notes](./Autorest_PowerShell_transformers.md).
-Those notes provide detailed background on five underlying implementations and
-remain unchanged. This document establishes the TypeSpec execution sequence from
+Those notes provide detailed background on five underlying implementations;
+only their source citations have been converted to pinned GitHub links.
+This document establishes the TypeSpec execution sequence from
 pinned upstream sources, assesses all eight called transforms, and makes its own
 recommendations; informal skip annotations in the older notes are not decisions
 for this proposal.
@@ -470,8 +471,9 @@ by [Azure/CLIPS#1277][issue1277] or #805's current tests.
 - Read the active implementations rather than treating comments, filenames, or
   every registered plugin as proof of execution.
 - Compared recommendations to current Azclips source and dialect contracts.
-- Preserved the existing AutoRest notes unchanged and linked them as background;
-  this document is a separate TypeSpec analysis and behavior proposal.
+- Preserved the existing AutoRest analysis text, converted its source citations
+  to pinned GitHub links, and linked it as background; this document is a separate
+  TypeSpec analysis and behavior proposal.
 - Validated local links, reference definitions, pinned upstream file/line
   anchors, and T1-T8 inventory coverage; `git diff --check` passed.
 - Documentation only: no transformer code changed, no upstream generation or
