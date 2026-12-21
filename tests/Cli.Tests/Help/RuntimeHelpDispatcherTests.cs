@@ -198,8 +198,8 @@ public class RuntimeHelpDispatcherTests
 
         output.GetStringBuilder().Clear();
         Assert.Equal(0, dispatcher.RenderExtensionHelp(["shared", "item", "clash"]));
-        Assert.Contains(rootOwnerLater ? "--from-second:" : "--from-first:", output.ToString());
-        Assert.DoesNotContain(rootOwnerLater ? "--from-first:" : "--from-second:", output.ToString());
+        Assert.Contains(rootOwnerLater ? "--from-second (string):" : "--from-first (string):", output.ToString());
+        Assert.DoesNotContain(rootOwnerLater ? "--from-first (string):" : "--from-second (string):", output.ToString());
 
         output.GetStringBuilder().Clear();
         Assert.Equal(0, dispatcher.RenderExtensionHelp(["shared", "item", "beta"]));

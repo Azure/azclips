@@ -61,7 +61,10 @@ public record RuntimeHelpParameter(
     bool SupportsPipeline,
     bool SupportsWildcards,
     string? GroupName = null,
-    string? ValueSources = null);
+    string? ValueSources = null)
+{
+    public Type? ParameterType { get; init; }
+}
 
 /// <summary>
 /// Represents a runnable example in runtime command help output.

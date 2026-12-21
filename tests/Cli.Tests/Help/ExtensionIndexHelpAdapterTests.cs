@@ -87,7 +87,35 @@ public class ExtensionIndexHelpAdapterTests
             renderer.RenderCommand(command, terminalWidth: null));
     }
 
-    private static ExtensionIndexHelpAdapter CreateAdapter(Type processorType, string commandKey)
+    [Theory]
+    [InlineData(typeof(string), "string", new[] { "Hot", "Cool" }, "Allowed values: Hot, Cool.")]
+    [InlineData(typeof(bool), "boolean", new[] { "yes", "no" }, null)]
+    [InlineData(typeof(int?), "integer", new string[0], null)]
+    [InlineData(typeof(string[]), "string[]", new string[0], null)]
+    [InlineData(typeof(List<string>), "string[]", new[] { "1", "2" }, "Allowed values: 1, 2.")]
+    [InlineData(typeof(List<List<string>>), "string[][]", new string[0], null)]
+    public void RenderCommand_ShouldShowCliTypeAndChoicesFromMetadata(
+        Type type, string label, string[] allowedValues, string? expectedChoices)
+    {
+        var adapter = CreateAdapter(
+            typeof(UntaggedProcessor),
+            "lifecycle-test create",
+            new ParameterMetadata("Value", "value", type, "Test value.", true, ["v"], allowedValues));
+        var command = adapter.GetCommandHelp(["lifecycle-test", "create"]);
+        Assert.NotNull(command);
+
+        var lines = new RuntimeHelpRenderer(sections: ["arguments"]).RenderCommand(command, terminalWidth: null);
+
+        string[] expected = ["# ARGUMENTS", $"--value -v ({label}) [Required]:", "Test value."];
+        if (expectedChoices is not null)
+        {
+            expected = [.. expected, expectedChoices];
+        }
+        Assert.Equal(expected, lines);
+    }
+
+    private static ExtensionIndexHelpAdapter CreateAdapter(
+        Type processorType, string commandKey, ParameterMetadata? parameter = null)
         => new(
             new Dictionary<string, CommandMetadata>
             {
@@ -98,7 +126,9 @@ public class ExtensionIndexHelpAdapterTests
                     FullName: processorType.FullName ?? processorType.Name,
                     AssemblyName: string.Empty,
                     ProcessorType: processorType,
-                    Parameters: new Dictionary<string, ParameterMetadata>(),
+                    Parameters: parameter is null
+                        ? new Dictionary<string, ParameterMetadata>()
+                        : new Dictionary<string, ParameterMetadata> { [parameter.InvocationName] = parameter },
                     ParameterAliases: new Dictionary<string, string>()),
             },
             "lifecycle-test");

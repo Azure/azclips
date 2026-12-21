@@ -70,6 +70,13 @@ For terminal output, only the selected sections are printed in normal document o
 (not the order in the list). `arguments` includes all command parameter groups and
 preserves their labels; `global-arguments` is separate.
 
+Command arguments show their input type beside the option name, for example
+`--name (string) [Required]:`. Collections include the element type, such as
+`string[]`; nested collections add another `[]` for each level, such as
+`string[][]`. See the argument description for input syntax. Help lists
+choices from command metadata when available, except for boolean options,
+which use the CLI's boolean syntax (`true`/`false` or a bare flag for `true`).
+
 | Resolved topic | Applicable selectors |
 | --- | --- |
 | Root | `groups` |
