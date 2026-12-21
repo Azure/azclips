@@ -75,7 +75,10 @@ Command arguments show their input type beside the option name, for example
 `string[]`; nested collections add another `[]` for each level, such as
 `string[][]`. See the argument description for input syntax. Help lists
 choices from command metadata when available, except for boolean options,
-which use the CLI's boolean syntax (`true`/`false` or a bare flag for `true`).
+which use the CLI's boolean syntax. For explicit values of scalar boolean
+parameters, `true`, `t`, `yes`, `y`, and `1` mean true; `false`, `f`, `no`, `n`,
+and `0` mean false. The spellings are case-insensitive. A bare boolean switch
+still means true.
 
 | Resolved topic | Applicable selectors |
 | --- | --- |

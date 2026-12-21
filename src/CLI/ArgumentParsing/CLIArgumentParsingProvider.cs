@@ -162,7 +162,7 @@ public class CLIArgumentParsingProvider(PropertyParser propertyParser, ILoggingS
             }
             throw AzclipsErrorException.UsageError($"Parameter '{invocationName}' requires a value.");
         }
-        return propertyParser.ConvertToType(invocationName, flattened[0], targetType);
+        return propertyParser.ConvertToType(invocationName, CliValueAliases.Normalize(flattened[0], targetType), targetType);
     }
 
     // List<List<string>> -> string[] (flattened)

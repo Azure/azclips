@@ -315,6 +315,40 @@ public class CliArgumentValidationTests
         Assert.False(Assert.IsType<bool>(parsed["Force"].Item2));
     }
 
+    [Theory]
+    [InlineData("yes", true)]
+    [InlineData("Y", true)]
+    [InlineData("t", true)]
+    [InlineData("1", true)]
+    [InlineData("no", false)]
+    [InlineData("N", false)]
+    [InlineData("f", false)]
+    [InlineData("0", false)]
+    public void ParseArguments_BooleanAlias_BindsToBoolean(string alias, bool expected)
+    {
+        var parameters = new Dictionary<string, ParameterMetadata>
+        {
+            ["force"] = new("Force", "force", typeof(bool), "Force.", false, [], []),
+            ["maybe"] = new("Maybe", "maybe", typeof(bool?), "Maybe.", false, [], []),
+        };
+        var (_, args) = new Core.Cli.Parser.ExtensionParser().Parse(["example", "--force", alias, "--maybe", alias]);
+
+        var parsed = CreateProvider().ParseArguments(args, parameters, null);
+
+        Assert.Equal(expected, Assert.IsType<bool>(parsed["Force"].Item2));
+        Assert.Equal(expected, Assert.IsType<bool>(parsed["Maybe"].Item2));
+    }
+
+    [Fact]
+    public void ParseArguments_BooleanAlias_LeavesStringParametersUnchanged()
+    {
+        var (_, args) = new Core.Cli.Parser.ExtensionParser().Parse(["example", "--name", "y"]);
+
+        var parsed = CreateProvider().ParseArguments(args, SingleValueParameters(), s_singleValueAliases);
+
+        Assert.Equal("y", parsed["Name"].Item2);
+    }
+
     [Fact]
     public void ParseArguments_BindsPositionalArgs_ViaIndexedAliases()
     {
