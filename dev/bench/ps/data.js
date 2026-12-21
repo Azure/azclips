@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797816208236,
+  "lastUpdate": 1797829146508,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips Compute PS Benchmarks": [
@@ -8106,6 +8106,48 @@ window.BENCHMARK_DATA = {
             "value": 4772266.639493881,
             "unit": "ns",
             "range": "± 179272.3671752351"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a93770a56f922896b6bb674bb3e06fdb1095e55e",
+          "message": "[CLI] Show parameter types and allowed values in terminal help (#1619)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n`az <command> --help output=terminal sections=arguments`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\nFixes Azure/azclips#1304.\n\nTerminal help shows the expected input type next to each command\nparameter name and keeps `[Required]` after the type. Collections use\n`T[]` notation, with one `[]` per nesting level (for example,\n`string[][]`). When metadata supplies choices, help lists them below the\ndescription. Boolean flags omit that line because some legacy metadata\nincludes spellings the CLI parser rejects.\n\n```text\n--resource-type (string):\nWell-known resource type shortcut (e.g. arm, ms-graph, key-vault). Mutually exclusive with --resource and --scope.\nAllowed values: arm, aad-graph, ms-graph, ...\n```\n\nArgument parsing, parameter-name styling, global argument help, and the\npublished help manifest are unchanged.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n- `dotnet test .\\tests\\Cli.Tests\\Cli.Tests.csproj --no-restore --filter\n'FullyQualifiedName~Help|FullyQualifiedName~ArgumentParsing|FullyQualifiedName~StreamRoutingIntegrationTests'\n-v quiet` — passed: 574 passed, 3 skipped, 0 failed.\n- `dotnet .\\artifacts\\Debug\\Core.Cli\\az.dll account get-access-token\n--help output=terminal sections=arguments` — passed: confirmed `--scope\n(string[])` and the `Allowed values` line for `--resource-type`.\n- `dotnet .\\artifacts\\Debug\\Core.Cli\\az.dll network vnet create --help\noutput=terminal sections=arguments` — passed: confirmed `--subnets\n(string[][])`.\n- Both help smoke tests used `FORCE_COLOR=1`; existing section headings\nremain bold, and parameter names are not colored.\n- Full solution build and full test suite were not run.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or spaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-21T04:11:50Z",
+          "tree_id": "a028102bd809b1cb475a1003b3ab55e57e2e2464",
+          "url": "https://github.com/Azure/azclips/commit/a93770a56f922896b6bb674bb3e06fdb1095e55e"
+        },
+        "date": 1797829146508,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.ListVirtualMachines",
+            "value": 5185430.476398779,
+            "unit": "ns",
+            "range": "± 199540.3313282465"
+          },
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.CreateVirtualMachine",
+            "value": 9892971.705588415,
+            "unit": "ns",
+            "range": "± 304779.47926210286"
+          },
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.GetVirtualMachine",
+            "value": 4720895.8088325495,
+            "unit": "ns",
+            "range": "± 162819.10370150823"
           }
         ]
       }
@@ -20542,6 +20584,48 @@ window.BENCHMARK_DATA = {
             "range": "± 81247.46750168923"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a93770a56f922896b6bb674bb3e06fdb1095e55e",
+          "message": "[CLI] Show parameter types and allowed values in terminal help (#1619)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n`az <command> --help output=terminal sections=arguments`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\nFixes Azure/azclips#1304.\n\nTerminal help shows the expected input type next to each command\nparameter name and keeps `[Required]` after the type. Collections use\n`T[]` notation, with one `[]` per nesting level (for example,\n`string[][]`). When metadata supplies choices, help lists them below the\ndescription. Boolean flags omit that line because some legacy metadata\nincludes spellings the CLI parser rejects.\n\n```text\n--resource-type (string):\nWell-known resource type shortcut (e.g. arm, ms-graph, key-vault). Mutually exclusive with --resource and --scope.\nAllowed values: arm, aad-graph, ms-graph, ...\n```\n\nArgument parsing, parameter-name styling, global argument help, and the\npublished help manifest are unchanged.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n- `dotnet test .\\tests\\Cli.Tests\\Cli.Tests.csproj --no-restore --filter\n'FullyQualifiedName~Help|FullyQualifiedName~ArgumentParsing|FullyQualifiedName~StreamRoutingIntegrationTests'\n-v quiet` — passed: 574 passed, 3 skipped, 0 failed.\n- `dotnet .\\artifacts\\Debug\\Core.Cli\\az.dll account get-access-token\n--help output=terminal sections=arguments` — passed: confirmed `--scope\n(string[])` and the `Allowed values` line for `--resource-type`.\n- `dotnet .\\artifacts\\Debug\\Core.Cli\\az.dll network vnet create --help\noutput=terminal sections=arguments` — passed: confirmed `--subnets\n(string[][])`.\n- Both help smoke tests used `FORCE_COLOR=1`; existing section headings\nremain bold, and parameter names are not colored.\n- Full solution build and full test suite were not run.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or spaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-21T04:11:50Z",
+          "tree_id": "a028102bd809b1cb475a1003b3ab55e57e2e2464",
+          "url": "https://github.com/Azure/azclips/commit/a93770a56f922896b6bb674bb3e06fdb1095e55e"
+        },
+        "date": 1797829146508,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.ListResourceGroups",
+            "value": 3130860.2873353595,
+            "unit": "ns",
+            "range": "± 141621.34267792272"
+          },
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.CreateResourceGroup",
+            "value": 2572751.2314074985,
+            "unit": "ns",
+            "range": "± 87196.34064917607"
+          },
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.GetResourceGroup",
+            "value": 2560585.9156504064,
+            "unit": "ns",
+            "range": "± 101787.9419141806"
+          }
+        ]
       }
     ],
     "Azclips Managedserviceidentity PS Benchmarks": [
@@ -27798,6 +27882,90 @@ window.BENCHMARK_DATA = {
             "range": "± 70504.33859370109"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a93770a56f922896b6bb674bb3e06fdb1095e55e",
+          "message": "[CLI] Show parameter types and allowed values in terminal help (#1619)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n`az <command> --help output=terminal sections=arguments`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\nFixes Azure/azclips#1304.\n\nTerminal help shows the expected input type next to each command\nparameter name and keeps `[Required]` after the type. Collections use\n`T[]` notation, with one `[]` per nesting level (for example,\n`string[][]`). When metadata supplies choices, help lists them below the\ndescription. Boolean flags omit that line because some legacy metadata\nincludes spellings the CLI parser rejects.\n\n```text\n--resource-type (string):\nWell-known resource type shortcut (e.g. arm, ms-graph, key-vault). Mutually exclusive with --resource and --scope.\nAllowed values: arm, aad-graph, ms-graph, ...\n```\n\nArgument parsing, parameter-name styling, global argument help, and the\npublished help manifest are unchanged.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n- `dotnet test .\\tests\\Cli.Tests\\Cli.Tests.csproj --no-restore --filter\n'FullyQualifiedName~Help|FullyQualifiedName~ArgumentParsing|FullyQualifiedName~StreamRoutingIntegrationTests'\n-v quiet` — passed: 574 passed, 3 skipped, 0 failed.\n- `dotnet .\\artifacts\\Debug\\Core.Cli\\az.dll account get-access-token\n--help output=terminal sections=arguments` — passed: confirmed `--scope\n(string[])` and the `Allowed values` line for `--resource-type`.\n- `dotnet .\\artifacts\\Debug\\Core.Cli\\az.dll network vnet create --help\noutput=terminal sections=arguments` — passed: confirmed `--subnets\n(string[][])`.\n- Both help smoke tests used `FORCE_COLOR=1`; existing section headings\nremain bold, and parameter names are not colored.\n- Full solution build and full test suite were not run.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or spaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-21T04:11:50Z",
+          "tree_id": "a028102bd809b1cb475a1003b3ab55e57e2e2464",
+          "url": "https://github.com/Azure/azclips/commit/a93770a56f922896b6bb674bb3e06fdb1095e55e"
+        },
+        "date": 1797829146508,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.ListFederatedIdentityCredentials",
+            "value": 3060503.06122449,
+            "unit": "ns",
+            "range": "± 91780.2352836073"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.CreateFederatedIdentityCredential",
+            "value": 2670937.934493347,
+            "unit": "ns",
+            "range": "± 78742.82824229843"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.GetFederatedIdentityCredential",
+            "value": 2665442.121900826,
+            "unit": "ns",
+            "range": "± 87710.78692311331"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.UpdateFederatedIdentityCredential",
+            "value": 2791270.3876923076,
+            "unit": "ns",
+            "range": "± 69630.31054930358"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.DeleteFederatedIdentityCredential",
+            "value": 2050483.4170081967,
+            "unit": "ns",
+            "range": "± 59667.14737522395"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.ListUserAssignedIdentities",
+            "value": 3007573.5881867,
+            "unit": "ns",
+            "range": "± 85513.85349995979"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.CreateUserAssignedIdentity",
+            "value": 2611941.314822547,
+            "unit": "ns",
+            "range": "± 56095.38004443649"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.GetUserAssignedIdentity",
+            "value": 2545428.745441508,
+            "unit": "ns",
+            "range": "± 70927.62809019342"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.UpdateUserAssignedIdentity",
+            "value": 2487602.3442792236,
+            "unit": "ns",
+            "range": "± 67046.17549348707"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.DeleteUserAssignedIdentity",
+            "value": 2037563.4331963002,
+            "unit": "ns",
+            "range": "± 69564.69451964027"
+          }
+        ]
       }
     ],
     "Azclips Keyvault PS Benchmarks": [
@@ -31578,6 +31746,66 @@ window.BENCHMARK_DATA = {
             "value": 4643730.844502936,
             "unit": "ns",
             "range": "± 168638.96529596124"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a93770a56f922896b6bb674bb3e06fdb1095e55e",
+          "message": "[CLI] Show parameter types and allowed values in terminal help (#1619)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n`az <command> --help output=terminal sections=arguments`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\nFixes Azure/azclips#1304.\n\nTerminal help shows the expected input type next to each command\nparameter name and keeps `[Required]` after the type. Collections use\n`T[]` notation, with one `[]` per nesting level (for example,\n`string[][]`). When metadata supplies choices, help lists them below the\ndescription. Boolean flags omit that line because some legacy metadata\nincludes spellings the CLI parser rejects.\n\n```text\n--resource-type (string):\nWell-known resource type shortcut (e.g. arm, ms-graph, key-vault). Mutually exclusive with --resource and --scope.\nAllowed values: arm, aad-graph, ms-graph, ...\n```\n\nArgument parsing, parameter-name styling, global argument help, and the\npublished help manifest are unchanged.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n- `dotnet test .\\tests\\Cli.Tests\\Cli.Tests.csproj --no-restore --filter\n'FullyQualifiedName~Help|FullyQualifiedName~ArgumentParsing|FullyQualifiedName~StreamRoutingIntegrationTests'\n-v quiet` — passed: 574 passed, 3 skipped, 0 failed.\n- `dotnet .\\artifacts\\Debug\\Core.Cli\\az.dll account get-access-token\n--help output=terminal sections=arguments` — passed: confirmed `--scope\n(string[])` and the `Allowed values` line for `--resource-type`.\n- `dotnet .\\artifacts\\Debug\\Core.Cli\\az.dll network vnet create --help\noutput=terminal sections=arguments` — passed: confirmed `--subnets\n(string[][])`.\n- Both help smoke tests used `FORCE_COLOR=1`; existing section headings\nremain bold, and parameter names are not colored.\n- Full solution build and full test suite were not run.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or spaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-21T04:11:50Z",
+          "tree_id": "a028102bd809b1cb475a1003b3ab55e57e2e2464",
+          "url": "https://github.com/Azure/azclips/commit/a93770a56f922896b6bb674bb3e06fdb1095e55e"
+        },
+        "date": 1797829146508,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.SetSecret",
+            "value": 4194509.964141005,
+            "unit": "ns",
+            "range": "± 179414.60757528144"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.GetSecret",
+            "value": 3954028.369314736,
+            "unit": "ns",
+            "range": "± 177124.4209640683"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.ListSecrets",
+            "value": 4412408.50718769,
+            "unit": "ns",
+            "range": "± 224577.21078493187"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.CreateCertificate",
+            "value": 6569179.619250253,
+            "unit": "ns",
+            "range": "± 232835.87787506732"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.GetCertificate",
+            "value": 4658335.787229702,
+            "unit": "ns",
+            "range": "± 189291.8948677902"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.ListCertificates",
+            "value": 4372444.082706767,
+            "unit": "ns",
+            "range": "± 221043.76051549596"
           }
         ]
       }
