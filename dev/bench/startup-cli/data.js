@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797829146508,
+  "lastUpdate": 1797911432382,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips CLI Startup (warm)": [
@@ -8444,6 +8444,48 @@ window.BENCHMARK_DATA = {
             "range": "± 9394803.75396515"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jaysontai@microsoft.com",
+            "name": "JaysonTaiMicrosoft",
+            "username": "JaysonTaiMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ef656af9dfb3f4bd2c9fc2abf0c2a878c67e32d3",
+          "message": "{Benchmark} Add the benchmark run post processing (#1622)\n\n**Related command**\nN/A (internal perf tooling under `tools/Perf`)\n\n**Description**\nAdds `Azclips.Perf.Tool`, the **post-processing project** for local\nbenchmark runs. It does not run benchmarks. `tools/Perf/perf.ps1` (a\nlater layer of this stack) builds Release and runs the benchmark host,\nthen calls this tool to turn the raw output into a result that can be\nsaved and compared.\n\nThis PR adds the `normalize` verb and the run data model (`RunRecord`,\n`RunContext`, `CaseList`). `normalize` reads three inputs: the expected\ncase list from the host's `--list-cases`, the BenchmarkDotNet exports\nand logs, and the run context recorded by `perf.ps1`. It writes a single\n`run.json` per run.\n\nWhy raw BenchmarkDotNet output isn't enough to compare two runs:\n- **Failed cases look the same as skipped ones.** BenchmarkDotNet writes\none export per class, and a class that fails to build or set up is\nsimply missing from it. `normalize` checks every expected case and\nlabels it `Succeeded`, `Failed` (exported but no statistics) or `NotRun`\n(missing from the exports).\n- **The exports don't record which code was measured.** `run.json`\nrecords the source (commit, uncommitted changes with a hash and the\nchanged paths, requested ref), the build configuration and SDK, the\nmachine, runtime and BenchmarkDotNet version, the selection filters, and\nthe host exit code.\n- **Matching cases across runs needs a stable key.** Each case gets a\nkey (its ID plus sorted parameter values), so the same case can be\nmatched between two runs.\n- **Each case points to its evidence.** Every case links to its\nBenchmarkDotNet export and log, so a failure leads straight to the log\nthat explains it.\n- **The format is versioned and shared.** `run.json` has a schema\nversion. Later layers add `compare` (two runs to an HTML report) and\n`report` (one run to an HTML report) to this same tool, and they only\nread `run.json`, never BenchmarkDotNet's formats.\n\nThe tool has no product references, so it builds in seconds, and it\nalways runs from your current checkout, even for `-Ref` runs. See\n`eng-docs/spec/local-perf-workflow-design.md`.\n\nThis PR also adds the `Azclips.Perf.Tool.Tests` project and registers\nboth projects in `azclips.slnx`. It is rebased onto `main` now that the\nbenchmark selection layer (#1611) has merged.\n\n**Testing Guide**\n- `dotnet test\ntools\\Perf\\Azclips.Perf.Tool.Tests\\Azclips.Perf.Tool.Tests.csproj`:\npassed (20/20)\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-22T03:02:52Z",
+          "tree_id": "56efab4a970590f70c73d34e20bd0250bd3feac1",
+          "url": "https://github.com/Azure/azclips/commit/ef656af9dfb3f4bd2c9fc2abf0c2a878c67e32d3"
+        },
+        "date": 1797911432382,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.CliWarmStartupBenchmarks.Config",
+            "value": 286759276.83,
+            "unit": "ns",
+            "range": "± 7274540.6351247225"
+          },
+          {
+            "name": "Benchmark.Startup.CliWarmStartupBenchmarks.Login",
+            "value": 308130879.93,
+            "unit": "ns",
+            "range": "± 6147339.912463968"
+          },
+          {
+            "name": "Benchmark.Startup.CliWarmStartupBenchmarks.Extension",
+            "value": 294297564.17,
+            "unit": "ns",
+            "range": "± 6771292.484093018"
+          }
+        ]
       }
     ],
     "Azclips CLI Startup (cold)": [
@@ -16886,6 +16928,48 @@ window.BENCHMARK_DATA = {
             "value": 351111530.97,
             "unit": "ns",
             "range": "± 7310037.04096631"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jaysontai@microsoft.com",
+            "name": "JaysonTaiMicrosoft",
+            "username": "JaysonTaiMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ef656af9dfb3f4bd2c9fc2abf0c2a878c67e32d3",
+          "message": "{Benchmark} Add the benchmark run post processing (#1622)\n\n**Related command**\nN/A (internal perf tooling under `tools/Perf`)\n\n**Description**\nAdds `Azclips.Perf.Tool`, the **post-processing project** for local\nbenchmark runs. It does not run benchmarks. `tools/Perf/perf.ps1` (a\nlater layer of this stack) builds Release and runs the benchmark host,\nthen calls this tool to turn the raw output into a result that can be\nsaved and compared.\n\nThis PR adds the `normalize` verb and the run data model (`RunRecord`,\n`RunContext`, `CaseList`). `normalize` reads three inputs: the expected\ncase list from the host's `--list-cases`, the BenchmarkDotNet exports\nand logs, and the run context recorded by `perf.ps1`. It writes a single\n`run.json` per run.\n\nWhy raw BenchmarkDotNet output isn't enough to compare two runs:\n- **Failed cases look the same as skipped ones.** BenchmarkDotNet writes\none export per class, and a class that fails to build or set up is\nsimply missing from it. `normalize` checks every expected case and\nlabels it `Succeeded`, `Failed` (exported but no statistics) or `NotRun`\n(missing from the exports).\n- **The exports don't record which code was measured.** `run.json`\nrecords the source (commit, uncommitted changes with a hash and the\nchanged paths, requested ref), the build configuration and SDK, the\nmachine, runtime and BenchmarkDotNet version, the selection filters, and\nthe host exit code.\n- **Matching cases across runs needs a stable key.** Each case gets a\nkey (its ID plus sorted parameter values), so the same case can be\nmatched between two runs.\n- **Each case points to its evidence.** Every case links to its\nBenchmarkDotNet export and log, so a failure leads straight to the log\nthat explains it.\n- **The format is versioned and shared.** `run.json` has a schema\nversion. Later layers add `compare` (two runs to an HTML report) and\n`report` (one run to an HTML report) to this same tool, and they only\nread `run.json`, never BenchmarkDotNet's formats.\n\nThe tool has no product references, so it builds in seconds, and it\nalways runs from your current checkout, even for `-Ref` runs. See\n`eng-docs/spec/local-perf-workflow-design.md`.\n\nThis PR also adds the `Azclips.Perf.Tool.Tests` project and registers\nboth projects in `azclips.slnx`. It is rebased onto `main` now that the\nbenchmark selection layer (#1611) has merged.\n\n**Testing Guide**\n- `dotnet test\ntools\\Perf\\Azclips.Perf.Tool.Tests\\Azclips.Perf.Tool.Tests.csproj`:\npassed (20/20)\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-22T03:02:52Z",
+          "tree_id": "56efab4a970590f70c73d34e20bd0250bd3feac1",
+          "url": "https://github.com/Azure/azclips/commit/ef656af9dfb3f4bd2c9fc2abf0c2a878c67e32d3"
+        },
+        "date": 1797911432382,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.CliColdStartupBenchmarks.Config",
+            "value": 372057643.97,
+            "unit": "ns",
+            "range": "± 5072378.932588427"
+          },
+          {
+            "name": "Benchmark.Startup.CliColdStartupBenchmarks.Login",
+            "value": 389579919.54,
+            "unit": "ns",
+            "range": "± 8957004.100640113"
+          },
+          {
+            "name": "Benchmark.Startup.CliColdStartupBenchmarks.Extension",
+            "value": 365343508.77,
+            "unit": "ns",
+            "range": "± 9628150.561499814"
           }
         ]
       }
