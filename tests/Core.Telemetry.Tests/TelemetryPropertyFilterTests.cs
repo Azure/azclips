@@ -27,6 +27,7 @@ public class TelemetryPropertyFilterTests
         TelemetryTags.DistributionName,
         TelemetryTags.DistributionId,
         TelemetryTags.ShellType,
+        TelemetryTags.CodingAgent,
         TelemetryTags.CommandName,
         TelemetryTags.CommandExtensionName,
         TelemetryTags.CommandExtensionVersion,

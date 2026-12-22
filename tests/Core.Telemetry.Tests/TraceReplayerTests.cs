@@ -18,6 +18,27 @@ public class TraceReplayerTests
     private const string SampleTraceId = "0123456789abcdef0123456789abcdef";
     private const string ZeroSpanId = "0000000000000000";
 
+    [Theory]
+    [InlineData("none")]
+    [InlineData("copilot-cli")]
+    [InlineData("claude, copilot-cli")]
+    public void ReplayEntries_PreservesCodingAgentClassification_InExportScope(string agent)
+    {
+        using var harness = new ReplayHarness();
+        var entry = MakeEntry(SampleTraceId, "1111111111111111", parentSpanId: null, name: "CLI.Activity.Root");
+        var tags = new Dictionary<string, object?>
+        {
+            [TelemetryTags.CodingAgent] = agent,
+        };
+        entry.Tags = JsonSerializer.SerializeToElement(tags.ToArray());
+
+        TraceReplayer.ReplayEntries(harness.Source, [entry]);
+
+        var activity = Assert.Single(harness.Stopped);
+        var scope = AriaActivityExporter.BuildScope(activity);
+        Assert.Equal(agent, scope[TelemetryTags.CodingAgent]);
+    }
+
     [Fact]
     public void ReplayEntries_PreservesLegacyRoutingTags_WhenTopLevelBoundaryIsAbsent()
     {

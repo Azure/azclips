@@ -4,6 +4,7 @@
 using System.Diagnostics;
 using Core.Abstractions;
 using Core.AssemblyLoading;
+using Moq;
 using OpenTelemetry;
 using OpenTelemetry.Trace;
 
@@ -20,7 +21,7 @@ public class TelemetryServiceEnabledGateTests : IDisposable
 {
     private readonly ActivitySource _source;
     private readonly ActivityListener _listener;
-    private readonly StubTelemetryProvider _provider;
+    private readonly Mock<ITelemetryProvider> _provider;
     private readonly ToggleableConfigurationService _config;
     private readonly TelemetryService _telemetryService;
 
@@ -36,10 +37,20 @@ public class TelemetryServiceEnabledGateTests : IDisposable
         };
         ActivitySource.AddActivityListener(_listener);
 
-        _provider = new StubTelemetryProvider(_source);
+        _provider = new Mock<ITelemetryProvider>();
+        _provider.SetupGet(p => p.ActivitySource).Returns(_source);
+        _provider.SetupGet(p => p.ActivityTags).Returns([]);
+        // Dedicated TracerProvider so TelemetryService.Dispose() does not dispose
+        // the shared TracerProvider.Default instance — that would affect other
+        // tests running in the same process.
+        _provider.SetupGet(p => p.TracerProvider).Returns(Sdk.CreateTracerProviderBuilder()
+            .AddSource(_source.Name)
+            .SetSampler(new ParentBasedSampler(new AlwaysOnSampler()))
+            .Build()!);
+        _provider.Setup(p => p.GetDynamicActivityTags()).Returns([new("stub.dynamic", "stub-value")]);
         _config = new ToggleableConfigurationService(enabled: true);
         _telemetryService = new TelemetryService(
-            _provider,
+            _provider.Object,
             _config,
             new ClientMetadata(ClientType.PowerShell, "00000000-0000-0000-0000-000000000000"),
             new AssemblyLoadingService(new DefaultAssemblyLoadingProvider(), new DefaultAssemblyVersionProvider()));
@@ -194,23 +205,23 @@ public class TelemetryServiceEnabledGateTests : IDisposable
         Assert.Equal(ambient.SpanId, root.ParentSpanId);
     }
 
-    /// <summary>Minimal ITelemetryProvider exposing a caller-supplied ActivitySource.</summary>
-    private sealed class StubTelemetryProvider : ITelemetryProvider
+    [Fact]
+    public void DynamicActivityTags_NotComputed_WhileDisabled()
     {
-        public StubTelemetryProvider(ActivitySource source)
-        {
-            ActivitySource = source;
-            // Build a dedicated TracerProvider so TelemetryService.Dispose() does
-            // not dispose the shared TracerProvider.Default instance — that would
-            // affect other tests running in the same process.
-            TracerProvider = Sdk.CreateTracerProviderBuilder()
-                .AddSource(source.Name)
-                .SetSampler(new ParentBasedSampler(new AlwaysOnSampler()))
-                .Build()!;
-        }
+        _config.Enabled = false;
+        Assert.Null(_telemetryService.StartRootActivity());
+        _provider.Verify(p => p.GetDynamicActivityTags(), Times.Never());
+    }
 
-        public ActivitySource ActivitySource { get; }
-        public TracerProvider TracerProvider { get; }
+    [Fact]
+    public void DynamicActivityTags_ComputedAndAttached_WhenEnabled()
+    {
+        _config.Enabled = true;
+        using var root = _telemetryService.StartRootActivity();
+
+        Assert.NotNull(root);
+        _provider.Verify(p => p.GetDynamicActivityTags(), Times.Once());
+        Assert.Equal("stub-value", root.GetTagItem("stub.dynamic"));
     }
 
     /// <summary>

@@ -23,7 +23,9 @@ public class CLITelemetryProvider : DefaultTelemetryProvider
     public CLITelemetryProvider(
         IEnumerable<BaseProcessor<Activity>> filterProcessors,
         ITelemetrySender sender,
-        IConfigurationService configuration)
+        IConfigurationService configuration,
+        ICodingAgentTelemetry codingAgentTelemetry)
+        : base(codingAgentTelemetry)
     {
         ActivitySource = new ActivitySource(ClientType.CLI.ToString());
 

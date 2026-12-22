@@ -575,6 +575,7 @@ public class AgentFallbackSkipTelemetryTests
     private sealed class TestTelemetryProvider : DefaultTelemetryProvider
     {
         public TestTelemetryProvider(List<ExportedActivity> exported, ITraceDirectoryProvider directory)
+            : base(new CodingAgentTelemetry(new SystemEnvironment()))
         {
             ActivitySource = new ActivitySource("cli-skip-test-" + Guid.NewGuid().ToString("N"));
             var builder = Sdk.CreateTracerProviderBuilder()

@@ -131,6 +131,13 @@ public class TelemetryService : ITelemetryService
         if (_settings is not null && creation is null)
             return null;
 
+        // Only computed now that IsTelemetryEnabled() passed above, so providers that read
+        // environment variables (e.g. coding-agent detection) don't do that work while opted out.
+        var dynamicTags = _telemetryProvider.GetDynamicActivityTags();
+        KeyValuePair<string, object?>[] tags = dynamicTags.Count == 0
+            ? _commonActivityTags
+            : [.. _commonActivityTags, .. dynamicTags];
+
         var previous = Activity.Current;
         var completed = false;
         try
@@ -140,14 +147,14 @@ public class TelemetryService : ITelemetryService
             {
                 Activity.Current = null;
                 activity = _telemetryProvider.ActivitySource.CreateActivity(
-                    name, kind, parentId: string.Empty, tags: _commonActivityTags, idFormat: ActivityIdFormat.W3C);
+                    name, kind, parentId: string.Empty, tags: tags, idFormat: ActivityIdFormat.W3C);
                 if (startTime != default)
                     activity?.SetStartTime(startTime.UtcDateTime);
                 activity?.Start();
             }
             else
             {
-                activity = _telemetryProvider.ActivitySource.StartActivity(name, kind, parent, tags: _commonActivityTags, startTime: startTime);
+                activity = _telemetryProvider.ActivitySource.StartActivity(name, kind, parent, tags: tags, startTime: startTime);
             }
 
             if (activity is not null)

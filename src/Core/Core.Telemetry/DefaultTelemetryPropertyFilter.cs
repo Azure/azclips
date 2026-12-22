@@ -31,6 +31,7 @@ public sealed class DefaultTelemetryPropertyFilter : ITelemetryPropertyFilter
         TelemetryLayerTags.ServiceName,
         TelemetryTags.DotNetVersion,
         TelemetryTags.PowerShellVersion,
+        TelemetryTags.CodingAgent,
 
         // Per-command tags
         TelemetryTags.CommandName,
