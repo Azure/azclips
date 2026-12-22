@@ -15,9 +15,9 @@ namespace Microsoft.Azure.Azclips.Extensions.Agent.Processors
             await Publisher.Publish(Events.ProcessorProcessAsyncStart);
 
             var profileService = AzclipsServiceProvider.GetRequiredService<IProfileService>();
-            await WriteOutput(await EnvSnapshotProvider.GetJsonAsync(
+            await WriteOutput(DocsProcessorBase.ParseJson(await EnvSnapshotProvider.GetJsonAsync(
                 profileService, Path.Combine(AppContext.BaseDirectory, "az.dll"),
-                DocsProcessorBase.CreateHelpCatalogProvider().ListJsonAsync, Token));
+                DocsProcessorBase.CreateHelpCatalogProvider().ListJsonAsync, Token)));
             await Publisher.Publish(Events.ProcessorProcessAsyncEnd);
         }
     }

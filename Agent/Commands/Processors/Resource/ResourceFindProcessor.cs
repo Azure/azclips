@@ -9,7 +9,7 @@ namespace Microsoft.Azure.Azclips.Extensions.Agent.Processors.Resource
 {
     public class ResourceFindProcessor : AgentProcessorBase
     {
-        [ArgumentInfo(Required = true, Description = @"Name pattern to match. Returns names with similarity >= 0.75 (1 - Levenshtein distance / longer length, case-insensitive), most similar first; each result carries its score, and 1.0 means the name is identical.", SerializedName = @"name")]
+        [ArgumentInfo(Required = true, Description = @"Name to search for. A case-insensitive similarity search that tolerates typos: returns names with similarity >= 0.75, most similar first; each result carries its score, and 1.0 means the name is identical. No wildcard or substring matching.", SerializedName = @"name")]
         public string Name { get; set; } = string.Empty;
 
         [ArgumentInfo(Required = false, Description = @"Optional kind filter: tenant | subscription | resourceGroup | resource. When omitted, all kinds are searched.", SerializedName = @"kind")]
@@ -54,7 +54,7 @@ namespace Microsoft.Azure.Azclips.Extensions.Agent.Processors.Resource
             }
 
             var result = await tools.FindResources.InvokeAsync(args, Token);
-            await WriteOutput(result?.ToString() ?? "{}");
+            await WriteOutput(DocsProcessorBase.ParseJson(result?.ToString() ?? "{}"));
 
         }
     }

@@ -4,6 +4,7 @@
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Core.Abstractions;
 using Core.Agent.Tools.Env;
 using Core.Agent.Tools.Help;
@@ -252,6 +253,23 @@ public sealed class DirectReadCommandTests
         Assert.Contains("e.g. 'vm create'", toolJson, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("env show", "signedIn", "False")]
+    [InlineData("docs generate", "generated", "True")]
+    [InlineData("resource refresh", "status", "not_signed_in")]
+    [InlineData("resource find --name x", "matchCount", "0")]
+    [InlineData("resource show --name x", "error", "not_found")]
+    [InlineData("resource sku --vm-size Standard_D2s_v5 --subscription-id 00000000-0000-0000-0000-000000000000", "error", "token_acquisition_failed")]
+    [InlineData("resource tree --name x --kind subscription", "error", "not_found")]
+    public async Task ToolCommand_WritesJsonElement_SoQueryAndOutputApply(string command, string query, string expected)
+    {
+        using var fixture = new HelpCatalogFixture();
+        var home = await CreateChildHomeAsync(fixture);
+        string[] arguments = ["agent", "tool", .. command.Split(' '), "--query", query, "-o", "tsv"];
+
+        Assert.Equal(expected, (await RunCliAsync(BuiltCliPath(), home, arguments, fixture.Root)).Trim());
+    }
+
     [Fact]
     public void AgentProcessorCancellation_IsAvailableToReadAndGeneratePaths()
     {
@@ -263,7 +281,22 @@ public sealed class DirectReadCommandTests
         }
     }
 
-    private static async Task<string> CreateChildHomeAsync(HelpCatalogFixture fixture)
+    [Fact]
+    public async Task Regeneration_PrintsJsonWhenTheDefaultFormatIsYaml()
+    {
+        using var fixture = new HelpCatalogFixture();
+        var home = await CreateChildHomeAsync(fixture, outputFormat: "yaml");
+        var cli = BuiltCliPath();
+
+        var asConfigured = await RunCliAsync(cli, home, ["agent", "tool", "docs", "generate"], fixture.Root);
+        Assert.ThrowsAny<JsonException>(() => JsonDocument.Parse(asConfigured).Dispose());
+
+        using var document = JsonDocument.Parse(
+            await RunCliAsync(cli, home, HelpCatalogProvider.RegenerateArguments, fixture.Root));
+        Assert.True(document.RootElement.GetProperty("generated").GetBoolean());
+    }
+
+    private static async Task<string> CreateChildHomeAsync(HelpCatalogFixture fixture, string? outputFormat = null)
     {
         var home = Path.Combine(fixture.Root, "cli-home");
         Directory.CreateDirectory(home);
@@ -272,7 +305,8 @@ public sealed class DirectReadCommandTests
             agent = new { enabled = false },
             telemetry = new { enabled = false },
             assemblyLoading = new { installedExtensionsRoot = fixture.InstalledRoot, bypassExtensionCache = true },
-        }));
+            clients = outputFormat is null ? null : new { cli = new { output = new { format = outputFormat } } },
+        }, new JsonSerializerOptions { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull }));
         return home;
     }
 
