@@ -9,8 +9,6 @@ namespace Core.Runtime.Handler;
 
 public sealed class ClientRequestIdHandler : IClientRequestIdHandler
 {
-    internal const string HeaderName = RequestCorrelation.ClientRequestIdHeaderName;
-
     public SendAsyncStep SendAsync => (request, callback, next) =>
     {
         RequestCorrelation.EnsureClientRequestId(request);

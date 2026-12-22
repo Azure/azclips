@@ -18,7 +18,8 @@ using var httpClient = new HttpClient(new SubscriptionHandler());
 AzclipsServiceProvider.OverrideRegistration(services =>
 {
     services.AddSingleton<ISubscriptionService>(sp =>
-        new SubscriptionService(httpClient, sp.GetRequiredService<ILoggingService>()));
+        new SubscriptionService(httpClient, sp.GetRequiredService<ILoggingService>(),
+            sp.GetRequiredService<IUserAgentProvider>()));
     services.AddSingleton<IExtensionLoader>(sp => new BundledExtensionLoader(
         sp.GetRequiredService<ILoggingService>(),
         sp.GetRequiredService<IConfigurationService>(),

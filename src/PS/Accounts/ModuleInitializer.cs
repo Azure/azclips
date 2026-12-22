@@ -3,8 +3,8 @@
 
 using System.Management.Automation;
 using Core.Abstractions;
-using Core.Abstractions.Runtime.Handler;
 using Core.DependencyInjection;
+using Core.Runtime;
 using Core.Telemetry;
 using Microsoft.Azure.Azclips.Cmdlets.Accounts.Telemetry;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,8 +30,13 @@ public class ModuleInitializer : IModuleAssemblyInitializer, IModuleAssemblyClea
             {
                 services.AddSingleton<IArgumentParsingProvider, PSArgumentParsingProvider>();
                 services.AddSingleton<ITelemetryProvider, PSTelemetryProvider>();
-                services.AddSingleton<IUserAgentHandler, PSUserAgentHandler>();
                 services.AddSingleton<IProductVersionProvider, PSVersionProvider>();
+                services.AddSingleton<IUserAgentProvider>(sp =>
+                {
+                    var version = sp.GetRequiredService<IProductVersionProvider>().ProductVersion;
+                    ArgumentNullException.ThrowIfNull(version);
+                    return new UserAgentProvider($"AzurePowershell/{version} {UserAgentProvider.PreviewProduct}");
+                });
             });
             AzclipsServiceProvider.Initialize(
                 new ClientMetadata(ClientType.PowerShell, FirstPartyApplicationId));

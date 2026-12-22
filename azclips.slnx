@@ -49,6 +49,7 @@
     <Project Path="tests/Cmdlets.Compute.Tests/Cmdlets.Compute.Tests.csproj" />
     <Project Path="tests/Cmdlets.Config.Tests/Cmdlets.Config.Tests.csproj" />
     <Project Path="tests/Common/Tests.Common.csproj" />
+    <Project Path="tests/Core.Abstractions.Tests/Core.Abstractions.Tests.csproj" />
     <Project Path="tests/Core.Extensions.Tests/Core.Extensions.Tests.csproj" />
     <Project Path="tests/Core.Telemetry.Tests/Core.Telemetry.Tests.csproj" />
     <Project Path="tests/Core.Authentication.Tests/Core.Authentication.Tests.csproj" />
