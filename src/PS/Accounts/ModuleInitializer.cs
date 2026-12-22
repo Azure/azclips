@@ -4,6 +4,7 @@
 using System.Management.Automation;
 using Core.Abstractions;
 using Core.DependencyInjection;
+using Core.Runtime;
 using Core.Telemetry;
 using Microsoft.Azure.Azclips.Cmdlets.Accounts.Telemetry;
 using Microsoft.Extensions.DependencyInjection;

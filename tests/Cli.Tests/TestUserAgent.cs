@@ -3,6 +3,7 @@
 
 using Core.Abstractions;
 using Core.Authentication;
+using Core.Runtime;
 using Moq;
 
 namespace Cli.Tests;

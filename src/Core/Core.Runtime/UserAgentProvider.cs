@@ -1,7 +1,9 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
-namespace Core.Abstractions;
+using Core.Abstractions;
+
+namespace Core.Runtime;
 
 public sealed class UserAgentProvider(string? userAgent) : IUserAgentProvider
 {
