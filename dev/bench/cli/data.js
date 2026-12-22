@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797917992524,
+  "lastUpdate": 1797983607227,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips Resources CLI Benchmarks": [
@@ -12812,6 +12812,48 @@ window.BENCHMARK_DATA = {
             "range": "± 206560.89342004378"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "zelinwang@microsoft.com",
+            "name": "ZelinWang",
+            "username": "wangzelin007"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "055f2d09e77fc40251e7c87d6f2a4f6bebc7166c",
+          "message": "{Agent} Resolve the agent's package assets from its own folder instead of the working directory (#1603)\n\n**Related command**\n\nNone. This changes how the packaged `azclips-agent` resolves its NuGet\ndependencies.\n\n**Description**\n\nFixes S360 41110235 (CWE-427, uncontrolled search path).\n`Agent/runtimeconfig.template.json` set a relative\n`additionalProbingPaths` entry. The .NET host resolves relative probing\npaths against the current working directory (dotnet/runtime#72571), so\nrunning `azclips-agent` from a directory that contains\n`Extensions/Microsoft.Azure.Azclips.Extensions.Agent/deps/` loaded DLLs\nfrom that directory. The az launchers pin the working directory to the\ninstall folder, so normal use was not affected; a direct run was.\n\n- `stage_agent.ps1` and `stage_agent.sh` now write a deps.json\n`localPath` for every package asset they move into `deps/`. .NET 10\nresolves `localPath` relative to the deps.json folder, independent of\nthe working directory (dotnet/runtime PR #118297). The scripts fail if a\n`localPath` would point outside the CLI root.\n- `Agent/runtimeconfig.template.json` is removed; its only setting was\nthe probing path.\n- The Windows zip, Linux and macOS packaging tests check that every\n`localPath` file exists, and run the agent with `COREHOST_TRACE=1` from\nan empty directory and from a decoy directory, requiring every\ntrusted-platform assembly to be inside the install folder.\n\nNotes:\n- The agent now loads all 56 moved package DLLs from its own `deps/`.\nTwo of them, `Microsoft.Extensions.DependencyInjection.Abstractions` and\n`Microsoft.Extensions.Logging.Abstractions`, now load 10.0.2 (declared\nby the agent) instead of the 10.0.0 copy in the CLI root; the\nAssemblyVersion is 10.0.0.0 for both.\n- Local incremental builds keep the old generated runtimeconfig until\n`obj` is cleaned; CI builds are clean.\n\n**Testing Guide**\n\nBuilt real Windows zip and Linux tarball packages before and after the\nchange. Before: running from a decoy directory put 13 trusted-platform\nentries in the decoy folder. After: 0 entries outside the install folder\nfrom both the empty and the decoy directory. The new packaging checks\nfail on the old package and pass on the new one. Running `azclips-agent\n--agent-mode` from an unrelated directory now loads its assemblies (it\nfailed before with `Could not load file or assembly\n'GitHub.Copilot.SDK'`). macOS was not run; its check is the same as\nLinux.\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-22T23:04:49Z",
+          "tree_id": "a698383478b5388df87e93808cac5212cf3db051",
+          "url": "https://github.com/Azure/azclips/commit/055f2d09e77fc40251e7c87d6f2a4f6bebc7166c"
+        },
+        "date": 1797983607227,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.CLI.ResourceGroupBenchmarks.ListResourceGroups",
+            "value": 6019416.119156928,
+            "unit": "ns",
+            "range": "± 377020.69958890317"
+          },
+          {
+            "name": "Benchmark.CLI.ResourceGroupBenchmarks.CreateResourceGroup",
+            "value": 5308250.101593626,
+            "unit": "ns",
+            "range": "± 271189.6893189171"
+          },
+          {
+            "name": "Benchmark.CLI.ResourceGroupBenchmarks.GetResourceGroup",
+            "value": 5347520.4703053115,
+            "unit": "ns",
+            "range": "± 336002.9842339154"
+          }
+        ]
       }
     ],
     "Azclips Compute CLI Benchmarks": [
@@ -21046,6 +21088,48 @@ window.BENCHMARK_DATA = {
             "range": "± 316330.9981855915"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "zelinwang@microsoft.com",
+            "name": "ZelinWang",
+            "username": "wangzelin007"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "055f2d09e77fc40251e7c87d6f2a4f6bebc7166c",
+          "message": "{Agent} Resolve the agent's package assets from its own folder instead of the working directory (#1603)\n\n**Related command**\n\nNone. This changes how the packaged `azclips-agent` resolves its NuGet\ndependencies.\n\n**Description**\n\nFixes S360 41110235 (CWE-427, uncontrolled search path).\n`Agent/runtimeconfig.template.json` set a relative\n`additionalProbingPaths` entry. The .NET host resolves relative probing\npaths against the current working directory (dotnet/runtime#72571), so\nrunning `azclips-agent` from a directory that contains\n`Extensions/Microsoft.Azure.Azclips.Extensions.Agent/deps/` loaded DLLs\nfrom that directory. The az launchers pin the working directory to the\ninstall folder, so normal use was not affected; a direct run was.\n\n- `stage_agent.ps1` and `stage_agent.sh` now write a deps.json\n`localPath` for every package asset they move into `deps/`. .NET 10\nresolves `localPath` relative to the deps.json folder, independent of\nthe working directory (dotnet/runtime PR #118297). The scripts fail if a\n`localPath` would point outside the CLI root.\n- `Agent/runtimeconfig.template.json` is removed; its only setting was\nthe probing path.\n- The Windows zip, Linux and macOS packaging tests check that every\n`localPath` file exists, and run the agent with `COREHOST_TRACE=1` from\nan empty directory and from a decoy directory, requiring every\ntrusted-platform assembly to be inside the install folder.\n\nNotes:\n- The agent now loads all 56 moved package DLLs from its own `deps/`.\nTwo of them, `Microsoft.Extensions.DependencyInjection.Abstractions` and\n`Microsoft.Extensions.Logging.Abstractions`, now load 10.0.2 (declared\nby the agent) instead of the 10.0.0 copy in the CLI root; the\nAssemblyVersion is 10.0.0.0 for both.\n- Local incremental builds keep the old generated runtimeconfig until\n`obj` is cleaned; CI builds are clean.\n\n**Testing Guide**\n\nBuilt real Windows zip and Linux tarball packages before and after the\nchange. Before: running from a decoy directory put 13 trusted-platform\nentries in the decoy folder. After: 0 entries outside the install folder\nfrom both the empty and the decoy directory. The new packaging checks\nfail on the old package and pass on the new one. Running `azclips-agent\n--agent-mode` from an unrelated directory now loads its assemblies (it\nfailed before with `Could not load file or assembly\n'GitHub.Copilot.SDK'`). macOS was not run; its check is the same as\nLinux.\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-22T23:04:49Z",
+          "tree_id": "a698383478b5388df87e93808cac5212cf3db051",
+          "url": "https://github.com/Azure/azclips/commit/055f2d09e77fc40251e7c87d6f2a4f6bebc7166c"
+        },
+        "date": 1797983607227,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.CLI.VirtualMachineBenchmarks.ListVirtualMachines",
+            "value": 8756132.570436914,
+            "unit": "ns",
+            "range": "± 312707.7008861338"
+          },
+          {
+            "name": "Benchmark.CLI.VirtualMachineBenchmarks.CreateVirtualMachine",
+            "value": 13781425.519104918,
+            "unit": "ns",
+            "range": "± 532824.3412870617"
+          },
+          {
+            "name": "Benchmark.CLI.VirtualMachineBenchmarks.GetVirtualMachine",
+            "value": 8387611.813137495,
+            "unit": "ns",
+            "range": "± 301293.57509975194"
+          }
+        ]
       }
     ],
     "Azclips Managedserviceidentity CLI Benchmarks": [
@@ -28554,6 +28638,90 @@ window.BENCHMARK_DATA = {
             "range": "± 239133.30103518697"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "zelinwang@microsoft.com",
+            "name": "ZelinWang",
+            "username": "wangzelin007"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "055f2d09e77fc40251e7c87d6f2a4f6bebc7166c",
+          "message": "{Agent} Resolve the agent's package assets from its own folder instead of the working directory (#1603)\n\n**Related command**\n\nNone. This changes how the packaged `azclips-agent` resolves its NuGet\ndependencies.\n\n**Description**\n\nFixes S360 41110235 (CWE-427, uncontrolled search path).\n`Agent/runtimeconfig.template.json` set a relative\n`additionalProbingPaths` entry. The .NET host resolves relative probing\npaths against the current working directory (dotnet/runtime#72571), so\nrunning `azclips-agent` from a directory that contains\n`Extensions/Microsoft.Azure.Azclips.Extensions.Agent/deps/` loaded DLLs\nfrom that directory. The az launchers pin the working directory to the\ninstall folder, so normal use was not affected; a direct run was.\n\n- `stage_agent.ps1` and `stage_agent.sh` now write a deps.json\n`localPath` for every package asset they move into `deps/`. .NET 10\nresolves `localPath` relative to the deps.json folder, independent of\nthe working directory (dotnet/runtime PR #118297). The scripts fail if a\n`localPath` would point outside the CLI root.\n- `Agent/runtimeconfig.template.json` is removed; its only setting was\nthe probing path.\n- The Windows zip, Linux and macOS packaging tests check that every\n`localPath` file exists, and run the agent with `COREHOST_TRACE=1` from\nan empty directory and from a decoy directory, requiring every\ntrusted-platform assembly to be inside the install folder.\n\nNotes:\n- The agent now loads all 56 moved package DLLs from its own `deps/`.\nTwo of them, `Microsoft.Extensions.DependencyInjection.Abstractions` and\n`Microsoft.Extensions.Logging.Abstractions`, now load 10.0.2 (declared\nby the agent) instead of the 10.0.0 copy in the CLI root; the\nAssemblyVersion is 10.0.0.0 for both.\n- Local incremental builds keep the old generated runtimeconfig until\n`obj` is cleaned; CI builds are clean.\n\n**Testing Guide**\n\nBuilt real Windows zip and Linux tarball packages before and after the\nchange. Before: running from a decoy directory put 13 trusted-platform\nentries in the decoy folder. After: 0 entries outside the install folder\nfrom both the empty and the decoy directory. The new packaging checks\nfail on the old package and pass on the new one. Running `azclips-agent\n--agent-mode` from an unrelated directory now loads its assemblies (it\nfailed before with `Could not load file or assembly\n'GitHub.Copilot.SDK'`). macOS was not run; its check is the same as\nLinux.\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-22T23:04:49Z",
+          "tree_id": "a698383478b5388df87e93808cac5212cf3db051",
+          "url": "https://github.com/Azure/azclips/commit/055f2d09e77fc40251e7c87d6f2a4f6bebc7166c"
+        },
+        "date": 1797983607227,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.ListFederatedIdentityCredentials",
+            "value": 5290069.810165975,
+            "unit": "ns",
+            "range": "± 569471.8271968893"
+          },
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.CreateFederatedIdentityCredential",
+            "value": 4872900.174134419,
+            "unit": "ns",
+            "range": "± 558214.3442945144"
+          },
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.GetFederatedIdentityCredential",
+            "value": 4762470.513347022,
+            "unit": "ns",
+            "range": "± 503584.8167921689"
+          },
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.UpdateFederatedIdentityCredential",
+            "value": 4979874.016614745,
+            "unit": "ns",
+            "range": "± 517113.1433572549"
+          },
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.DeleteFederatedIdentityCredential",
+            "value": 4326659.492922144,
+            "unit": "ns",
+            "range": "± 550645.3470276742"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.ListUserAssignedIdentities",
+            "value": 5312883.062591584,
+            "unit": "ns",
+            "range": "± 237990.09206636137"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.CreateUserAssignedIdentity",
+            "value": 4915407.845676458,
+            "unit": "ns",
+            "range": "± 214731.0340681435"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.GetUserAssignedIdentity",
+            "value": 4876200.098852972,
+            "unit": "ns",
+            "range": "± 215412.93036743026"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.UpdateUserAssignedIdentity",
+            "value": 4810555.150529815,
+            "unit": "ns",
+            "range": "± 215993.2599391244"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.DeleteUserAssignedIdentity",
+            "value": 4235558.885042735,
+            "unit": "ns",
+            "range": "± 173464.12409236774"
+          }
+        ]
       }
     ],
     "Azclips Keyvault CLI Benchmarks": [
@@ -32514,6 +32682,66 @@ window.BENCHMARK_DATA = {
             "value": 7115578.742487047,
             "unit": "ns",
             "range": "± 342447.9652813236"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "zelinwang@microsoft.com",
+            "name": "ZelinWang",
+            "username": "wangzelin007"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "055f2d09e77fc40251e7c87d6f2a4f6bebc7166c",
+          "message": "{Agent} Resolve the agent's package assets from its own folder instead of the working directory (#1603)\n\n**Related command**\n\nNone. This changes how the packaged `azclips-agent` resolves its NuGet\ndependencies.\n\n**Description**\n\nFixes S360 41110235 (CWE-427, uncontrolled search path).\n`Agent/runtimeconfig.template.json` set a relative\n`additionalProbingPaths` entry. The .NET host resolves relative probing\npaths against the current working directory (dotnet/runtime#72571), so\nrunning `azclips-agent` from a directory that contains\n`Extensions/Microsoft.Azure.Azclips.Extensions.Agent/deps/` loaded DLLs\nfrom that directory. The az launchers pin the working directory to the\ninstall folder, so normal use was not affected; a direct run was.\n\n- `stage_agent.ps1` and `stage_agent.sh` now write a deps.json\n`localPath` for every package asset they move into `deps/`. .NET 10\nresolves `localPath` relative to the deps.json folder, independent of\nthe working directory (dotnet/runtime PR #118297). The scripts fail if a\n`localPath` would point outside the CLI root.\n- `Agent/runtimeconfig.template.json` is removed; its only setting was\nthe probing path.\n- The Windows zip, Linux and macOS packaging tests check that every\n`localPath` file exists, and run the agent with `COREHOST_TRACE=1` from\nan empty directory and from a decoy directory, requiring every\ntrusted-platform assembly to be inside the install folder.\n\nNotes:\n- The agent now loads all 56 moved package DLLs from its own `deps/`.\nTwo of them, `Microsoft.Extensions.DependencyInjection.Abstractions` and\n`Microsoft.Extensions.Logging.Abstractions`, now load 10.0.2 (declared\nby the agent) instead of the 10.0.0 copy in the CLI root; the\nAssemblyVersion is 10.0.0.0 for both.\n- Local incremental builds keep the old generated runtimeconfig until\n`obj` is cleaned; CI builds are clean.\n\n**Testing Guide**\n\nBuilt real Windows zip and Linux tarball packages before and after the\nchange. Before: running from a decoy directory put 13 trusted-platform\nentries in the decoy folder. After: 0 entries outside the install folder\nfrom both the empty and the decoy directory. The new packaging checks\nfail on the old package and pass on the new one. Running `azclips-agent\n--agent-mode` from an unrelated directory now loads its assemblies (it\nfailed before with `Could not load file or assembly\n'GitHub.Copilot.SDK'`). macOS was not run; its check is the same as\nLinux.\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-22T23:04:49Z",
+          "tree_id": "a698383478b5388df87e93808cac5212cf3db051",
+          "url": "https://github.com/Azure/azclips/commit/055f2d09e77fc40251e7c87d6f2a4f6bebc7166c"
+        },
+        "date": 1797983607227,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.SetSecret",
+            "value": 7422638.010360547,
+            "unit": "ns",
+            "range": "± 284151.26746086654"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.GetSecret",
+            "value": 7375787.575328407,
+            "unit": "ns",
+            "range": "± 334475.0919270036"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.ListSecrets",
+            "value": 7987123.095574486,
+            "unit": "ns",
+            "range": "± 397519.91693988023"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.CreateCertificate",
+            "value": 10295825.453255767,
+            "unit": "ns",
+            "range": "± 476279.7843947222"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.GetCertificate",
+            "value": 8139711.766900247,
+            "unit": "ns",
+            "range": "± 346041.92309318756"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.ListCertificates",
+            "value": 8409286.95556015,
+            "unit": "ns",
+            "range": "± 378435.8728187725"
           }
         ]
       }
