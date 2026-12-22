@@ -33,37 +33,10 @@ C#.
   segment count, and its cached positions are not fully updated after swaps;
   it should not be treated as a general, robust path-ordering algorithm.
 
-  **Downstream significance.** This is not just display ordering. Upstream
-  [parent-identity variant creation](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/create-commands-v2.ts#L600-L634)
-  walks path parameters backwards, assuming the last parameter identifies the
-  innermost resource. It uses that order to decide which child names remain
-  explicit when a parent identity is supplied. This does not assign PowerShell
-  positional-binding metadata.
-
-  **Azclips finding and decision (2026-12-22).** Our IR represents this
-  information differently:
-
-  - [`IROperation`](https://github.com/Azure/azclips/blob/0b1250d60553074cf8202ea0e9c4a6af808197f8/toolkit/packages/ir/src/operation.ts#L457-L469)
-    separates `pathParameters`, `queryParameters`, and `headerParameters`;
-    it has no equivalent combined `operation.parameters` array.
-  - [`IRCommand.parameters`](https://github.com/Azure/azclips/blob/0b1250d60553074cf8202ea0e9c4a6af808197f8/toolkit/packages/ir/src/command.ts#L606-L623)
-    is the combined processor parameter surface in emission order, not a
-    resource-hierarchy contract.
-  - Shared [`buildPath()`](https://github.com/Azure/azclips/blob/0b1250d60553074cf8202ea0e9c4a6af808197f8/toolkit/packages/transformers/src/create-command-step.ts#L571-L616)
-    already emits literal and parameter segments in URL-placeholder order.
-    Each parameter segment's
-    [`IRCommandUriSegment.parameter`](https://github.com/Azure/azclips/blob/0b1250d60553074cf8202ea0e9c4a6af808197f8/toolkit/packages/ir/src/command.ts#L259-L262)
-    references the projected command parameter's unique `name`, allowing lookup
-    in `IRCommand.parameters` without relying on its array index.
-
-  **Decision: reuse the shared ordered path representation; do not port the
-  parameter-array reorder into the PS transformer.** Future parent/child
-  identity analysis should walk those segments, resolve their parameter
-  references, and retain the surrounding literals for resource hierarchy.
-  No reordering of canonical operation or command parameter arrays, or new
-  linking field, is needed for that purpose. This is not a claim that #805
-  implements identity binding. PowerShell positions, if supported, remain
-  explicit per-set metadata rather than being inferred from array order.
+  **Azclips decision: reuse, do not port.** [`buildPath()`](https://github.com/Azure/azclips/blob/0b1250d60553074cf8202ea0e9c4a6af808197f8/toolkit/packages/transformers/src/create-command-step.ts#L571-L616)
+  already emits URL-ordered segments linked to command parameters by unique
+  name. Use them for future identity analysis instead of reordering parameter
+  arrays or adding a linking field. PS positions remain explicit metadata.
 
 - **Create separate header schemas for responses without body schemas**
   ([lines 72-130](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-m4-model.ts#L72-L130)) --Should Skip
@@ -206,53 +179,16 @@ The `tweakModelPlugin()` entry point initializes `ModelState<PwshModel>`, runs
    comment discussing filename parameters, this code only records the named
    stream annotation and does not create a filename parameter itself.
 
-   **Verified findings (2026-12-22).** A search across every tracked upstream
-   file, without extension filters, found one active writer and one active
-   reader of `isNamedStream`. The reader is the
-   [C# naming pass](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/cs-namer-v2.ts#L45-L54),
-   which calculates `language.csharp.namedStreamPropertyName`. That second
-   field has no active reader in the pinned repository. The other matches
-   are commented-out code; case-insensitive and alternate-separator searches
-   found no additional uses.
+   **Verified finding.** `isNamedStream` only feeds
+   [`namedStreamPropertyName`](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/cs-namer-v2.ts#L45-L54),
+   which has no active reader. The real
+   [Speech Transcription multipart body](https://github.com/Azure/azure-rest-api-specs/blob/935d016fdc868bf6137c5c0935e11f88b9956f65/specification/cognitiveservices/data-plane/SpeechTranscription/routes.tsp#L13-L26)
+   is dropped by the [TypeSpec adapter](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/packages/typespec-powershell/src/convertor/convertor.ts#L240-L253).
+   Separately forcing the flag in a diagnostic input produced byte-identical
+   cmdlet C# and no filename parameter.
 
-   Two execution checks distinguish the real TypeSpec path from a deliberately
-   marked diagnostic input:
-
-   1. **Real multipart operation.** Compiled the complete
-      [Speech Transcription service](https://github.com/Azure/azure-rest-api-specs/blob/935d016fdc868bf6137c5c0935e11f88b9956f65/specification/cognitiveservices/data-plane/SpeechTranscription/main.tsp)
-      and ran its
-      [`transcribe` operation](https://github.com/Azure/azure-rest-api-specs/blob/935d016fdc868bf6137c5c0935e11f88b9956f65/specification/cognitiveservices/data-plane/SpeechTranscription/routes.tsp#L13-L26)
-      through the pinned upstream adapter, all eight transforms, and both
-      generators. Used TypeSpec 1.18.0 / Azure TypeSpec 0.74.0 and the required
-      `no-inline: InnerError` directive; compilation had no TypeSpec diagnostics.
-      The operation has `definition` and binary `audio`
-      [multipart parts](https://github.com/Azure/azure-rest-api-specs/blob/935d016fdc868bf6137c5c0935e11f88b9956f65/specification/cognitiveservices/data-plane/SpeechTranscription/models.tsp#L152-L160).
-      However, the [TypeSpec adapter](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/packages/typespec-powershell/src/convertor/convertor.ts#L240-L253)
-      only creates a body parameter for `bodyKind === "single"` and hardcodes
-      request media-type metadata to JSON. This multipart body was omitted,
-      the flag was not set, and the generated command exposed only `Endpoint`
-      as its service-specific public parameter, not `Audio` or `Definition`.
-   2. **Controlled flag comparison.** Created an intermediate model with an
-      object-schema multipart body containing a binary `document` property.
-      The current non-object filter did not mark it. Compared generation
-      without the flag against generation with `isNamedStream = true`
-      explicitly injected after model preparation. Both produced a `Body`
-      parameter of type `IUploadRequest` in the unexpanded variant and a
-      `Document` parameter of type `System.IO.Stream` in the expanded variant.
-      The marked input acquired `namedStreamPropertyName = "DocumentFilename"`
-      metadata, but neither run generated a filename parameter. Complete
-      generated cmdlet C# sources were byte-for-byte identical. The forced
-      flag was diagnostic, not evidence that a real TypeSpec command naturally
-      reaches this annotation.
-
-   These checks verified source generation only: no generated module was
-   compiled and no service request or multipart serialization was exercised.
-
-   **Azclips decision: skip this annotation.** Do not port `isNamedStream` or
-   `namedStreamPropertyName` into the PS transformer. Ordinary binary handling
-   explains the stream parameter; the flag adds no demonstrated parameter
-   behavior. This does not reject multipart upload support, which remains a
-   separate shared request/serialization and host-adapter concern.
+   **Azclips decision: skip these annotations.** Multipart upload support
+   remains a separate shared/adapter concern.
 
 - **Annotate polymorphism** ([lines 263-281](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-model.ts#L263-L281))
 

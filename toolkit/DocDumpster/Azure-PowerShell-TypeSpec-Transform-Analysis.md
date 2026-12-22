@@ -155,7 +155,7 @@ Source: [pass order and implementation][m4].
 
 | ID | Actual upstream behavior | Azclips recommendation / coverage |
 | --- | --- | --- |
-| T1.1 | Reorders `operation.parameters` against the first request's URL path, using serialized placeholder names. | **Reuse shared; do not port the reorder.** `buildPath()` already emits ordered URI segments whose parameter references resolve by unique name to `IRCommand.parameters`. Future parent/child identity analysis should consume those segments and surrounding literals, not reorder canonical operation or command parameter arrays or add another linking field. See the reviewed reorder decision in the [existing notes](./Autorest_PowerShell_transformers.md). PS positions remain explicit per-set metadata, not an array-order binding rule. |
+| T1.1 | Reorders `operation.parameters` against the first request's URL path, using serialized placeholder names. | **Reuse shared.** Use `buildPath()`'s ordered segments and unique command-parameter references for future identity logic. No array reorder or new linking field; PS positions stay explicit. |
 | T1.2 | Creates a separate header schema for responses without a body schema, storing it in response metadata. | **Skip** this synthetic wire-model change. **Shared/Adapter** for header-aware output: retain canonical response headers and explicitly decide the public result shape. |
 | T1.3 | Copies missing API versions onto dictionary schemas; marks certain unversioned dictionary parents skippable. | **Skip.** An M3/M4 generator representation workaround, not a PowerShell command behavior. |
 | T1.4 | Removes narrowly matched Modeler Four-generated array/dictionary descriptions. | **Skip** the regex cleanup. Preserve source docs; derive PS help from those docs and explicit overrides. |
@@ -173,7 +173,7 @@ Sources: [service/identity/inheritance/header work][model],
 | T2.2 | Marks object response schemas as return objects. | **Shared.** Read canonical command response/surface types; no second reachability flag is needed solely for PS. |
 | T2.3 | Removes duplicate inherited properties, using wire names and limited schema comparisons; conflicting object schemas fail. | **Shared.** Preserve inherited references/overrides in IR and validate there. Do not repair shared models after command generation. |
 | T2.4 | Merges response headers into object response models as Header or HeaderAndBody properties, except in storage-pipeline mode. | **Skip** merging headers into wire body models. **Design/Adapter** for compatibility output wrappers or enrichment when legacy output actually requires it. |
-| T2.5 | Marks selected multipart binary body members as named streams. | **Skip the legacy annotation.** `isNamedStream` only feeds `namedStreamPropertyName`, which has no active consumer in the pinned repository. A controlled flag comparison produced byte-identical cmdlet C#; a real TypeSpec multipart operation lost its body earlier in the upstream adapter. See the execution findings in the [existing notes](./Autorest_PowerShell_transformers.md). Multipart support remains a separate **Shared/Adapter** concern using canonical part/filename/encoding facts, not these annotations or parameter spelling. |
+| T2.5 | Marks selected multipart binary body members as named streams. | **Skip.** The flag only produces unused filename-property metadata; generated parameters are unchanged. Multipart support remains a separate **Shared/Adapter** concern. |
 | T2.6 | Records discriminator roots, descendants, and discriminator values. | **Shared.** The TypeSpec emitter/IR already retain polymorphism. PS can consume it; it must not rebuild the schema hierarchy. |
 | T2.7 | Treats required constants and one-value choices as fixed values, and marks certain single-value sealed enums skippable; optional uses prevent skipping the shared enum. | **Design.** Distinguish true spec literals from a one-value enum. Preserve the enum by default; an explicit omit-single-value-enum policy must supply the wire value and preserve optionality. Do not equate omission with `ValidateSet` or remove a shared enum model from PS. |
 
@@ -481,8 +481,7 @@ by [Azure/CLIPS#1277][issue1277] or #805's current tests.
 - Executed the pinned upstream TypeSpec adapter, transforms, and generators
   for Speech Transcription `transcribe`, plus a controlled binary-property
   comparison with and without a diagnostically forced named-stream flag.
-  The existing notes record the inputs, configuration, generated parameter
-  shapes, and limits of those checks.
+  The existing notes summarize the findings.
 - Validated local links, reference definitions, pinned upstream file/line
   anchors, and T1-T8 inventory coverage; `git diff --check` passed.
 - Documentation only: no transformer code changed. Apart from the isolated
