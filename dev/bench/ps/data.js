@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797911432382,
+  "lastUpdate": 1797917992524,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips Compute PS Benchmarks": [
@@ -8190,6 +8190,48 @@ window.BENCHMARK_DATA = {
             "value": 5065863.250958241,
             "unit": "ns",
             "range": "± 234559.55603752864"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ethanlawrie@microsoft.com",
+            "name": "Ethan-Lawrie-Dev",
+            "username": "Ethan-Lawrie-Dev"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c32f64180a294b9583b6993f1fa4c2067c3e9444",
+          "message": "{Auth} Add User-Agent headers to subscription discovery requests (#1597)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n- `az login`\n- `Connect-AzAccount`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\nCloses #1583\n\nSubscription discovery bypasses the command HTTP pipeline, so its ARM\nrequests had no surface-specific `User-Agent`, preventing accurate\ntelemetry attribution.\n\nA shared provider and helper now apply the same User-Agent to both\npaths, replacing the separate CLI, PowerShell and default handlers.\nOther hosts, including agent mode and TUI, still send none.\nAuthentication and transport behaviour are unchanged.\n\nA separate pipeline for discovery was avoided, as login needs the new\naccess token before the target profile exists.\n\nInspired by #1584 from @adityakumar027. Thanks for identifying the root\ncause and contributing the initial fix!\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\nRun locally from the repository root; all passed with no failures or\nskips:\n\n```powershell\n# 11 passed\ndotnet test tests\\Core.Abstractions.Tests\\Core.Abstractions.Tests.csproj --verbosity minimal\n# 40 passed\ndotnet test tests\\Cli.Tests\\Cli.Tests.csproj --filter \"FullyQualifiedName~UserAgentHandlerTests|FullyQualifiedName~ClientRequestIdHandlerTests|FullyQualifiedName~SubscriptionServiceLookupTests|FullyQualifiedName~SubscriptionServiceTenantResolutionTests\" --verbosity minimal\n# 59 passed\ndotnet test tests\\Cmdlets.Accounts.Tests\\Cmdlets.Accounts.Tests.csproj --verbosity minimal\n```\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\nNone (internal {Auth} telemetry header fix).\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-22T04:55:02Z",
+          "tree_id": "9a9739a4aed6c74e165be6e60284ce5ce4745472",
+          "url": "https://github.com/Azure/azclips/commit/c32f64180a294b9583b6993f1fa4c2067c3e9444"
+        },
+        "date": 1797917992524,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.ListVirtualMachines",
+            "value": 5200239.0233823825,
+            "unit": "ns",
+            "range": "± 208178.174689155"
+          },
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.CreateVirtualMachine",
+            "value": 10306149.722675366,
+            "unit": "ns",
+            "range": "± 483933.52227938786"
+          },
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.GetVirtualMachine",
+            "value": 4808283.990130916,
+            "unit": "ns",
+            "range": "± 176140.0412891154"
           }
         ]
       }
@@ -20710,6 +20752,48 @@ window.BENCHMARK_DATA = {
             "range": "± 241054.0391553031"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ethanlawrie@microsoft.com",
+            "name": "Ethan-Lawrie-Dev",
+            "username": "Ethan-Lawrie-Dev"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c32f64180a294b9583b6993f1fa4c2067c3e9444",
+          "message": "{Auth} Add User-Agent headers to subscription discovery requests (#1597)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n- `az login`\n- `Connect-AzAccount`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\nCloses #1583\n\nSubscription discovery bypasses the command HTTP pipeline, so its ARM\nrequests had no surface-specific `User-Agent`, preventing accurate\ntelemetry attribution.\n\nA shared provider and helper now apply the same User-Agent to both\npaths, replacing the separate CLI, PowerShell and default handlers.\nOther hosts, including agent mode and TUI, still send none.\nAuthentication and transport behaviour are unchanged.\n\nA separate pipeline for discovery was avoided, as login needs the new\naccess token before the target profile exists.\n\nInspired by #1584 from @adityakumar027. Thanks for identifying the root\ncause and contributing the initial fix!\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\nRun locally from the repository root; all passed with no failures or\nskips:\n\n```powershell\n# 11 passed\ndotnet test tests\\Core.Abstractions.Tests\\Core.Abstractions.Tests.csproj --verbosity minimal\n# 40 passed\ndotnet test tests\\Cli.Tests\\Cli.Tests.csproj --filter \"FullyQualifiedName~UserAgentHandlerTests|FullyQualifiedName~ClientRequestIdHandlerTests|FullyQualifiedName~SubscriptionServiceLookupTests|FullyQualifiedName~SubscriptionServiceTenantResolutionTests\" --verbosity minimal\n# 59 passed\ndotnet test tests\\Cmdlets.Accounts.Tests\\Cmdlets.Accounts.Tests.csproj --verbosity minimal\n```\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\nNone (internal {Auth} telemetry header fix).\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-22T04:55:02Z",
+          "tree_id": "9a9739a4aed6c74e165be6e60284ce5ce4745472",
+          "url": "https://github.com/Azure/azclips/commit/c32f64180a294b9583b6993f1fa4c2067c3e9444"
+        },
+        "date": 1797917992524,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.ListResourceGroups",
+            "value": 3439440.410775428,
+            "unit": "ns",
+            "range": "± 228437.84139175425"
+          },
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.CreateResourceGroup",
+            "value": 3078489.4267110843,
+            "unit": "ns",
+            "range": "± 204446.93572410394"
+          },
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.GetResourceGroup",
+            "value": 2949876.3980229977,
+            "unit": "ns",
+            "range": "± 191339.90936354906"
+          }
+        ]
       }
     ],
     "Azclips Managedserviceidentity PS Benchmarks": [
@@ -28134,6 +28218,90 @@ window.BENCHMARK_DATA = {
             "range": "± 175250.91089203267"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ethanlawrie@microsoft.com",
+            "name": "Ethan-Lawrie-Dev",
+            "username": "Ethan-Lawrie-Dev"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c32f64180a294b9583b6993f1fa4c2067c3e9444",
+          "message": "{Auth} Add User-Agent headers to subscription discovery requests (#1597)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n- `az login`\n- `Connect-AzAccount`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\nCloses #1583\n\nSubscription discovery bypasses the command HTTP pipeline, so its ARM\nrequests had no surface-specific `User-Agent`, preventing accurate\ntelemetry attribution.\n\nA shared provider and helper now apply the same User-Agent to both\npaths, replacing the separate CLI, PowerShell and default handlers.\nOther hosts, including agent mode and TUI, still send none.\nAuthentication and transport behaviour are unchanged.\n\nA separate pipeline for discovery was avoided, as login needs the new\naccess token before the target profile exists.\n\nInspired by #1584 from @adityakumar027. Thanks for identifying the root\ncause and contributing the initial fix!\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\nRun locally from the repository root; all passed with no failures or\nskips:\n\n```powershell\n# 11 passed\ndotnet test tests\\Core.Abstractions.Tests\\Core.Abstractions.Tests.csproj --verbosity minimal\n# 40 passed\ndotnet test tests\\Cli.Tests\\Cli.Tests.csproj --filter \"FullyQualifiedName~UserAgentHandlerTests|FullyQualifiedName~ClientRequestIdHandlerTests|FullyQualifiedName~SubscriptionServiceLookupTests|FullyQualifiedName~SubscriptionServiceTenantResolutionTests\" --verbosity minimal\n# 59 passed\ndotnet test tests\\Cmdlets.Accounts.Tests\\Cmdlets.Accounts.Tests.csproj --verbosity minimal\n```\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\nNone (internal {Auth} telemetry header fix).\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-22T04:55:02Z",
+          "tree_id": "9a9739a4aed6c74e165be6e60284ce5ce4745472",
+          "url": "https://github.com/Azure/azclips/commit/c32f64180a294b9583b6993f1fa4c2067c3e9444"
+        },
+        "date": 1797917992524,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.ListFederatedIdentityCredentials",
+            "value": 3078310.6024096385,
+            "unit": "ns",
+            "range": "± 165222.68932490583"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.CreateFederatedIdentityCredential",
+            "value": 2673633.2361809043,
+            "unit": "ns",
+            "range": "± 143643.79228690275"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.GetFederatedIdentityCredential",
+            "value": 2648172.131,
+            "unit": "ns",
+            "range": "± 154739.4330799255"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.UpdateFederatedIdentityCredential",
+            "value": 2900959.2337011034,
+            "unit": "ns",
+            "range": "± 179254.524356793"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.DeleteFederatedIdentityCredential",
+            "value": 2149232.473,
+            "unit": "ns",
+            "range": "± 145854.96973557275"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.ListUserAssignedIdentities",
+            "value": 3137084.9119004617,
+            "unit": "ns",
+            "range": "± 174751.58387833968"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.CreateUserAssignedIdentity",
+            "value": 2763698.3234468936,
+            "unit": "ns",
+            "range": "± 139989.43309953503"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.GetUserAssignedIdentity",
+            "value": 2684625.359719439,
+            "unit": "ns",
+            "range": "± 151026.48942237842"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.UpdateUserAssignedIdentity",
+            "value": 2618262.032704655,
+            "unit": "ns",
+            "range": "± 148402.81968032065"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.DeleteUserAssignedIdentity",
+            "value": 2154394.9612527606,
+            "unit": "ns",
+            "range": "± 139724.65657598237"
+          }
+        ]
       }
     ],
     "Azclips Keyvault PS Benchmarks": [
@@ -32034,6 +32202,66 @@ window.BENCHMARK_DATA = {
             "value": 4327310.890455095,
             "unit": "ns",
             "range": "± 230948.49363278982"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "ethanlawrie@microsoft.com",
+            "name": "Ethan-Lawrie-Dev",
+            "username": "Ethan-Lawrie-Dev"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c32f64180a294b9583b6993f1fa4c2067c3e9444",
+          "message": "{Auth} Add User-Agent headers to subscription discovery requests (#1597)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n- `az login`\n- `Connect-AzAccount`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\nCloses #1583\n\nSubscription discovery bypasses the command HTTP pipeline, so its ARM\nrequests had no surface-specific `User-Agent`, preventing accurate\ntelemetry attribution.\n\nA shared provider and helper now apply the same User-Agent to both\npaths, replacing the separate CLI, PowerShell and default handlers.\nOther hosts, including agent mode and TUI, still send none.\nAuthentication and transport behaviour are unchanged.\n\nA separate pipeline for discovery was avoided, as login needs the new\naccess token before the target profile exists.\n\nInspired by #1584 from @adityakumar027. Thanks for identifying the root\ncause and contributing the initial fix!\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\nRun locally from the repository root; all passed with no failures or\nskips:\n\n```powershell\n# 11 passed\ndotnet test tests\\Core.Abstractions.Tests\\Core.Abstractions.Tests.csproj --verbosity minimal\n# 40 passed\ndotnet test tests\\Cli.Tests\\Cli.Tests.csproj --filter \"FullyQualifiedName~UserAgentHandlerTests|FullyQualifiedName~ClientRequestIdHandlerTests|FullyQualifiedName~SubscriptionServiceLookupTests|FullyQualifiedName~SubscriptionServiceTenantResolutionTests\" --verbosity minimal\n# 59 passed\ndotnet test tests\\Cmdlets.Accounts.Tests\\Cmdlets.Accounts.Tests.csproj --verbosity minimal\n```\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\nNone (internal {Auth} telemetry header fix).\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.",
+          "timestamp": "2026-12-22T04:55:02Z",
+          "tree_id": "9a9739a4aed6c74e165be6e60284ce5ce4745472",
+          "url": "https://github.com/Azure/azclips/commit/c32f64180a294b9583b6993f1fa4c2067c3e9444"
+        },
+        "date": 1797917992524,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.SetSecret",
+            "value": 3824760.949190283,
+            "unit": "ns",
+            "range": "± 186082.75244457554"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.GetSecret",
+            "value": 3728629.5181195894,
+            "unit": "ns",
+            "range": "± 182783.09602421595"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.ListSecrets",
+            "value": 4172199.4615616826,
+            "unit": "ns",
+            "range": "± 209573.34943078822"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.CreateCertificate",
+            "value": 6223271.340186348,
+            "unit": "ns",
+            "range": "± 233321.10253341816"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.GetCertificate",
+            "value": 4357649.551759203,
+            "unit": "ns",
+            "range": "± 186329.0482970228"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.ListCertificates",
+            "value": 4257167.566518399,
+            "unit": "ns",
+            "range": "± 216745.41568815926"
           }
         ]
       }
