@@ -30,12 +30,8 @@ public static class AgentLauncher
         var psi = new ProcessStartInfo
         {
             FileName = agentExe,
-            // Set the working directory to the agent exe's own directory so relative
-            // additionalProbingPaths in azclips-agent.runtimeconfig.json resolve correctly.
-            // .NET resolves those at CLR startup, before any managed code runs, relative to
-            // the working directory rather than the exe location — so it must be set here
-            // and cannot be corrected from inside the agent. The user's real cwd is
-            // forwarded via AZCLIPS_CALLER_CWD below.
+            // Run the agent from its own directory. The user's real cwd is forwarded
+            // via AZCLIPS_CALLER_CWD below.
             WorkingDirectory = Path.GetDirectoryName(agentExe)!,
             // Inherit stdio so streaming tokens, the y/n prompt, and device-code links all
             // show live in the user's terminal.
@@ -86,8 +82,8 @@ public static class AgentLauncher
         foreach (var candidate in new[]
         {
             // Packaged layout: azclips-agent.exe lives next to az.exe (hybrid
-            // layout — see stage_agent). The two share the runtime pack + all
-            // shared NuGet dlls; agent-only deps + prompts + copilot native
+            // layout — see stage_agent). The two share the runtime pack and
+            // project dlls; agent package dlls + prompts + copilot native
             // live under Extensions/Microsoft.Azure.Azclips.Extensions.Agent/.
             Path.Combine(baseDir, "azclips-agent.exe"),
             Path.Combine(baseDir, "azclips-agent"),

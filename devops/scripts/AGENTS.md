@@ -200,9 +200,14 @@ REPO_ROOT="${REPO_ROOT:-$(cd "$PACKAGING_ROOT/../../.." && pwd)}"
 
 Some steps ship as matched `.ps1` + `.sh` implementations:
 
-- `stage_agent.ps1` / `stage_agent.sh` — step 6 removes a DLL from the Agent extension
+- `stage_agent.ps1` / `stage_agent.sh` — step 5 writes a `localPath` into `azclips-agent.deps.json`
+  for each package DLL it moves under `deps/`. The .NET 10 host resolves `localPath` relative to the
+  deps.json directory, so the subprocess does not depend on the working directory; the agent has no
+  `additionalProbingPaths`. The Windows, Linux and macOS package tests run `azclips-agent` with
+  `COREHOST_TRACE` from other working directories and check its trusted platform assemblies.
+  Step 6 removes a DLL from the Agent extension
   top level only when the CLI root has a byte-identical copy. A copy under `deps/` does not
-  count: `deps/` is probed only by the `azclips-agent` subprocess, while `az agent tool ...`
+  count: `deps/` is used only by the `azclips-agent` subprocess, while `az agent tool ...`
   loads through the CLI extension loader, which resolves from the extension top level and
   then the CLI root.
 - `inject_builtin_extensions.ps1` / `inject_builtin_extensions.sh` — also copies each bundled
