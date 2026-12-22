@@ -10,7 +10,8 @@ Swagger pipeline wiring and the alternate C# SDK pipeline are out of scope.
 This is a **new analysis and proposal**, separate from the existing
 [AutoRest PowerShell transformer notes](./Autorest_PowerShell_transformers.md).
 Those notes provide detailed background on five underlying implementations;
-only their source citations have been converted to pinned GitHub links.
+their source citations have been converted to pinned GitHub links, and the
+reorder section now records the reviewed Azclips finding and reuse decision.
 This document establishes the TypeSpec execution sequence from
 pinned upstream sources, assesses all eight called transforms, and makes its own
 recommendations; informal skip annotations in the older notes are not decisions
@@ -153,7 +154,7 @@ Source: [pass order and implementation][m4].
 
 | ID | Actual upstream behavior | Azclips recommendation / coverage |
 | --- | --- | --- |
-| T1.1 | Reorders `operation.parameters` against the first request's URL path, using serialized placeholder names. | **Shared.** Commands already have ordered URI segments. If PS positional parameters are desired, assign explicit per-set `position` metadata; do not make array order a binding rule. |
+| T1.1 | Reorders `operation.parameters` against the first request's URL path, using serialized placeholder names. | **Reuse shared; do not port the reorder.** `buildPath()` already emits ordered URI segments whose parameter references resolve by unique name to `IRCommand.parameters`. Future parent/child identity analysis should consume those segments and surrounding literals, not reorder canonical operation or command parameter arrays or add another linking field. See the reviewed reorder decision in the [existing notes](./Autorest_PowerShell_transformers.md). PS positions remain explicit per-set metadata, not an array-order binding rule. |
 | T1.2 | Creates a separate header schema for responses without a body schema, storing it in response metadata. | **Skip** this synthetic wire-model change. **Shared/Adapter** for header-aware output: retain canonical response headers and explicitly decide the public result shape. |
 | T1.3 | Copies missing API versions onto dictionary schemas; marks certain unversioned dictionary parents skippable. | **Skip.** An M3/M4 generator representation workaround, not a PowerShell command behavior. |
 | T1.4 | Removes narrowly matched Modeler Four-generated array/dictionary descriptions. | **Skip** the regex cleanup. Preserve source docs; derive PS help from those docs and explicit overrides. |
@@ -472,8 +473,9 @@ by [Azure/CLIPS#1277][issue1277] or #805's current tests.
   every registered plugin as proof of execution.
 - Compared recommendations to current Azclips source and dialect contracts.
 - Preserved the existing AutoRest analysis text, converted its source citations
-  to pinned GitHub links, and linked it as background; this document is a separate
-  TypeSpec analysis and behavior proposal.
+  to pinned GitHub links, and added the reviewed Azclips finding and decision
+  under parameter reordering. Linked those notes as background; this document
+  remains a separate TypeSpec analysis and behavior proposal.
 - Validated local links, reference definitions, pinned upstream file/line
   anchors, and T1-T8 inventory coverage; `git diff --check` passed.
 - Documentation only: no transformer code changed, no upstream generation or

@@ -33,6 +33,38 @@ C#.
   segment count, and its cached positions are not fully updated after swaps;
   it should not be treated as a general, robust path-ordering algorithm.
 
+  **Downstream significance.** This is not just display ordering. Upstream
+  [parent-identity variant creation](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/create-commands-v2.ts#L600-L634)
+  walks path parameters backwards, assuming the last parameter identifies the
+  innermost resource. It uses that order to decide which child names remain
+  explicit when a parent identity is supplied. This does not assign PowerShell
+  positional-binding metadata.
+
+  **Azclips finding and decision (2026-12-22).** Our IR represents this
+  information differently:
+
+  - [`IROperation`](https://github.com/Azure/azclips/blob/0b1250d60553074cf8202ea0e9c4a6af808197f8/toolkit/packages/ir/src/operation.ts#L457-L469)
+    separates `pathParameters`, `queryParameters`, and `headerParameters`;
+    it has no equivalent combined `operation.parameters` array.
+  - [`IRCommand.parameters`](https://github.com/Azure/azclips/blob/0b1250d60553074cf8202ea0e9c4a6af808197f8/toolkit/packages/ir/src/command.ts#L606-L623)
+    is the combined processor parameter surface in emission order, not a
+    resource-hierarchy contract.
+  - Shared [`buildPath()`](https://github.com/Azure/azclips/blob/0b1250d60553074cf8202ea0e9c4a6af808197f8/toolkit/packages/transformers/src/create-command-step.ts#L571-L616)
+    already emits literal and parameter segments in URL-placeholder order.
+    Each parameter segment's
+    [`IRCommandUriSegment.parameter`](https://github.com/Azure/azclips/blob/0b1250d60553074cf8202ea0e9c4a6af808197f8/toolkit/packages/ir/src/command.ts#L259-L262)
+    references the projected command parameter's unique `name`, allowing lookup
+    in `IRCommand.parameters` without relying on its array index.
+
+  **Decision: reuse the shared ordered path representation; do not port the
+  parameter-array reorder into the PS transformer.** Future parent/child
+  identity analysis should walk those segments, resolve their parameter
+  references, and retain the surrounding literals for resource hierarchy.
+  No reordering of canonical operation or command parameter arrays, or new
+  linking field, is needed for that purpose. This is not a claim that #805
+  implements identity binding. PowerShell positions, if supported, remain
+  explicit per-set metadata rather than being inferred from array order.
+
 - **Create separate header schemas for responses without body schemas**
   ([lines 72-130](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-m4-model.ts#L72-L130)) --Should Skip
 
