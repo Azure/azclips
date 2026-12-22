@@ -52,7 +52,7 @@ public sealed class ConsoleAgentRenderer : IAgentRenderer
         lock (_gate)
         {
             BeginOutput();
-            Console.Write(chunk);
+            Console.Write(AgentEventStyle.MaskControlCharacters(chunk));
             _lastWasText = true;
             EndOutput();
         }
@@ -185,7 +185,8 @@ public sealed class ConsoleAgentRenderer : IAgentRenderer
 
     // args JSON → one "key: value" line per top-level field, indented. Falls back
     // to raw indented text if the args aren't a JSON object (some tools pass a
-    // bare string). Values are Spectre-escaped and wrap to the console width.
+    // bare string). Keys and values show control characters in caret notation,
+    // are Spectre-escaped and wrap to the console width.
     private static void WriteArgsIndented(string argsJson)
     {
         if (string.IsNullOrWhiteSpace(argsJson))
@@ -200,7 +201,9 @@ public sealed class ConsoleAgentRenderer : IAgentRenderer
                     var v = p.Value.ValueKind == JsonValueKind.String
                         ? p.Value.GetString() ?? string.Empty
                         : p.Value.ToString();
-                    AnsiConsole.MarkupLine($"    [grey]{Markup.Escape(p.Name)}:[/] {Markup.Escape(v)}");
+                    var name = AgentEventStyle.MaskControlCharacters(p.Name);
+                    var value = AgentEventStyle.MaskControlCharacters(v);
+                    AnsiConsole.MarkupLine($"    [grey]{Markup.Escape(name)}:[/] {Markup.Escape(value)}");
                 }
                 return;
             }
@@ -217,14 +220,15 @@ public sealed class ConsoleAgentRenderer : IAgentRenderer
         WriteOutputIndented(argsJson);
     }
 
-    // Multi-line tool output, each line indented under the event. Spectre wraps
-    // long lines to the console width instead of hard-cutting mid-token.
+    // Multi-line tool output, each line indented under the event, with control
+    // characters in caret notation. Spectre wraps long lines to the console width
+    // instead of hard-cutting mid-token.
     private static void WriteOutputIndented(string output)
     {
         if (string.IsNullOrEmpty(output))
             return;
         foreach (var line in output.Split('\n'))
-            AnsiConsole.MarkupLine($"    {Markup.Escape(line.TrimEnd('\r'))}");
+            AnsiConsole.MarkupLine($"    {Markup.Escape(AgentEventStyle.MaskControlCharacters(line.TrimEnd('\r')))}");
     }
 
     public void OnSpinnerFrame(string frame, string verb)

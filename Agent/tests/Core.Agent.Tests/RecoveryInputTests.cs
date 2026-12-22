@@ -46,8 +46,8 @@ public class RecoveryInputTests
         var manual = automatic with { Trigger = RecoveryTrigger.Manual };
 
         Assert.Equal(
-            AgentModeEntry.BuildFirstPrompt(automatic.FailedCommand, automatic.ErrorText, AgentFlavor.AzureCli),
-            AgentModeEntry.BuildFirstPrompt(manual.FailedCommand, manual.ErrorText, AgentFlavor.AzureCli));
+            AgentModeEntry.BuildFirstPrompt(automatic.FailedCommand, automatic.ErrorText, AgentFlavor.AzureCli, "0123456789abcdef"),
+            AgentModeEntry.BuildFirstPrompt(manual.FailedCommand, manual.ErrorText, AgentFlavor.AzureCli, "0123456789abcdef"));
         Assert.Equal(
             RecoverySessionSettings.Resolve(options, automatic.Trigger).SessionStyle,
             RecoverySessionSettings.Resolve(options, manual.Trigger).SessionStyle);
