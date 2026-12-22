@@ -17,7 +17,7 @@ internal static class SelectionResolver
             && !string.Equals(selection.Product, "PS", StringComparison.OrdinalIgnoreCase))
         {
             throw new BenchmarkSelectionException(
-                $"Unknown product '{selection.Product}'. Use CLI, PS, STARTUP, or ALL.");
+                $"Unknown product '{selection.Product}'. Use CLI, PS, STARTUP, LOGIN, or ALL.");
         }
 
         var extensions = catalog

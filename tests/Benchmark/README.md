@@ -22,6 +22,9 @@ dotnet run -c Release --project tests\Benchmark\Benchmark.csproj
 
 # Process startup: a separate suite, not included above
 dotnet run -c Release --project tests\Benchmark\Benchmark.csproj -- --product STARTUP
+
+# Login client time (KR2.1): a separate suite, not included above
+dotnet run -c Release --project tests\Benchmark\Benchmark.csproj -- --product LOGIN
 ```
 
 
@@ -35,6 +38,7 @@ successive runs, so the full suite takes hours locally. Use the options below to
 | `--extension <name>` | Select an extension, such as `Resources`, `Compute`, `ManagedServiceIdentity`, or `KeyVault`; defaults to all |
 | `--product CLI\|PS\|ALL` | Select command benchmarks; defaults to `ALL` |
 | `--product STARTUP` | Select process-startup benchmarks instead; the extension filter does not apply |
+| `--product LOGIN` | Select login client-time benchmarks instead; the extension, `--benchmark`, count and `--list-cases` options do not apply |
 | `--list` | List matching benchmark classes without running them |
 | `--benchmark <name>` | Select one benchmark method, as `ListResourceGroups` or `ResourceGroupBenchmarks.ListResourceGroups`; combines with the other filters |
 | `--warmup-count <n>` and `--iteration-count <n>` | Replace each command class's warmup and measured iteration counts; give both |
@@ -73,6 +77,10 @@ Each controlled dependency is listed below:
 | CLI commands | Warm, in-process command pipeline, including cached authentication, profile reads, and telemetry instrumentation | Process launch and fixture/extension staging; extension assemblies remain cached in the process |
 | PowerShell commands | Cmdlet invocation, including cached authentication, profile reads, and telemetry instrumentation | Process launch, runspace creation, and module import |
 | Startup | A fresh `az` or `pwsh` process through command resolution, including PowerShell module import | Command execution and Azure operations |
+| Login | A fresh `az` process running a complete `az login`: startup, MSAL with its token cache, tenant and subscription resolution, profile save, telemetry and output | Entra ID and ARM, answered in-process; user wait |
+
+### Login benchmarks
+The login suite measures client time for KR2.1, reported as P95, so outliers are kept rather than removed. A test-only startup hook (`tests/Benchmark.LoginHook`), loaded into the spawned `az` through `DOTNET_STARTUP_HOOKS`, answers Entra ID through MSAL's own transport seam and ARM through a stub `SubscriptionService` client, so the real MSAL and our authentication code still run. Any request the hook does not answer fails fast through a blackhole proxy. Each iteration starts from an empty home folder with its token cache kept inside it (DPAPI on Windows, plaintext on Linux and macOS, so the OS credential store is never touched), and setup verifies once that a login completes offline before anything is measured.
 ## Results and dashboards
 
 - Extension Benchmark History: [CLI](https://azure.github.io/azclips/dev/bench/cli/) and

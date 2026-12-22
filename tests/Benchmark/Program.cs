@@ -37,16 +37,18 @@ public class Program
         var extensionFilter = ParseExtensionFilter(args);
         var listMode = ParseListMode(args);
         var countsOverride = ParseCountsOverride(args);
-        if (countsOverride is not null && string.Equals(productFilter, "STARTUP", StringComparison.Ordinal))
+        // Startup and login are separate process-level families with their own jobs, selected only
+        // by an explicit --product; the command-benchmark selection options do not apply to them.
+        var isProcessFamily = productFilter is "STARTUP" or "LOGIN";
+        if (countsOverride is not null && isProcessFamily)
         {
             throw new ArgumentException("--warmup-count and --iteration-count apply to CLI and PS command benchmarks only.");
         }
 
         var selection = new BenchmarkSelection(productFilter, extensionFilter, ParseOption(args, "--benchmark"));
-        var isStartup = string.Equals(productFilter, "STARTUP", StringComparison.Ordinal);
         // tools/Perf/perf.ps1 detects support by searching Program.cs for this literal, so it must stay in this file.
         var listCasesPath = ParseOption(args, "--list-cases");
-        if (isStartup && (selection.Benchmark is not null || listCasesPath is not null))
+        if (isProcessFamily && (selection.Benchmark is not null || listCasesPath is not null))
         {
             throw new ArgumentException("--benchmark and --list-cases apply to CLI and PS command benchmarks only.");
         }
@@ -75,13 +77,13 @@ public class Program
 
         if (listMode)
         {
-            var discovered = isStartup ? GetStartupBenchmarkTypes() : SelectionResolver.Resolve(selection, BenchmarkCatalog.CommandTypes());
+            var discovered = isProcessFamily ? GetProcessBenchmarkTypes(productFilter!) : SelectionResolver.Resolve(selection, BenchmarkCatalog.CommandTypes());
             Console.WriteLine($"[Benchmark] Discovered {discovered.Length} class(es):");
             foreach (var t in discovered)
             {
                 var ext = t.GetCustomAttribute<BenchmarkExtensionAttribute>()?.Name;
                 Console.WriteLine(ext is null
-                    ? $"  - Startup / {t.Name}"
+                    ? $"  - {FamilyOf(t)} / {t.Name}"
                     : $"  - {ext} / {BenchmarkCatalog.ProductOf(t)} / {t.Name}");
             }
             return 0;
@@ -101,7 +103,7 @@ public class Program
         DirectoryUtils.TryDeleteDirectory(telemetryStagingRoot);
 
         // Get benchmark types based on --product filter
-        var benchmarkTypes = isStartup ? GetStartupBenchmarkTypes() : SelectionResolver.Resolve(selection, BenchmarkCatalog.CommandTypes());
+        var benchmarkTypes = isProcessFamily ? GetProcessBenchmarkTypes(productFilter!) : SelectionResolver.Resolve(selection, BenchmarkCatalog.CommandTypes());
 
         Console.WriteLine($"[Benchmark] Running {benchmarkTypes.Length} benchmark class(es): {string.Join(", ", benchmarkTypes.Select(t => t.Name))}");
 
@@ -183,6 +185,14 @@ public class Program
 
         return failures;
     }
+
+    /// <summary>Startup or login benchmark classes, the families selected only by an explicit --product.</summary>
+    private static Type[] GetProcessBenchmarkTypes(string product) =>
+        product == "LOGIN" ? [typeof(Login.CliWarmLoginBenchmarks)] : GetStartupBenchmarkTypes();
+
+    // Login classes derive from StartupBenchmarkBase, so test for them first.
+    private static string FamilyOf(Type t) =>
+        typeof(Login.LoginBenchmarkBase).IsAssignableFrom(t) ? "Login" : "Startup";
 
     /// <summary>
     /// Startup benchmark classes. Warm always runs; cold runs only when OS page-cache eviction

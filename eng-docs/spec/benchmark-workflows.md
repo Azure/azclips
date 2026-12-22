@@ -19,11 +19,12 @@ and statistics; the surrounding code supplies controlled inputs and publishes re
 | `CLIBenchmarkBase` / `PSBenchmarkBase` | Stage product dependencies and manage per-iteration DI, telemetry, and execution environments |
 | Command benchmark classes | Invoke a specific CLI command or PowerShell cmdlet with fixed inputs |
 | `StartupBenchmarkBase` and startup classes | Launch real child processes through the resolve-only seam |
+| `LoginBenchmarkBase` and login classes | Launch real child processes that complete a login, with Entra ID and ARM answered in-process by a startup hook |
 | `ChartGenerator` | Convert successful BenchmarkDotNet results into local HTML charts and JSON summaries |
 | Workflows and aggregation script | Select CI suites, compare history, publish dashboards, and aggregate trace trees |
 
 The runner discovers command classes by base type and `[BenchmarkExtension]`; startup
-classes are registered separately. BenchmarkDotNet runs benchmark cases in generated
+and login classes are registered separately. BenchmarkDotNet runs benchmark cases in generated
 child processes. **In-process command execution** means the CLI or cmdlet runs inside
 that benchmark process, not that every case shares the runner's process.
 
@@ -47,6 +48,7 @@ tests\Benchmark\
   PS\                            PowerShell base class, manifest staging, and cases
   Selection\                     Class catalog, filter validation, and case list
   Startup\                       Fresh-process cases and OS page-cache eviction
+  Login\                         Fresh-process complete-login cases (client time)
   Fixtures\
     MsalCache.seed.json           Synthetic authentication cache template
     <extension>\<method>.json     Shared CLI/PowerShell HTTP response bodies
@@ -57,6 +59,9 @@ tests\Benchmark\
 Related code outside the project:
 
 - `tests\Benchmark.Tests`: fixture matching and terminating HTTP handler tests.
+- `tests\Benchmark.LoginHook`: startup hook the login cases inject into `az`.
+- `tests\Common\Stubs\FakeEntraHttpClientFactory.cs` and `FakeArmSubscriptionHandler.cs`:
+  in-process Entra ID and ARM responses used by the login hook.
 - `tests\Common\Utilities\BenchmarkProfileStore.cs`: isolated profile-store seeding.
 - `.azure-pipelines\templates\dist\jobs\benchmark-suite.yml`: CI execution and collection.
 - `.github\workflows\benchmark-comment.yml`, `benchmark-publish.yml`, and
@@ -75,8 +80,8 @@ classes), `OutlierMode.RemoveAll`, and memory diagnostics.
 `[MeasurementCounts]` replaces BenchmarkDotNet's `[WarmupCount]` and `[IterationCount]`, which
 BenchmarkDotNet applies after the runner's configuration and therefore cannot be overridden. The
 runner turns the attribute into a job setting that `--warmup-count` and `--iteration-count`
-replace. Startup classes keep their own `[SimpleJob]` settings, and the override is rejected for
-`--product STARTUP`.
+replace. Startup and login classes keep their own `[SimpleJob]` settings, and the override is
+rejected for `--product STARTUP` and `--product LOGIN`.
 
 CLI calls `Core.Cli.Program.Main` in-process. Extensions are staged into
 `artifacts\Benchmark\home\extensions` and resolved through the production loaders and
@@ -166,6 +171,35 @@ eviction failure aborts the cold run rather than reporting warm results as cold.
 Startup is selected explicitly with `--product STARTUP`, not through extension discovery.
 PowerShell startup requires `pwsh` on `PATH`. Use a dedicated machine for cold runs:
 the cache eviction can affect unrelated workloads.
+
+## Login measurement
+
+[Login benchmarks](../../tests/Benchmark/Login/) measure the client time of a complete
+`az login` for KR2.1 (P95). Each invocation launches a fresh `az` with
+`DOTNET_STARTUP_HOOKS` pointing at `Benchmark.LoginHook`. When `AZCLIPS_BENCH_LOGIN` is
+set, the hook overrides DI registrations so that:
+
+- **Entra ID:** `MsalClientOptions.HttpClientFactory` is `FakeEntraHttpClientFactory`, so the
+  real MSAL and `MsalAuthService` run, including the encrypted token cache.
+- **ARM:** `ISubscriptionService` is the real `SubscriptionService` over `FakeArmSubscriptionHandler`.
+- **Traces** go to a per-invocation folder off the upload queue, and the detached
+  `az --upload-telemetry` child exits immediately. Its spawn stays in the measurement.
+
+`HTTP(S)_PROXY` and `ALL_PROXY` (both cases) point at a closed local port, so any request
+the hook does not answer fails instead of reaching Azure. With no network and no user
+wait, wall-clock time is client time.
+
+- **Scenarios:** service principal secret and device code, warm, 10 warmup and 200
+  measured iterations. Outliers are kept because the target is P95, and a P95 column is added.
+- **Isolation:** each iteration starts from an empty `AZCLIPS_HOME`, a first-ever login with
+  no profile, token cache or data-boundary cache. The token cache must stay in that folder,
+  because libsecret and Keychain records are keyed by name, not path. Windows uses DPAPI, which
+  writes into the home. Linux gets a dead `DBUS_SESSION_BUS_ADDRESS`, so `az` takes the plaintext
+  fallback as on a headless agent. macOS forces plaintext through the hook. Global setup verifies
+  once that a login completes offline, saves the expected profile, makes no HTTP request, leaves
+  nothing in the upload queue and did not use the OS credential store.
+
+Login is selected explicitly with `--product LOGIN`, not through extension discovery.
 
 ## Local results and scratch directories
 

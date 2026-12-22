@@ -28,7 +28,7 @@ public abstract class StartupBenchmarkBase
 
     protected void InitializeCommon() => RepoRoot = RepoLocator.GetRepoRoot();
 
-    private string CliPath()
+    protected string CliPath()
     {
         var exe = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "az.exe" : "az";
         return Path.Combine(RepoRoot, "artifacts", Configuration, "Core.Cli", exe);
@@ -80,7 +80,10 @@ public abstract class StartupBenchmarkBase
         return psi;
     }
 
-    /// <summary>Start the process, drain its streams, wait for exit, and assert exit code 0.</summary>
+    /// <summary>
+    /// Start the process, drain its streams, wait for exit, and assert exit code 0. A failure
+    /// reports the tail of the child's stderr, which is usually the only clue to the cause.
+    /// </summary>
     protected static void RunToExit(ProcessStartInfo psi)
     {
         using var p = Process.Start(psi)
@@ -92,8 +95,10 @@ public abstract class StartupBenchmarkBase
         Task.WaitAll(stdoutTask, stderrTask);
         if (p.ExitCode != 0)
         {
+            var stderr = stderrTask.Result.Trim();
             throw new InvalidOperationException(
-                $"Startup probe exited {p.ExitCode}: {psi.FileName} {string.Join(' ', psi.ArgumentList)}");
+                $"Benchmark process exited {p.ExitCode}: {psi.FileName} {string.Join(' ', psi.ArgumentList)}" +
+                (stderr.Length == 0 ? string.Empty : $"{Environment.NewLine}{(stderr.Length > 2000 ? stderr[^2000..] : stderr)}"));
         }
     }
 }

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Injected into a spawned az/pwsh via DOTNET_STARTUP_HOOKS by the login client-time benchmark.
+       Inert unless AZCLIPS_BENCH_LOGIN is set, so the product carries no benchmark awareness. -->
+  <PropertyGroup>
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+
+  <!-- Signed like the product in Release so Core.Authentication's InternalsVisibleTo key matches. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <SignAssembly>true</SignAssembly>
+    <DelaySign>true</DelaySign>
+    <AssemblyOriginatorKeyFile>../../src/MSSharedLibKey.snk</AssemblyOriginatorKeyFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Core\Core.Authentication\Core.Authentication.csproj" />
+    <ProjectReference Include="..\..\src\Core\Core.DependencyInjection\Core.DependencyInjection.csproj" />
+    <ProjectReference Include="..\..\src\Core\Core.Telemetry\Core.Telemetry.csproj" />
+    <ProjectReference Include="..\Common\Tests.Common.csproj" />
+  </ItemGroup>
+</Project>
