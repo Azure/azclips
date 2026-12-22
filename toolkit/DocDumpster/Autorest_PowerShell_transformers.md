@@ -194,7 +194,7 @@ The `tweakModelPlugin()` entry point initializes `ModelState<PwshModel>`, runs
    Responses without schemas and non-object response schemas are not enriched
    this way. The storage-pipeline branch is currently a placeholder.
 
-- **Annotate multipart binary properties as named streams** ([lines 238-253](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-model.ts#L238-L253)) --Example: [specification/containerregistry/data-plane/Registry/routes.tsp](https://github.com/Azure/azure-rest-api-specs/blob/fc05cf8a14e28faf2baaa6630fe2f2b06e7dfe75/specification/containerregistry/data-plane/Registry/routes.tsp)
+- **Annotate multipart binary properties as named streams** ([lines 238-253](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-model.ts#L238-L253)) --Should Skip
 
    Examines the first request of each operation and marks binary properties
    found through the selected multipart body parameters with
@@ -205,6 +205,54 @@ The `tweakModelPlugin()` entry point initializes `ModelState<PwshModel>`, runs
    general traversal of every multipart request. Despite the surrounding
    comment discussing filename parameters, this code only records the named
    stream annotation and does not create a filename parameter itself.
+
+   **Verified findings (2026-12-22).** A search across every tracked upstream
+   file, without extension filters, found one active writer and one active
+   reader of `isNamedStream`. The reader is the
+   [C# naming pass](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/cs-namer-v2.ts#L45-L54),
+   which calculates `language.csharp.namedStreamPropertyName`. That second
+   field has no active reader in the pinned repository. The other matches
+   are commented-out code; case-insensitive and alternate-separator searches
+   found no additional uses.
+
+   Two execution checks distinguish the real TypeSpec path from a deliberately
+   marked diagnostic input:
+
+   1. **Real multipart operation.** Compiled the complete
+      [Speech Transcription service](https://github.com/Azure/azure-rest-api-specs/blob/935d016fdc868bf6137c5c0935e11f88b9956f65/specification/cognitiveservices/data-plane/SpeechTranscription/main.tsp)
+      and ran its
+      [`transcribe` operation](https://github.com/Azure/azure-rest-api-specs/blob/935d016fdc868bf6137c5c0935e11f88b9956f65/specification/cognitiveservices/data-plane/SpeechTranscription/routes.tsp#L13-L26)
+      through the pinned upstream adapter, all eight transforms, and both
+      generators. Used TypeSpec 1.18.0 / Azure TypeSpec 0.74.0 and the required
+      `no-inline: InnerError` directive; compilation had no TypeSpec diagnostics.
+      The operation has `definition` and binary `audio`
+      [multipart parts](https://github.com/Azure/azure-rest-api-specs/blob/935d016fdc868bf6137c5c0935e11f88b9956f65/specification/cognitiveservices/data-plane/SpeechTranscription/models.tsp#L152-L160).
+      However, the [TypeSpec adapter](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/packages/typespec-powershell/src/convertor/convertor.ts#L240-L253)
+      only creates a body parameter for `bodyKind === "single"` and hardcodes
+      request media-type metadata to JSON. This multipart body was omitted,
+      the flag was not set, and the generated command exposed only `Endpoint`
+      as its service-specific public parameter, not `Audio` or `Definition`.
+   2. **Controlled flag comparison.** Created an intermediate model with an
+      object-schema multipart body containing a binary `document` property.
+      The current non-object filter did not mark it. Compared generation
+      without the flag against generation with `isNamedStream = true`
+      explicitly injected after model preparation. Both produced a `Body`
+      parameter of type `IUploadRequest` in the unexpanded variant and a
+      `Document` parameter of type `System.IO.Stream` in the expanded variant.
+      The marked input acquired `namedStreamPropertyName = "DocumentFilename"`
+      metadata, but neither run generated a filename parameter. Complete
+      generated cmdlet C# sources were byte-for-byte identical. The forced
+      flag was diagnostic, not evidence that a real TypeSpec command naturally
+      reaches this annotation.
+
+   These checks verified source generation only: no generated module was
+   compiled and no service request or multipart serialization was exercised.
+
+   **Azclips decision: skip this annotation.** Do not port `isNamedStream` or
+   `namedStreamPropertyName` into the PS transformer. Ordinary binary handling
+   explains the stream parameter; the flag adds no demonstrated parameter
+   behavior. This does not reject multipart upload support, which remains a
+   separate shared request/serialization and host-adapter concern.
 
 - **Annotate polymorphism** ([lines 263-281](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-model.ts#L263-L281))
 

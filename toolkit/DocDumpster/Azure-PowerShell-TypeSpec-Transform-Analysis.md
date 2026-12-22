@@ -11,7 +11,8 @@ This is a **new analysis and proposal**, separate from the existing
 [AutoRest PowerShell transformer notes](./Autorest_PowerShell_transformers.md).
 Those notes provide detailed background on five underlying implementations;
 their source citations have been converted to pinned GitHub links, and the
-reorder section now records the reviewed Azclips finding and reuse decision.
+reorder and named-stream sections now record the reviewed Azclips findings
+and decisions.
 This document establishes the TypeSpec execution sequence from
 pinned upstream sources, assesses all eight called transforms, and makes its own
 recommendations; informal skip annotations in the older notes are not decisions
@@ -172,7 +173,7 @@ Sources: [service/identity/inheritance/header work][model],
 | T2.2 | Marks object response schemas as return objects. | **Shared.** Read canonical command response/surface types; no second reachability flag is needed solely for PS. |
 | T2.3 | Removes duplicate inherited properties, using wire names and limited schema comparisons; conflicting object schemas fail. | **Shared.** Preserve inherited references/overrides in IR and validate there. Do not repair shared models after command generation. |
 | T2.4 | Merges response headers into object response models as Header or HeaderAndBody properties, except in storage-pipeline mode. | **Skip** merging headers into wire body models. **Design/Adapter** for compatibility output wrappers or enrichment when legacy output actually requires it. |
-| T2.5 | Marks selected multipart binary body members as named streams. | **Shared/Adapter.** Reuse canonical multipart part/filename/encoding metadata; generate the PS file/stream adapter separately. Do not infer this from parameter spelling alone. |
+| T2.5 | Marks selected multipart binary body members as named streams. | **Skip the legacy annotation.** `isNamedStream` only feeds `namedStreamPropertyName`, which has no active consumer in the pinned repository. A controlled flag comparison produced byte-identical cmdlet C#; a real TypeSpec multipart operation lost its body earlier in the upstream adapter. See the execution findings in the [existing notes](./Autorest_PowerShell_transformers.md). Multipart support remains a separate **Shared/Adapter** concern using canonical part/filename/encoding facts, not these annotations or parameter spelling. |
 | T2.6 | Records discriminator roots, descendants, and discriminator values. | **Shared.** The TypeSpec emitter/IR already retain polymorphism. PS can consume it; it must not rebuild the schema hierarchy. |
 | T2.7 | Treats required constants and one-value choices as fixed values, and marks certain single-value sealed enums skippable; optional uses prevent skipping the shared enum. | **Design.** Distinguish true spec literals from a one-value enum. Preserve the enum by default; an explicit omit-single-value-enum policy must supply the wire value and preserve optionality. Do not equate omission with `ValidateSet` or remove a shared enum model from PS. |
 
@@ -473,13 +474,20 @@ by [Azure/CLIPS#1277][issue1277] or #805's current tests.
   every registered plugin as proof of execution.
 - Compared recommendations to current Azclips source and dialect contracts.
 - Preserved the existing AutoRest analysis text, converted its source citations
-  to pinned GitHub links, and added the reviewed Azclips finding and decision
-  under parameter reordering. Linked those notes as background; this document
-  remains a separate TypeSpec analysis and behavior proposal.
+  to pinned GitHub links, and added the reviewed Azclips findings and decisions
+  under parameter reordering and named-stream annotation. Linked those notes
+  as background; this document remains a separate TypeSpec analysis and behavior
+  proposal.
+- Executed the pinned upstream TypeSpec adapter, transforms, and generators
+  for Speech Transcription `transcribe`, plus a controlled binary-property
+  comparison with and without a diagnostically forced named-stream flag.
+  The existing notes record the inputs, configuration, generated parameter
+  shapes, and limits of those checks.
 - Validated local links, reference definitions, pinned upstream file/line
   anchors, and T1-T8 inventory coverage; `git diff --check` passed.
-- Documentation only: no transformer code changed, no upstream generation or
-  build/test execution performed for this document.
+- Documentation only: no transformer code changed. Apart from the isolated
+  upstream source-generation checks above, no product builds/tests, generated
+  module compilation, or live service calls were performed.
 
 ## Pinned upstream references
 
