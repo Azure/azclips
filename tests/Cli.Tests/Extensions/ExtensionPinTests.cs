@@ -31,7 +31,6 @@ public class ExtensionPinTests
             Verb = "deployment",
             Version = "1.0.0",
             Pinned = pinned,
-            Source = "https://example/feed",
             InstalledAt = DateTimeOffset.UtcNow,
             Contributions =
             {
@@ -220,7 +219,9 @@ public class ExtensionPinTests
             Assert.True(result.GetProperty("Pinned").GetBoolean());
             Assert.Equal(version, fixture.Store.Load().Extensions[PackageId].Version);
             var listed = JsonSerializer.SerializeToElement(new ListExtensionsProcessor().Process());
-            Assert.Equal(version, Assert.Single(listed.EnumerateArray()).GetProperty("SelectedVersion").GetString());
+            var listRow = Assert.Single(listed.EnumerateArray());
+            Assert.Equal(version, listRow.GetProperty("SelectedVersion").GetString());
+            Assert.False(listRow.TryGetProperty("Source", out _));
         }
 
         var unpinned = JsonSerializer.SerializeToElement(new UnpinExtensionProcessor { Name = "Resources" }.Process());
@@ -290,7 +291,6 @@ public class ExtensionPinTests
             {
                 Version = "3.0.0",
                 Pinned = true,
-                Source = "other-feed",
                 InstalledAt = DateTimeOffset.UtcNow.AddDays(-1),
             };
             if (version is not null)

@@ -50,6 +50,7 @@ public class ExtensionShowTests
 
         Assert.Equal(PackageId, type.GetProperty("PackageId")!.GetValue(result));
         Assert.Equal("deployment", type.GetProperty("Verb")!.GetValue(result));
+        Assert.Null(type.GetProperty("Source"));
         var namespaces = AsList(type.GetProperty("Namespaces")!.GetValue(result));
         Assert.Equal(new[] { "deployment", "group" }, namespaces);
     }

@@ -5,18 +5,12 @@ schema: 1.0.0
 online version: https://learn.microsoft.com/cli/azure/extension?view=azure-cli-preview#az-extension-add
 ---
 
-Description: Install an extension package into the user extension directory from a NuGet feed or a local .nupkg file. Use `--name` for package-based installs or `--path` for local artifacts. After installation, the package is discoverable by subsequent `az` commands without any manual registry edits.
+Description: Install an extension package into the user extension directory. Use `--name` and `--feed-url` to install from a single NuGet feed, or `--path` to install a local `.nupkg`. The feed URL applies only to the current command. After installation, the package is discoverable by subsequent `az` commands without any manual registry edits.
 
-### Install from official feed
-
-```bash
-az extension add --name MyExtension --version 1.0.0 --feed-url https://api.nuget.org/v3/index.json
-```
-
-### Install from custom feed
+### Install from an explicit feed
 
 ```bash
-az extension add --name MyExtension --version 1.0.0 --feed-url https://packages.example.com/nuget
+az extension add --name MyExtension --version 1.0.0 --feed-url https://packages.example.com/nuget/v3/index.json
 ```
 
 ### Install from local file

@@ -122,7 +122,6 @@ public sealed class ExtensionUpdateTests : IDisposable
         var preference = _store.Load().Extensions[PackageId];
         Assert.True(preference.Pinned);
         Assert.Equal("2.0.0", preference.Version);
-        Assert.Equal(Feed, preference.Source);
         Assert.Equal(oldBytes, File.ReadAllBytes(oldDll));
         Assert.True(File.Exists(sibling));
         AssertUnrelatedUnchanged();
@@ -192,18 +191,30 @@ public sealed class ExtensionUpdateTests : IDisposable
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void SourcePreferenceIsUsable_AndExplicitFeedOverridesIt(bool explicitFeed)
+    [InlineData(false, "UsageError")]
+    [InlineData(true, "ExtensionNotFound")]
+    public void UpdateDoesNotFallBackToLegacySource(bool useEmptyExplicitFeed, string expectedCode)
     {
         Discover("1.0.0");
-        SetPreference("1.0.0", pinned: true, source: explicitFeed ? Path.Combine(_root, "missing-feed") : Feed);
         CreatePackage("2.0.0");
+        var legacyRegistry = JsonSerializer.Serialize(new
+        {
+            extensions = new Dictionary<string, object>
+            {
+                [PackageId] = new { version = "1.0.0", pinned = true, source = Feed },
+            },
+        });
+        File.WriteAllText(_store.Path, legacyRegistry);
+        var emptyFeed = Directory.CreateDirectory(Path.Combine(_root, "empty-feed")).FullName;
 
-        Result(new UpdateExtensionProcessor { Name = PackageId, FeedUrl = explicitFeed ? Feed : null, Force = true });
+        var error = Assert.ThrowsAny<AzclipsErrorException>(() => new UpdateExtensionProcessor
+        {
+            Name = PackageId, FeedUrl = useEmptyExplicitFeed ? emptyFeed : null, Force = true,
+        }.Process());
 
-        Assert.Equal("2.0.0", _store.Load().Extensions[PackageId].Version);
-        Assert.Equal(Feed, _store.Load().Extensions[PackageId].Source);
+        Assert.Equal(expectedCode, error.Code);
+        Assert.Equal(legacyRegistry, File.ReadAllText(_store.Path));
+        Assert.False(Directory.Exists(VersionDirectory("2.0.0")));
     }
 
     [Theory]
@@ -427,10 +438,10 @@ public sealed class ExtensionUpdateTests : IDisposable
     private static DiscoveredExtensionInfo Candidate(string version, string dll, string[] verbs) =>
         new(PackageId, version, verbs, new Dictionary<string, CommandMetadata>(), dll);
 
-    private void SetPreference(string version, bool pinned, string? source = null)
+    private void SetPreference(string version, bool pinned)
     {
         var registry = _store.Load();
-        registry.Extensions[PackageId] = new ExtensionRegistryEntry { Version = version, Pinned = pinned, Source = source };
+        registry.Extensions[PackageId] = new ExtensionRegistryEntry { Version = version, Pinned = pinned };
         _store.Save(registry);
     }
 

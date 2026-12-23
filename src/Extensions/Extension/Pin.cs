@@ -156,7 +156,6 @@ public static class PinHelper
         var selectedEntry = DiscoveryBackedExtensionRegistry.BuildRegistryEntry(target);
         if (pinned)
         {
-            selectedEntry.Source = discoveredMatch.Value.Source;
             selectedEntry.InstalledAt = discoveredMatch.Value.InstalledAt;
         }
         var (packageId, entry, mutated) = ApplyPinChange(registry, discoveredMatch.Key, pinned, selectedEntry);
@@ -225,7 +224,6 @@ public static class PinHelper
             Verb = selected.Verb,
             Version = selected.Version,
             Pinned = pinned,
-            Source = selected.Source,
             InstalledAt = selected.InstalledAt,
             Contributions = new List<Contribution>(selected.Contributions),
             Namespaces = new List<string>(selected.Namespaces),
@@ -248,7 +246,6 @@ public static class PinHelper
         Verb = entry.Verb ?? discoveredVerb,
         Version = entry.Version,
         Pinned = entry.Pinned,
-        Source = entry.Source,
         InstalledAt = entry.InstalledAt,
     };
 }
