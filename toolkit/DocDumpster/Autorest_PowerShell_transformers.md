@@ -286,6 +286,13 @@ mentioned as a TODO, not implemented.
   the type of the `nextLink` property. Multiple matching responses can overwrite
   the operation's metadata; there is no cross-response reconciliation.
 
+  **Azclips decision:** skip this inference. Direct arrays already carry
+  [`kind: "array"`](../packages/ir/src/type-ref.ts#L23) in response IR, and
+  command projection keeps it. The PS output adapter can enumerate them
+  without extra annotations. An array alone does not mean paging.
+  For wrappers, use explicit collection metadata or compatibility rules,
+  not shape guesses.
+
 - **Annotate long-running operations and job support** ([lines 106-114](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-model-azure-v2.ts#L106-L114))
 
   Operations with a truthy `x-ms-long-running-operation` extension receive
