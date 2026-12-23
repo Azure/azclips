@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797988602445,
+  "lastUpdate": 1798006260546,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips Compute PS Benchmarks": [
@@ -8316,6 +8316,48 @@ window.BENCHMARK_DATA = {
             "value": 5644665.36878425,
             "unit": "ns",
             "range": "± 300363.2531481978"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "d8cfba77143c0230feeaa1612c45bdad9cb4dcf6",
+          "message": "[CLI] Accept classic boolean aliases for extension parameters (#1623)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\nCLI commands with scalar boolean extension parameters, for example `az\nvm delete --force-deletion`.\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\nCloses Azure/CLIPS#1332.\n\n- The CLI argument parsing provider accepts `t`, `y`, `yes`, and `1` as\ntrue, and `f`, `n`, `no`, and `0` as false, case-insensitively for\nscalar `bool` and `bool?` extension parameters. `true` and `false` still\nwork; a bare flag binds to true, and omission leaves the parameter\nunbound.\n- Removes the duplicate `AllowedValues` list for Compute's\n`--force-deletion` and the help renderer's boolean exclusion. Help still\nshows `(boolean)` for the flag without an `Allowed values:` line. Shell\ncompletion no longer gets `--force-deletion` value suggestions from that\nlist; parsing still accepts the same values.\n- The shared binder, PowerShell, and string parameters are unchanged.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n```powershell\ndotnet test .\\tests\\Cli.Tests\\Cli.Tests.csproj --no-restore --filter 'FullyQualifiedName~ArgumentParsing|FullyQualifiedName~Help|FullyQualifiedName~StreamRoutingIntegrationTests|FullyQualifiedName~CompletionGeneratorTests' -v quiet\n```\n\nResult: 593 passed, 3 skipped, 0 failed.\n\nRebuilt CLI smoke checks passed:\n\n| Command (using the local `az` build) | Result |\n| --- | --- |\n| `az config info --keys-only YES --query 'type([0])' -o tsv` | `string`\n(true) |\n| `az config info --keys-only NO --query 'type([0])' -o tsv` | `object`\n(false) |\n| `az config info --help` | `--keys-only (boolean)` without an `Allowed\nvalues:` line |\n| `az vm delete --help` | `--force-deletion (boolean)` without an\n`Allowed values:` line |\n\nThe five Git Bash runbook checks also passed before the metadata\ncleanup, covering true and false aliases, bare and omitted flags,\ninvalid values, literal string input, and help. No live VM delete was\nrun.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-23T05:21:24Z",
+          "tree_id": "7a442f71c55928201f4fc250e39f53d373acb8ab",
+          "url": "https://github.com/Azure/azclips/commit/d8cfba77143c0230feeaa1612c45bdad9cb4dcf6"
+        },
+        "date": 1798006260546,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.ListVirtualMachines",
+            "value": 6086283.440040241,
+            "unit": "ns",
+            "range": "± 228004.43389655038"
+          },
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.CreateVirtualMachine",
+            "value": 11610120.620032277,
+            "unit": "ns",
+            "range": "± 535936.4104377071"
+          },
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.GetVirtualMachine",
+            "value": 5516583.529802658,
+            "unit": "ns",
+            "range": "± 187898.81754768948"
           }
         ]
       }
@@ -20962,6 +21004,48 @@ window.BENCHMARK_DATA = {
             "range": "± 215334.44952674428"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "d8cfba77143c0230feeaa1612c45bdad9cb4dcf6",
+          "message": "[CLI] Accept classic boolean aliases for extension parameters (#1623)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\nCLI commands with scalar boolean extension parameters, for example `az\nvm delete --force-deletion`.\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\nCloses Azure/CLIPS#1332.\n\n- The CLI argument parsing provider accepts `t`, `y`, `yes`, and `1` as\ntrue, and `f`, `n`, `no`, and `0` as false, case-insensitively for\nscalar `bool` and `bool?` extension parameters. `true` and `false` still\nwork; a bare flag binds to true, and omission leaves the parameter\nunbound.\n- Removes the duplicate `AllowedValues` list for Compute's\n`--force-deletion` and the help renderer's boolean exclusion. Help still\nshows `(boolean)` for the flag without an `Allowed values:` line. Shell\ncompletion no longer gets `--force-deletion` value suggestions from that\nlist; parsing still accepts the same values.\n- The shared binder, PowerShell, and string parameters are unchanged.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n```powershell\ndotnet test .\\tests\\Cli.Tests\\Cli.Tests.csproj --no-restore --filter 'FullyQualifiedName~ArgumentParsing|FullyQualifiedName~Help|FullyQualifiedName~StreamRoutingIntegrationTests|FullyQualifiedName~CompletionGeneratorTests' -v quiet\n```\n\nResult: 593 passed, 3 skipped, 0 failed.\n\nRebuilt CLI smoke checks passed:\n\n| Command (using the local `az` build) | Result |\n| --- | --- |\n| `az config info --keys-only YES --query 'type([0])' -o tsv` | `string`\n(true) |\n| `az config info --keys-only NO --query 'type([0])' -o tsv` | `object`\n(false) |\n| `az config info --help` | `--keys-only (boolean)` without an `Allowed\nvalues:` line |\n| `az vm delete --help` | `--force-deletion (boolean)` without an\n`Allowed values:` line |\n\nThe five Git Bash runbook checks also passed before the metadata\ncleanup, covering true and false aliases, bare and omitted flags,\ninvalid values, literal string input, and help. No live VM delete was\nrun.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-23T05:21:24Z",
+          "tree_id": "7a442f71c55928201f4fc250e39f53d373acb8ab",
+          "url": "https://github.com/Azure/azclips/commit/d8cfba77143c0230feeaa1612c45bdad9cb4dcf6"
+        },
+        "date": 1798006260546,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.ListResourceGroups",
+            "value": 3503123.5066774585,
+            "unit": "ns",
+            "range": "± 214841.98085324597"
+          },
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.CreateResourceGroup",
+            "value": 3175815.646527499,
+            "unit": "ns",
+            "range": "± 207337.65173493428"
+          },
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.GetResourceGroup",
+            "value": 2955936.5860581747,
+            "unit": "ns",
+            "range": "± 175908.38804879793"
+          }
+        ]
       }
     ],
     "Azclips Managedserviceidentity PS Benchmarks": [
@@ -28638,6 +28722,90 @@ window.BENCHMARK_DATA = {
             "range": "± 221556.54198733906"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "d8cfba77143c0230feeaa1612c45bdad9cb4dcf6",
+          "message": "[CLI] Accept classic boolean aliases for extension parameters (#1623)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\nCLI commands with scalar boolean extension parameters, for example `az\nvm delete --force-deletion`.\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\nCloses Azure/CLIPS#1332.\n\n- The CLI argument parsing provider accepts `t`, `y`, `yes`, and `1` as\ntrue, and `f`, `n`, `no`, and `0` as false, case-insensitively for\nscalar `bool` and `bool?` extension parameters. `true` and `false` still\nwork; a bare flag binds to true, and omission leaves the parameter\nunbound.\n- Removes the duplicate `AllowedValues` list for Compute's\n`--force-deletion` and the help renderer's boolean exclusion. Help still\nshows `(boolean)` for the flag without an `Allowed values:` line. Shell\ncompletion no longer gets `--force-deletion` value suggestions from that\nlist; parsing still accepts the same values.\n- The shared binder, PowerShell, and string parameters are unchanged.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n```powershell\ndotnet test .\\tests\\Cli.Tests\\Cli.Tests.csproj --no-restore --filter 'FullyQualifiedName~ArgumentParsing|FullyQualifiedName~Help|FullyQualifiedName~StreamRoutingIntegrationTests|FullyQualifiedName~CompletionGeneratorTests' -v quiet\n```\n\nResult: 593 passed, 3 skipped, 0 failed.\n\nRebuilt CLI smoke checks passed:\n\n| Command (using the local `az` build) | Result |\n| --- | --- |\n| `az config info --keys-only YES --query 'type([0])' -o tsv` | `string`\n(true) |\n| `az config info --keys-only NO --query 'type([0])' -o tsv` | `object`\n(false) |\n| `az config info --help` | `--keys-only (boolean)` without an `Allowed\nvalues:` line |\n| `az vm delete --help` | `--force-deletion (boolean)` without an\n`Allowed values:` line |\n\nThe five Git Bash runbook checks also passed before the metadata\ncleanup, covering true and false aliases, bare and omitted flags,\ninvalid values, literal string input, and help. No live VM delete was\nrun.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-23T05:21:24Z",
+          "tree_id": "7a442f71c55928201f4fc250e39f53d373acb8ab",
+          "url": "https://github.com/Azure/azclips/commit/d8cfba77143c0230feeaa1612c45bdad9cb4dcf6"
+        },
+        "date": 1798006260546,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.ListFederatedIdentityCredentials",
+            "value": 3365168.763316583,
+            "unit": "ns",
+            "range": "± 199085.58039726465"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.CreateFederatedIdentityCredential",
+            "value": 2896428.2056168504,
+            "unit": "ns",
+            "range": "± 161262.5459934513"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.GetFederatedIdentityCredential",
+            "value": 2859352.9568706118,
+            "unit": "ns",
+            "range": "± 170307.90646455766"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.UpdateFederatedIdentityCredential",
+            "value": 3195240.699598796,
+            "unit": "ns",
+            "range": "± 210260.97831692026"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.DeleteFederatedIdentityCredential",
+            "value": 2393217.045,
+            "unit": "ns",
+            "range": "± 170981.57468105556"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.ListUserAssignedIdentities",
+            "value": 3419701.9559855624,
+            "unit": "ns",
+            "range": "± 203398.33593601585"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.CreateUserAssignedIdentity",
+            "value": 3018689.9053295935,
+            "unit": "ns",
+            "range": "± 163278.63529839428"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.GetUserAssignedIdentity",
+            "value": 2934940.994686184,
+            "unit": "ns",
+            "range": "± 173325.47782975086"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.UpdateUserAssignedIdentity",
+            "value": 2890165.8007820332,
+            "unit": "ns",
+            "range": "± 172958.7992912211"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.DeleteUserAssignedIdentity",
+            "value": 2437553.375703942,
+            "unit": "ns",
+            "range": "± 169934.43633334254"
+          }
+        ]
       }
     ],
     "Azclips Keyvault PS Benchmarks": [
@@ -32718,6 +32886,66 @@ window.BENCHMARK_DATA = {
             "value": 4377121.193877551,
             "unit": "ns",
             "range": "± 220239.5996661964"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "d8cfba77143c0230feeaa1612c45bdad9cb4dcf6",
+          "message": "[CLI] Accept classic boolean aliases for extension parameters (#1623)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\nCLI commands with scalar boolean extension parameters, for example `az\nvm delete --force-deletion`.\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\nCloses Azure/CLIPS#1332.\n\n- The CLI argument parsing provider accepts `t`, `y`, `yes`, and `1` as\ntrue, and `f`, `n`, `no`, and `0` as false, case-insensitively for\nscalar `bool` and `bool?` extension parameters. `true` and `false` still\nwork; a bare flag binds to true, and omission leaves the parameter\nunbound.\n- Removes the duplicate `AllowedValues` list for Compute's\n`--force-deletion` and the help renderer's boolean exclusion. Help still\nshows `(boolean)` for the flag without an `Allowed values:` line. Shell\ncompletion no longer gets `--force-deletion` value suggestions from that\nlist; parsing still accepts the same values.\n- The shared binder, PowerShell, and string parameters are unchanged.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n```powershell\ndotnet test .\\tests\\Cli.Tests\\Cli.Tests.csproj --no-restore --filter 'FullyQualifiedName~ArgumentParsing|FullyQualifiedName~Help|FullyQualifiedName~StreamRoutingIntegrationTests|FullyQualifiedName~CompletionGeneratorTests' -v quiet\n```\n\nResult: 593 passed, 3 skipped, 0 failed.\n\nRebuilt CLI smoke checks passed:\n\n| Command (using the local `az` build) | Result |\n| --- | --- |\n| `az config info --keys-only YES --query 'type([0])' -o tsv` | `string`\n(true) |\n| `az config info --keys-only NO --query 'type([0])' -o tsv` | `object`\n(false) |\n| `az config info --help` | `--keys-only (boolean)` without an `Allowed\nvalues:` line |\n| `az vm delete --help` | `--force-deletion (boolean)` without an\n`Allowed values:` line |\n\nThe five Git Bash runbook checks also passed before the metadata\ncleanup, covering true and false aliases, bare and omitted flags,\ninvalid values, literal string input, and help. No live VM delete was\nrun.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-23T05:21:24Z",
+          "tree_id": "7a442f71c55928201f4fc250e39f53d373acb8ab",
+          "url": "https://github.com/Azure/azclips/commit/d8cfba77143c0230feeaa1612c45bdad9cb4dcf6"
+        },
+        "date": 1798006260546,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.SetSecret",
+            "value": 4300531.089016294,
+            "unit": "ns",
+            "range": "± 230734.79303593872"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.GetSecret",
+            "value": 4219963.009973806,
+            "unit": "ns",
+            "range": "± 228432.11490966578"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.ListSecrets",
+            "value": 4703653.6125,
+            "unit": "ns",
+            "range": "± 261760.8614681526"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.CreateCertificate",
+            "value": 6572509.229789814,
+            "unit": "ns",
+            "range": "± 290555.1944869426"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.GetCertificate",
+            "value": 4895899.096774193,
+            "unit": "ns",
+            "range": "± 242648.1423532078"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.ListCertificates",
+            "value": 4757383.845115811,
+            "unit": "ns",
+            "range": "± 261039.3914604083"
           }
         ]
       }

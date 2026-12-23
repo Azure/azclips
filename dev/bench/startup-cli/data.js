@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797988602445,
+  "lastUpdate": 1798006260546,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips CLI Startup (warm)": [
@@ -8612,6 +8612,48 @@ window.BENCHMARK_DATA = {
             "range": "± 6821929.027294159"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "d8cfba77143c0230feeaa1612c45bdad9cb4dcf6",
+          "message": "[CLI] Accept classic boolean aliases for extension parameters (#1623)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\nCLI commands with scalar boolean extension parameters, for example `az\nvm delete --force-deletion`.\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\nCloses Azure/CLIPS#1332.\n\n- The CLI argument parsing provider accepts `t`, `y`, `yes`, and `1` as\ntrue, and `f`, `n`, `no`, and `0` as false, case-insensitively for\nscalar `bool` and `bool?` extension parameters. `true` and `false` still\nwork; a bare flag binds to true, and omission leaves the parameter\nunbound.\n- Removes the duplicate `AllowedValues` list for Compute's\n`--force-deletion` and the help renderer's boolean exclusion. Help still\nshows `(boolean)` for the flag without an `Allowed values:` line. Shell\ncompletion no longer gets `--force-deletion` value suggestions from that\nlist; parsing still accepts the same values.\n- The shared binder, PowerShell, and string parameters are unchanged.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n```powershell\ndotnet test .\\tests\\Cli.Tests\\Cli.Tests.csproj --no-restore --filter 'FullyQualifiedName~ArgumentParsing|FullyQualifiedName~Help|FullyQualifiedName~StreamRoutingIntegrationTests|FullyQualifiedName~CompletionGeneratorTests' -v quiet\n```\n\nResult: 593 passed, 3 skipped, 0 failed.\n\nRebuilt CLI smoke checks passed:\n\n| Command (using the local `az` build) | Result |\n| --- | --- |\n| `az config info --keys-only YES --query 'type([0])' -o tsv` | `string`\n(true) |\n| `az config info --keys-only NO --query 'type([0])' -o tsv` | `object`\n(false) |\n| `az config info --help` | `--keys-only (boolean)` without an `Allowed\nvalues:` line |\n| `az vm delete --help` | `--force-deletion (boolean)` without an\n`Allowed values:` line |\n\nThe five Git Bash runbook checks also passed before the metadata\ncleanup, covering true and false aliases, bare and omitted flags,\ninvalid values, literal string input, and help. No live VM delete was\nrun.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-23T05:21:24Z",
+          "tree_id": "7a442f71c55928201f4fc250e39f53d373acb8ab",
+          "url": "https://github.com/Azure/azclips/commit/d8cfba77143c0230feeaa1612c45bdad9cb4dcf6"
+        },
+        "date": 1798006260546,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.CliWarmStartupBenchmarks.Config",
+            "value": 282227172.02,
+            "unit": "ns",
+            "range": "± 5205104.55071763"
+          },
+          {
+            "name": "Benchmark.Startup.CliWarmStartupBenchmarks.Login",
+            "value": 303519190.57,
+            "unit": "ns",
+            "range": "± 8425586.193384973"
+          },
+          {
+            "name": "Benchmark.Startup.CliWarmStartupBenchmarks.Extension",
+            "value": 282828355.38,
+            "unit": "ns",
+            "range": "± 5526360.405230077"
+          }
+        ]
       }
     ],
     "Azclips CLI Startup (cold)": [
@@ -17222,6 +17264,48 @@ window.BENCHMARK_DATA = {
             "value": 360695458.13,
             "unit": "ns",
             "range": "± 7976539.431883729"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "d8cfba77143c0230feeaa1612c45bdad9cb4dcf6",
+          "message": "[CLI] Accept classic boolean aliases for extension parameters (#1623)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\nCLI commands with scalar boolean extension parameters, for example `az\nvm delete --force-deletion`.\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\nCloses Azure/CLIPS#1332.\n\n- The CLI argument parsing provider accepts `t`, `y`, `yes`, and `1` as\ntrue, and `f`, `n`, `no`, and `0` as false, case-insensitively for\nscalar `bool` and `bool?` extension parameters. `true` and `false` still\nwork; a bare flag binds to true, and omission leaves the parameter\nunbound.\n- Removes the duplicate `AllowedValues` list for Compute's\n`--force-deletion` and the help renderer's boolean exclusion. Help still\nshows `(boolean)` for the flag without an `Allowed values:` line. Shell\ncompletion no longer gets `--force-deletion` value suggestions from that\nlist; parsing still accepts the same values.\n- The shared binder, PowerShell, and string parameters are unchanged.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n```powershell\ndotnet test .\\tests\\Cli.Tests\\Cli.Tests.csproj --no-restore --filter 'FullyQualifiedName~ArgumentParsing|FullyQualifiedName~Help|FullyQualifiedName~StreamRoutingIntegrationTests|FullyQualifiedName~CompletionGeneratorTests' -v quiet\n```\n\nResult: 593 passed, 3 skipped, 0 failed.\n\nRebuilt CLI smoke checks passed:\n\n| Command (using the local `az` build) | Result |\n| --- | --- |\n| `az config info --keys-only YES --query 'type([0])' -o tsv` | `string`\n(true) |\n| `az config info --keys-only NO --query 'type([0])' -o tsv` | `object`\n(false) |\n| `az config info --help` | `--keys-only (boolean)` without an `Allowed\nvalues:` line |\n| `az vm delete --help` | `--force-deletion (boolean)` without an\n`Allowed values:` line |\n\nThe five Git Bash runbook checks also passed before the metadata\ncleanup, covering true and false aliases, bare and omitted flags,\ninvalid values, literal string input, and help. No live VM delete was\nrun.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-23T05:21:24Z",
+          "tree_id": "7a442f71c55928201f4fc250e39f53d373acb8ab",
+          "url": "https://github.com/Azure/azclips/commit/d8cfba77143c0230feeaa1612c45bdad9cb4dcf6"
+        },
+        "date": 1798006260546,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.CliColdStartupBenchmarks.Config",
+            "value": 363825759.73,
+            "unit": "ns",
+            "range": "± 7285327.654228322"
+          },
+          {
+            "name": "Benchmark.Startup.CliColdStartupBenchmarks.Login",
+            "value": 379630475.83,
+            "unit": "ns",
+            "range": "± 4860684.654029753"
+          },
+          {
+            "name": "Benchmark.Startup.CliColdStartupBenchmarks.Extension",
+            "value": 360741227.55,
+            "unit": "ns",
+            "range": "± 6379454.31444344"
           }
         ]
       }
