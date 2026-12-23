@@ -4,6 +4,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Core.Abstractions;
 using Core.Abstractions.Runtime;
 using Microsoft.Azure.Azclips.Extensions.Network.Models;
@@ -182,7 +183,8 @@ public class NetworkInterfaceParameterTests
         var error = await Assert.ThrowsAsync<InvalidInputException>(
             () => CaptureCreateBodyAsync(processor => processor.Subnet = "default"));
 
-        Assert.Contains("--vnet-name", error.Message);
+        Assert.Contains("name of its virtual network", error.Message);
+        Assert.DoesNotContain("--", error.Message);
     }
 
     [Fact]
@@ -328,6 +330,62 @@ public class NetworkInterfaceParameterTests
         Assert.Equal("20.0.0.1", printed.GetProperty("properties").GetProperty("ipAddress").GetString());
     }
 
+    /// <summary>
+    /// Scripts written for earlier releases read these names. They come from the referenced objects, and
+    /// they must stay out of the JSON.
+    /// </summary>
+    [Fact]
+    public void ReleasedOutputNames_ReadTheReferencedObjects_AndStayOutOfTheJson()
+    {
+        const string json = """
+            {
+              "properties": {
+                "privateEndpoint": { "properties": { "subnet": { "id": "pe-subnet-id", "name": "pe-subnet" } } },
+                "tapConfigurations": [ { "properties": { "virtualNetworkTap": {
+                  "id": "tap-id", "name": "tap", "properties": { "destinationPort": 4789 } } } } ],
+                "ipConfigurations": [ { "name": "ipconfig1", "properties": {
+                  "subnet": { "id": "subnet-id", "name": "web", "properties": {
+                    "addressPrefix": "10.0.1.0/24",
+                    "networkSecurityGroup": { "id": "nsg-id" },
+                    "ipConfigurations": [ { "properties": { "privateIPAddress": "10.0.1.4", "subnet": { "id": "subnet-id" } } } ] } },
+                  "publicIPAddress": { "id": "pip-id", "location": "eastus", "sku": { "name": "Standard" }, "properties": {
+                    "publicIPAllocationMethod": "Static", "dnsSettings": { "fqdn": "app.example.com" } } },
+                  "loadBalancerInboundNatRules": [ { "properties": { "backendIPConfiguration": { "id": "backend-id" } } } ]
+                } } ]
+              }
+            }
+            """;
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        {
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+        };
+
+        var nic = JsonSerializer.Deserialize<NetworkInterface>(json, options)!;
+
+        Assert.Equal("pe-subnet-id", nic.SubnetId);
+        Assert.Equal("pe-subnet", nic.SubnetName);
+        var tap = Assert.Single(nic.TapConfigurations!);
+        Assert.Equal("tap-id", tap.VirtualNetworkTapId);
+        Assert.Equal("tap", tap.VirtualNetworkTapName);
+        Assert.Equal(4789, tap.DestinationPort);
+        var ipConfig = Assert.Single(nic.IpConfigurations!);
+        Assert.Equal("web", ipConfig.SubnetName);
+        Assert.Equal("10.0.1.0/24", ipConfig.AddressPrefix);
+        Assert.Equal("nsg-id", ipConfig.NetworkSecurityGroupId);
+        Assert.Equal("eastus", ipConfig.PublicIpAddressLocation);
+        Assert.Equal("Static", ipConfig.PublicIPAllocationMethod);
+        Assert.Equal("app.example.com", ipConfig.DnsSettingsFqdn);
+        Assert.Equal("Standard", ipConfig.SkuName);
+        var subnetIpConfig = Assert.Single(ipConfig.IpConfigurations!);
+        Assert.Equal("10.0.1.4", subnetIpConfig.PrivateIPAddress);
+        Assert.Equal("subnet-id", subnetIpConfig.SubnetId);
+        Assert.Equal("backend-id", Assert.Single(ipConfig.LoadBalancerInboundNatRules!).BackendIPConfiguration!.Id);
+
+        JsonElement printed = JsonSerializer.SerializeToElement(nic, options);
+        Assert.Equal(["properties"], printed.EnumerateObject().Select(member => member.Name));
+        Assert.Equal(["name", "properties"], printed.GetProperty("properties").GetProperty("ipConfigurations")[0]
+            .EnumerateObject().Select(member => member.Name));
+    }
     /// <summary>Omitting the resource group must widen the list to the whole subscription.</summary>
     [Theory]
     [InlineData("", "/subscriptions/{0}/providers/Microsoft.Network/networkInterfaces")]
@@ -341,7 +399,7 @@ public class NetworkInterfaceParameterTests
             return Json("""{ "value": [] }""");
         });
 
-        var processor = new ListAllNetworkInterfacesProcessor_Orchestrator
+        var processor = new ListNetworkInterfacesProcessor_Orchestrator
         {
             SubscriptionId = TestSubscriptionId,
             ResourceGroupName = resourceGroup
@@ -369,7 +427,7 @@ public class NetworkInterfaceParameterTests
         });
 
         var output = new FakeOutputHandler();
-        var processor = new ListAllNetworkInterfacesProcessor_Orchestrator
+        var processor = new ListNetworkInterfacesProcessor_Orchestrator
         {
             SubscriptionId = TestSubscriptionId,
             ResourceGroupName = ResourceGroupName
@@ -393,8 +451,8 @@ public class NetworkInterfaceParameterTests
     [Fact]
     public async Task Delete_FinishesOnTheLocationResult_AndWritesNothing()
     {
-        const string statusUri = "https://management.azure.com/subscriptions/s/providers/Microsoft.Network/locations/eastus/operations/op1?api-version=2025-07-01";
-        const string resultUri = "https://management.azure.com/subscriptions/s/providers/Microsoft.Network/locations/eastus/operationResults/op1?api-version=2025-07-01";
+        const string statusUri = "https://management.azure.com/subscriptions/s/providers/Microsoft.Network/locations/eastus/operations/op1?api-version=2026-05-01";
+        const string resultUri = "https://management.azure.com/subscriptions/s/providers/Microsoft.Network/locations/eastus/operationResults/op1?api-version=2026-05-01";
         var gets = new List<string>();
 
         var pipeline = new FakeHttpPipeline((request, _) =>

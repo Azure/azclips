@@ -4,7 +4,7 @@ external help file: Microsoft.Azure.Azclips.Cmdlets.Network.dll-Help.xml
 HelpUri: https://learn.microsoft.com/powershell/module/az.network/get-azvirtualnetwork?view=azps-preview
 Locale: en-US
 Module Name: Network
-ms.date: 09/08/2026
+ms.date: 12/23/2026
 PlatyPS schema version: 2024-05-01
 title: Get-AzVirtualNetwork
 ---
@@ -13,7 +13,7 @@ title: Get-AzVirtualNetwork
 
 ## SYNOPSIS
 
-Get one or more virtual networks.
+Get one virtual network, or list virtual networks.
 
 ## SYNTAX
 
@@ -35,25 +35,43 @@ Get-AzVirtualNetwork -ResourceGroupName <string> -Name <string> [-SubscriptionId
 
 ## DESCRIPTION
 
-Retrieves virtual networks.
-Supply `-Name` to fetch a single virtual network from a resource group.
-Omit `-Name` to list them: scoped to a resource group when `-ResourceGroupName` is supplied, or across the whole subscription when it is not. Listing follows pagination transparently.
+Gets one virtual network when you give `-Name` and `-ResourceGroupName`.
+Without `-Name`, the cmdlet lists the virtual networks in the resource group. Without `-ResourceGroupName`, it lists all virtual networks in the subscription.
+Wildcards are not supported.
 
 ## EXAMPLES
 
-### Get a single virtual network
-
-Fetch the virtual network `myvnet` from resource group `myrg`.
+### Get a virtual network
 
 ```powershell
 Get-AzVirtualNetwork -ResourceGroupName myrg -Name myvnet
+```
+
+### Show the IP configurations in the subnets
+
+Use `-ExpandResource` to get the full content of a linked resource instead of only its ID.
+
+```powershell
+Get-AzVirtualNetwork -ResourceGroupName myrg -Name myvnet -ExpandResource subnets/ipConfigurations
+```
+
+### List the virtual networks in a resource group
+
+```powershell
+Get-AzVirtualNetwork -ResourceGroupName myrg
+```
+
+### List all virtual networks in the subscription
+
+```powershell
+Get-AzVirtualNetwork
 ```
 
 ## PARAMETERS
 
 ### -ExpandResource
 
-Expand referenced resources, e.g. subnets/ipConfigurations.
+Linked resources to include in full, for example `subnets/ipConfigurations`. Use it together with `-Name`.
 
 ```yaml
 Type: System.String
@@ -74,7 +92,7 @@ HelpMessage: ''
 
 ### -Name
 
-The name of the virtual network.
+Name of the virtual network. It also needs `-ResourceGroupName`.
 
 ```yaml
 Type: System.String
@@ -96,7 +114,7 @@ HelpMessage: ''
 
 ### -Profile
 
-Name of a saved profile to use for this call instead of the currently-active one. Manage profiles with `Set-AzProfile` / `Get-AzProfile`.
+Name of the saved AzClips profile to use for this command. Defaults to the active profile. Use `Get-AzProfile` to list the saved profiles.
 
 ```yaml
 Type: System.String
@@ -117,7 +135,7 @@ HelpMessage: ''
 
 ### -ResourceGroupName
 
-The resource group name. Required when retrieving a single virtual network by name; omit it to list every virtual network in the subscription.
+Name of the resource group. It is required with `-Name`. Without it, the cmdlet lists all virtual networks in the subscription.
 
 ```yaml
 Type: System.String
@@ -125,15 +143,15 @@ DefaultValue: ''
 SupportsWildcards: false
 Aliases: []
 ParameterSets:
-- Name: Get
-  Position: Named
-  IsRequired: true
-  ValueFromPipeline: false
-  ValueFromPipelineByPropertyName: false
-  ValueFromRemainingArguments: false
 - Name: List
   Position: Named
   IsRequired: false
+  ValueFromPipeline: false
+  ValueFromPipelineByPropertyName: false
+  ValueFromRemainingArguments: false
+- Name: Get
+  Position: Named
+  IsRequired: true
   ValueFromPipeline: false
   ValueFromPipelineByPropertyName: false
   ValueFromRemainingArguments: false
@@ -144,7 +162,7 @@ HelpMessage: ''
 
 ### -SubscriptionId
 
-Azure Subscription Id. Defaults to the active profile's subscription.
+ID of the subscription to read from. Defaults to the subscription of the active profile.
 
 ```yaml
 Type: System.String
@@ -152,13 +170,13 @@ DefaultValue: ''
 SupportsWildcards: false
 Aliases: []
 ParameterSets:
-- Name: Get
+- Name: List
   Position: Named
   IsRequired: false
   ValueFromPipeline: false
   ValueFromPipelineByPropertyName: false
   ValueFromRemainingArguments: false
-- Name: List
+- Name: Get
   Position: Named
   IsRequired: false
   ValueFromPipeline: false
@@ -182,8 +200,12 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ### Microsoft.Azure.Azclips.Extensions.Network.Models.VirtualNetwork
 
-The matching virtual network, or each virtual network in scope when listing.
+The virtual network with the given name, or each virtual network in the list.
 
 ## NOTES
 
 ## RELATED LINKS
+
+[New-AzVirtualNetwork](./New-AzVirtualNetwork.md)
+
+[Remove-AzVirtualNetwork](./Remove-AzVirtualNetwork.md)

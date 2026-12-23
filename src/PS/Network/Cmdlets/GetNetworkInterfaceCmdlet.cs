@@ -16,24 +16,22 @@ public class GetNetworkInterfaceCmdlet : PSCmdlet
     private OutputStreams streams = null!;
     private IEngine engine = null!;
 
-    [Parameter(ParameterSetName = "Get", Mandatory = false)]
-    [Parameter(ParameterSetName = "List", Mandatory = false)]
+    [Parameter(ParameterSetName = "List")]
+    [Parameter(ParameterSetName = "Get")]
     public string SubscriptionId { get; set; } = "";
 
-    // Optional in the List set: omitting it lists every network interface in the subscription,
-    // matching `az network nic list`.
+    [Parameter(ParameterSetName = "List")]
     [Parameter(ParameterSetName = "Get", Mandatory = true)]
-    [Parameter(ParameterSetName = "List", Mandatory = false)]
     public string ResourceGroupName { get; set; } = "";
 
     [Parameter(ParameterSetName = "Get", Mandatory = true)]
     [Alias("ResourceName")]
-    public string? Name { get; set; }
+    public string Name { get; set; } = "";
 
-    [Parameter(ParameterSetName = "Get", Mandatory = false)]
+    [Parameter(ParameterSetName = "Get")]
     public string? ExpandResource { get; set; }
 
-    [Parameter(Mandatory = false)]
+    [Parameter]
     public string? Profile { get; set; }
 
     protected override void BeginProcessing()
@@ -42,33 +40,19 @@ public class GetNetworkInterfaceCmdlet : PSCmdlet
         engine = AzclipsServiceProvider.GetRequiredService<IEngine>();
     }
 
-    protected override void ProcessRecord()
-    {
-        var telemetryService = AzclipsServiceProvider.GetRequiredService<ITelemetryService>();
-        using var activity = telemetryService.StartRootActivity();
+    protected override void ProcessRecord() => this.Run(
+        engine,
+        $"Get-AzNetworkInterface_{ParameterSetName}",
+        this.GivenArguments(
+            (nameof(SubscriptionId), SubscriptionId),
+            (nameof(ResourceGroupName), ResourceGroupName),
+            (nameof(Name), Name),
+            (nameof(ExpandResource), ExpandResource),
+            (nameof(Profile), Profile)),
+        streams,
+        _cts.Token);
 
-        var parameters = new Dictionary<string, object>();
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(SubscriptionId)))    { parameters.Add("SubscriptionId", SubscriptionId); }
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(ResourceGroupName))) { parameters.Add("ResourceGroupName", ResourceGroupName); }
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(Name)))              { parameters.Add("Name", Name!); }
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(ExpandResource)))    { parameters.Add("ExpandResource", ExpandResource!); }
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(Profile)))           { parameters.Add("Profile", Profile!); }
-
-        var commandName = $"Get-AzNetworkInterface_{ParameterSetName}";
-
-        var moduleName = MyInvocation.MyCommand.ModuleName;
-        var moduleVersion = MyInvocation.MyCommand.Version?.ToString();
-        var invocation = new CommandInvocation("Network", commandName, parameters, false, moduleName, moduleVersion);
-        telemetryService.TagInvocation(invocation);
-
-        using ISession session = engine.OpenExecutionSession(invocation, streams, _cts.Token);
-        session.Run();
-    }
-
-    protected override void EndProcessing()
-    {
-        _cts.Dispose();
-    }
+    protected override void EndProcessing() => _cts.Dispose();
 
     protected override void StopProcessing() => _cts.Cancel();
 }

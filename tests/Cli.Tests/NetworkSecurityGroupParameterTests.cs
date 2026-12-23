@@ -104,7 +104,8 @@ public class NetworkSecurityGroupParameterTests
         var error = await Assert.ThrowsAsync<InvalidInputException>(() =>
             CaptureCreateBodyAsync(processor => processor.TagSpecs = ["=dev"]));
 
-        Assert.Contains("--tags", error.Message);
+        Assert.Contains("'=dev'", error.Message);
+        Assert.DoesNotContain("--", error.Message);
         Assert.Contains("KEY[=VALUE]", error.Message);
     }
 
@@ -205,8 +206,8 @@ public class NetworkSecurityGroupParameterTests
     [Fact]
     public async Task Delete_FinishesOnTheLocationResult_AndWritesNothing()
     {
-        const string statusUri = "https://management.azure.com/subscriptions/s/providers/Microsoft.Network/locations/eastus/operations/op1?api-version=2025-07-01";
-        const string resultUri = "https://management.azure.com/subscriptions/s/providers/Microsoft.Network/locations/eastus/operationResults/op1?api-version=2025-07-01";
+        const string statusUri = "https://management.azure.com/subscriptions/s/providers/Microsoft.Network/locations/eastus/operations/op1?api-version=2026-05-01";
+        const string resultUri = "https://management.azure.com/subscriptions/s/providers/Microsoft.Network/locations/eastus/operationResults/op1?api-version=2026-05-01";
         var gets = new List<string>();
         var pipeline = new FakeHttpPipeline((request, _) =>
         {

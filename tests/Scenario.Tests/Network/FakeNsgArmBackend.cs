@@ -61,7 +61,7 @@ internal sealed class FakeNsgArmBackend : HttpMessageHandler
             return Json(new
             {
                 value = new[] { Nsg("scenario-nsg", "eastus", new Dictionary<string, string> { ["owner"] = "scenario" }) },
-                nextLink = $"https://management.azure.com/subscriptions/{_subscriptionId}/providers/Microsoft.Network/networkSecurityGroups?api-version=2025-07-01&$skiptoken=page2",
+                nextLink = $"https://management.azure.com/subscriptions/{_subscriptionId}/providers/Microsoft.Network/networkSecurityGroups?api-version=2026-05-01&$skiptoken=page2",
             });
         }
 
@@ -98,7 +98,7 @@ internal sealed class FakeNsgArmBackend : HttpMessageHandler
     };
 
     private string OperationUri(string relative) =>
-        $"https://management.azure.com/subscriptions/{_subscriptionId}/providers/Microsoft.Network/locations/eastus/{relative}?api-version=2025-07-01";
+        $"https://management.azure.com/subscriptions/{_subscriptionId}/providers/Microsoft.Network/locations/eastus/{relative}?api-version=2026-05-01";
 
     private static HttpResponseMessage Json(object body, HttpStatusCode status = HttpStatusCode.OK)
     {

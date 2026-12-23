@@ -1,20 +1,22 @@
 ---
-summary: Create a network security group.
+summary: Create a network security group, or replace an existing one.
 status: ga
 schema: 1.0.0
 online version: https://learn.microsoft.com/cli/azure/network/nsg?view=azure-cli-preview#az-network-nsg-create
 ---
 
-Description: Create an Azure network security group. When `--location` is omitted, the resource group's location is used.
+Description: Create a network security group with the default security rules of Azure. If a network security group with this name exists, the command replaces it without a question, and its custom security rules are removed.
 
-### Create a network security group with tags
+When `--location` is omitted, the location of the resource group is used. Give tags as `KEY[=VALUE]` words. A key without a value gets an empty value.
+
+### Create a network security group
 
 ```bash
-az network nsg create --name my-nsg --resource-group my-rg --location eastus --tags owner=network env=test
+az network nsg create --name mynsg --resource-group myrg
 ```
 
-### Create in the resource group's location
+### Create a network security group with a location and tags
 
 ```bash
-az network nsg create --name my-nsg --resource-group my-rg
+az network nsg create --name mynsg --resource-group myrg --location eastus --tags owner=network env=test
 ```

@@ -4,7 +4,7 @@ external help file: Microsoft.Azure.Azclips.Cmdlets.Network.dll-Help.xml
 HelpUri: https://learn.microsoft.com/powershell/module/az.network/new-azpublicipaddress?view=azps-preview
 Locale: en-US
 Module Name: Network
-ms.date: 09/25/2026
+ms.date: 12/23/2026
 PlatyPS schema version: 2024-05-01
 title: New-AzPublicIpAddress
 ---
@@ -13,7 +13,7 @@ title: New-AzPublicIpAddress
 
 ## SYNOPSIS
 
-Create a public IP address.
+Create a public IP address, or replace an existing one.
 
 ## SYNTAX
 
@@ -33,49 +33,62 @@ New-AzPublicIpAddress -Name <string> -Location <string> -ResourceGroupName <stri
 
 ## DESCRIPTION
 
-Creates a public IP address that gives internet-facing connectivity to resources such as load balancers, application gateways, VPN gateways, and virtual machine network interfaces.
-
-`-Sku` defaults to `Standard`, `-IpAddressVersion` defaults to `IPv4`, and `-IdleTimeoutInMinutes` defaults to `4`.
-When `-AllocationMethod` is omitted it is inferred from the SKU: `Static` for `Standard` and `StandardV2`, `Dynamic` for `Basic`.
-Standard SKU addresses are zone-redundant by default; use `-Zone` to pin the address to specific availability zones.
+Creates a public IP address. `-Location` is required.
+If a public IP address with this name exists, the cmdlet replaces it. Settings that you do not give go back to their defaults.
+The defaults are SKU `Standard`, version `IPv4`, and an idle timeout of 4 minutes. The allocation method is `Static`, or `Dynamic` for the `Basic` SKU.
+When you use a public IP prefix, the SKU and the version must match the prefix.
 
 ## EXAMPLES
 
-### Create a Standard public IP address
+### Create a public IP address
 
-Create a zone-redundant Standard static IPv4 address.
+```powershell
+New-AzPublicIpAddress -ResourceGroupName myrg -Name mypip -Location eastus
+```
+
+### Create an address in three availability zones
 
 ```powershell
 New-AzPublicIpAddress -ResourceGroupName myrg -Name mypip -Location eastus -Zone 1, 2, 3
 ```
 
-### Create an address with a DNS name and tags
+### Set a DNS name, tags, and an idle timeout
 
 ```powershell
 New-AzPublicIpAddress -ResourceGroupName myrg -Name mypip -Location eastus `
-    -DomainNameLabel mylabel -Tag @{ owner = 'team-a'; costCenter = '42' }
+    -DomainNameLabel mylabel -Tag @{ owner = 'team-a'; env = 'prod' } -IdleTimeoutInMinutes 10
 ```
 
-### Create a Basic dynamic IPv6 address
+### Create an IPv6 address
 
 ```powershell
-New-AzPublicIpAddress -ResourceGroupName myrg -Name mypip -Location eastus `
-    -Sku Basic -IpAddressVersion IPv6 -AllocationMethod Dynamic
+New-AzPublicIpAddress -ResourceGroupName myrg -Name mypip -Location eastus -IpAddressVersion IPv6
 ```
 
-### Create an address with DDoS protection and an IP tag
+### Take the address from a public IP prefix
+
+```powershell
+New-AzPublicIpAddress -ResourceGroupName myrg -Name mypip -Location eastus -PublicIpPrefix myprefix
+```
+
+### Route traffic through the internet with an IP tag
+
+```powershell
+New-AzPublicIpAddress -ResourceGroupName myrg -Name mypip -Location eastus -IpTag @{ RoutingPreference = 'Internet' }
+```
+
+### Enable DDoS protection
 
 ```powershell
 New-AzPublicIpAddress -ResourceGroupName myrg -Name mypip -Location eastus `
-    -DdosProtectionMode Enabled -DdosProtectionPlanId myplan `
-    -IpTag @{ FirstPartyUsage = '/Sql' }
+    -DdosProtectionMode Enabled -DdosProtectionPlanId myplan
 ```
 
 ## PARAMETERS
 
 ### -AllocationMethod
 
-IP address allocation method. Defaults to `Static` for the `Standard` and `StandardV2` SKUs and `Dynamic` for the `Basic` SKU.
+IP address allocation method. Accepted values are `Static` and `Dynamic`. Defaults to `Static`, or to `Dynamic` for the `Basic` SKU.
 
 ```yaml
 Type: System.String
@@ -118,7 +131,7 @@ HelpMessage: ''
 
 ### -DdosCustomPolicyId
 
-Name or resource ID of the DDoS custom policy associated with the public IP address.
+Name or resource ID of the DDoS custom policy. A value that starts with `/` is a resource ID. Any other value is the name of a resource in the same subscription and resource group.
 
 ```yaml
 Type: System.String
@@ -139,7 +152,7 @@ HelpMessage: ''
 
 ### -DdosProtectionMode
 
-DDoS protection mode of the public IP address. Accepted values are `Enabled`, `Disabled` and `VirtualNetworkInherited`.
+DDoS protection mode. Accepted values are `VirtualNetworkInherited`, `Enabled`, and `Disabled`.
 
 ```yaml
 Type: System.String
@@ -160,7 +173,7 @@ HelpMessage: ''
 
 ### -DdosProtectionPlanId
 
-Name or resource ID of the DDoS protection plan associated with the public IP address.
+Name or resource ID of the DDoS protection plan. A value that starts with `/` is a resource ID. Any other value is the name of a resource in the same subscription and resource group.
 
 ```yaml
 Type: System.String
@@ -181,7 +194,7 @@ HelpMessage: ''
 
 ### -DomainNameLabel
 
-DNS name label. The concatenation of the label and the regional DNS zone forms the fully qualified domain name of the public IP address.
+Domain name label. It is the first part of the DNS name of the public IP address.
 
 ```yaml
 Type: System.String
@@ -202,7 +215,7 @@ HelpMessage: ''
 
 ### -DomainNameLabelScope
 
-Scope of the domain name label. Accepted values are `NoReuse`, `ResourceGroupReuse`, `SubscriptionReuse` and `TenantReuse`.
+Scope in which the domain name label can be used again. Accepted values are `TenantReuse`, `SubscriptionReuse`, `ResourceGroupReuse`, and `NoReuse`.
 
 ```yaml
 Type: System.String
@@ -223,7 +236,7 @@ HelpMessage: ''
 
 ### -EdgeZone
 
-Name of the edge zone (extended location) to create the public IP address in.
+Name of the edge zone for the public IP address.
 
 ```yaml
 Type: System.String
@@ -244,7 +257,7 @@ HelpMessage: ''
 
 ### -IdleTimeoutInMinutes
 
-Idle timeout of the public IP address, in minutes. Defaults to 4.
+Idle timeout in minutes, from 4 to 30. Defaults to 4.
 
 ```yaml
 Type: System.Int32
@@ -265,7 +278,7 @@ HelpMessage: ''
 
 ### -IpAddress
 
-The IP address associated with the public IP address resource.
+IP address to use. When omitted, Azure selects the address.
 
 ```yaml
 Type: System.String
@@ -286,7 +299,7 @@ HelpMessage: ''
 
 ### -IpAddressVersion
 
-IP address version. Accepted values are `IPv4` and `IPv6`. Defaults to `IPv4`.
+IP address version. Accepted values are `IPv4` and `IPv6`. Defaults to `IPv4`. It must match the public IP prefix, if one is given.
 
 ```yaml
 Type: System.String
@@ -307,7 +320,7 @@ HelpMessage: ''
 
 ### -IpTag
 
-IP tags to apply, as a hashtable of tag type to tag value, e.g. `@{ FirstPartyUsage = '/Sql' }`.
+IP tags, as a hashtable of type and value, for example `@{ RoutingPreference = 'Internet' }`. An empty value, or a key that contains `=`, is an error.
 
 ```yaml
 Type: System.Collections.Hashtable
@@ -329,7 +342,7 @@ HelpMessage: ''
 
 ### -Location
 
-Azure region in which to create the public IP address.
+Azure region of the public IP address, for example `eastus`. It is required and cannot be blank. The cmdlet does not use the location of the resource group.
 
 ```yaml
 Type: System.String
@@ -350,7 +363,7 @@ HelpMessage: ''
 
 ### -Name
 
-Name of the public IP address.
+Name of the public IP address. A public IP address that already has this name is replaced.
 
 ```yaml
 Type: System.String
@@ -372,7 +385,7 @@ HelpMessage: ''
 
 ### -Profile
 
-Azure profile to target, e.g. `latest`.
+Name of the saved AzClips profile to use for this command. Defaults to the active profile. Use `Get-AzProfile` to list the saved profiles.
 
 ```yaml
 Type: System.String
@@ -393,7 +406,7 @@ HelpMessage: ''
 
 ### -PublicIpPrefix
 
-Name or resource ID of the public IP prefix to allocate the address from.
+Name or resource ID of the public IP prefix to take the address from. A value that starts with `/` is a resource ID. Any other value is the name of a resource in the same subscription and resource group.
 
 ```yaml
 Type: System.String
@@ -414,7 +427,7 @@ HelpMessage: ''
 
 ### -ResourceGroupName
 
-Name of the resource group that contains the public IP address.
+Name of an existing resource group for the public IP address.
 
 ```yaml
 Type: System.String
@@ -435,7 +448,7 @@ HelpMessage: ''
 
 ### -ReverseFqdn
 
-Reverse fully qualified domain name. The address resolves to this FQDN on a reverse DNS lookup.
+Reverse FQDN: a full domain name that resolves to this public IP address.
 
 ```yaml
 Type: System.String
@@ -456,7 +469,7 @@ HelpMessage: ''
 
 ### -Sku
 
-SKU of the public IP address. Accepted values are `Basic`, `Standard` and `StandardV2`. Defaults to `Standard`.
+SKU of the public IP address. Accepted values are `Basic`, `Standard`, and `StandardV2`. Defaults to `Standard`. It must match the public IP prefix, if one is given.
 
 ```yaml
 Type: System.String
@@ -477,7 +490,7 @@ HelpMessage: ''
 
 ### -SubscriptionId
 
-ID of the subscription that contains the public IP address. Defaults to the subscription of the current context.
+ID of the subscription for the public IP address. Defaults to the subscription of the active profile.
 
 ```yaml
 Type: System.String
@@ -498,7 +511,7 @@ HelpMessage: ''
 
 ### -Tag
 
-Resource tags, as a hashtable of tag name to tag value.
+Tags for the resource, as a hashtable, for example `@{ owner = 'team-a' }`. A key that contains `=` is an error.
 
 ```yaml
 Type: System.Collections.Hashtable
@@ -520,7 +533,7 @@ HelpMessage: ''
 
 ### -Tier
 
-Tier of the public IP address SKU. Accepted values are `Regional` and `Global`.
+SKU tier of the public IP address. Accepted values are `Regional` and `Global`.
 
 ```yaml
 Type: System.String
@@ -563,7 +576,7 @@ HelpMessage: ''
 
 ### -Zone
 
-Availability zones to allocate the public IP address in. Only supported for the Standard SKUs.
+Availability zones for the public IP address, for example `1, 2, 3`.
 
 ```yaml
 Type: System.String[]
@@ -596,8 +609,12 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ### Microsoft.Azure.Azclips.Extensions.Network.Models.PublicIPAddress
 
-The public IP address that was created.
+The new public IP address.
 
 ## NOTES
 
 ## RELATED LINKS
+
+[Get-AzPublicIpAddress](./Get-AzPublicIpAddress.md)
+
+[Remove-AzPublicIpAddress](./Remove-AzPublicIpAddress.md)

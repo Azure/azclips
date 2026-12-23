@@ -4,7 +4,7 @@ external help file: Microsoft.Azure.Azclips.Cmdlets.Network.dll-Help.xml
 HelpUri: https://learn.microsoft.com/powershell/module/az.network/new-aznetworkinterface?view=azps-preview
 Locale: en-US
 Module Name: Network
-ms.date: 10/05/2026
+ms.date: 12/23/2026
 PlatyPS schema version: 2024-05-01
 title: New-AzNetworkInterface
 ---
@@ -13,7 +13,7 @@ title: New-AzNetworkInterface
 
 ## SYNOPSIS
 
-Create a network interface.
+Create a network interface, or replace an existing one.
 
 ## SYNTAX
 
@@ -32,39 +32,44 @@ New-AzNetworkInterface -Name <string> -Location <string> -ResourceGroupName <str
 
 ## DESCRIPTION
 
-Creates a network interface with a single IP configuration in an existing subnet.
-`-PublicIpAddressId` and `-NetworkSecurityGroupId` associate an existing public IP address and network security group; each takes a resource id, or the name of a resource in `-ResourceGroupName`.
-
-The IP configuration is named `ipconfig1` unless `-IpConfigurationName` is supplied. Its private IP address is allocated dynamically unless `-PrivateIpAddress` is supplied, in which case the allocation is `Static`.
+Creates a network interface with one IP configuration in an existing subnet. `-Location` is required, and it must be the location of the virtual network.
+If a network interface with this name exists, the cmdlet replaces it. Settings that you do not give go back to their defaults.
+The private IP address is static when you give `-PrivateIpAddress`. Otherwise, Azure allocates a dynamic address.
 
 ## EXAMPLES
 
 ### Create a network interface in a subnet
 
-Create the network interface `mynic` in the first subnet of the virtual network `myvnet`.
+Get the virtual network, and use the ID of its first subnet.
 
 ```powershell
 $vnet = Get-AzVirtualNetwork -ResourceGroupName myrg -Name myvnet
 New-AzNetworkInterface -ResourceGroupName myrg -Name mynic -Location eastus -SubnetId $vnet.Subnets[0].Id
 ```
 
-### Create a network interface with a public IP address and a network security group
+### Add a public IP address and a network security group
 
-`-NetworkSecurityGroupId` takes the name of a network security group in `-ResourceGroupName` as well as a resource id.
-
-```powershell
-$vnet = Get-AzVirtualNetwork -ResourceGroupName myrg -Name myvnet
-$pip = Get-AzPublicIpAddress -ResourceGroupName myrg -Name mypip
-New-AzNetworkInterface -ResourceGroupName myrg -Name mynic -Location eastus -SubnetId $vnet.Subnets[0].Id `
-    -PublicIpAddressId $pip.Id -NetworkSecurityGroupId mynsg
-```
-
-### Create a network interface with a static private IP address and accelerated networking
+Both parameters accept a name in the same resource group, or a resource ID.
 
 ```powershell
 $subnetId = '/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/myrg/providers/Microsoft.Network/virtualNetworks/myvnet/subnets/default'
 New-AzNetworkInterface -ResourceGroupName myrg -Name mynic -Location eastus -SubnetId $subnetId `
-    -PrivateIpAddress 10.0.0.10 -EnableAcceleratedNetworking `
+    -PublicIpAddressId mypip -NetworkSecurityGroupId mynsg
+```
+
+### Use a static private IP address and accelerated networking
+
+```powershell
+$subnetId = '/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/myrg/providers/Microsoft.Network/virtualNetworks/myvnet/subnets/default'
+New-AzNetworkInterface -ResourceGroupName myrg -Name mynic -Location eastus -SubnetId $subnetId `
+    -PrivateIpAddress 10.0.0.10 -EnableAcceleratedNetworking
+```
+
+### Set DNS servers and tags
+
+```powershell
+$subnetId = '/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/myrg/providers/Microsoft.Network/virtualNetworks/myvnet/subnets/default'
+New-AzNetworkInterface -ResourceGroupName myrg -Name mynic -Location eastus -SubnetId $subnetId `
     -DnsServer 10.0.0.4, 10.0.0.5 -Tag @{ owner = 'team-a' }
 ```
 
@@ -94,7 +99,7 @@ HelpMessage: ''
 
 ### -DnsServer
 
-DNS server IP addresses for the network interface. When omitted, the network interface uses the DNS servers of the virtual network.
+IP addresses of the DNS servers for the network interface. When omitted, the network interface uses the DNS servers of the virtual network.
 
 ```yaml
 Type: System.String[]
@@ -116,7 +121,7 @@ HelpMessage: ''
 
 ### -EdgeZone
 
-Name of the edge zone (extended location) to create the network interface in.
+Name of the edge zone for the network interface.
 
 ```yaml
 Type: System.String
@@ -137,7 +142,7 @@ HelpMessage: ''
 
 ### -EnableAcceleratedNetworking
 
-Enable accelerated networking on the network interface.
+Enables accelerated networking.
 
 ```yaml
 Type: System.Management.Automation.SwitchParameter
@@ -158,7 +163,7 @@ HelpMessage: ''
 
 ### -EnableIPForwarding
 
-Enable IP forwarding on the network interface.
+Enables IP forwarding.
 
 ```yaml
 Type: System.Management.Automation.SwitchParameter
@@ -179,7 +184,7 @@ HelpMessage: ''
 
 ### -InternalDnsNameLabel
 
-Relative DNS name for the network interface, used for internal communication between virtual machines in the same virtual network.
+Internal DNS name, for communication between virtual machines in the same virtual network.
 
 ```yaml
 Type: System.String
@@ -221,7 +226,7 @@ HelpMessage: ''
 
 ### -Location
 
-Location of the network interface, e.g. `eastus`. It must match the location of the virtual network that contains the subnet.
+Azure region of the network interface, for example `eastus`. It is required and cannot be blank. It must be the location of the virtual network that contains the subnet.
 
 ```yaml
 Type: System.String
@@ -242,7 +247,7 @@ HelpMessage: ''
 
 ### -Name
 
-Name of the network interface.
+Name of the network interface. A network interface that already has this name is replaced.
 
 ```yaml
 Type: System.String
@@ -264,7 +269,7 @@ HelpMessage: ''
 
 ### -NetworkSecurityGroupId
 
-Resource id of an existing network security group to associate with the network interface. A bare name resolves to a network security group in `-ResourceGroupName`.
+Name or resource ID of the network security group. A value that starts with `/` is a resource ID. Any other value is the name of a resource in the same subscription and resource group.
 
 ```yaml
 Type: System.String
@@ -285,7 +290,7 @@ HelpMessage: ''
 
 ### -PrivateIpAddress
 
-Static private IP address from the address range of the subnet. When omitted, a private IP address is allocated dynamically.
+Static private IP address from the address range of the subnet. When omitted, Azure allocates a dynamic address.
 
 ```yaml
 Type: System.String
@@ -306,7 +311,7 @@ HelpMessage: ''
 
 ### -Profile
 
-Azure profile to target, e.g. `latest`.
+Name of the saved AzClips profile to use for this command. Defaults to the active profile. Use `Get-AzProfile` to list the saved profiles.
 
 ```yaml
 Type: System.String
@@ -327,7 +332,7 @@ HelpMessage: ''
 
 ### -PublicIpAddressId
 
-Resource id of an existing public IP address to associate with the IP configuration. A bare name resolves to a public IP address in `-ResourceGroupName`.
+Name or resource ID of the public IP address. A value that starts with `/` is a resource ID. Any other value is the name of a resource in the same subscription and resource group.
 
 ```yaml
 Type: System.String
@@ -348,7 +353,7 @@ HelpMessage: ''
 
 ### -ResourceGroupName
 
-Name of the resource group to create the network interface in.
+Name of an existing resource group for the network interface.
 
 ```yaml
 Type: System.String
@@ -369,7 +374,7 @@ HelpMessage: ''
 
 ### -SubnetId
 
-Resource id of the existing subnet that the IP configuration is attached to.
+Resource ID of an existing subnet. A subnet name is an error, because the cmdlet has no parameter for the virtual network name.
 
 ```yaml
 Type: System.String
@@ -390,7 +395,7 @@ HelpMessage: ''
 
 ### -SubscriptionId
 
-ID of the subscription to create the network interface in. Defaults to the subscription of the current context.
+ID of the subscription for the network interface. Defaults to the subscription of the active profile.
 
 ```yaml
 Type: System.String
@@ -411,7 +416,7 @@ HelpMessage: ''
 
 ### -Tag
 
-Resource tags supplied as a hashtable, e.g. @{ owner = 'team-a' }.
+Tags for the resource, as a hashtable, for example `@{ owner = 'team-a' }`. A key that contains `=` is an error.
 
 ```yaml
 Type: System.Collections.Hashtable
@@ -466,8 +471,14 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ### Microsoft.Azure.Azclips.Extensions.Network.Models.NetworkInterface
 
-The network interface that was created, including its IP configuration, the allocated private IP address, and its provisioning state.
+The new network interface, with its IP configuration and provisioning state.
 
 ## NOTES
 
 ## RELATED LINKS
+
+[Get-AzNetworkInterface](./Get-AzNetworkInterface.md)
+
+[Remove-AzNetworkInterface](./Remove-AzNetworkInterface.md)
+
+[Get-AzVirtualNetwork](./Get-AzVirtualNetwork.md)

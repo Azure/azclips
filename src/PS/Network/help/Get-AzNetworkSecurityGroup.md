@@ -4,7 +4,7 @@ external help file: Microsoft.Azure.Azclips.Cmdlets.Network.dll-Help.xml
 HelpUri: https://learn.microsoft.com/powershell/module/az.network/get-aznetworksecuritygroup?view=azps-preview
 Locale: en-US
 Module Name: Network
-ms.date: 10/22/2026
+ms.date: 12/23/2026
 PlatyPS schema version: 2024-05-01
 title: Get-AzNetworkSecurityGroup
 ---
@@ -13,15 +13,15 @@ title: Get-AzNetworkSecurityGroup
 
 ## SYNOPSIS
 
-Get a network security group, or list the network security groups in a resource group or subscription.
+Get one network security group, or list network security groups.
 
 ## SYNTAX
 
 ### List (Default)
 
 ```
-Get-AzNetworkSecurityGroup [-SubscriptionId <string>] [-ResourceGroupName <string>] [-Profile <string>]
- [<CommonParameters>]
+Get-AzNetworkSecurityGroup [-SubscriptionId <string>] [-ResourceGroupName <string>]
+ [-Profile <string>] [<CommonParameters>]
 ```
 
 ### Get
@@ -35,19 +35,21 @@ Get-AzNetworkSecurityGroup -ResourceGroupName <string> -Name <string> [-Subscrip
 
 ## DESCRIPTION
 
-Gets a network security group by name, or lists the network security groups in a resource group or, when `-ResourceGroupName` is omitted, in the whole subscription.
+Gets one network security group when you give `-Name` and `-ResourceGroupName`.
+Without `-Name`, the cmdlet lists the network security groups in the resource group. Without `-ResourceGroupName`, it lists all network security groups in the subscription.
+Wildcards are not supported.
 
 ## EXAMPLES
 
 ### Get a network security group
 
-Show the network security group `mynsg` in resource group `myrg`.
-
 ```powershell
 Get-AzNetworkSecurityGroup -ResourceGroupName myrg -Name mynsg
 ```
 
-### Expand the associated network interfaces
+### Show the network interfaces that use the group
+
+Use `-ExpandResource` to get the full content of a linked resource instead of only its ID.
 
 ```powershell
 Get-AzNetworkSecurityGroup -ResourceGroupName myrg -Name mynsg -ExpandResource networkInterfaces
@@ -59,7 +61,7 @@ Get-AzNetworkSecurityGroup -ResourceGroupName myrg -Name mynsg -ExpandResource n
 Get-AzNetworkSecurityGroup -ResourceGroupName myrg
 ```
 
-### List every network security group in the subscription
+### List all network security groups in the subscription
 
 ```powershell
 Get-AzNetworkSecurityGroup
@@ -69,7 +71,7 @@ Get-AzNetworkSecurityGroup
 
 ### -ExpandResource
 
-Expands referenced resources in the response, e.g. `networkInterfaces` or `subnets`.
+Linked resources to include in full, for example `networkInterfaces`. Use it together with `-Name`.
 
 ```yaml
 Type: System.String
@@ -90,7 +92,7 @@ HelpMessage: ''
 
 ### -Name
 
-Name of the network security group.
+Name of the network security group. It also needs `-ResourceGroupName`.
 
 ```yaml
 Type: System.String
@@ -112,7 +114,7 @@ HelpMessage: ''
 
 ### -Profile
 
-Azure profile to target, e.g. `latest`.
+Name of the saved AzClips profile to use for this command. Defaults to the active profile. Use `Get-AzProfile` to list the saved profiles.
 
 ```yaml
 Type: System.String
@@ -133,7 +135,7 @@ HelpMessage: ''
 
 ### -ResourceGroupName
 
-Name of the resource group that contains the network security group.
+Name of the resource group. It is required with `-Name`. Without it, the cmdlet lists all network security groups in the subscription.
 
 ```yaml
 Type: System.String
@@ -141,15 +143,15 @@ DefaultValue: ''
 SupportsWildcards: false
 Aliases: []
 ParameterSets:
-- Name: Get
-  Position: Named
-  IsRequired: true
-  ValueFromPipeline: false
-  ValueFromPipelineByPropertyName: false
-  ValueFromRemainingArguments: false
 - Name: List
   Position: Named
   IsRequired: false
+  ValueFromPipeline: false
+  ValueFromPipelineByPropertyName: false
+  ValueFromRemainingArguments: false
+- Name: Get
+  Position: Named
+  IsRequired: true
   ValueFromPipeline: false
   ValueFromPipelineByPropertyName: false
   ValueFromRemainingArguments: false
@@ -160,7 +162,7 @@ HelpMessage: ''
 
 ### -SubscriptionId
 
-ID of the subscription that contains the network security group. Defaults to the subscription of the current context.
+ID of the subscription to read from. Defaults to the subscription of the active profile.
 
 ```yaml
 Type: System.String
@@ -168,13 +170,13 @@ DefaultValue: ''
 SupportsWildcards: false
 Aliases: []
 ParameterSets:
-- Name: Get
+- Name: List
   Position: Named
   IsRequired: false
   ValueFromPipeline: false
   ValueFromPipelineByPropertyName: false
   ValueFromRemainingArguments: false
-- Name: List
+- Name: Get
   Position: Named
   IsRequired: false
   ValueFromPipeline: false
@@ -198,8 +200,12 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ### Microsoft.Azure.Azclips.Extensions.Network.Models.NetworkSecurityGroup
 
-The requested network security group, or every network security group in the resource group or subscription when `-Name` is omitted.
+The network security group with the given name, or each network security group in the list.
 
 ## NOTES
 
 ## RELATED LINKS
+
+[New-AzNetworkSecurityGroup](./New-AzNetworkSecurityGroup.md)
+
+[Remove-AzNetworkSecurityGroup](./Remove-AzNetworkSecurityGroup.md)

@@ -4,28 +4,21 @@
 namespace Microsoft.Azure.Azclips.Extensions.Network.Processors;
 
 /// <summary>
-/// The customer-facing <c>az network vnet list</c> / <c>Get-AzVirtualNetwork</c> (list form). Listing spans two API
-/// operations, one scoped to the subscription and one to a resource group, so the choice between
-/// them is made here rather than in a processor.
+/// List behind <c>az network vnet list</c> and <c>Get-AzVirtualNetwork_List</c>. It selects the
+/// resource group list or the subscription list.
 /// </summary>
 public class ListAllVirtualNetworksProcessor_Orchestrator : ListAllVirtualNetworksProcessor
 {
-    /// <summary>Optional. Omit to list every virtual network in the subscription.</summary>
-    public string ResourceGroupName { get; set; } = string.Empty;
+    /// <summary>The resource group to list. When null or empty, the whole subscription is listed.</summary>
+    public string? ResourceGroupName { get; set; }
 
-    // Delegates ProcessAsync rather than SendAsync so the child owns pagination and output.
-    public override async Task ProcessAsync()
-    {
-        if (string.IsNullOrEmpty(ResourceGroupName))
-        {
-            await base.ProcessAsync();
-            return;
-        }
-
-        await CreateExtendedProcessor<ListVirtualNetworksProcessor>(p =>
-        {
-            p.SubscriptionId = SubscriptionId;
-            p.ResourceGroupName = ResourceGroupName;
-        }).ProcessAsync();
-    }
+    public override Task ProcessAsync()
+        => RunListAsync<ListVirtualNetworksProcessor, ListAllVirtualNetworksProcessor>(
+            ResourceGroupName,
+            byGroup =>
+            {
+                byGroup.SubscriptionId = SubscriptionId;
+                byGroup.ResourceGroupName = ResourceGroupName!;
+            },
+            bySubscription => bySubscription.SubscriptionId = SubscriptionId);
 }

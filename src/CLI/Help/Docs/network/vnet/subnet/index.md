@@ -5,10 +5,10 @@ schema: 1.0.0
 online version: https://learn.microsoft.com/cli/azure/network/vnet/subnet?view=azure-cli-preview
 ---
 
-Description: Create, inspect, list, and delete subnets in an Azure virtual network.
+Description: Create, show, list, and delete the subnets of a virtual network.
 
-### List subnets in a virtual network
+### Discover subnet commands
 
 ```bash
-az network vnet subnet list --resource-group myrg --vnet-name myvnet
+az network vnet subnet --help
 ```

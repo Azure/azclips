@@ -23,5 +23,5 @@ public partial class GetVirtualNetworksProcessor : ProcessorBase<object, Virtual
     internal string Accept { get; set; } = string.Empty;
     protected override HttpMethod Method => HttpMethod.Get;
 
-    protected override string CreateRequestUri() => $"{Endpoint}/subscriptions/{Uri.EscapeDataString(SubscriptionId)}/resourceGroups/{Uri.EscapeDataString(ResourceGroupName)}/providers/Microsoft.Network/virtualNetworks/{Uri.EscapeDataString(VirtualNetworkName)}?api-version=2025-07-01".WithQuery("$expand", Expand);
+    protected override string CreateRequestUri() => $"{Endpoint}/subscriptions/{Uri.EscapeDataString(SubscriptionId)}/resourceGroups/{Uri.EscapeDataString(ResourceGroupName)}/providers/Microsoft.Network/virtualNetworks/{Uri.EscapeDataString(VirtualNetworkName)}?api-version=2026-05-01".WithQuery("$expand", Expand);
 }

@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Management.Automation;
 using System.Management.Automation.Runspaces;
+using System.Text.Json;
 using Core.Abstractions;
 using Tests.Recording;
 using Microsoft.Azure.Azclips.Cmdlets.Network;
@@ -45,6 +46,10 @@ public class NetworkInterfaceScenarioTests
     {
         var record = RecordFromCli();
 
+        // Spec: network-network-interfaces-tests, T2. The replay matches this URI on both surfaces.
+        Assert.Single(record.Entries, entry => entry.Request.Uri.EndsWith(
+            $"/subscriptions/{SubscriptionId}/providers/Microsoft.Network/networkInterfaces?api-version=2026-05-01"));
+
         using (var cli = new ScenarioHost(
             ClientType.CLI,
             new RecordPlaybackInterceptor(RecorderMode.Playback, record),
@@ -53,6 +58,7 @@ public class NetworkInterfaceScenarioTests
             AssertCreated(cli.RunCli(CreateArgs()));
             AssertShown(cli.RunCli(ShowArgs()));
             AssertListed(cli.RunCli(ListArgs()));
+            AssertListed(cli.RunCli(SubscriptionListArgs()));
             Assert.Empty(cli.RunCli(DeleteArgs()));
         }
 
@@ -64,6 +70,10 @@ public class NetworkInterfaceScenarioTests
             AssertCreated(ps.RunPowerShell("New-AzNetworkInterface", PsCreateParameters(), extension: "Network"));
             AssertShown(ps.RunPowerShell("Get-AzNetworkInterface_Get", PsShowParameters(), extension: "Network"));
             AssertListed(ps.RunPowerShell("Get-AzNetworkInterface_List", PsListParameters(), extension: "Network"));
+            AssertListed(ps.RunPowerShell(
+                "Get-AzNetworkInterface_List",
+                new Dictionary<string, object> { ["SubscriptionId"] = SubscriptionId },
+                extension: "Network"));
             Assert.Empty(ps.RunPowerShell("Remove-AzNetworkInterface", PsDeleteParameters(), extension: "Network"));
         }
     }
@@ -79,7 +89,7 @@ public class NetworkInterfaceScenarioTests
         var create = record.Entries.First(e => e.Request.Method == "PUT");
 
         Assert.Contains($"/networkInterfaces/{NicName}", create.Request.Uri);
-        Assert.Contains("api-version=2025-07-01", create.Request.Uri);
+        Assert.Contains("api-version=2026-05-01", create.Request.Uri);
 
         var body = create.Request.Body!;
         Assert.Contains($"\"subnet\":{{\"id\":\"{SubnetId}\"}}", body);
@@ -159,6 +169,58 @@ public class NetworkInterfaceScenarioTests
         // The delete itself writes nothing, so -PassThru's true is the only output.
         var removed = Invoke(runspace, "Remove-AzNetworkInterface", new(PsDeleteParameters()) { ["Force"] = true, ["PassThru"] = true });
         Assert.True(Assert.IsType<bool>(Assert.Single(removed)));
+
+        // Spec: network-network-interfaces-tests, T4.
+        var custom = Assert.IsType<NetworkInterface>(Assert.Single(Invoke(runspace, "New-AzNetworkInterface", new(PsDeleteParameters())
+        {
+            ["Location"] = Location,
+            ["SubnetId"] = SubnetId,
+            ["IpConfigurationName"] = "ipconfig-custom",
+            ["InternalDnsNameLabel"] = "internal-dns-foo",
+            ["EnableIPForwarding"] = true,
+        })));
+        Assert.Equal("ipconfig-custom", Assert.Single(custom.IpConfigurations ?? []).Name);
+        Assert.Equal("internal-dns-foo", custom.DnsSettingsInternalDnsNameLabel);
+        Assert.True(custom.EnableIPForwarding);
+    }
+
+    // Spec: network-network-interfaces-tests, T3. A live run needs access to an edge zone.
+    [Fact]
+    public void Create_InAnEdgeZone_SendsTheExtendedLocation()
+    {
+        AssertEdgeZone(ClientType.CLI, host => host.RunCli(
+            "network", "nic", "create",
+            "--subscription-id", SubscriptionId,
+            "--resource-group", ResourceGroupName,
+            "--name", NicName,
+            "--location", "westus",
+            "--vnet-name", "scenario-vnet",
+            "--subnet", "default",
+            "--edge-zone", "microsoftlosangeles1"));
+        AssertEdgeZone(ClientType.PowerShell, host => host.RunPowerShell("New-AzNetworkInterface", new Dictionary<string, object>(PsDeleteParameters())
+        {
+            ["Location"] = "westus",
+            ["SubnetId"] = SubnetId,
+            ["EdgeZone"] = "microsoftlosangeles1",
+        }, extension: "Network"));
+
+        static void AssertEdgeZone(ClientType surface, Func<ScenarioHost, IReadOnlyList<object>> create)
+        {
+            var record = new SessionRecord();
+            using var host = new ScenarioHost(
+                surface,
+                new RecordPlaybackInterceptor(RecorderMode.Record, record),
+                new FakeNetworkInterfaceArmBackend(SubscriptionId, ResourceGroupName),
+                extensions: [ExtensionUnderTest.Network]);
+            var nic = Assert.IsType<NetworkInterface>(Assert.Single(create(host)));
+            Assert.Equal("microsoftlosangeles1", nic.ExtendedLocationName);
+            Assert.Equal("EdgeZone", nic.ExtendedLocationType);
+
+            using var body = JsonDocument.Parse(Assert.Single(record.Entries, entry => entry.Request.Method == "PUT").Request.Body!);
+            var extendedLocation = body.RootElement.GetProperty("extendedLocation");
+            Assert.Equal("microsoftlosangeles1", extendedLocation.GetProperty("name").GetString());
+            Assert.Equal("EdgeZone", extendedLocation.GetProperty("type").GetString());
+        }
     }
 
     private static List<object> Invoke(Runspace runspace, string command, Dictionary<string, object> parameters)
@@ -184,6 +246,7 @@ public class NetworkInterfaceScenarioTests
         AssertCreated(host.RunCli(CreateArgs()));
         AssertShown(host.RunCli(ShowArgs()));
         AssertListed(host.RunCli(ListArgs()));
+        AssertListed(host.RunCli(SubscriptionListArgs()));
         Assert.Empty(host.RunCli(DeleteArgs()));
         return record;
     }
@@ -220,6 +283,8 @@ public class NetworkInterfaceScenarioTests
         "--subscription-id", SubscriptionId,
         "--resource-group", ResourceGroupName,
     ];
+
+    private static string[] SubscriptionListArgs() => ["network", "nic", "list", "--subscription-id", SubscriptionId];
 
     private static string[] DeleteArgs() =>
     [

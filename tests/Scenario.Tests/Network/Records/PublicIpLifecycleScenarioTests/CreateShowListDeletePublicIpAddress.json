@@ -1,0 +1,1000 @@
+{
+  "version": 1,
+  "metadata": {
+    "scenario": "PublicIpLifecycleScenarioTests/CreateShowListDeletePublicIpAddress"
+  },
+  "entries": [
+    {
+      "request": {
+        "method": "PUT",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/scenario-pip-lifecycle-rg?api-version=2025-04-01",
+        "headers": {
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "x-ms-client-request-id": [
+            "981ca526-2fca-43b2-8130-fea9ad67816f"
+          ]
+        },
+        "body": "{\u0022id\u0022:\u0022\u0022,\u0022name\u0022:\u0022scenario-pip-lifecycle-rg\u0022,\u0022type\u0022:\u0022\u0022,\u0022location\u0022:\u0022eastus2\u0022,\u0022managedBy\u0022:\u0022\u0022,\u0022tags\u0022:null}"
+      },
+      "response": {
+        "statusCode": 201,
+        "headers": {
+          "Cache-Control": [
+            "no-cache"
+          ],
+          "Pragma": [
+            "no-cache"
+          ],
+          "x-ms-ratelimit-remaining-subscription-writes": [
+            "199"
+          ],
+          "x-ms-ratelimit-remaining-subscription-global-writes": [
+            "2999"
+          ],
+          "x-ms-request-id": [
+            "9e436a14-2847-493d-9679-5a8caf807ae6"
+          ],
+          "x-ms-correlation-request-id": [
+            "9e436a14-2847-493d-9679-5a8caf807ae6"
+          ],
+          "x-ms-routing-request-id": [
+            "SOUTHEASTASIA-FDWEB2:20261223T082402Z:9e436a14-2847-493d-9679-5a8caf807ae6"
+          ],
+          "Strict-Transport-Security": [
+            "max-age=31536000; includeSubDomains"
+          ],
+          "X-Content-Type-Options": [
+            "nosniff"
+          ],
+          "X-Cache": [
+            "CONFIG_NOCACHE"
+          ],
+          "X-MSEdge-Ref": [
+            "Ref A: EBB0EFF639DE4693A6D653DD84D87144 Ref B: SG2AA1070302062 Ref C: 2026-12-23T08:24:00Z"
+          ],
+          "Date": [
+            "Wed, 23 Dec 2026 08:24:01 GMT"
+          ]
+        },
+        "contentHeaders": {
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Expires": [
+            "-1"
+          ]
+        },
+        "body": "{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-pip-lifecycle-rg\u0022,\u0022name\u0022:\u0022scenario-pip-lifecycle-rg\u0022,\u0022type\u0022:\u0022Microsoft.Resources/resourceGroups\u0022,\u0022location\u0022:\u0022eastus2\u0022,\u0022managedBy\u0022:\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022}}"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/scenario-pip-lifecycle-rg?api-version=2025-04-01",
+        "headers": {
+          "x-ms-client-request-id": [
+            "325df301-301f-4c36-a87e-f8aff92321d8"
+          ]
+        }
+      },
+      "response": {
+        "statusCode": 200,
+        "headers": {
+          "Cache-Control": [
+            "no-cache"
+          ],
+          "Pragma": [
+            "no-cache"
+          ],
+          "x-ms-ratelimit-remaining-subscription-reads": [
+            "249"
+          ],
+          "x-ms-ratelimit-remaining-subscription-global-reads": [
+            "3749"
+          ],
+          "x-ms-request-id": [
+            "c712d659-950a-4f60-8bbf-4625ed1e1ae6"
+          ],
+          "x-ms-correlation-request-id": [
+            "c712d659-950a-4f60-8bbf-4625ed1e1ae6"
+          ],
+          "x-ms-routing-request-id": [
+            "EASTUS2-FDWEB3:20261223T082403Z:c712d659-950a-4f60-8bbf-4625ed1e1ae6"
+          ],
+          "Strict-Transport-Security": [
+            "max-age=31536000; includeSubDomains"
+          ],
+          "X-Content-Type-Options": [
+            "nosniff"
+          ],
+          "X-Cache": [
+            "CONFIG_NOCACHE"
+          ],
+          "X-MSEdge-Ref": [
+            "Ref A: 678B8A75AD1041A98B41D873D4C6E21E Ref B: SG2AA1070302062 Ref C: 2026-12-23T08:24:02Z"
+          ],
+          "Date": [
+            "Wed, 23 Dec 2026 08:24:02 GMT"
+          ]
+        },
+        "contentHeaders": {
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Expires": [
+            "-1"
+          ]
+        },
+        "body": "{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-pip-lifecycle-rg\u0022,\u0022name\u0022:\u0022scenario-pip-lifecycle-rg\u0022,\u0022type\u0022:\u0022Microsoft.Resources/resourceGroups\u0022,\u0022location\u0022:\u0022eastus2\u0022,\u0022managedBy\u0022:\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022}}"
+      }
+    },
+    {
+      "request": {
+        "method": "PUT",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-pip-lifecycle-rg/providers/Microsoft.Network/publicIPAddresses/scenario-pip-default?api-version=2026-05-01",
+        "headers": {
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "x-ms-client-request-id": [
+            "9bbf0f62-7bed-4499-95e9-0a2360751f4c"
+          ]
+        },
+        "body": "{\u0022location\u0022:\u0022eastus2\u0022,\u0022properties\u0022:{\u0022publicIPAllocationMethod\u0022:\u0022Static\u0022,\u0022publicIPAddressVersion\u0022:\u0022IPv4\u0022,\u0022idleTimeoutInMinutes\u0022:4},\u0022sku\u0022:{\u0022name\u0022:\u0022Standard\u0022}}"
+      },
+      "response": {
+        "statusCode": 201,
+        "headers": {
+          "Cache-Control": [
+            "no-cache"
+          ],
+          "Pragma": [
+            "no-cache"
+          ],
+          "Retry-After": [
+            "1"
+          ],
+          "x-ms-request-id": [
+            "282040df-caa3-4987-b670-f503af4389fa"
+          ],
+          "Azure-AsyncOperation": [
+            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/eastus2/operations/282040df-caa3-4987-b670-f503af4389fa?api-version=2025-07-01\u0026t=639336110447609244\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
+          ],
+          "x-ms-throttle-levels": [
+            "operationRatePct=0.1, operationConcurrencyPct=0.3, subscriptionWriteRatePct=0.1, etc"
+          ],
+          "x-ms-correlation-request-id": [
+            "0e855fa2-3b9d-4419-bfe0-2cc756b5b91a"
+          ],
+          "Azure-AsyncNotification": [
+            "Enabled"
+          ],
+          "x-ms-arm-service-request-id": [
+            "f9b95d87-4ac7-44a0-911b-df986816fb9f"
+          ],
+          "x-ms-ratelimit-remaining-subscription-writes": [
+            "199"
+          ],
+          "x-ms-ratelimit-remaining-subscription-global-writes": [
+            "2999"
+          ],
+          "x-ms-routing-request-id": [
+            "EASTUS2-FDWEB2:20261223T082404Z:0e855fa2-3b9d-4419-bfe0-2cc756b5b91a"
+          ],
+          "Strict-Transport-Security": [
+            "max-age=31536000; includeSubDomains"
+          ],
+          "X-Content-Type-Options": [
+            "nosniff"
+          ],
+          "X-Cache": [
+            "CONFIG_NOCACHE"
+          ],
+          "X-MSEdge-Ref": [
+            "Ref A: 68C0097440DA43C49C3727AEB4705EAC Ref B: SG2AA1070302062 Ref C: 2026-12-23T08:24:03Z"
+          ],
+          "Date": [
+            "Wed, 23 Dec 2026 08:24:04 GMT"
+          ]
+        },
+        "contentHeaders": {
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Expires": [
+            "-1"
+          ]
+        },
+        "body": "{\u0022name\u0022:\u0022scenario-pip-default\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-pip-lifecycle-rg/providers/Microsoft.Network/publicIPAddresses/scenario-pip-default\u0022,\u0022etag\u0022:\u0022W/\\\u002235314402-814f-4b13-9117-c9cb274fbff4\\\u0022\u0022,\u0022location\u0022:\u0022eastus2\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022resourceGuid\u0022:\u0022f824cb33-3163-47d6-8d0e-cba377b9a838\u0022,\u0022publicIPAddressVersion\u0022:\u0022IPv4\u0022,\u0022publicIPAllocationMethod\u0022:\u0022Static\u0022,\u0022idleTimeoutInMinutes\u0022:4,\u0022ipTags\u0022:[],\u0022ddosSettings\u0022:{\u0022protectionMode\u0022:\u0022VirtualNetworkInherited\u0022}},\u0022type\u0022:\u0022Microsoft.Network/publicIPAddresses\u0022,\u0022sku\u0022:{\u0022name\u0022:\u0022Standard\u0022,\u0022tier\u0022:\u0022Regional\u0022}}"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/eastus2/operations/282040df-caa3-4987-b670-f503af4389fa?api-version=2025-07-01\u0026t=639336110447609244\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]",
+        "headers": {
+          "x-ms-client-request-id": [
+            "ead61516-d462-4c18-b5e4-7c2d835231bd"
+          ]
+        }
+      },
+      "response": {
+        "statusCode": 200,
+        "headers": {
+          "Cache-Control": [
+            "no-cache"
+          ],
+          "Pragma": [
+            "no-cache"
+          ],
+          "x-ms-request-id": [
+            "fa09453f-298e-4ebf-806c-599e6ec74568"
+          ],
+          "x-ms-throttle-levels": [
+            "operationConcurrencyPct=0.5, etc"
+          ],
+          "x-ms-correlation-request-id": [
+            "00f1fc44-a058-4cc4-9efb-bc3aa4f4df8e"
+          ],
+          "x-ms-arm-service-request-id": [
+            "0742e749-58e2-475f-9d00-ea11398f5e1e"
+          ],
+          "x-ms-ratelimit-remaining-subscription-reads": [
+            "249"
+          ],
+          "x-ms-ratelimit-remaining-subscription-global-reads": [
+            "3749"
+          ],
+          "x-ms-routing-request-id": [
+            "SOUTHEASTASIA-FDWEB2:20261223T082407Z:00f1fc44-a058-4cc4-9efb-bc3aa4f4df8e"
+          ],
+          "Strict-Transport-Security": [
+            "max-age=31536000; includeSubDomains"
+          ],
+          "X-Content-Type-Options": [
+            "nosniff"
+          ],
+          "X-Cache": [
+            "CONFIG_NOCACHE"
+          ],
+          "X-MSEdge-Ref": [
+            "Ref A: 222EE7715373446AB3B62EEC4A660FE7 Ref B: SG2AA1070302062 Ref C: 2026-12-23T08:24:05Z"
+          ],
+          "Date": [
+            "Wed, 23 Dec 2026 08:24:06 GMT"
+          ]
+        },
+        "contentHeaders": {
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Expires": [
+            "-1"
+          ]
+        },
+        "body": "{\u0022status\u0022:\u0022Succeeded\u0022}"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-pip-lifecycle-rg/providers/Microsoft.Network/publicIPAddresses/scenario-pip-default?api-version=2026-05-01",
+        "headers": {
+          "x-ms-client-request-id": [
+            "69510b88-4666-462a-9c97-afaef14dc266"
+          ]
+        }
+      },
+      "response": {
+        "statusCode": 200,
+        "headers": {
+          "Cache-Control": [
+            "no-cache"
+          ],
+          "Pragma": [
+            "no-cache"
+          ],
+          "ETag": [
+            "W/\u0022f694e8d4-7a22-49af-b96a-8831edba0fbd\u0022"
+          ],
+          "x-ms-request-id": [
+            "380a8f0d-2fed-4c66-b863-a5ef080d641a"
+          ],
+          "x-ms-throttle-levels": [
+            "operationRatePct=0.1, operationConcurrencyPct=0.5, etc"
+          ],
+          "x-ms-correlation-request-id": [
+            "2397b1ff-ee84-4839-9d4d-fd14d6cd1e18"
+          ],
+          "x-ms-arm-service-request-id": [
+            "c6cc0644-53a0-4bad-83df-6c7b9a84cdcf"
+          ],
+          "x-ms-ratelimit-remaining-subscription-reads": [
+            "249"
+          ],
+          "x-ms-ratelimit-remaining-subscription-global-reads": [
+            "3749"
+          ],
+          "x-ms-routing-request-id": [
+            "EASTUS2-FDWEB:20261223T082407Z:2397b1ff-ee84-4839-9d4d-fd14d6cd1e18"
+          ],
+          "Strict-Transport-Security": [
+            "max-age=31536000; includeSubDomains"
+          ],
+          "X-Content-Type-Options": [
+            "nosniff"
+          ],
+          "X-Cache": [
+            "CONFIG_NOCACHE"
+          ],
+          "X-MSEdge-Ref": [
+            "Ref A: 83449DD5C31A4644AE09DA48AAF3B04A Ref B: SG2AA1070302062 Ref C: 2026-12-23T08:24:07Z"
+          ],
+          "Date": [
+            "Wed, 23 Dec 2026 08:24:06 GMT"
+          ]
+        },
+        "contentHeaders": {
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Expires": [
+            "-1"
+          ]
+        },
+        "body": "{\u0022name\u0022:\u0022scenario-pip-default\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-pip-lifecycle-rg/providers/Microsoft.Network/publicIPAddresses/scenario-pip-default\u0022,\u0022etag\u0022:\u0022W/\\\u0022f694e8d4-7a22-49af-b96a-8831edba0fbd\\\u0022\u0022,\u0022location\u0022:\u0022eastus2\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u0022f824cb33-3163-47d6-8d0e-cba377b9a838\u0022,\u0022ipAddress\u0022:\u002252.247.60.173\u0022,\u0022publicIPAddressVersion\u0022:\u0022IPv4\u0022,\u0022publicIPAllocationMethod\u0022:\u0022Static\u0022,\u0022idleTimeoutInMinutes\u0022:4,\u0022ipTags\u0022:[],\u0022ddosSettings\u0022:{\u0022protectionMode\u0022:\u0022VirtualNetworkInherited\u0022}},\u0022type\u0022:\u0022Microsoft.Network/publicIPAddresses\u0022,\u0022sku\u0022:{\u0022name\u0022:\u0022Standard\u0022,\u0022tier\u0022:\u0022Regional\u0022}}"
+      }
+    },
+    {
+      "request": {
+        "method": "PUT",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-pip-lifecycle-rg/providers/Microsoft.Network/publicIPAddresses/scenario-pip-full?api-version=2026-05-01",
+        "headers": {
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "x-ms-client-request-id": [
+            "ca390218-56b1-4bb3-95a6-6121777c6b9d"
+          ]
+        },
+        "body": "{\u0022location\u0022:\u0022eastus2\u0022,\u0022tags\u0022:{\u0022env\u0022:\u0022scenario\u0022},\u0022properties\u0022:{\u0022publicIPAllocationMethod\u0022:\u0022Static\u0022,\u0022publicIPAddressVersion\u0022:\u0022IPv4\u0022,\u0022dnsSettings\u0022:{\u0022domainNameLabel\u0022:\u0022scenario-pip-dns\u0022},\u0022idleTimeoutInMinutes\u0022:15},\u0022sku\u0022:{\u0022name\u0022:\u0022Standard\u0022},\u0022zones\u0022:[\u00221\u0022,\u00222\u0022,\u00223\u0022]}"
+      },
+      "response": {
+        "statusCode": 201,
+        "headers": {
+          "Cache-Control": [
+            "no-cache"
+          ],
+          "Pragma": [
+            "no-cache"
+          ],
+          "Retry-After": [
+            "1"
+          ],
+          "x-ms-request-id": [
+            "6563fac2-df26-4d4a-8ab7-3b43a7d0dc5c"
+          ],
+          "Azure-AsyncOperation": [
+            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/eastus2/operations/6563fac2-df26-4d4a-8ab7-3b43a7d0dc5c?api-version=2025-07-01\u0026t=639336110483911235\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
+          ],
+          "x-ms-throttle-levels": [
+            "operationRatePct=0.2, operationConcurrencyPct=0.3, subscriptionWriteRatePct=0.2, etc"
+          ],
+          "x-ms-correlation-request-id": [
+            "e2b41649-dbab-4f96-995c-49c0c59e5fed"
+          ],
+          "Azure-AsyncNotification": [
+            "Enabled"
+          ],
+          "x-ms-arm-service-request-id": [
+            "1b846651-2784-48a8-8c60-7632b9e70bce"
+          ],
+          "x-ms-ratelimit-remaining-subscription-writes": [
+            "199"
+          ],
+          "x-ms-ratelimit-remaining-subscription-global-writes": [
+            "2999"
+          ],
+          "x-ms-routing-request-id": [
+            "EASTUS2-FDWEB:20261223T082408Z:e2b41649-dbab-4f96-995c-49c0c59e5fed"
+          ],
+          "Strict-Transport-Security": [
+            "max-age=31536000; includeSubDomains"
+          ],
+          "X-Content-Type-Options": [
+            "nosniff"
+          ],
+          "X-Cache": [
+            "CONFIG_NOCACHE"
+          ],
+          "X-MSEdge-Ref": [
+            "Ref A: 70FCEE88E8D94A27AA14465F264E6C63 Ref B: SG2AA1070302062 Ref C: 2026-12-23T08:24:07Z"
+          ],
+          "Date": [
+            "Wed, 23 Dec 2026 08:24:07 GMT"
+          ]
+        },
+        "contentHeaders": {
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Expires": [
+            "-1"
+          ]
+        },
+        "body": "{\u0022name\u0022:\u0022scenario-pip-full\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-pip-lifecycle-rg/providers/Microsoft.Network/publicIPAddresses/scenario-pip-full\u0022,\u0022etag\u0022:\u0022W/\\\u0022d2b0a876-3d94-4352-9625-b23560239599\\\u0022\u0022,\u0022location\u0022:\u0022eastus2\u0022,\u0022tags\u0022:{\u0022env\u0022:\u0022scenario\u0022},\u0022zones\u0022:[\u00221\u0022,\u00222\u0022,\u00223\u0022],\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022resourceGuid\u0022:\u00226111c194-0f23-4bfe-a624-5567eb58462d\u0022,\u0022publicIPAddressVersion\u0022:\u0022IPv4\u0022,\u0022publicIPAllocationMethod\u0022:\u0022Static\u0022,\u0022idleTimeoutInMinutes\u0022:15,\u0022dnsSettings\u0022:{\u0022domainNameLabel\u0022:\u0022scenario-pip-dns\u0022,\u0022fqdn\u0022:\u0022scenario-pip-dns.eastus2.cloudapp.azure.com\u0022},\u0022ipTags\u0022:[],\u0022ddosSettings\u0022:{\u0022protectionMode\u0022:\u0022VirtualNetworkInherited\u0022}},\u0022type\u0022:\u0022Microsoft.Network/publicIPAddresses\u0022,\u0022sku\u0022:{\u0022name\u0022:\u0022Standard\u0022,\u0022tier\u0022:\u0022Regional\u0022}}"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/eastus2/operations/6563fac2-df26-4d4a-8ab7-3b43a7d0dc5c?api-version=2025-07-01\u0026t=639336110483911235\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]",
+        "headers": {
+          "x-ms-client-request-id": [
+            "c772fe70-f641-499b-990a-c047d5be8b23"
+          ]
+        }
+      },
+      "response": {
+        "statusCode": 200,
+        "headers": {
+          "Cache-Control": [
+            "no-cache"
+          ],
+          "Pragma": [
+            "no-cache"
+          ],
+          "x-ms-request-id": [
+            "029ffebb-f1bc-45ea-9951-c4906f4e9345"
+          ],
+          "x-ms-throttle-levels": [
+            "operationConcurrencyPct=0.5, etc"
+          ],
+          "x-ms-correlation-request-id": [
+            "7b62b9a7-f8a3-49e1-a34f-b7fa14a08541"
+          ],
+          "x-ms-arm-service-request-id": [
+            "98eded87-9989-485f-9ec4-55e8589495f0"
+          ],
+          "x-ms-ratelimit-remaining-subscription-reads": [
+            "249"
+          ],
+          "x-ms-ratelimit-remaining-subscription-global-reads": [
+            "3749"
+          ],
+          "x-ms-routing-request-id": [
+            "SOUTHEASTASIA-FDWEB:20261223T082410Z:7b62b9a7-f8a3-49e1-a34f-b7fa14a08541"
+          ],
+          "Strict-Transport-Security": [
+            "max-age=31536000; includeSubDomains"
+          ],
+          "X-Content-Type-Options": [
+            "nosniff"
+          ],
+          "X-Cache": [
+            "CONFIG_NOCACHE"
+          ],
+          "X-MSEdge-Ref": [
+            "Ref A: CD7802FA56F2442E84692B3A8525DD13 Ref B: SG2AA1070302062 Ref C: 2026-12-23T08:24:09Z"
+          ],
+          "Date": [
+            "Wed, 23 Dec 2026 08:24:09 GMT"
+          ]
+        },
+        "contentHeaders": {
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Expires": [
+            "-1"
+          ]
+        },
+        "body": "{\u0022status\u0022:\u0022Succeeded\u0022}"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-pip-lifecycle-rg/providers/Microsoft.Network/publicIPAddresses/scenario-pip-full?api-version=2026-05-01",
+        "headers": {
+          "x-ms-client-request-id": [
+            "821961d9-60b6-4e48-a598-1f4e6f97e1fa"
+          ]
+        }
+      },
+      "response": {
+        "statusCode": 200,
+        "headers": {
+          "Cache-Control": [
+            "no-cache"
+          ],
+          "Pragma": [
+            "no-cache"
+          ],
+          "ETag": [
+            "W/\u00226ca2304c-d5fc-49c0-a6a8-82210d8e6c79\u0022"
+          ],
+          "x-ms-request-id": [
+            "2d747b91-1d94-4072-b06d-bc3a17eca235"
+          ],
+          "x-ms-throttle-levels": [
+            "operationRatePct=0.3, operationConcurrencyPct=0.5, subscriptionReadRatePct=0.1, etc"
+          ],
+          "x-ms-correlation-request-id": [
+            "38700a6c-6db9-4f9f-af82-997e0a28dd14"
+          ],
+          "x-ms-arm-service-request-id": [
+            "05c5999e-71cf-4630-a85b-03383f1d208d"
+          ],
+          "x-ms-ratelimit-remaining-subscription-reads": [
+            "249"
+          ],
+          "x-ms-ratelimit-remaining-subscription-global-reads": [
+            "3749"
+          ],
+          "x-ms-routing-request-id": [
+            "EASTUS2-FDWEB2:20261223T082410Z:38700a6c-6db9-4f9f-af82-997e0a28dd14"
+          ],
+          "Strict-Transport-Security": [
+            "max-age=31536000; includeSubDomains"
+          ],
+          "X-Content-Type-Options": [
+            "nosniff"
+          ],
+          "X-Cache": [
+            "CONFIG_NOCACHE"
+          ],
+          "X-MSEdge-Ref": [
+            "Ref A: 8833D00E551A4167A60443227356FFFE Ref B: SG2AA1070302062 Ref C: 2026-12-23T08:24:10Z"
+          ],
+          "Date": [
+            "Wed, 23 Dec 2026 08:24:10 GMT"
+          ]
+        },
+        "contentHeaders": {
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Expires": [
+            "-1"
+          ]
+        },
+        "body": "{\u0022name\u0022:\u0022scenario-pip-full\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-pip-lifecycle-rg/providers/Microsoft.Network/publicIPAddresses/scenario-pip-full\u0022,\u0022etag\u0022:\u0022W/\\\u00226ca2304c-d5fc-49c0-a6a8-82210d8e6c79\\\u0022\u0022,\u0022location\u0022:\u0022eastus2\u0022,\u0022tags\u0022:{\u0022env\u0022:\u0022scenario\u0022},\u0022zones\u0022:[\u00221\u0022,\u00222\u0022,\u00223\u0022],\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u00226111c194-0f23-4bfe-a624-5567eb58462d\u0022,\u0022ipAddress\u0022:\u002220.15.52.240\u0022,\u0022publicIPAddressVersion\u0022:\u0022IPv4\u0022,\u0022publicIPAllocationMethod\u0022:\u0022Static\u0022,\u0022idleTimeoutInMinutes\u0022:15,\u0022dnsSettings\u0022:{\u0022domainNameLabel\u0022:\u0022scenario-pip-dns\u0022,\u0022fqdn\u0022:\u0022scenario-pip-dns.eastus2.cloudapp.azure.com\u0022},\u0022ipTags\u0022:[],\u0022ddosSettings\u0022:{\u0022protectionMode\u0022:\u0022VirtualNetworkInherited\u0022}},\u0022type\u0022:\u0022Microsoft.Network/publicIPAddresses\u0022,\u0022sku\u0022:{\u0022name\u0022:\u0022Standard\u0022,\u0022tier\u0022:\u0022Regional\u0022}}"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-pip-lifecycle-rg/providers/Microsoft.Network/publicIPAddresses/scenario-pip-full?api-version=2026-05-01",
+        "headers": {
+          "x-ms-client-request-id": [
+            "87976a1b-4b50-46aa-bd51-62b2d975b8c3"
+          ]
+        }
+      },
+      "response": {
+        "statusCode": 200,
+        "headers": {
+          "Cache-Control": [
+            "no-cache"
+          ],
+          "Pragma": [
+            "no-cache"
+          ],
+          "ETag": [
+            "W/\u00226ca2304c-d5fc-49c0-a6a8-82210d8e6c79\u0022"
+          ],
+          "x-ms-request-id": [
+            "38585f99-a4a9-4a37-86ba-77fcd91727d4"
+          ],
+          "x-ms-throttle-levels": [
+            "operationRatePct=0.3, operationConcurrencyPct=0.5, subscriptionReadRatePct=0.1, etc"
+          ],
+          "x-ms-correlation-request-id": [
+            "b814134e-98ed-4a85-8687-79a519d637c2"
+          ],
+          "x-ms-arm-service-request-id": [
+            "b19604ba-377f-4cd0-b491-dd7412b10ce8"
+          ],
+          "x-ms-ratelimit-remaining-subscription-reads": [
+            "249"
+          ],
+          "x-ms-ratelimit-remaining-subscription-global-reads": [
+            "3749"
+          ],
+          "x-ms-routing-request-id": [
+            "EASTUS2-FDWEB2:20261223T082411Z:b814134e-98ed-4a85-8687-79a519d637c2"
+          ],
+          "Strict-Transport-Security": [
+            "max-age=31536000; includeSubDomains"
+          ],
+          "X-Content-Type-Options": [
+            "nosniff"
+          ],
+          "X-Cache": [
+            "CONFIG_NOCACHE"
+          ],
+          "X-MSEdge-Ref": [
+            "Ref A: ECE6F97B9B304DF3BFB20B6C73710785 Ref B: SG2AA1070302062 Ref C: 2026-12-23T08:24:11Z"
+          ],
+          "Date": [
+            "Wed, 23 Dec 2026 08:24:10 GMT"
+          ]
+        },
+        "contentHeaders": {
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Expires": [
+            "-1"
+          ]
+        },
+        "body": "{\u0022name\u0022:\u0022scenario-pip-full\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-pip-lifecycle-rg/providers/Microsoft.Network/publicIPAddresses/scenario-pip-full\u0022,\u0022etag\u0022:\u0022W/\\\u00226ca2304c-d5fc-49c0-a6a8-82210d8e6c79\\\u0022\u0022,\u0022location\u0022:\u0022eastus2\u0022,\u0022tags\u0022:{\u0022env\u0022:\u0022scenario\u0022},\u0022zones\u0022:[\u00221\u0022,\u00222\u0022,\u00223\u0022],\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u00226111c194-0f23-4bfe-a624-5567eb58462d\u0022,\u0022ipAddress\u0022:\u002220.15.52.240\u0022,\u0022publicIPAddressVersion\u0022:\u0022IPv4\u0022,\u0022publicIPAllocationMethod\u0022:\u0022Static\u0022,\u0022idleTimeoutInMinutes\u0022:15,\u0022dnsSettings\u0022:{\u0022domainNameLabel\u0022:\u0022scenario-pip-dns\u0022,\u0022fqdn\u0022:\u0022scenario-pip-dns.eastus2.cloudapp.azure.com\u0022},\u0022ipTags\u0022:[],\u0022ddosSettings\u0022:{\u0022protectionMode\u0022:\u0022VirtualNetworkInherited\u0022}},\u0022type\u0022:\u0022Microsoft.Network/publicIPAddresses\u0022,\u0022sku\u0022:{\u0022name\u0022:\u0022Standard\u0022,\u0022tier\u0022:\u0022Regional\u0022}}"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-pip-lifecycle-rg/providers/Microsoft.Network/publicIPAddresses?api-version=2026-05-01",
+        "headers": {
+          "x-ms-client-request-id": [
+            "d4dcb2d2-b6fd-40af-986e-a72f01c54e5d"
+          ]
+        }
+      },
+      "response": {
+        "statusCode": 200,
+        "headers": {
+          "Cache-Control": [
+            "no-cache"
+          ],
+          "Pragma": [
+            "no-cache"
+          ],
+          "x-ms-original-request-ids": [
+            "904455e6-75f1-4bf2-be3b-4f74ea3a56f7"
+          ],
+          "x-ms-throttle-levels": [
+            "operationConcurrencyPct=0.5, subscriptionReadRatePct=0.2, etc"
+          ],
+          "x-ms-correlation-request-id": [
+            "c3d2d04d-cca7-498d-a534-0f6cd117ceb2"
+          ],
+          "x-ms-arm-service-request-id": [
+            "c680ba3d-c537-4240-ae49-4ce703a4cee1"
+          ],
+          "x-ms-ratelimit-remaining-subscription-reads": [
+            "249"
+          ],
+          "x-ms-ratelimit-remaining-subscription-global-reads": [
+            "3749"
+          ],
+          "x-ms-request-id": [
+            "c3d2d04d-cca7-498d-a534-0f6cd117ceb2"
+          ],
+          "x-ms-routing-request-id": [
+            "EASTUS2-FDWEB4:20261223T082411Z:c3d2d04d-cca7-498d-a534-0f6cd117ceb2"
+          ],
+          "Strict-Transport-Security": [
+            "max-age=31536000; includeSubDomains"
+          ],
+          "X-Content-Type-Options": [
+            "nosniff"
+          ],
+          "X-Cache": [
+            "CONFIG_NOCACHE"
+          ],
+          "X-MSEdge-Ref": [
+            "Ref A: BB83C6221A4F469B9984E72EB1E3E23D Ref B: SG2AA1070302062 Ref C: 2026-12-23T08:24:11Z"
+          ],
+          "Date": [
+            "Wed, 23 Dec 2026 08:24:10 GMT"
+          ]
+        },
+        "contentHeaders": {
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Expires": [
+            "-1"
+          ]
+        },
+        "body": "{\u0022value\u0022:[{\u0022name\u0022:\u0022scenario-pip-default\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-pip-lifecycle-rg/providers/Microsoft.Network/publicIPAddresses/scenario-pip-default\u0022,\u0022etag\u0022:\u0022W/\\\u0022f694e8d4-7a22-49af-b96a-8831edba0fbd\\\u0022\u0022,\u0022location\u0022:\u0022eastus2\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u0022f824cb33-3163-47d6-8d0e-cba377b9a838\u0022,\u0022ipAddress\u0022:\u002252.247.60.173\u0022,\u0022publicIPAddressVersion\u0022:\u0022IPv4\u0022,\u0022publicIPAllocationMethod\u0022:\u0022Static\u0022,\u0022idleTimeoutInMinutes\u0022:4,\u0022ipTags\u0022:[],\u0022ddosSettings\u0022:{\u0022protectionMode\u0022:\u0022VirtualNetworkInherited\u0022}},\u0022type\u0022:\u0022Microsoft.Network/publicIPAddresses\u0022,\u0022sku\u0022:{\u0022name\u0022:\u0022Standard\u0022,\u0022tier\u0022:\u0022Regional\u0022}},{\u0022name\u0022:\u0022scenario-pip-full\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-pip-lifecycle-rg/providers/Microsoft.Network/publicIPAddresses/scenario-pip-full\u0022,\u0022etag\u0022:\u0022W/\\\u00226ca2304c-d5fc-49c0-a6a8-82210d8e6c79\\\u0022\u0022,\u0022location\u0022:\u0022eastus2\u0022,\u0022tags\u0022:{\u0022env\u0022:\u0022scenario\u0022},\u0022zones\u0022:[\u00221\u0022,\u00222\u0022,\u00223\u0022],\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u00226111c194-0f23-4bfe-a624-5567eb58462d\u0022,\u0022ipAddress\u0022:\u002220.15.52.240\u0022,\u0022publicIPAddressVersion\u0022:\u0022IPv4\u0022,\u0022publicIPAllocationMethod\u0022:\u0022Static\u0022,\u0022idleTimeoutInMinutes\u0022:15,\u0022dnsSettings\u0022:{\u0022domainNameLabel\u0022:\u0022scenario-pip-dns\u0022,\u0022fqdn\u0022:\u0022scenario-pip-dns.eastus2.cloudapp.azure.com\u0022},\u0022ipTags\u0022:[],\u0022ddosSettings\u0022:{\u0022protectionMode\u0022:\u0022VirtualNetworkInherited\u0022}},\u0022type\u0022:\u0022Microsoft.Network/publicIPAddresses\u0022,\u0022sku\u0022:{\u0022name\u0022:\u0022Standard\u0022,\u0022tier\u0022:\u0022Regional\u0022}}]}"
+      }
+    },
+    {
+      "request": {
+        "method": "DELETE",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-pip-lifecycle-rg/providers/Microsoft.Network/publicIPAddresses/scenario-pip-default?api-version=2026-05-01",
+        "headers": {
+          "x-ms-client-request-id": [
+            "6e731077-62f4-46df-acba-9d51afe5c2a3"
+          ]
+        }
+      },
+      "response": {
+        "statusCode": 202,
+        "headers": {
+          "Cache-Control": [
+            "no-cache"
+          ],
+          "Pragma": [
+            "no-cache"
+          ],
+          "Location": [
+            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/eastus2/operationResults/sanitized-operation-token?api-version=2025-07-01\u0026t=639336110521018232\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
+          ],
+          "Retry-After": [
+            "10"
+          ],
+          "x-ms-request-id": [
+            "794d7ff7-b2f0-4504-b110-1a059eb5e726"
+          ],
+          "Azure-AsyncOperation": [
+            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/eastus2/operations/794d7ff7-b2f0-4504-b110-1a059eb5e726?api-version=2025-07-01\u0026t=639336110521018232\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
+          ],
+          "x-ms-throttle-levels": [
+            "operationRatePct=0.1, operationConcurrencyPct=0.3, subscriptionWriteRatePct=0.3, etc"
+          ],
+          "x-ms-correlation-request-id": [
+            "c020c1d5-1134-4e11-bbd3-25ce1a78b2cc"
+          ],
+          "Azure-AsyncNotification": [
+            "Enabled"
+          ],
+          "x-ms-arm-service-request-id": [
+            "c2c1d293-a078-4b19-be6e-a636efe7d7e3"
+          ],
+          "x-ms-ratelimit-remaining-subscription-deletes": [
+            "199"
+          ],
+          "x-ms-ratelimit-remaining-subscription-global-deletes": [
+            "2999"
+          ],
+          "x-ms-routing-request-id": [
+            "EASTUS2-FDWEB3:20261223T082412Z:c020c1d5-1134-4e11-bbd3-25ce1a78b2cc"
+          ],
+          "Strict-Transport-Security": [
+            "max-age=31536000; includeSubDomains"
+          ],
+          "X-Content-Type-Options": [
+            "nosniff"
+          ],
+          "X-Cache": [
+            "CONFIG_NOCACHE"
+          ],
+          "X-MSEdge-Ref": [
+            "Ref A: D1A5872F0098430A8384F6D0599F8843 Ref B: SG2AA1070302062 Ref C: 2026-12-23T08:24:11Z"
+          ],
+          "Date": [
+            "Wed, 23 Dec 2026 08:24:11 GMT"
+          ]
+        },
+        "contentHeaders": {
+          "Expires": [
+            "-1"
+          ],
+          "Content-Length": [
+            "0"
+          ]
+        },
+        "body": ""
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/eastus2/operations/794d7ff7-b2f0-4504-b110-1a059eb5e726?api-version=2025-07-01\u0026t=639336110521018232\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]",
+        "headers": {
+          "x-ms-client-request-id": [
+            "708b5b9f-548d-4f05-836a-ff5d54ad25e5"
+          ]
+        }
+      },
+      "response": {
+        "statusCode": 200,
+        "headers": {
+          "Cache-Control": [
+            "no-cache"
+          ],
+          "Pragma": [
+            "no-cache"
+          ],
+          "x-ms-request-id": [
+            "074bbe61-e9c7-447c-9731-57d37ebfe092"
+          ],
+          "x-ms-throttle-levels": [
+            "operationConcurrencyPct=0.5, subscriptionReadRatePct=0.2, etc"
+          ],
+          "x-ms-correlation-request-id": [
+            "37f7f9a0-c38f-4907-a810-2cf49fc60848"
+          ],
+          "x-ms-arm-service-request-id": [
+            "16e51ace-2678-4db5-9cdb-36d1108edd62"
+          ],
+          "x-ms-ratelimit-remaining-subscription-reads": [
+            "249"
+          ],
+          "x-ms-ratelimit-remaining-subscription-global-reads": [
+            "3749"
+          ],
+          "x-ms-routing-request-id": [
+            "SOUTHEASTASIA-FDWEB2:20261223T082422Z:37f7f9a0-c38f-4907-a810-2cf49fc60848"
+          ],
+          "Strict-Transport-Security": [
+            "max-age=31536000; includeSubDomains"
+          ],
+          "X-Content-Type-Options": [
+            "nosniff"
+          ],
+          "X-Cache": [
+            "CONFIG_NOCACHE"
+          ],
+          "X-MSEdge-Ref": [
+            "Ref A: 2C0EF9025C9F4A9EB293E9FD698FBEA8 Ref B: SG2AA1070302062 Ref C: 2026-12-23T08:24:22Z"
+          ],
+          "Date": [
+            "Wed, 23 Dec 2026 08:24:21 GMT"
+          ]
+        },
+        "contentHeaders": {
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Expires": [
+            "-1"
+          ]
+        },
+        "body": "{\u0022status\u0022:\u0022Succeeded\u0022}"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/eastus2/operationResults/sanitized-operation-token?api-version=2025-07-01\u0026t=639336110521018232\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]",
+        "headers": {
+          "x-ms-client-request-id": [
+            "cbf544a1-fed1-4615-96b0-73308b9528f9"
+          ]
+        }
+      },
+      "response": {
+        "statusCode": 204,
+        "headers": {
+          "Cache-Control": [
+            "no-cache"
+          ],
+          "Pragma": [
+            "no-cache"
+          ],
+          "Location": [
+            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/eastus2/operationResults/sanitized-operation-token?api-version=2025-07-01\u0026t=639336110634955000\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
+          ],
+          "x-ms-request-id": [
+            "794d7ff7-b2f0-4504-b110-1a059eb5e726"
+          ],
+          "Azure-AsyncOperation": [
+            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/eastus2/operations/794d7ff7-b2f0-4504-b110-1a059eb5e726?api-version=2025-07-01\u0026t=639336110634955000\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
+          ],
+          "x-ms-throttle-levels": [
+            "operationConcurrencyPct=0.5, subscriptionReadRatePct=0.2, etc"
+          ],
+          "x-ms-correlation-request-id": [
+            "c020c1d5-1134-4e11-bbd3-25ce1a78b2cc"
+          ],
+          "Azure-AsyncNotification": [
+            "Enabled"
+          ],
+          "x-ms-arm-service-request-id": [
+            "c2c1d293-a078-4b19-be6e-a636efe7d7e3"
+          ],
+          "x-ms-ratelimit-remaining-subscription-reads": [
+            "249"
+          ],
+          "x-ms-ratelimit-remaining-subscription-global-reads": [
+            "3749"
+          ],
+          "x-ms-routing-request-id": [
+            "SOUTHEASTASIA-FDWEB:20261223T082423Z:0f9a21af-cb00-4ed2-97f1-2b6318667bf0"
+          ],
+          "Strict-Transport-Security": [
+            "max-age=31536000; includeSubDomains"
+          ],
+          "X-Content-Type-Options": [
+            "nosniff"
+          ],
+          "X-Cache": [
+            "CONFIG_NOCACHE"
+          ],
+          "X-MSEdge-Ref": [
+            "Ref A: 83CFFF1668FC4E22B4AB1835F130A6BE Ref B: SG2AA1070302062 Ref C: 2026-12-23T08:24:22Z"
+          ],
+          "Date": [
+            "Wed, 23 Dec 2026 08:24:22 GMT"
+          ]
+        },
+        "contentHeaders": {
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Expires": [
+            "-1"
+          ]
+        },
+        "body": ""
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-pip-lifecycle-rg/providers/Microsoft.Network/publicIPAddresses?api-version=2026-05-01",
+        "headers": {
+          "x-ms-client-request-id": [
+            "74e79bc2-db2f-42ab-a976-0ab416796480"
+          ]
+        }
+      },
+      "response": {
+        "statusCode": 200,
+        "headers": {
+          "Cache-Control": [
+            "no-cache"
+          ],
+          "Pragma": [
+            "no-cache"
+          ],
+          "x-ms-original-request-ids": [
+            "8edc31e7-ce75-4d7b-88c9-52c6d0772542"
+          ],
+          "x-ms-throttle-levels": [
+            "operationConcurrencyPct=0.5, subscriptionReadRatePct=0.2, etc"
+          ],
+          "x-ms-correlation-request-id": [
+            "abb07ca4-ed03-4557-b6d8-a38038b8296e"
+          ],
+          "x-ms-arm-service-request-id": [
+            "65eea296-b0fd-4d79-8913-3313b9c53b8e"
+          ],
+          "x-ms-ratelimit-remaining-subscription-reads": [
+            "249"
+          ],
+          "x-ms-ratelimit-remaining-subscription-global-reads": [
+            "3749"
+          ],
+          "x-ms-request-id": [
+            "abb07ca4-ed03-4557-b6d8-a38038b8296e"
+          ],
+          "x-ms-routing-request-id": [
+            "EASTUS2-FDWEB3:20261223T082423Z:abb07ca4-ed03-4557-b6d8-a38038b8296e"
+          ],
+          "Strict-Transport-Security": [
+            "max-age=31536000; includeSubDomains"
+          ],
+          "X-Content-Type-Options": [
+            "nosniff"
+          ],
+          "X-Cache": [
+            "CONFIG_NOCACHE"
+          ],
+          "X-MSEdge-Ref": [
+            "Ref A: 7513058C0FF84EE0A230F64B8E1BDC80 Ref B: SG2AA1070302062 Ref C: 2026-12-23T08:24:23Z"
+          ],
+          "Date": [
+            "Wed, 23 Dec 2026 08:24:23 GMT"
+          ]
+        },
+        "contentHeaders": {
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Expires": [
+            "-1"
+          ]
+        },
+        "body": "{\u0022value\u0022:[{\u0022name\u0022:\u0022scenario-pip-full\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-pip-lifecycle-rg/providers/Microsoft.Network/publicIPAddresses/scenario-pip-full\u0022,\u0022etag\u0022:\u0022W/\\\u00226ca2304c-d5fc-49c0-a6a8-82210d8e6c79\\\u0022\u0022,\u0022location\u0022:\u0022eastus2\u0022,\u0022tags\u0022:{\u0022env\u0022:\u0022scenario\u0022},\u0022zones\u0022:[\u00221\u0022,\u00222\u0022,\u00223\u0022],\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u00226111c194-0f23-4bfe-a624-5567eb58462d\u0022,\u0022ipAddress\u0022:\u002220.15.52.240\u0022,\u0022publicIPAddressVersion\u0022:\u0022IPv4\u0022,\u0022publicIPAllocationMethod\u0022:\u0022Static\u0022,\u0022idleTimeoutInMinutes\u0022:15,\u0022dnsSettings\u0022:{\u0022domainNameLabel\u0022:\u0022scenario-pip-dns\u0022,\u0022fqdn\u0022:\u0022scenario-pip-dns.eastus2.cloudapp.azure.com\u0022},\u0022ipTags\u0022:[],\u0022ddosSettings\u0022:{\u0022protectionMode\u0022:\u0022VirtualNetworkInherited\u0022}},\u0022type\u0022:\u0022Microsoft.Network/publicIPAddresses\u0022,\u0022sku\u0022:{\u0022name\u0022:\u0022Standard\u0022,\u0022tier\u0022:\u0022Regional\u0022}}]}"
+      }
+    }
+  ]
+}

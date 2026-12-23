@@ -14,7 +14,7 @@ public partial class PublicIPAddress
 
     /// <summary>The name of the public IP Address.</summary>
     [JsonPropertyName("name")]
-    public string Name { get; set; } = null !;
+    public string Name { get; set; } = null!;
 
     /// <summary>Resource type.</summary>
     [JsonPropertyName("type")]
@@ -79,7 +79,7 @@ public partial class PublicIPAddress
 
     /// <summary>The IP configuration associated with the public IP address.</summary>
     [JsonIgnore]
-    // Circular reference: hidden; Customization flattens it.
+    // Hidden by hand: PowerShell shows the flat values from Customization.
     internal IPConfiguration? IpConfiguration { get => Properties?.IpConfiguration; }
 
     /// <summary>The list of tags associated with the public IP address.</summary>
@@ -129,7 +129,7 @@ public partial class PublicIPAddress
 
     /// <summary>The service public IP address of the public IP address resource.</summary>
     [JsonIgnore]
-    // Circular reference: hidden.
+    // Hidden by hand: circular reference.
     internal PublicIPAddress? ServicePublicIPAddress
     {
         get => Properties?.ServicePublicIPAddress;
@@ -155,7 +155,7 @@ public partial class PublicIPAddress
 
     /// <summary>The linked public IP address of the public IP address resource.</summary>
     [JsonIgnore]
-    // Circular reference: hidden.
+    // Hidden by hand: circular reference.
     internal PublicIPAddress? LinkedPublicIPAddress
     {
         get => Properties?.LinkedPublicIPAddress;
@@ -178,6 +178,10 @@ public partial class PublicIPAddress
             Properties.DeleteOption = value;
         }
     }
+
+    /// <summary>Whether the public IP address SKU has been upgraded from Standard to StandardV2.</summary>
+    [JsonIgnore]
+    public bool? UpgradedToV2 { get => Properties?.UpgradedToV2; }
 
     /// <summary>The domain name label. The concatenation of the domain name label and the regionalized DNS zone make up the fully qualified domain name associated with the public IP address. If a domain name label is specified, an A DNS record is created for the public IP in the Microsoft Azure DNS system.</summary>
     [JsonIgnore]

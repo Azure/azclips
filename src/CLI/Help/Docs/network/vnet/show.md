@@ -5,7 +5,7 @@ schema: 1.0.0
 online version: https://learn.microsoft.com/cli/azure/network/vnet?view=azure-cli-preview#az-network-vnet-show
 ---
 
-Description: Retrieve the full definition of a single virtual network, including its address space, subnets, and provisioning state. Use `--expand` to inline referenced sub-resources.
+Description: Show one virtual network, with its address space, subnets, and provisioning state. Use `--expand` to show the full content of linked resources instead of only their IDs.
 
 ### Show a virtual network
 
@@ -19,7 +19,7 @@ az network vnet show --name myvnet --resource-group myrg
 az network vnet show --name $vnetName --resource-group $rg --subscription-id $subId
 ```
 
-### Show a virtual network with its subnet IP configurations expanded
+### Show the IP configurations in the subnets
 
 ```bash
 az network vnet show --name myvnet --resource-group myrg --expand subnets/ipConfigurations

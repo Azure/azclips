@@ -5,7 +5,7 @@ schema: 1.0.0
 online version: https://learn.microsoft.com/cli/azure/network/nic?view=azure-cli-preview#az-network-nic-list
 ---
 
-Description: List network interfaces in a resource group, or across the whole subscription when `--resource-group` is omitted.
+Description: List the network interfaces in a resource group. When `--resource-group` is omitted, the command lists all network interfaces in the subscription.
 
 ### List the network interfaces in a resource group
 
@@ -13,8 +13,8 @@ Description: List network interfaces in a resource group, or across the whole su
 az network nic list --resource-group myrg
 ```
 
-### List every network interface in the subscription
+### List all network interfaces in a subscription
 
 ```bash
-az network nic list --subscription-id $subId
+az network nic list --subscription-id 00000000-0000-0000-0000-000000000000
 ```

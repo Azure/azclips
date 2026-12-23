@@ -5,7 +5,7 @@ schema: 1.0.0
 online version: https://learn.microsoft.com/cli/azure/network/nic?view=azure-cli-preview#az-network-nic-delete
 ---
 
-Description: Delete the named network interface. The delete fails while the interface is still attached to a virtual machine, so detach it or delete the virtual machine first.
+Description: Delete a network interface. The command does not ask for confirmation, and it writes no output. Azure rejects the request while the network interface is attached to a virtual machine.
 
 ### Delete a network interface
 

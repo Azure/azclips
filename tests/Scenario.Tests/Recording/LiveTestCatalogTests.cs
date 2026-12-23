@@ -35,6 +35,8 @@ public class LiveTestCatalogTests
         (typeof(FederatedCredentialLifecycleScenarioTests), nameof(FederatedCredentialLifecycleScenarioTests.CreateListShowUpdateDeleteFederatedCredential), "ManagedServiceIdentity"),
         (typeof(VNetScenarioTests), nameof(VNetScenarioTests.CreateShowListDeleteVirtualNetwork), "Network"),
         (typeof(VNetScenarioTests), nameof(VNetScenarioTests.PowerShellCmdlets_ConvertTheirParameters_AndRouteParameterSets), "Network"),
+        (typeof(PublicIpLifecycleScenarioTests), nameof(PublicIpLifecycleScenarioTests.CreateShowListDeletePublicIpAddress), "Network"),
+        (typeof(NetworkInterfaceLifecycleScenarioTests), nameof(NetworkInterfaceLifecycleScenarioTests.CreateShowListDeleteNetworkInterface), "Network"),
         (typeof(StorageAccountLifecycleScenarioTests), nameof(StorageAccountLifecycleScenarioTests.CreateShowListDeleteStorageAccount), "Storage"),
         // Shared Key authenticates these real data-plane requests, despite the stub ARM profile.
         (typeof(StorageDataPlaneLifecycleScenarioTests), nameof(StorageDataPlaneLifecycleScenarioTests.ContainerBlobLifecycle), "Storage"),

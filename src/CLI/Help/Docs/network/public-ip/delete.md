@@ -5,7 +5,7 @@ schema: 1.0.0
 online version: https://learn.microsoft.com/cli/azure/network/public-ip?view=azure-cli-preview#az-network-public-ip-delete
 ---
 
-Description: Delete the named public IP address. The delete fails while the address is still associated with another resource, so detach it from the network interface, load balancer or gateway first.
+Description: Delete a public IP address. The command does not ask for confirmation, and it writes no output. Azure rejects the request while a resource, such as a network interface or a load balancer, uses the address.
 
 ### Delete a public IP address
 

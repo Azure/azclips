@@ -21,7 +21,7 @@ public partial class ListSubnetsProcessor : ProcessorBase<object, SubnetListResu
     internal string Accept { get; set; } = string.Empty;
     protected override HttpMethod Method => HttpMethod.Get;
 
-    protected override string CreateRequestUri() => $"{Endpoint}/subscriptions/{Uri.EscapeDataString(SubscriptionId)}/resourceGroups/{Uri.EscapeDataString(ResourceGroupName)}/providers/Microsoft.Network/virtualNetworks/{Uri.EscapeDataString(VirtualNetworkName)}/subnets?api-version=2025-07-01";
+    protected override string CreateRequestUri() => $"{Endpoint}/subscriptions/{Uri.EscapeDataString(SubscriptionId)}/resourceGroups/{Uri.EscapeDataString(ResourceGroupName)}/providers/Microsoft.Network/virtualNetworks/{Uri.EscapeDataString(VirtualNetworkName)}/subnets?api-version=2026-05-01";
     private IEnumerable<Subnet>? pageItems(SubnetListResult body) => body.Value;
     private string? nextLink(SubnetListResult body) => body.NextLink;
     protected override async Task<bool> BeforeWriteOutputAsyncAndReturn(SubnetListResult? body)

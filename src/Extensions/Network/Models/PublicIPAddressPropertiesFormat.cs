@@ -81,6 +81,10 @@ public partial class PublicIPAddressPropertiesFormat
     [JsonPropertyName("deleteOption")]
     public string? DeleteOption { get; set; }
 
+    /// <summary>Whether the public IP address SKU has been upgraded from Standard to StandardV2.</summary>
+    [JsonPropertyName("upgradedToV2")]
+    public bool? UpgradedToV2 { get; set; }
+
     /// <summary>The domain name label. The concatenation of the domain name label and the regionalized DNS zone make up the fully qualified domain name associated with the public IP address. If a domain name label is specified, an A DNS record is created for the public IP in the Microsoft Azure DNS system.</summary>
     [JsonIgnore]
     public string? DnsSettingsDomainNameLabel

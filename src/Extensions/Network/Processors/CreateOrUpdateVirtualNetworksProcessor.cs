@@ -70,7 +70,7 @@ public partial class CreateOrUpdateVirtualNetworksProcessor : ProcessorBase<Virt
     public string? ExtendedLocationType { get => Body?.ExtendedLocationType; set => (Body ??= new VirtualNetwork()).ExtendedLocationType = value; }
     protected override HttpMethod Method => HttpMethod.Put;
 
-    protected override string CreateRequestUri() => $"{Endpoint}/subscriptions/{Uri.EscapeDataString(SubscriptionId)}/resourceGroups/{Uri.EscapeDataString(ResourceGroupName)}/providers/Microsoft.Network/virtualNetworks/{Uri.EscapeDataString(VirtualNetworkName)}?api-version=2025-07-01";
+    protected override string CreateRequestUri() => $"{Endpoint}/subscriptions/{Uri.EscapeDataString(SubscriptionId)}/resourceGroups/{Uri.EscapeDataString(ResourceGroupName)}/providers/Microsoft.Network/virtualNetworks/{Uri.EscapeDataString(VirtualNetworkName)}?api-version=2026-05-01";
     protected override VirtualNetwork? CreateRequestBody() => Body;
     protected override Func<HttpResponseMessage, string?> GetFinalUri => _ => null;
     protected override Func<HttpResponseMessage, string?> GetOperationLocationUri => response => response.GetFirstHeader("Operation-Location");

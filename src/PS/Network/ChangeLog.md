@@ -16,6 +16,18 @@
         - Additional information about change #1
 -->
 ## Upcoming Release
+* Updated all cmdlets and all `az network` commands to use the Azure Network API version `2026-05-01`.
+* Updated `az network vnet create`, `az network nic create` and `az network public-ip create`
+    - `--location` is optional. The default is the location of the resource group.
+* Updated `New-AzVirtualNetwork`, `New-AzNetworkSecurityGroup`, `New-AzNetworkInterface` and `New-AzPublicIpAddress`
+    - `-Location` rejects a blank value before any request.
+    - `-Tag` and `-IpTag` keys that contain `=` give an error. Before, the key was cut at the `=`.
+* Updated `New-AzVirtualNetwork`
+    - `-DdosProtectionPlanId` also accepts the name of a plan in the same resource group.
+    - `-SubnetAddressPrefixes` without `-SubnetNames` gives an error.
+    - `-IpamPoolPrefixAllocation` and the IPAM pools of `-Subnet` need full resource IDs. Other values give an error before any request.
+* Changed the PowerShell output of the network resources
+    - Some details of linked resources are no longer separate properties. Read them from the linked object, for example `Subnet.SecurityRules`. IDs and names such as `SubnetId` are still available.
 
 ## Version 0.1.3
 * Removed `New-AzVirtualNetworkSubnetConfig`

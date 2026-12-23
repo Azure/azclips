@@ -16,9 +16,6 @@ public class RemoveVirtualNetworkCmdlet : PSCmdlet
     private OutputStreams streams = null!;
     private IEngine engine = null!;
 
-    [Parameter(Mandatory = false)]
-    public string SubscriptionId { get; set; } = "";
-
     [Parameter(Mandatory = true)]
     [Alias("ResourceName")]
     public string Name { get; set; } = "";
@@ -26,13 +23,16 @@ public class RemoveVirtualNetworkCmdlet : PSCmdlet
     [Parameter(Mandatory = true)]
     public string ResourceGroupName { get; set; } = "";
 
-    [Parameter(Mandatory = false)]
+    [Parameter]
+    public string SubscriptionId { get; set; } = "";
+
+    [Parameter]
     public SwitchParameter Force { get; set; }
 
-    [Parameter(Mandatory = false)]
+    [Parameter]
     public SwitchParameter PassThru { get; set; }
 
-    [Parameter(Mandatory = false)]
+    [Parameter]
     public string? Profile { get; set; }
 
     protected override void BeginProcessing()
@@ -43,45 +43,29 @@ public class RemoveVirtualNetworkCmdlet : PSCmdlet
 
     protected override void ProcessRecord()
     {
-        // -Force skips the confirmation prompt, but -WhatIf must still short-circuit.
-        var whatIf = MyInvocation.BoundParameters.TryGetValue("WhatIf", out var value)
-                     && value is SwitchParameter { IsPresent: true };
-        var target = $"Virtual network '{Name}' in resource group '{ResourceGroupName}'";
-        if ((whatIf || !Force.IsPresent) && !ShouldProcess(target, "Remove"))
+        if (!this.ShouldRemove($"Virtual network '{Name}' in resource group '{ResourceGroupName}'", Force))
         {
             return;
         }
 
-        var telemetryService = AzclipsServiceProvider.GetRequiredService<ITelemetryService>();
-        using var activity = telemetryService.StartRootActivity();
+        this.Run(
+            engine,
+            "Remove-AzVirtualNetwork",
+            this.GivenArguments(
+                (nameof(Name), Name),
+                (nameof(ResourceGroupName), ResourceGroupName),
+                (nameof(SubscriptionId), SubscriptionId),
+                (nameof(Profile), Profile)),
+            streams with { WriteOutput = (_, _) => Task.CompletedTask },
+            _cts.Token);
 
-        var parameters = new Dictionary<string, object>
-        {
-            { "Name", Name },
-            { "ResourceGroupName", ResourceGroupName },
-        };
-
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(SubscriptionId))) { parameters.Add("SubscriptionId", SubscriptionId); }
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(Profile)))        { parameters.Add("Profile", Profile!); }
-
-        var moduleName = MyInvocation.MyCommand.ModuleName;
-        var moduleVersion = MyInvocation.MyCommand.Version?.ToString();
-        var invocation = new CommandInvocation("Network", "Remove-AzVirtualNetwork", parameters, false, moduleName, moduleVersion);
-        telemetryService.TagInvocation(invocation);
-
-        using ISession session = engine.OpenExecutionSession(invocation, streams, _cts.Token);
-        session.Run();
-
-        if (PassThru.IsPresent)
+        if (PassThru)
         {
             WriteObject(true);
         }
     }
 
-    protected override void EndProcessing()
-    {
-        _cts.Dispose();
-    }
+    protected override void EndProcessing() => _cts.Dispose();
 
     protected override void StopProcessing() => _cts.Cancel();
 }

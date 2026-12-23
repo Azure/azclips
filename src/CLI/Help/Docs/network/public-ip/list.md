@@ -5,7 +5,7 @@ schema: 1.0.0
 online version: https://learn.microsoft.com/cli/azure/network/public-ip?view=azure-cli-preview#az-network-public-ip-list
 ---
 
-Description: List public IP addresses in a resource group, or across the whole subscription when `--resource-group` is omitted.
+Description: List the public IP addresses in a resource group. When `--resource-group` is omitted, the command lists all public IP addresses in the subscription.
 
 ### List the public IP addresses in a resource group
 
@@ -13,8 +13,8 @@ Description: List public IP addresses in a resource group, or across the whole s
 az network public-ip list --resource-group myrg
 ```
 
-### List every public IP address in the subscription
+### List all public IP addresses in a subscription
 
 ```bash
-az network public-ip list --subscription-id $subId
+az network public-ip list --subscription-id 00000000-0000-0000-0000-000000000000
 ```

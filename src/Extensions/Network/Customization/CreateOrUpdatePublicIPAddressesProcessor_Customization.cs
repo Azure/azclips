@@ -1,91 +1,134 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
+using Core.Abstractions;
 using Microsoft.Azure.Azclips.Extensions.Network.Models;
 
 namespace Microsoft.Azure.Azclips.Extensions.Network.Processors;
 
 /// <summary>
-/// Adapts the legacy <c>az network public-ip create</c> / <c>New-AzPublicIpAddress</c> surface onto
-/// the generated <see cref="CreateOrUpdatePublicIPAddressesProcessor"/>: <c>KEY=VALUE</c> tags and IP
-/// tags, the name-or-id arguments, and the legacy SKU / allocation-method / idle-timeout defaults.
+/// Create behind <c>az network public-ip create</c> and <c>New-AzPublicIpAddress</c>. It adds the
+/// default values and changes names, tags and IP tags to the form that Azure needs.
 /// </summary>
 public class CreateOrUpdatePublicIPAddressesProcessor_Customization : CreateOrUpdatePublicIPAddressesProcessor
 {
-    public List<string> TagSpecs { get; set; } = [];
-
-    /// <summary>One <c>TYPE=VALUE</c> token per IP tag, e.g. <c>FirstPartyUsage=/Sql</c>.</summary>
-    public List<string> IpTagSpecs { get; set; } = [];
-
-    public string PublicIpPrefix { get; set; } = string.Empty;
-    public string DdosProtectionPlan { get; set; } = string.Empty;
-    public string DdosCustomPolicy { get; set; } = string.Empty;
-
-    // Both legacy surfaces default the SKU to Standard (`az network public-ip create --sku` carries
-    // default="Standard"; New-AzPublicIpAddress assigns Standard before applying -Sku).
-    private const string DefaultSku = "Standard";
-
-    // `az network public-ip create` sends IPv4 and an idle timeout of 4 when the caller omits them.
-    private const string DefaultIpAddressVersion = "IPv4";
+    private const string IpTagsOption = "IP tags";
+    private const string IpTagsFormat = "TYPE=VALUE";
     private const int DefaultIdleTimeoutInMinutes = 4;
 
-    protected override PublicIPAddress? CreateRequestBody()
+    /// <summary>Tags as <c>KEY[=VALUE]</c> texts.</summary>
+    public List<string>? TagSpecs { get; set; }
+
+    /// <summary>IP tags as <c>TYPE=VALUE</c> texts, for example <c>RoutingPreference=Internet</c>.</summary>
+    public List<string>? IpTagSpecs { get; set; }
+
+    /// <summary>Name or resource ID of the public IP prefix.</summary>
+    public string? PublicIpPrefix { get; set; }
+
+    /// <summary>Name or resource ID of the DDoS protection plan.</summary>
+    public string? DdosProtectionPlan { get; set; }
+
+    /// <summary>Name or resource ID of the DDoS custom policy.</summary>
+    public string? DdosCustomPolicy { get; set; }
+
+    internal override async Task<HttpResponseMessage> SendAsync()
     {
-        if (string.IsNullOrEmpty(SkuName))
-        {
-            SkuName = DefaultSku;
-        }
-        if (string.IsNullOrEmpty(PublicIPAddressVersion))
-        {
-            PublicIPAddressVersion = DefaultIpAddressVersion;
-        }
-        if (IdleTimeoutInMinutes is null or <= 0)
-        {
-            IdleTimeoutInMinutes = DefaultIdleTimeoutInMinutes;
-        }
-        if (string.IsNullOrEmpty(PublicIPAllocationMethod))
-        {
-            // Only the Basic SKU supports dynamic allocation; the Standard tiers are static-only.
-            PublicIPAllocationMethod = SkuName.Equals("Basic", StringComparison.OrdinalIgnoreCase) ? "Dynamic" : "Static";
-        }
-
-        // The legacy CLI accepts a bare name for these and resolves it against the command's
-        // resource group; a value that already looks like a resource id is passed through.
-        if (PublicIpPrefix.Length > 0)
-        {
-            PublicIpPrefixId = ResolveResourceId(PublicIpPrefix, "publicIPPrefixes");
-        }
-        if (DdosProtectionPlan.Length > 0)
-        {
-            DdosProtectionPlanId = ResolveResourceId(DdosProtectionPlan, "ddosProtectionPlans");
-        }
-        if (DdosCustomPolicy.Length > 0)
-        {
-            DdosCustomPolicyId = ResolveResourceId(DdosCustomPolicy, "ddosCustomPolicies");
-        }
-
-        if (TagSpecs.Count > 0)
-        {
-            Tags = KeyValueTokens.Parse(TagSpecs, "--tags").ToDictionary(pair => pair.Key, pair => pair.Value);
-        }
-        if (IpTagSpecs.Count > 0)
-        {
-            IpTags = KeyValueTokens.Parse(IpTagSpecs, "--ip-tags")
-                .Select(pair => new IpTag { IpTagType = pair.Key, Tag = pair.Value })
-                .ToList();
-        }
-
-        // The legacy surfaces take only the edge zone name; EdgeZone is the only extended location type.
-        if (!string.IsNullOrEmpty(ExtendedLocationName))
-        {
-            ExtendedLocationType ??= "EdgeZone";
-        }
-
-        return base.CreateRequestBody();
+        // The body comes first: bad input must also prevent the resource group read.
+        PublicIPAddress body = BuildBody();
+        body.Location = await ResolveLocationAsync(Location, SubscriptionId, ResourceGroupName);
+        Body = body;
+        return await base.SendAsync();
     }
 
-    private string ResolveResourceId(string nameOrId, string resourceType) =>
-        nameOrId.StartsWith('/')
-            ? nameOrId
-            : $"/subscriptions/{SubscriptionId}/resourceGroups/{ResourceGroupName}/providers/Microsoft.Network/{resourceType}/{nameOrId}";
+    // Builds a new object from the inputs. Only values that are given are assigned, because a null
+    // assignment can put an empty object in the body.
+    private PublicIPAddress BuildBody()
+    {
+        string skuName = Given(SkuName) ?? "Standard";
+        PublicIPAddress body = new()
+        {
+            Tags = NetworkInput.ParseTags(TagSpecs),
+            Zones = NetworkInput.Values(Zones),
+            SkuName = skuName,
+            PublicIPAllocationMethod = Given(PublicIPAllocationMethod)
+                ?? (skuName.Equals("Basic", StringComparison.OrdinalIgnoreCase) ? "Dynamic" : "Static"),
+            PublicIPAddressVersion = Given(PublicIPAddressVersion) ?? "IPv4",
+            IdleTimeoutInMinutes = IdleTimeoutInMinutes is null or 0 ? DefaultIdleTimeoutInMinutes : IdleTimeoutInMinutes,
+        };
+
+        if (Given(SkuTier) is { } skuTier)
+        {
+            body.SkuTier = skuTier;
+        }
+
+        if (Given(ExtendedLocationName) is { } edgeZone)
+        {
+            body.ExtendedLocationName = edgeZone;
+            body.ExtendedLocationType = NetworkInput.EdgeZoneType;
+        }
+
+        if (Given(IpAddress) is { } ipAddress)
+        {
+            body.IpAddress = ipAddress;
+        }
+
+        if (ParseIpTags(IpTagSpecs) is { } ipTags)
+        {
+            body.IpTags = ipTags;
+        }
+
+        if (Given(DnsSettingsDomainNameLabel) is { } domainNameLabel)
+        {
+            body.DnsSettingsDomainNameLabel = domainNameLabel;
+        }
+
+        if (Given(DnsSettingsDomainNameLabelScope) is { } domainNameLabelScope)
+        {
+            body.DnsSettingsDomainNameLabelScope = domainNameLabelScope;
+        }
+
+        if (Given(DnsSettingsReverseFqdn) is { } reverseFqdn)
+        {
+            body.DnsSettingsReverseFqdn = reverseFqdn;
+        }
+
+        if (ResolveId(PublicIpPrefix, NetworkResourceId.PublicIPPrefixes) is { } publicIpPrefixId)
+        {
+            body.PublicIpPrefixId = publicIpPrefixId;
+        }
+
+        if (Given(DdosSettingsProtectionMode) is { } protectionMode)
+        {
+            body.DdosSettingsProtectionMode = protectionMode;
+        }
+
+        if (ResolveId(DdosProtectionPlan, NetworkResourceId.DdosProtectionPlans) is { } ddosProtectionPlanId)
+        {
+            body.DdosProtectionPlanId = ddosProtectionPlanId;
+        }
+
+        if (ResolveId(DdosCustomPolicy, NetworkResourceId.DdosCustomPolicies) is { } ddosCustomPolicyId)
+        {
+            body.DdosCustomPolicyId = ddosCustomPolicyId;
+        }
+
+        return body;
+    }
+
+    private string? ResolveId(string? nameOrId, string resourceType)
+        => NetworkResourceId.Resolve(nameOrId, resourceType, SubscriptionId, ResourceGroupName);
+
+    private static string? Given(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
+
+    /// <summary>Changes <c>TYPE=VALUE</c> texts to IP tags, or returns null when there are none.</summary>
+    /// <exception cref="InvalidInputException">The <c>=</c>, the type or the value is missing.</exception>
+    private static List<IpTag>? ParseIpTags(List<string>? specs)
+        => NetworkInput.Values(specs)?.Select(spec =>
+        {
+            (string type, string tag) = NetworkInput.SplitKeyValue(spec, IpTagsOption, IpTagsFormat);
+            return string.IsNullOrWhiteSpace(tag)
+                ? throw AzclipsErrorException.InvalidInput(
+                    $"Invalid value '{spec}' in {IpTagsOption}. The value is empty. Expected {IpTagsFormat}.")
+                : new IpTag { IpTagType = type, Tag = tag };
+        }).ToList();
 }

@@ -96,7 +96,7 @@ internal sealed class FakeNetworkInterfaceArmBackend : HttpMessageHandler
     }
 
     private string OperationUri(string operation) =>
-        $"https://management.azure.com/subscriptions/{_subscriptionId}/providers/Microsoft.Network/locations/westus2/{operation}?api-version=2025-07-01";
+        $"https://management.azure.com/subscriptions/{_subscriptionId}/providers/Microsoft.Network/locations/westus2/{operation}?api-version=2026-05-01";
 
     // Retry-After 1 keeps recording against this fake quick; playback neutralizes it to zero.
     private static HttpResponseMessage Json(object body, HttpStatusCode status)

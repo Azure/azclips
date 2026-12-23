@@ -17,14 +17,12 @@ public class NewNetworkInterfaceCmdlet : PSCmdlet
     private OutputStreams streams = null!;
     private IEngine engine = null!;
 
-    [Parameter(Mandatory = false)]
-    public string SubscriptionId { get; set; } = "";
-
     [Parameter(Mandatory = true)]
     [Alias("ResourceName")]
     public string Name { get; set; } = "";
 
     [Parameter(Mandatory = true)]
+    [ValidateNotNullOrWhiteSpace]
     public string Location { get; set; } = "";
 
     [Parameter(Mandatory = true)]
@@ -33,39 +31,42 @@ public class NewNetworkInterfaceCmdlet : PSCmdlet
     [Parameter(Mandatory = true)]
     public string SubnetId { get; set; } = "";
 
-    [Parameter(Mandatory = false)]
+    [Parameter]
+    public string SubscriptionId { get; set; } = "";
+
+    [Parameter]
     public string? PublicIpAddressId { get; set; }
 
-    [Parameter(Mandatory = false)]
+    [Parameter]
     public string? NetworkSecurityGroupId { get; set; }
 
-    [Parameter(Mandatory = false)]
+    [Parameter]
     public string? PrivateIpAddress { get; set; }
 
-    [Parameter(Mandatory = false)]
+    [Parameter]
     public string? IpConfigurationName { get; set; }
 
-    [Parameter(Mandatory = false)]
+    [Parameter]
     [Alias("DnsServers")]
     public string[]? DnsServer { get; set; }
 
-    [Parameter(Mandatory = false)]
+    [Parameter]
     public string? InternalDnsNameLabel { get; set; }
 
-    [Parameter(Mandatory = false)]
+    [Parameter]
     public SwitchParameter EnableAcceleratedNetworking { get; set; }
 
-    [Parameter(Mandatory = false)]
+    [Parameter]
     public SwitchParameter EnableIPForwarding { get; set; }
 
-    [Parameter(Mandatory = false)]
+    [Parameter]
     public string? EdgeZone { get; set; }
 
-    [Parameter(Mandatory = false)]
+    [Parameter]
     [Alias("Tags")]
     public Hashtable? Tag { get; set; }
 
-    [Parameter(Mandatory = false)]
+    [Parameter]
     public string? Profile { get; set; }
 
     protected override void BeginProcessing()
@@ -81,50 +82,31 @@ public class NewNetworkInterfaceCmdlet : PSCmdlet
             return;
         }
 
-        var telemetryService = AzclipsServiceProvider.GetRequiredService<ITelemetryService>();
-        using var activity = telemetryService.StartRootActivity();
-
-        var parameters = new Dictionary<string, object>
-        {
-            { "Name", Name },
-            { "Location", Location },
-            { "ResourceGroupName", ResourceGroupName },
-            { "SubnetId", SubnetId },
-        };
-
-        var bound = MyInvocation.BoundParameters;
-        if (bound.ContainsKey(nameof(SubscriptionId)))              { parameters.Add("SubscriptionId", SubscriptionId); }
-        if (bound.ContainsKey(nameof(PublicIpAddressId)))           { parameters.Add("PublicIpAddressId", PublicIpAddressId!); }
-        if (bound.ContainsKey(nameof(NetworkSecurityGroupId)))      { parameters.Add("NetworkSecurityGroupId", NetworkSecurityGroupId!); }
-        if (bound.ContainsKey(nameof(PrivateIpAddress)))            { parameters.Add("PrivateIpAddress", PrivateIpAddress!); }
-        if (bound.ContainsKey(nameof(IpConfigurationName)))         { parameters.Add("IpConfigurationName", IpConfigurationName!); }
-        if (bound.ContainsKey(nameof(DnsServer)))                   { parameters.Add("DnsServer", DnsServer!); }
-        if (bound.ContainsKey(nameof(InternalDnsNameLabel)))        { parameters.Add("InternalDnsNameLabel", InternalDnsNameLabel!); }
-        if (bound.ContainsKey(nameof(EnableAcceleratedNetworking))) { parameters.Add("EnableAcceleratedNetworking", EnableAcceleratedNetworking.IsPresent); }
-        if (bound.ContainsKey(nameof(EnableIPForwarding)))          { parameters.Add("EnableIPForwarding", EnableIPForwarding.IsPresent); }
-        if (bound.ContainsKey(nameof(EdgeZone)))                    { parameters.Add("EdgeZone", EdgeZone!); }
-        if (bound.ContainsKey(nameof(Tag)))                         { parameters.Add("Tag", ToKeyValuePairs(Tag!)); }
-        if (bound.ContainsKey(nameof(Profile)))                     { parameters.Add("Profile", Profile!); }
-
-        var moduleName = MyInvocation.MyCommand.ModuleName;
-        var moduleVersion = MyInvocation.MyCommand.Version?.ToString();
-        var invocation = new CommandInvocation("Network", "New-AzNetworkInterface", parameters, false, moduleName, moduleVersion);
-        telemetryService.TagInvocation(invocation);
-
-        using ISession session = engine.OpenExecutionSession(invocation, streams, _cts.Token);
-        session.Run();
+        this.Run(
+            engine,
+            "New-AzNetworkInterface",
+            this.GivenArguments(
+                (nameof(Name), Name),
+                (nameof(Location), Location),
+                (nameof(ResourceGroupName), ResourceGroupName),
+                (nameof(SubnetId), SubnetId),
+                (nameof(SubscriptionId), SubscriptionId),
+                (nameof(PublicIpAddressId), PublicIpAddressId),
+                (nameof(NetworkSecurityGroupId), NetworkSecurityGroupId),
+                (nameof(PrivateIpAddress), PrivateIpAddress),
+                (nameof(IpConfigurationName), IpConfigurationName),
+                (nameof(DnsServer), NetworkCmdletArgumentConverter.ToList(DnsServer)),
+                (nameof(InternalDnsNameLabel), InternalDnsNameLabel),
+                (nameof(EnableAcceleratedNetworking), EnableAcceleratedNetworking),
+                (nameof(EnableIPForwarding), EnableIPForwarding),
+                (nameof(EdgeZone), EdgeZone),
+                (nameof(Tag), NetworkCmdletArgumentConverter.ToKeyValueList(Tag, nameof(Tag))),
+                (nameof(Profile), Profile)),
+            streams,
+            _cts.Token);
     }
 
-    // The processor takes KEY=VALUE tokens on both surfaces; PowerShell users expect hashtables.
-    private static string[] ToKeyValuePairs(Hashtable table) =>
-        table.Cast<DictionaryEntry>()
-            .Select(entry => $"{entry.Key}={entry.Value}")
-            .ToArray();
-
-    protected override void EndProcessing()
-    {
-        _cts.Dispose();
-    }
+    protected override void EndProcessing() => _cts.Dispose();
 
     protected override void StopProcessing() => _cts.Cancel();
 }

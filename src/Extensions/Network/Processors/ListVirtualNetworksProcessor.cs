@@ -19,7 +19,7 @@ public partial class ListVirtualNetworksProcessor : ProcessorBase<object, Virtua
     internal string Accept { get; set; } = string.Empty;
     protected override HttpMethod Method => HttpMethod.Get;
 
-    protected override string CreateRequestUri() => $"{Endpoint}/subscriptions/{Uri.EscapeDataString(SubscriptionId)}/resourceGroups/{Uri.EscapeDataString(ResourceGroupName)}/providers/Microsoft.Network/virtualNetworks?api-version=2025-07-01";
+    protected override string CreateRequestUri() => $"{Endpoint}/subscriptions/{Uri.EscapeDataString(SubscriptionId)}/resourceGroups/{Uri.EscapeDataString(ResourceGroupName)}/providers/Microsoft.Network/virtualNetworks?api-version=2026-05-01";
     private IEnumerable<VirtualNetwork>? pageItems(VirtualNetworkListResult body) => body.Value;
     private string? nextLink(VirtualNetworkListResult body) => body.NextLink;
     protected override async Task<bool> BeforeWriteOutputAsyncAndReturn(VirtualNetworkListResult? body)

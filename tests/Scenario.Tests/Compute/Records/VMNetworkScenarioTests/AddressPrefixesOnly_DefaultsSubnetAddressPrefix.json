@@ -13,7 +13,7 @@
             "application/json; charset=utf-8"
           ],
           "x-ms-client-request-id": [
-            "c6c78b42-99e2-4068-a82a-f12311426468"
+            "92ff99a0-f4e6-4637-9a12-5510727f78f6"
           ]
         },
         "body": "{\u0022id\u0022:\u0022\u0022,\u0022name\u0022:\u0022scenario-vmnet-a-rg\u0022,\u0022type\u0022:\u0022\u0022,\u0022location\u0022:\u0022australiaeast\u0022,\u0022managedBy\u0022:\u0022\u0022,\u0022tags\u0022:null}"
@@ -34,13 +34,13 @@
             "2999"
           ],
           "x-ms-request-id": [
-            "7014d091-b2ec-4a9d-adba-751c776f2462"
+            "10aed7e8-9dc4-4341-8e1b-62f55818c3a9"
           ],
           "x-ms-correlation-request-id": [
-            "7014d091-b2ec-4a9d-adba-751c776f2462"
+            "10aed7e8-9dc4-4341-8e1b-62f55818c3a9"
           ],
           "x-ms-routing-request-id": [
-            "SOUTHEASTASIA:20261113T020123Z:7014d091-b2ec-4a9d-adba-751c776f2462"
+            "MALAYSIAWEST-FDWEB:20261223T082849Z:10aed7e8-9dc4-4341-8e1b-62f55818c3a9"
           ],
           "Strict-Transport-Security": [
             "max-age=31536000; includeSubDomains"
@@ -52,10 +52,10 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: A0B010F54E194762ACD4F45746547343 Ref B: SG2AA1070302042 Ref C: 2026-11-13T02:01:20Z"
+            "Ref A: F47F0D4B397A4B3AB170F1A92CE0232E Ref B: SG2AA1040513036 Ref C: 2026-12-23T08:28:46Z"
           ],
           "Date": [
-            "Fri, 13 Nov 2026 02:01:23 GMT"
+            "Wed, 23 Dec 2026 08:28:48 GMT"
           ]
         },
         "contentHeaders": {
@@ -75,7 +75,7 @@
         "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/virtualNetworks/vmnet-a-vnet?api-version=2025-05-01",
         "headers": {
           "x-ms-client-request-id": [
-            "00cb9ec2-5d91-4ead-adf3-c04d399da7eb"
+            "4338e427-3c02-49c0-bebb-6f1f552d5f4e"
           ]
         }
       },
@@ -92,13 +92,13 @@
             "gateway"
           ],
           "x-ms-request-id": [
-            "b5421644-52cf-4ed0-a6fc-4082b5074d67"
+            "6739d5b1-935f-4122-8348-8db58b310966"
           ],
           "x-ms-correlation-request-id": [
-            "b5421644-52cf-4ed0-a6fc-4082b5074d67"
+            "6739d5b1-935f-4122-8348-8db58b310966"
           ],
           "x-ms-routing-request-id": [
-            "AUSTRALIAEAST:20261113T020123Z:b5421644-52cf-4ed0-a6fc-4082b5074d67"
+            "AUSTRALIAEAST-FDWEB:20261223T082849Z:6739d5b1-935f-4122-8348-8db58b310966"
           ],
           "Strict-Transport-Security": [
             "max-age=31536000; includeSubDomains"
@@ -110,10 +110,10 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: 2D16653DB4CE48968FC46D7111DAABE1 Ref B: SG2AA1070302042 Ref C: 2026-11-13T02:01:23Z"
+            "Ref A: 683A67CB6B9548DA876F9865A10E5A35 Ref B: SG2AA1040513036 Ref C: 2026-12-23T08:28:49Z"
           ],
           "Date": [
-            "Fri, 13 Nov 2026 02:01:23 GMT"
+            "Wed, 23 Dec 2026 08:28:49 GMT"
           ]
         },
         "contentHeaders": {
@@ -130,93 +130,13 @@
     {
       "request": {
         "method": "PUT",
-        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/virtualNetworks/vmnet-a-vnet?api-version=2025-05-01",
-        "headers": {
-          "Content-Type": [
-            "application/json; charset=utf-8"
-          ],
-          "x-ms-client-request-id": [
-            "331134e4-7403-4c30-a419-efc640a2bba8"
-          ]
-        },
-        "body": "{\u0022properties\u0022:{\u0022addressSpace\u0022:{\u0022addressPrefixes\u0022:[\u002210.0.0.0/16\u0022],\u0022ipamPoolPrefixAllocations\u0022:[]},\u0022subnets\u0022:[{\u0022name\u0022:\u0022default\u0022,\u0022id\u0022:null,\u0022properties\u0022:{\u0022addressPrefix\u0022:\u002210.0.0.0/24\u0022,\u0022addressPrefixes\u0022:[\u002210.0.0.0/24\u0022],\u0022serviceEndpoints\u0022:[],\u0022serviceEndpointPolicies\u0022:[],\u0022ipAllocations\u0022:[],\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022,\u0022applicationGatewayIPConfigurations\u0022:[],\u0022ipamPoolPrefixAllocations\u0022:[]}}],\u0022virtualNetworkPeerings\u0022:[],\u0022enableDdosProtection\u0022:false,\u0022ipAllocations\u0022:[]},\u0022location\u0022:\u0022australiaeast\u0022}"
-      },
-      "response": {
-        "statusCode": 201,
-        "headers": {
-          "Cache-Control": [
-            "no-cache"
-          ],
-          "Pragma": [
-            "no-cache"
-          ],
-          "Retry-After": [
-            "3"
-          ],
-          "x-ms-request-id": [
-            "6e3346ff-69e4-43e3-adeb-70eb56b0b368"
-          ],
-          "Azure-AsyncOperation": [
-            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/australiaeast/operations/6e3346ff-69e4-43e3-adeb-70eb56b0b368?api-version=2025-05-01\u0026t=639301320843780587\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
-          ],
-          "x-ms-throttle-levels": [
-            "operationRatePct=0.1, operationConcurrencyPct=0.3, subscriptionWriteRatePct=1.6, etc"
-          ],
-          "x-ms-correlation-request-id": [
-            "3dbd8ff5-9472-4fbc-80eb-2c6e7bca5c7b"
-          ],
-          "azure-asyncnotification": [
-            "Enabled"
-          ],
-          "x-ms-arm-service-request-id": [
-            "e7cd27a1-82e7-48d5-a1a9-6894841fd6c9"
-          ],
-          "x-ms-ratelimit-remaining-subscription-writes": [
-            "199"
-          ],
-          "x-ms-ratelimit-remaining-subscription-global-writes": [
-            "2999"
-          ],
-          "x-ms-routing-request-id": [
-            "AUSTRALIAEAST:20261113T020124Z:3dbd8ff5-9472-4fbc-80eb-2c6e7bca5c7b"
-          ],
-          "Strict-Transport-Security": [
-            "max-age=31536000; includeSubDomains"
-          ],
-          "X-Content-Type-Options": [
-            "nosniff"
-          ],
-          "X-Cache": [
-            "CONFIG_NOCACHE"
-          ],
-          "X-MSEdge-Ref": [
-            "Ref A: 9BEDFB28B9954BC3BFAB60CE265CD37B Ref B: SG2AA1070302042 Ref C: 2026-11-13T02:01:24Z"
-          ],
-          "Date": [
-            "Fri, 13 Nov 2026 02:01:24 GMT"
-          ]
-        },
-        "contentHeaders": {
-          "Content-Type": [
-            "application/json; charset=utf-8"
-          ],
-          "Expires": [
-            "-1"
-          ]
-        },
-        "body": "{\u0022name\u0022:\u0022vmnet-a-vnet\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/virtualNetworks/vmnet-a-vnet\u0022,\u0022etag\u0022:\u0022W/\\\u00223a177761-0830-41e1-980c-94e9b65bee70\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks\u0022,\u0022location\u0022:\u0022australiaeast\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022resourceGuid\u0022:\u0022a36cf12d-cdef-40e5-88ed-f7cf70739240\u0022,\u0022addressSpace\u0022:{\u0022addressPrefixes\u0022:[\u002210.0.0.0/16\u0022]},\u0022privateEndpointVNetPolicies\u0022:\u0022Disabled\u0022,\u0022subnets\u0022:[{\u0022name\u0022:\u0022default\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/virtualNetworks/vmnet-a-vnet/subnets/default\u0022,\u0022etag\u0022:\u0022W/\\\u00223a177761-0830-41e1-980c-94e9b65bee70\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022addressPrefix\u0022:\u002210.0.0.0/24\u0022,\u0022serviceEndpoints\u0022:[],\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022},\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks/subnets\u0022}],\u0022virtualNetworkPeerings\u0022:[],\u0022enableDdosProtection\u0022:false}}"
-      }
-    },
-    {
-      "request": {
-        "method": "PUT",
         "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/publicIPAddresses/vmnet-aPublicIP?api-version=2025-05-01",
         "headers": {
           "Content-Type": [
             "application/json; charset=utf-8"
           ],
           "x-ms-client-request-id": [
-            "04ab6b0e-1d3d-4065-b73f-888b7b181831"
+            "1db3003d-fe9e-4924-8bf2-5857538dca08"
           ]
         },
         "body": "{\u0022location\u0022:\u0022australiaeast\u0022,\u0022sku\u0022:{\u0022name\u0022:\u0022Standard\u0022},\u0022properties\u0022:{\u0022publicIPAllocationMethod\u0022:\u0022Static\u0022}}"
@@ -234,22 +154,22 @@
             "1"
           ],
           "x-ms-request-id": [
-            "6eb527d4-9c31-4258-af6d-12502e58931d"
+            "03e375ba-1f4f-41ed-8562-b521052d1953"
           ],
           "Azure-AsyncOperation": [
-            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/australiaeast/operations/6eb527d4-9c31-4258-af6d-12502e58931d?api-version=2025-05-01\u0026t=639301320856723974\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
+            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/australiaeast/operations/03e375ba-1f4f-41ed-8562-b521052d1953?api-version=2025-05-01\u0026t=639336113303882053\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
           ],
           "x-ms-throttle-levels": [
-            "operationRatePct=0.1, operationConcurrencyPct=0.3, subscriptionWriteRatePct=1.8, etc"
+            "operationRatePct=0.1, operationConcurrencyPct=0.3, subscriptionWriteRatePct=0.1, etc"
           ],
           "x-ms-correlation-request-id": [
-            "b54d199f-f27d-4507-b903-a7f6b8d7cf14"
+            "24b83746-ada3-440e-9b67-2ccb384f1d85"
           ],
           "azure-asyncnotification": [
             "Enabled"
           ],
           "x-ms-arm-service-request-id": [
-            "1b908dbe-77c9-4ce7-8d67-dcc598d2379b"
+            "8f672533-b05d-4e21-b1db-4bc55a70c0eb"
           ],
           "x-ms-ratelimit-remaining-subscription-writes": [
             "199"
@@ -258,7 +178,7 @@
             "2999"
           ],
           "x-ms-routing-request-id": [
-            "SOUTHEASTASIA:20261113T020125Z:b54d199f-f27d-4507-b903-a7f6b8d7cf14"
+            "AUSTRALIAEAST-FDWEB:20261223T082850Z:24b83746-ada3-440e-9b67-2ccb384f1d85"
           ],
           "Strict-Transport-Security": [
             "max-age=31536000; includeSubDomains"
@@ -270,10 +190,10 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: C804236CF7D84DA38D070C077D2D86C2 Ref B: SG2AA1040520054 Ref C: 2026-11-13T02:01:24Z"
+            "Ref A: D603602F982A4583904368D57FF344D7 Ref B: SG2AA1040513040 Ref C: 2026-12-23T08:28:49Z"
           ],
           "Date": [
-            "Fri, 13 Nov 2026 02:01:25 GMT"
+            "Wed, 23 Dec 2026 08:28:49 GMT"
           ]
         },
         "contentHeaders": {
@@ -284,7 +204,87 @@
             "-1"
           ]
         },
-        "body": "{\u0022name\u0022:\u0022vmnet-aPublicIP\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/publicIPAddresses/vmnet-aPublicIP\u0022,\u0022etag\u0022:\u0022W/\\\u0022c55a79d3-c053-49f9-9b45-736f098699cd\\\u0022\u0022,\u0022location\u0022:\u0022australiaeast\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022resourceGuid\u0022:\u0022a2985876-8e73-46c2-bb43-86e400cb07aa\u0022,\u0022publicIPAddressVersion\u0022:\u0022IPv4\u0022,\u0022publicIPAllocationMethod\u0022:\u0022Static\u0022,\u0022idleTimeoutInMinutes\u0022:4,\u0022ipTags\u0022:[],\u0022ddosSettings\u0022:{\u0022protectionMode\u0022:\u0022VirtualNetworkInherited\u0022}},\u0022type\u0022:\u0022Microsoft.Network/publicIPAddresses\u0022,\u0022sku\u0022:{\u0022name\u0022:\u0022Standard\u0022,\u0022tier\u0022:\u0022Regional\u0022}}"
+        "body": "{\u0022name\u0022:\u0022vmnet-aPublicIP\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/publicIPAddresses/vmnet-aPublicIP\u0022,\u0022etag\u0022:\u0022W/\\\u0022512d76ad-f0f8-4dbf-8e1f-be5f1352ccec\\\u0022\u0022,\u0022location\u0022:\u0022australiaeast\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022resourceGuid\u0022:\u002238bab4f0-f5c7-4fd7-847a-e1b06530e3ca\u0022,\u0022publicIPAddressVersion\u0022:\u0022IPv4\u0022,\u0022publicIPAllocationMethod\u0022:\u0022Static\u0022,\u0022idleTimeoutInMinutes\u0022:4,\u0022ipTags\u0022:[],\u0022ddosSettings\u0022:{\u0022protectionMode\u0022:\u0022VirtualNetworkInherited\u0022}},\u0022type\u0022:\u0022Microsoft.Network/publicIPAddresses\u0022,\u0022sku\u0022:{\u0022name\u0022:\u0022Standard\u0022,\u0022tier\u0022:\u0022Regional\u0022}}"
+      }
+    },
+    {
+      "request": {
+        "method": "PUT",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/virtualNetworks/vmnet-a-vnet?api-version=2025-05-01",
+        "headers": {
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "x-ms-client-request-id": [
+            "3bc6e0e4-cca9-4517-b604-cc1ed2ddf96f"
+          ]
+        },
+        "body": "{\u0022properties\u0022:{\u0022addressSpace\u0022:{\u0022addressPrefixes\u0022:[\u002210.0.0.0/16\u0022],\u0022ipamPoolPrefixAllocations\u0022:[]},\u0022subnets\u0022:[{\u0022name\u0022:\u0022default\u0022,\u0022id\u0022:null,\u0022properties\u0022:{\u0022addressPrefix\u0022:\u002210.0.0.0/24\u0022,\u0022addressPrefixes\u0022:[\u002210.0.0.0/24\u0022],\u0022serviceEndpoints\u0022:[],\u0022serviceEndpointPolicies\u0022:[],\u0022ipAllocations\u0022:[],\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022,\u0022applicationGatewayIPConfigurations\u0022:[],\u0022ipamPoolPrefixAllocations\u0022:[]}}],\u0022virtualNetworkPeerings\u0022:[],\u0022enableDdosProtection\u0022:false,\u0022ipAllocations\u0022:[]},\u0022location\u0022:\u0022australiaeast\u0022}"
+      },
+      "response": {
+        "statusCode": 201,
+        "headers": {
+          "Cache-Control": [
+            "no-cache"
+          ],
+          "Pragma": [
+            "no-cache"
+          ],
+          "Retry-After": [
+            "3"
+          ],
+          "x-ms-request-id": [
+            "836ff1f6-4565-47cb-99f8-d1eface2ca8e"
+          ],
+          "Azure-AsyncOperation": [
+            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/australiaeast/operations/836ff1f6-4565-47cb-99f8-d1eface2ca8e?api-version=2025-05-01\u0026t=639336113308533351\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
+          ],
+          "x-ms-throttle-levels": [
+            "operationRatePct=0.1, operationConcurrencyPct=0.3, subscriptionWriteRatePct=0.2, etc"
+          ],
+          "x-ms-correlation-request-id": [
+            "5d274413-f57c-4d45-a944-3cf0bfb6900e"
+          ],
+          "Azure-AsyncNotification": [
+            "Enabled"
+          ],
+          "x-ms-arm-service-request-id": [
+            "d1cc2364-f6e1-4ca2-8a73-103ccdcd53f3"
+          ],
+          "x-ms-ratelimit-remaining-subscription-writes": [
+            "199"
+          ],
+          "x-ms-ratelimit-remaining-subscription-global-writes": [
+            "2999"
+          ],
+          "x-ms-routing-request-id": [
+            "AUSTRALIAEAST-FDWEB:20261223T082850Z:5d274413-f57c-4d45-a944-3cf0bfb6900e"
+          ],
+          "Strict-Transport-Security": [
+            "max-age=31536000; includeSubDomains"
+          ],
+          "X-Content-Type-Options": [
+            "nosniff"
+          ],
+          "X-Cache": [
+            "CONFIG_NOCACHE"
+          ],
+          "X-MSEdge-Ref": [
+            "Ref A: 5BA4AE320FF94360B87D3BB72048F50E Ref B: SG2AA1040513036 Ref C: 2026-12-23T08:28:50Z"
+          ],
+          "Date": [
+            "Wed, 23 Dec 2026 08:28:50 GMT"
+          ]
+        },
+        "contentHeaders": {
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Expires": [
+            "-1"
+          ]
+        },
+        "body": "{\u0022name\u0022:\u0022vmnet-a-vnet\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/virtualNetworks/vmnet-a-vnet\u0022,\u0022etag\u0022:\u0022W/\\\u0022cf880ce0-e4cd-4439-bc68-397ee6a36cd1\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks\u0022,\u0022location\u0022:\u0022australiaeast\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022resourceGuid\u0022:\u002295a45b74-4d9e-49eb-a6fb-fb1725a6fc95\u0022,\u0022addressSpace\u0022:{\u0022addressPrefixes\u0022:[\u002210.0.0.0/16\u0022]},\u0022privateEndpointVNetPolicies\u0022:\u0022Disabled\u0022,\u0022subnets\u0022:[{\u0022name\u0022:\u0022default\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/virtualNetworks/vmnet-a-vnet/subnets/default\u0022,\u0022etag\u0022:\u0022W/\\\u0022cf880ce0-e4cd-4439-bc68-397ee6a36cd1\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022addressPrefix\u0022:\u002210.0.0.0/24\u0022,\u0022serviceEndpoints\u0022:[],\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022},\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks/subnets\u0022}],\u0022virtualNetworkPeerings\u0022:[],\u0022enableDdosProtection\u0022:false}}"
       }
     },
     {
@@ -296,7 +296,7 @@
             "application/json; charset=utf-8"
           ],
           "x-ms-client-request-id": [
-            "0820ddd6-1536-42e9-8b82-f011933e7371"
+            "5edf49da-28bc-4fb7-a6ef-ca0d92a25a55"
           ]
         },
         "body": "{\u0022id\u0022:null,\u0022location\u0022:\u0022australiaeast\u0022,\u0022tags\u0022:null,\u0022properties\u0022:{\u0022flushConnection\u0022:false,\u0022securityRules\u0022:[{\u0022name\u0022:\u0022rdp\u0022,\u0022properties\u0022:{\u0022protocol\u0022:\u0022Tcp\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u00223389\u0022,\u0022sourceAddressPrefix\u0022:\u0022*\u0022,\u0022destinationAddressPrefix\u0022:\u0022*\u0022,\u0022access\u0022:\u0022Allow\u0022,\u0022priority\u0022:1000,\u0022direction\u0022:\u0022Inbound\u0022}}]}}"
@@ -314,22 +314,22 @@
             "1"
           ],
           "x-ms-request-id": [
-            "589583d9-df7f-4ce1-91fe-ad271409684c"
+            "b54aa478-921e-4a67-89b6-42da0e6461f5"
           ],
           "Azure-AsyncOperation": [
-            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/australiaeast/operations/589583d9-df7f-4ce1-91fe-ad271409684c?api-version=2025-05-01\u0026t=639301320857884778\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
+            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/australiaeast/operations/b54aa478-921e-4a67-89b6-42da0e6461f5?api-version=2025-05-01\u0026t=639336113317378849\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
           ],
           "x-ms-throttle-levels": [
-            "operationRatePct=0.1, operationConcurrencyPct=0.3, subscriptionWriteRatePct=1.7, etc"
+            "operationRatePct=0.1, operationConcurrencyPct=0.3, subscriptionWriteRatePct=0.3, etc"
           ],
           "x-ms-correlation-request-id": [
-            "3743ecba-4c38-423b-9dd3-3bde6884c9d3"
+            "fb453236-b071-4a54-85fd-663ef3841612"
           ],
-          "azure-asyncnotification": [
+          "Azure-AsyncNotification": [
             "Enabled"
           ],
           "x-ms-arm-service-request-id": [
-            "b7cf413e-0a04-4688-87f1-a454cd37f69a"
+            "fc10767b-f580-49e2-ad01-9a826fd62c20"
           ],
           "x-ms-ratelimit-remaining-subscription-writes": [
             "199"
@@ -338,7 +338,7 @@
             "2999"
           ],
           "x-ms-routing-request-id": [
-            "SOUTHEASTASIA:20261113T020125Z:3743ecba-4c38-423b-9dd3-3bde6884c9d3"
+            "INDONESIACENTRAL-FDWEB:20261223T082851Z:fb453236-b071-4a54-85fd-663ef3841612"
           ],
           "Strict-Transport-Security": [
             "max-age=31536000; includeSubDomains"
@@ -350,10 +350,10 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: 08375F7DA7FD40038BE3362249395DAF Ref B: SG2AA1070304062 Ref C: 2026-11-13T02:01:23Z"
+            "Ref A: A02BEE48C91549C387E7825DDEC5A6E5 Ref B: SG2AA1070301029 Ref C: 2026-12-23T08:28:49Z"
           ],
           "Date": [
-            "Fri, 13 Nov 2026 02:01:25 GMT"
+            "Wed, 23 Dec 2026 08:28:51 GMT"
           ]
         },
         "contentHeaders": {
@@ -364,16 +364,16 @@
             "-1"
           ]
         },
-        "body": "{\u0022name\u0022:\u0022vmnet-aNSG\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG\u0022,\u0022etag\u0022:\u0022W/\\\u0022dd00cb53-69c0-4926-b6cb-f379120cf71a\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups\u0022,\u0022location\u0022:\u0022australiaeast\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022resourceGuid\u0022:\u002265c955c2-0b40-477d-bcd1-2db881561e31\u0022,\u0022flushConnection\u0022:false,\u0022securityRules\u0022:[{\u0022name\u0022:\u0022rdp\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG/securityRules/rdp\u0022,\u0022etag\u0022:\u0022W/\\\u0022dd00cb53-69c0-4926-b6cb-f379120cf71a\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups/securityRules\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u00223389\u0022,\u0022sourceAddressPrefix\u0022:\u0022*\u0022,\u0022destinationAddressPrefix\u0022:\u0022*\u0022,\u0022priority\u0022:1000,\u0022protocol\u0022:\u0022Tcp\u0022,\u0022access\u0022:\u0022Allow\u0022,\u0022direction\u0022:\u0022Inbound\u0022,\u0022sourcePortRanges\u0022:[],\u0022destinationPortRanges\u0022:[],\u0022sourceAddressPrefixes\u0022:[],\u0022destinationAddressPrefixes\u0022:[]}}],\u0022defaultSecurityRules\u0022:[{\u0022name\u0022:\u0022AllowVnetInBound\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG/defaultSecurityRules/AllowVnetInBound\u0022,\u0022etag\u0022:\u0022W/\\\u0022dd00cb53-69c0-4926-b6cb-f379120cf71a\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups/defaultSecurityRules\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u0022*\u0022,\u0022sourceAddressPrefix\u0022:\u0022VirtualNetwork\u0022,\u0022destinationAddressPrefix\u0022:\u0022VirtualNetwork\u0022,\u0022priority\u0022:65000,\u0022description\u0022:\u0022Allow inbound traffic from all VMs in VNET\u0022,\u0022protocol\u0022:\u0022*\u0022,\u0022access\u0022:\u0022Allow\u0022,\u0022direction\u0022:\u0022Inbound\u0022,\u0022sourcePortRanges\u0022:[],\u0022destinationPortRanges\u0022:[],\u0022sourceAddressPrefixes\u0022:[],\u0022destinationAddressPrefixes\u0022:[]}},{\u0022name\u0022:\u0022AllowAzureLoadBalancerInBound\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG/defaultSecurityRules/AllowAzureLoadBalancerInBound\u0022,\u0022etag\u0022:\u0022W/\\\u0022dd00cb53-69c0-4926-b6cb-f379120cf71a\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups/defaultSecurityRules\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u0022*\u0022,\u0022sourceAddressPrefix\u0022:\u0022AzureLoadBalancer\u0022,\u0022destinationAddressPrefix\u0022:\u0022*\u0022,\u0022priority\u0022:65001,\u0022description\u0022:\u0022Allow inbound traffic from azure load balancer\u0022,\u0022protocol\u0022:\u0022*\u0022,\u0022access\u0022:\u0022Allow\u0022,\u0022direction\u0022:\u0022Inbound\u0022,\u0022sourcePortRanges\u0022:[],\u0022destinationPortRanges\u0022:[],\u0022sourceAddressPrefixes\u0022:[],\u0022destinationAddressPrefixes\u0022:[]}},{\u0022name\u0022:\u0022DenyAllInBound\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG/defaultSecurityRules/DenyAllInBound\u0022,\u0022etag\u0022:\u0022W/\\\u0022dd00cb53-69c0-4926-b6cb-f379120cf71a\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups/defaultSecurityRules\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u0022*\u0022,\u0022sourceAddressPrefix\u0022:\u0022*\u0022,\u0022destinationAddressPrefix\u0022:\u0022*\u0022,\u0022priority\u0022:65500,\u0022description\u0022:\u0022Deny all inbound traffic\u0022,\u0022protocol\u0022:\u0022*\u0022,\u0022access\u0022:\u0022Deny\u0022,\u0022direction\u0022:\u0022Inbound\u0022,\u0022sourcePortRanges\u0022:[],\u0022destinationPortRanges\u0022:[],\u0022sourceAddressPrefixes\u0022:[],\u0022destinationAddressPrefixes\u0022:[]}},{\u0022name\u0022:\u0022AllowVnetOutBound\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG/defaultSecurityRules/AllowVnetOutBound\u0022,\u0022etag\u0022:\u0022W/\\\u0022dd00cb53-69c0-4926-b6cb-f379120cf71a\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups/defaultSecurityRules\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u0022*\u0022,\u0022sourceAddressPrefix\u0022:\u0022VirtualNetwork\u0022,\u0022destinationAddressPrefix\u0022:\u0022VirtualNetwork\u0022,\u0022priority\u0022:65000,\u0022description\u0022:\u0022Allow outbound traffic from all VMs to all VMs in VNET\u0022,\u0022protocol\u0022:\u0022*\u0022,\u0022access\u0022:\u0022Allow\u0022,\u0022direction\u0022:\u0022Outbound\u0022,\u0022sourcePortRanges\u0022:[],\u0022destinationPortRanges\u0022:[],\u0022sourceAddressPrefixes\u0022:[],\u0022destinationAddressPrefixes\u0022:[]}},{\u0022name\u0022:\u0022AllowInternetOutBound\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG/defaultSecurityRules/AllowInternetOutBound\u0022,\u0022etag\u0022:\u0022W/\\\u0022dd00cb53-69c0-4926-b6cb-f379120cf71a\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups/defaultSecurityRules\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u0022*\u0022,\u0022sourceAddressPrefix\u0022:\u0022*\u0022,\u0022destinationAddressPrefix\u0022:\u0022Internet\u0022,\u0022priority\u0022:65001,\u0022description\u0022:\u0022Allow outbound traffic from all VMs to Internet\u0022,\u0022protocol\u0022:\u0022*\u0022,\u0022access\u0022:\u0022Allow\u0022,\u0022direction\u0022:\u0022Outbound\u0022,\u0022sourcePortRanges\u0022:[],\u0022destinationPortRanges\u0022:[],\u0022sourceAddressPrefixes\u0022:[],\u0022destinationAddressPrefixes\u0022:[]}},{\u0022name\u0022:\u0022DenyAllOutBound\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG/defaultSecurityRules/DenyAllOutBound\u0022,\u0022etag\u0022:\u0022W/\\\u0022dd00cb53-69c0-4926-b6cb-f379120cf71a\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups/defaultSecurityRules\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u0022*\u0022,\u0022sourceAddressPrefix\u0022:\u0022*\u0022,\u0022destinationAddressPrefix\u0022:\u0022*\u0022,\u0022priority\u0022:65500,\u0022description\u0022:\u0022Deny all outbound traffic\u0022,\u0022protocol\u0022:\u0022*\u0022,\u0022access\u0022:\u0022Deny\u0022,\u0022direction\u0022:\u0022Outbound\u0022,\u0022sourcePortRanges\u0022:[],\u0022destinationPortRanges\u0022:[],\u0022sourceAddressPrefixes\u0022:[],\u0022destinationAddressPrefixes\u0022:[]}}]}}"
+        "body": "{\u0022name\u0022:\u0022vmnet-aNSG\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG\u0022,\u0022etag\u0022:\u0022W/\\\u0022ed58672f-1917-424c-b688-795dfc1b100a\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups\u0022,\u0022location\u0022:\u0022australiaeast\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022resourceGuid\u0022:\u0022139b9321-f56f-42b8-a7f4-d199356d0dcb\u0022,\u0022flushConnection\u0022:false,\u0022securityRules\u0022:[{\u0022name\u0022:\u0022rdp\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG/securityRules/rdp\u0022,\u0022etag\u0022:\u0022W/\\\u0022ed58672f-1917-424c-b688-795dfc1b100a\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups/securityRules\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u00223389\u0022,\u0022sourceAddressPrefix\u0022:\u0022*\u0022,\u0022destinationAddressPrefix\u0022:\u0022*\u0022,\u0022priority\u0022:1000,\u0022protocol\u0022:\u0022Tcp\u0022,\u0022access\u0022:\u0022Allow\u0022,\u0022direction\u0022:\u0022Inbound\u0022,\u0022sourcePortRanges\u0022:[],\u0022destinationPortRanges\u0022:[],\u0022sourceAddressPrefixes\u0022:[],\u0022destinationAddressPrefixes\u0022:[]}}],\u0022defaultSecurityRules\u0022:[{\u0022name\u0022:\u0022AllowVnetInBound\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG/defaultSecurityRules/AllowVnetInBound\u0022,\u0022etag\u0022:\u0022W/\\\u0022ed58672f-1917-424c-b688-795dfc1b100a\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups/defaultSecurityRules\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u0022*\u0022,\u0022sourceAddressPrefix\u0022:\u0022VirtualNetwork\u0022,\u0022destinationAddressPrefix\u0022:\u0022VirtualNetwork\u0022,\u0022priority\u0022:65000,\u0022description\u0022:\u0022Allow inbound traffic from all VMs in VNET\u0022,\u0022protocol\u0022:\u0022*\u0022,\u0022access\u0022:\u0022Allow\u0022,\u0022direction\u0022:\u0022Inbound\u0022,\u0022sourcePortRanges\u0022:[],\u0022destinationPortRanges\u0022:[],\u0022sourceAddressPrefixes\u0022:[],\u0022destinationAddressPrefixes\u0022:[]}},{\u0022name\u0022:\u0022AllowAzureLoadBalancerInBound\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG/defaultSecurityRules/AllowAzureLoadBalancerInBound\u0022,\u0022etag\u0022:\u0022W/\\\u0022ed58672f-1917-424c-b688-795dfc1b100a\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups/defaultSecurityRules\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u0022*\u0022,\u0022sourceAddressPrefix\u0022:\u0022AzureLoadBalancer\u0022,\u0022destinationAddressPrefix\u0022:\u0022*\u0022,\u0022priority\u0022:65001,\u0022description\u0022:\u0022Allow inbound traffic from azure load balancer\u0022,\u0022protocol\u0022:\u0022*\u0022,\u0022access\u0022:\u0022Allow\u0022,\u0022direction\u0022:\u0022Inbound\u0022,\u0022sourcePortRanges\u0022:[],\u0022destinationPortRanges\u0022:[],\u0022sourceAddressPrefixes\u0022:[],\u0022destinationAddressPrefixes\u0022:[]}},{\u0022name\u0022:\u0022DenyAllInBound\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG/defaultSecurityRules/DenyAllInBound\u0022,\u0022etag\u0022:\u0022W/\\\u0022ed58672f-1917-424c-b688-795dfc1b100a\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups/defaultSecurityRules\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u0022*\u0022,\u0022sourceAddressPrefix\u0022:\u0022*\u0022,\u0022destinationAddressPrefix\u0022:\u0022*\u0022,\u0022priority\u0022:65500,\u0022description\u0022:\u0022Deny all inbound traffic\u0022,\u0022protocol\u0022:\u0022*\u0022,\u0022access\u0022:\u0022Deny\u0022,\u0022direction\u0022:\u0022Inbound\u0022,\u0022sourcePortRanges\u0022:[],\u0022destinationPortRanges\u0022:[],\u0022sourceAddressPrefixes\u0022:[],\u0022destinationAddressPrefixes\u0022:[]}},{\u0022name\u0022:\u0022AllowVnetOutBound\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG/defaultSecurityRules/AllowVnetOutBound\u0022,\u0022etag\u0022:\u0022W/\\\u0022ed58672f-1917-424c-b688-795dfc1b100a\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups/defaultSecurityRules\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u0022*\u0022,\u0022sourceAddressPrefix\u0022:\u0022VirtualNetwork\u0022,\u0022destinationAddressPrefix\u0022:\u0022VirtualNetwork\u0022,\u0022priority\u0022:65000,\u0022description\u0022:\u0022Allow outbound traffic from all VMs to all VMs in VNET\u0022,\u0022protocol\u0022:\u0022*\u0022,\u0022access\u0022:\u0022Allow\u0022,\u0022direction\u0022:\u0022Outbound\u0022,\u0022sourcePortRanges\u0022:[],\u0022destinationPortRanges\u0022:[],\u0022sourceAddressPrefixes\u0022:[],\u0022destinationAddressPrefixes\u0022:[]}},{\u0022name\u0022:\u0022AllowInternetOutBound\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG/defaultSecurityRules/AllowInternetOutBound\u0022,\u0022etag\u0022:\u0022W/\\\u0022ed58672f-1917-424c-b688-795dfc1b100a\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups/defaultSecurityRules\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u0022*\u0022,\u0022sourceAddressPrefix\u0022:\u0022*\u0022,\u0022destinationAddressPrefix\u0022:\u0022Internet\u0022,\u0022priority\u0022:65001,\u0022description\u0022:\u0022Allow outbound traffic from all VMs to Internet\u0022,\u0022protocol\u0022:\u0022*\u0022,\u0022access\u0022:\u0022Allow\u0022,\u0022direction\u0022:\u0022Outbound\u0022,\u0022sourcePortRanges\u0022:[],\u0022destinationPortRanges\u0022:[],\u0022sourceAddressPrefixes\u0022:[],\u0022destinationAddressPrefixes\u0022:[]}},{\u0022name\u0022:\u0022DenyAllOutBound\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG/defaultSecurityRules/DenyAllOutBound\u0022,\u0022etag\u0022:\u0022W/\\\u0022ed58672f-1917-424c-b688-795dfc1b100a\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups/defaultSecurityRules\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u0022*\u0022,\u0022sourceAddressPrefix\u0022:\u0022*\u0022,\u0022destinationAddressPrefix\u0022:\u0022*\u0022,\u0022priority\u0022:65500,\u0022description\u0022:\u0022Deny all outbound traffic\u0022,\u0022protocol\u0022:\u0022*\u0022,\u0022access\u0022:\u0022Deny\u0022,\u0022direction\u0022:\u0022Outbound\u0022,\u0022sourcePortRanges\u0022:[],\u0022destinationPortRanges\u0022:[],\u0022sourceAddressPrefixes\u0022:[],\u0022destinationAddressPrefixes\u0022:[]}}]}}"
       }
     },
     {
       "request": {
         "method": "GET",
-        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/australiaeast/operations/589583d9-df7f-4ce1-91fe-ad271409684c?api-version=2025-05-01\u0026t=639301320857884778\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/australiaeast/operations/03e375ba-1f4f-41ed-8562-b521052d1953?api-version=2025-05-01\u0026t=639336113303882053\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]",
         "headers": {
           "x-ms-client-request-id": [
-            "8cf199d4-f2f5-4f90-9d6c-c2a70c317df1"
+            "c72456fa-4afc-431b-9d10-1988f98ac8d7"
           ]
         }
       },
@@ -387,16 +387,16 @@
             "no-cache"
           ],
           "x-ms-request-id": [
-            "26524839-8d29-4e37-bc3c-b23ec35dffdb"
+            "b9a7f382-c9b6-4cae-b212-ca529f5df665"
           ],
           "x-ms-throttle-levels": [
-            "operationConcurrencyPct=0.5, subscriptionReadRatePct=0.5, etc"
+            "operationConcurrencyPct=0.5, etc"
           ],
           "x-ms-correlation-request-id": [
-            "bc423727-762a-409a-910f-4c9e9702c628"
+            "82483942-aa9e-4dbc-bfb1-d1b9e8b1bd2f"
           ],
           "x-ms-arm-service-request-id": [
-            "20cabf3b-c923-431a-b25a-41121446585c"
+            "1e464747-eae6-4c62-955a-1785f6f458b7"
           ],
           "x-ms-ratelimit-remaining-subscription-reads": [
             "249"
@@ -405,7 +405,7 @@
             "3749"
           ],
           "x-ms-routing-request-id": [
-            "SOUTHEASTASIA:20261113T020127Z:bc423727-762a-409a-910f-4c9e9702c628"
+            "SOUTHEASTASIA-FDWEB2:20261223T082852Z:82483942-aa9e-4dbc-bfb1-d1b9e8b1bd2f"
           ],
           "Strict-Transport-Security": [
             "max-age=31536000; includeSubDomains"
@@ -417,10 +417,147 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: 4DEDFE7B74874C889F62467AD552BC83 Ref B: SG2AA1040520054 Ref C: 2026-11-13T02:01:27Z"
+            "Ref A: 787851D3D66B4C08B4275A1297DC7398 Ref B: SG2AA1040513036 Ref C: 2026-12-23T08:28:51Z"
           ],
           "Date": [
-            "Fri, 13 Nov 2026 02:01:26 GMT"
+            "Wed, 23 Dec 2026 08:28:51 GMT"
+          ]
+        },
+        "contentHeaders": {
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Expires": [
+            "-1"
+          ]
+        },
+        "body": "{\u0022status\u0022:\u0022Succeeded\u0022}"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/publicIPAddresses/vmnet-aPublicIP?api-version=2025-05-01",
+        "headers": {
+          "x-ms-client-request-id": [
+            "289915c5-7a6b-4090-aa4c-174c70ad0eb9"
+          ]
+        }
+      },
+      "response": {
+        "statusCode": 200,
+        "headers": {
+          "Cache-Control": [
+            "no-cache"
+          ],
+          "Pragma": [
+            "no-cache"
+          ],
+          "ETag": [
+            "W/\u0022cfdce4eb-936c-4478-9687-9d099a5e401e\u0022"
+          ],
+          "x-ms-request-id": [
+            "3896d43e-6a27-48a1-9e21-5207266911ce"
+          ],
+          "x-ms-throttle-levels": [
+            "operationRatePct=0.1, operationConcurrencyPct=0.5, etc"
+          ],
+          "x-ms-correlation-request-id": [
+            "315f5c13-57f1-4276-ad26-66ba7f17f0dd"
+          ],
+          "x-ms-arm-service-request-id": [
+            "20078257-b1dc-48cf-8a87-6e5e7fc77c0b"
+          ],
+          "x-ms-ratelimit-remaining-subscription-reads": [
+            "249"
+          ],
+          "x-ms-ratelimit-remaining-subscription-global-reads": [
+            "3749"
+          ],
+          "x-ms-routing-request-id": [
+            "AUSTRALIAEAST-FDWEB:20261223T082852Z:315f5c13-57f1-4276-ad26-66ba7f17f0dd"
+          ],
+          "Strict-Transport-Security": [
+            "max-age=31536000; includeSubDomains"
+          ],
+          "X-Content-Type-Options": [
+            "nosniff"
+          ],
+          "X-Cache": [
+            "CONFIG_NOCACHE"
+          ],
+          "X-MSEdge-Ref": [
+            "Ref A: 879FA1EDE64F4900B4A59427C6879752 Ref B: SG2AA1040513036 Ref C: 2026-12-23T08:28:52Z"
+          ],
+          "Date": [
+            "Wed, 23 Dec 2026 08:28:52 GMT"
+          ]
+        },
+        "contentHeaders": {
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Expires": [
+            "-1"
+          ]
+        },
+        "body": "{\u0022name\u0022:\u0022vmnet-aPublicIP\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/publicIPAddresses/vmnet-aPublicIP\u0022,\u0022etag\u0022:\u0022W/\\\u0022cfdce4eb-936c-4478-9687-9d099a5e401e\\\u0022\u0022,\u0022location\u0022:\u0022australiaeast\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u002238bab4f0-f5c7-4fd7-847a-e1b06530e3ca\u0022,\u0022ipAddress\u0022:\u002220.70.189.204\u0022,\u0022publicIPAddressVersion\u0022:\u0022IPv4\u0022,\u0022publicIPAllocationMethod\u0022:\u0022Static\u0022,\u0022idleTimeoutInMinutes\u0022:4,\u0022ipTags\u0022:[],\u0022ddosSettings\u0022:{\u0022protectionMode\u0022:\u0022VirtualNetworkInherited\u0022}},\u0022type\u0022:\u0022Microsoft.Network/publicIPAddresses\u0022,\u0022sku\u0022:{\u0022name\u0022:\u0022Standard\u0022,\u0022tier\u0022:\u0022Regional\u0022}}"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/australiaeast/operations/b54aa478-921e-4a67-89b6-42da0e6461f5?api-version=2025-05-01\u0026t=639336113317378849\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]",
+        "headers": {
+          "x-ms-client-request-id": [
+            "09d41668-f27f-44ec-83ec-0fbb9fb6ac1e"
+          ]
+        }
+      },
+      "response": {
+        "statusCode": 200,
+        "headers": {
+          "Cache-Control": [
+            "no-cache"
+          ],
+          "Pragma": [
+            "no-cache"
+          ],
+          "x-ms-request-id": [
+            "3e0cb13b-2ee2-4ab0-bd84-c1d75996f5be"
+          ],
+          "x-ms-throttle-levels": [
+            "operationConcurrencyPct=0.5, etc"
+          ],
+          "x-ms-correlation-request-id": [
+            "8c195f55-af10-4e44-958c-962d9e631343"
+          ],
+          "x-ms-arm-service-request-id": [
+            "ca39e2db-d0ca-4e94-9ba8-6b879ca2d2b6"
+          ],
+          "x-ms-ratelimit-remaining-subscription-reads": [
+            "249"
+          ],
+          "x-ms-ratelimit-remaining-subscription-global-reads": [
+            "3749"
+          ],
+          "x-ms-routing-request-id": [
+            "SOUTHEASTASIA-FDWEB2:20261223T082853Z:8c195f55-af10-4e44-958c-962d9e631343"
+          ],
+          "Strict-Transport-Security": [
+            "max-age=31536000; includeSubDomains"
+          ],
+          "X-Content-Type-Options": [
+            "nosniff"
+          ],
+          "X-Cache": [
+            "CONFIG_NOCACHE"
+          ],
+          "X-MSEdge-Ref": [
+            "Ref A: 2366F1E0C2DB4C77900B316C2B9428D0 Ref B: SG2AA1040513036 Ref C: 2026-12-23T08:28:52Z"
+          ],
+          "Date": [
+            "Wed, 23 Dec 2026 08:28:52 GMT"
           ]
         },
         "contentHeaders": {
@@ -440,7 +577,7 @@
         "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG?api-version=2025-05-01",
         "headers": {
           "x-ms-client-request-id": [
-            "b0f0eead-3662-4445-ad67-d96ef2e0bae8"
+            "10c1f229-d05e-4ad3-8981-e421bead91db"
           ]
         }
       },
@@ -454,19 +591,19 @@
             "no-cache"
           ],
           "ETag": [
-            "W/\u002205e00bd3-9bd3-48fc-b835-0b76f4dd06a4\u0022"
+            "W/\u002271f07041-3a48-4338-8a7f-17fed36f497a\u0022"
           ],
           "x-ms-request-id": [
-            "a9b2eb82-7677-470d-84e3-ecd542151865"
+            "3214e8ac-522c-446c-aee9-6de4a7041dee"
           ],
           "x-ms-throttle-levels": [
-            "operationConcurrencyPct=0.5, subscriptionReadRatePct=0.5, etc"
+            "operationRatePct=0.1, operationConcurrencyPct=0.5, subscriptionReadRatePct=0.1, etc"
           ],
           "x-ms-correlation-request-id": [
-            "eff6333a-aa61-47ce-bdcf-d0b47fc67b2a"
+            "847cf1a3-c2ef-4af3-bce1-0d409a5f6e7e"
           ],
           "x-ms-arm-service-request-id": [
-            "c5bb3998-14a5-49bd-9951-7d60a8d606e9"
+            "49519a41-1177-4d88-8440-115f57128da1"
           ],
           "x-ms-ratelimit-remaining-subscription-reads": [
             "249"
@@ -475,7 +612,7 @@
             "3749"
           ],
           "x-ms-routing-request-id": [
-            "AUSTRALIAEAST:20261113T020127Z:eff6333a-aa61-47ce-bdcf-d0b47fc67b2a"
+            "AUSTRALIAEAST-FDWEB:20261223T082853Z:847cf1a3-c2ef-4af3-bce1-0d409a5f6e7e"
           ],
           "Strict-Transport-Security": [
             "max-age=31536000; includeSubDomains"
@@ -487,10 +624,10 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: 127042FE0AFB45BE9881CC484143E053 Ref B: SG2AA1040520054 Ref C: 2026-11-13T02:01:27Z"
+            "Ref A: F6A28A3B4E1C454A82B06939FE83FD93 Ref B: SG2AA1040513036 Ref C: 2026-12-23T08:28:53Z"
           ],
           "Date": [
-            "Fri, 13 Nov 2026 02:01:26 GMT"
+            "Wed, 23 Dec 2026 08:28:52 GMT"
           ]
         },
         "contentHeaders": {
@@ -501,16 +638,16 @@
             "-1"
           ]
         },
-        "body": "{\u0022name\u0022:\u0022vmnet-aNSG\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG\u0022,\u0022etag\u0022:\u0022W/\\\u002205e00bd3-9bd3-48fc-b835-0b76f4dd06a4\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups\u0022,\u0022location\u0022:\u0022australiaeast\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u002265c955c2-0b40-477d-bcd1-2db881561e31\u0022,\u0022flushConnection\u0022:false,\u0022securityRules\u0022:[{\u0022name\u0022:\u0022rdp\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG/securityRules/rdp\u0022,\u0022etag\u0022:\u0022W/\\\u002205e00bd3-9bd3-48fc-b835-0b76f4dd06a4\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups/securityRules\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u00223389\u0022,\u0022sourceAddressPrefix\u0022:\u0022*\u0022,\u0022destinationAddressPrefix\u0022:\u0022*\u0022,\u0022priority\u0022:1000,\u0022protocol\u0022:\u0022Tcp\u0022,\u0022access\u0022:\u0022Allow\u0022,\u0022direction\u0022:\u0022Inbound\u0022,\u0022sourcePortRanges\u0022:[],\u0022destinationPortRanges\u0022:[],\u0022sourceAddressPrefixes\u0022:[],\u0022destinationAddressPrefixes\u0022:[]}}],\u0022defaultSecurityRules\u0022:[{\u0022name\u0022:\u0022AllowVnetInBound\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG/defaultSecurityRules/AllowVnetInBound\u0022,\u0022etag\u0022:\u0022W/\\\u002205e00bd3-9bd3-48fc-b835-0b76f4dd06a4\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups/defaultSecurityRules\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u0022*\u0022,\u0022sourceAddressPrefix\u0022:\u0022VirtualNetwork\u0022,\u0022destinationAddressPrefix\u0022:\u0022VirtualNetwork\u0022,\u0022priority\u0022:65000,\u0022description\u0022:\u0022Allow inbound traffic from all VMs in VNET\u0022,\u0022protocol\u0022:\u0022*\u0022,\u0022access\u0022:\u0022Allow\u0022,\u0022direction\u0022:\u0022Inbound\u0022,\u0022sourcePortRanges\u0022:[],\u0022destinationPortRanges\u0022:[],\u0022sourceAddressPrefixes\u0022:[],\u0022destinationAddressPrefixes\u0022:[]}},{\u0022name\u0022:\u0022AllowAzureLoadBalancerInBound\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG/defaultSecurityRules/AllowAzureLoadBalancerInBound\u0022,\u0022etag\u0022:\u0022W/\\\u002205e00bd3-9bd3-48fc-b835-0b76f4dd06a4\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups/defaultSecurityRules\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u0022*\u0022,\u0022sourceAddressPrefix\u0022:\u0022AzureLoadBalancer\u0022,\u0022destinationAddressPrefix\u0022:\u0022*\u0022,\u0022priority\u0022:65001,\u0022description\u0022:\u0022Allow inbound traffic from azure load balancer\u0022,\u0022protocol\u0022:\u0022*\u0022,\u0022access\u0022:\u0022Allow\u0022,\u0022direction\u0022:\u0022Inbound\u0022,\u0022sourcePortRanges\u0022:[],\u0022destinationPortRanges\u0022:[],\u0022sourceAddressPrefixes\u0022:[],\u0022destinationAddressPrefixes\u0022:[]}},{\u0022name\u0022:\u0022DenyAllInBound\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG/defaultSecurityRules/DenyAllInBound\u0022,\u0022etag\u0022:\u0022W/\\\u002205e00bd3-9bd3-48fc-b835-0b76f4dd06a4\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups/defaultSecurityRules\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u0022*\u0022,\u0022sourceAddressPrefix\u0022:\u0022*\u0022,\u0022destinationAddressPrefix\u0022:\u0022*\u0022,\u0022priority\u0022:65500,\u0022description\u0022:\u0022Deny all inbound traffic\u0022,\u0022protocol\u0022:\u0022*\u0022,\u0022access\u0022:\u0022Deny\u0022,\u0022direction\u0022:\u0022Inbound\u0022,\u0022sourcePortRanges\u0022:[],\u0022destinationPortRanges\u0022:[],\u0022sourceAddressPrefixes\u0022:[],\u0022destinationAddressPrefixes\u0022:[]}},{\u0022name\u0022:\u0022AllowVnetOutBound\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG/defaultSecurityRules/AllowVnetOutBound\u0022,\u0022etag\u0022:\u0022W/\\\u002205e00bd3-9bd3-48fc-b835-0b76f4dd06a4\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups/defaultSecurityRules\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u0022*\u0022,\u0022sourceAddressPrefix\u0022:\u0022VirtualNetwork\u0022,\u0022destinationAddressPrefix\u0022:\u0022VirtualNetwork\u0022,\u0022priority\u0022:65000,\u0022description\u0022:\u0022Allow outbound traffic from all VMs to all VMs in VNET\u0022,\u0022protocol\u0022:\u0022*\u0022,\u0022access\u0022:\u0022Allow\u0022,\u0022direction\u0022:\u0022Outbound\u0022,\u0022sourcePortRanges\u0022:[],\u0022destinationPortRanges\u0022:[],\u0022sourceAddressPrefixes\u0022:[],\u0022destinationAddressPrefixes\u0022:[]}},{\u0022name\u0022:\u0022AllowInternetOutBound\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG/defaultSecurityRules/AllowInternetOutBound\u0022,\u0022etag\u0022:\u0022W/\\\u002205e00bd3-9bd3-48fc-b835-0b76f4dd06a4\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups/defaultSecurityRules\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u0022*\u0022,\u0022sourceAddressPrefix\u0022:\u0022*\u0022,\u0022destinationAddressPrefix\u0022:\u0022Internet\u0022,\u0022priority\u0022:65001,\u0022description\u0022:\u0022Allow outbound traffic from all VMs to Internet\u0022,\u0022protocol\u0022:\u0022*\u0022,\u0022access\u0022:\u0022Allow\u0022,\u0022direction\u0022:\u0022Outbound\u0022,\u0022sourcePortRanges\u0022:[],\u0022destinationPortRanges\u0022:[],\u0022sourceAddressPrefixes\u0022:[],\u0022destinationAddressPrefixes\u0022:[]}},{\u0022name\u0022:\u0022DenyAllOutBound\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG/defaultSecurityRules/DenyAllOutBound\u0022,\u0022etag\u0022:\u0022W/\\\u002205e00bd3-9bd3-48fc-b835-0b76f4dd06a4\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups/defaultSecurityRules\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u0022*\u0022,\u0022sourceAddressPrefix\u0022:\u0022*\u0022,\u0022destinationAddressPrefix\u0022:\u0022*\u0022,\u0022priority\u0022:65500,\u0022description\u0022:\u0022Deny all outbound traffic\u0022,\u0022protocol\u0022:\u0022*\u0022,\u0022access\u0022:\u0022Deny\u0022,\u0022direction\u0022:\u0022Outbound\u0022,\u0022sourcePortRanges\u0022:[],\u0022destinationPortRanges\u0022:[],\u0022sourceAddressPrefixes\u0022:[],\u0022destinationAddressPrefixes\u0022:[]}}]}}"
+        "body": "{\u0022name\u0022:\u0022vmnet-aNSG\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG\u0022,\u0022etag\u0022:\u0022W/\\\u002271f07041-3a48-4338-8a7f-17fed36f497a\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups\u0022,\u0022location\u0022:\u0022australiaeast\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u0022139b9321-f56f-42b8-a7f4-d199356d0dcb\u0022,\u0022flushConnection\u0022:false,\u0022securityRules\u0022:[{\u0022name\u0022:\u0022rdp\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG/securityRules/rdp\u0022,\u0022etag\u0022:\u0022W/\\\u002271f07041-3a48-4338-8a7f-17fed36f497a\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups/securityRules\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u00223389\u0022,\u0022sourceAddressPrefix\u0022:\u0022*\u0022,\u0022destinationAddressPrefix\u0022:\u0022*\u0022,\u0022priority\u0022:1000,\u0022protocol\u0022:\u0022Tcp\u0022,\u0022access\u0022:\u0022Allow\u0022,\u0022direction\u0022:\u0022Inbound\u0022,\u0022sourcePortRanges\u0022:[],\u0022destinationPortRanges\u0022:[],\u0022sourceAddressPrefixes\u0022:[],\u0022destinationAddressPrefixes\u0022:[]}}],\u0022defaultSecurityRules\u0022:[{\u0022name\u0022:\u0022AllowVnetInBound\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG/defaultSecurityRules/AllowVnetInBound\u0022,\u0022etag\u0022:\u0022W/\\\u002271f07041-3a48-4338-8a7f-17fed36f497a\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups/defaultSecurityRules\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u0022*\u0022,\u0022sourceAddressPrefix\u0022:\u0022VirtualNetwork\u0022,\u0022destinationAddressPrefix\u0022:\u0022VirtualNetwork\u0022,\u0022priority\u0022:65000,\u0022description\u0022:\u0022Allow inbound traffic from all VMs in VNET\u0022,\u0022protocol\u0022:\u0022*\u0022,\u0022access\u0022:\u0022Allow\u0022,\u0022direction\u0022:\u0022Inbound\u0022,\u0022sourcePortRanges\u0022:[],\u0022destinationPortRanges\u0022:[],\u0022sourceAddressPrefixes\u0022:[],\u0022destinationAddressPrefixes\u0022:[]}},{\u0022name\u0022:\u0022AllowAzureLoadBalancerInBound\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG/defaultSecurityRules/AllowAzureLoadBalancerInBound\u0022,\u0022etag\u0022:\u0022W/\\\u002271f07041-3a48-4338-8a7f-17fed36f497a\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups/defaultSecurityRules\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u0022*\u0022,\u0022sourceAddressPrefix\u0022:\u0022AzureLoadBalancer\u0022,\u0022destinationAddressPrefix\u0022:\u0022*\u0022,\u0022priority\u0022:65001,\u0022description\u0022:\u0022Allow inbound traffic from azure load balancer\u0022,\u0022protocol\u0022:\u0022*\u0022,\u0022access\u0022:\u0022Allow\u0022,\u0022direction\u0022:\u0022Inbound\u0022,\u0022sourcePortRanges\u0022:[],\u0022destinationPortRanges\u0022:[],\u0022sourceAddressPrefixes\u0022:[],\u0022destinationAddressPrefixes\u0022:[]}},{\u0022name\u0022:\u0022DenyAllInBound\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG/defaultSecurityRules/DenyAllInBound\u0022,\u0022etag\u0022:\u0022W/\\\u002271f07041-3a48-4338-8a7f-17fed36f497a\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups/defaultSecurityRules\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u0022*\u0022,\u0022sourceAddressPrefix\u0022:\u0022*\u0022,\u0022destinationAddressPrefix\u0022:\u0022*\u0022,\u0022priority\u0022:65500,\u0022description\u0022:\u0022Deny all inbound traffic\u0022,\u0022protocol\u0022:\u0022*\u0022,\u0022access\u0022:\u0022Deny\u0022,\u0022direction\u0022:\u0022Inbound\u0022,\u0022sourcePortRanges\u0022:[],\u0022destinationPortRanges\u0022:[],\u0022sourceAddressPrefixes\u0022:[],\u0022destinationAddressPrefixes\u0022:[]}},{\u0022name\u0022:\u0022AllowVnetOutBound\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG/defaultSecurityRules/AllowVnetOutBound\u0022,\u0022etag\u0022:\u0022W/\\\u002271f07041-3a48-4338-8a7f-17fed36f497a\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups/defaultSecurityRules\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u0022*\u0022,\u0022sourceAddressPrefix\u0022:\u0022VirtualNetwork\u0022,\u0022destinationAddressPrefix\u0022:\u0022VirtualNetwork\u0022,\u0022priority\u0022:65000,\u0022description\u0022:\u0022Allow outbound traffic from all VMs to all VMs in VNET\u0022,\u0022protocol\u0022:\u0022*\u0022,\u0022access\u0022:\u0022Allow\u0022,\u0022direction\u0022:\u0022Outbound\u0022,\u0022sourcePortRanges\u0022:[],\u0022destinationPortRanges\u0022:[],\u0022sourceAddressPrefixes\u0022:[],\u0022destinationAddressPrefixes\u0022:[]}},{\u0022name\u0022:\u0022AllowInternetOutBound\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG/defaultSecurityRules/AllowInternetOutBound\u0022,\u0022etag\u0022:\u0022W/\\\u002271f07041-3a48-4338-8a7f-17fed36f497a\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups/defaultSecurityRules\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u0022*\u0022,\u0022sourceAddressPrefix\u0022:\u0022*\u0022,\u0022destinationAddressPrefix\u0022:\u0022Internet\u0022,\u0022priority\u0022:65001,\u0022description\u0022:\u0022Allow outbound traffic from all VMs to Internet\u0022,\u0022protocol\u0022:\u0022*\u0022,\u0022access\u0022:\u0022Allow\u0022,\u0022direction\u0022:\u0022Outbound\u0022,\u0022sourcePortRanges\u0022:[],\u0022destinationPortRanges\u0022:[],\u0022sourceAddressPrefixes\u0022:[],\u0022destinationAddressPrefixes\u0022:[]}},{\u0022name\u0022:\u0022DenyAllOutBound\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG/defaultSecurityRules/DenyAllOutBound\u0022,\u0022etag\u0022:\u0022W/\\\u002271f07041-3a48-4338-8a7f-17fed36f497a\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkSecurityGroups/defaultSecurityRules\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022sourcePortRange\u0022:\u0022*\u0022,\u0022destinationPortRange\u0022:\u0022*\u0022,\u0022sourceAddressPrefix\u0022:\u0022*\u0022,\u0022destinationAddressPrefix\u0022:\u0022*\u0022,\u0022priority\u0022:65500,\u0022description\u0022:\u0022Deny all outbound traffic\u0022,\u0022protocol\u0022:\u0022*\u0022,\u0022access\u0022:\u0022Deny\u0022,\u0022direction\u0022:\u0022Outbound\u0022,\u0022sourcePortRanges\u0022:[],\u0022destinationPortRanges\u0022:[],\u0022sourceAddressPrefixes\u0022:[],\u0022destinationAddressPrefixes\u0022:[]}}]}}"
       }
     },
     {
       "request": {
         "method": "GET",
-        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/australiaeast/operations/6eb527d4-9c31-4258-af6d-12502e58931d?api-version=2025-05-01\u0026t=639301320856723974\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/australiaeast/operations/836ff1f6-4565-47cb-99f8-d1eface2ca8e?api-version=2025-05-01\u0026t=639336113308533351\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]",
         "headers": {
           "x-ms-client-request-id": [
-            "75657016-a2c9-4d80-a11c-bbef5b7d27d8"
+            "f06bcd1c-25f5-45a6-9fe8-0a4510c089c0"
           ]
         }
       },
@@ -524,25 +661,25 @@
             "no-cache"
           ],
           "x-ms-request-id": [
-            "b716674e-9211-4db4-92e8-2c0d5177922f"
+            "b36fa9c5-94e1-4bc9-8229-61cff912f990"
           ],
           "x-ms-throttle-levels": [
-            "operationConcurrencyPct=0.5, subscriptionReadRatePct=0.5, etc"
+            "operationConcurrencyPct=0.5, subscriptionReadRatePct=0.1, etc"
           ],
           "x-ms-correlation-request-id": [
-            "1b12d204-ac98-4ee3-89a7-d697e492409d"
+            "3a180bcf-fb6c-48c5-8e05-1e353ca23606"
           ],
           "x-ms-arm-service-request-id": [
-            "f6f06fb6-9a32-4bd7-b23a-921bf78875a9"
+            "95d435c0-b65c-44a6-94ae-ad9fc7fcb5ff"
           ],
           "x-ms-ratelimit-remaining-subscription-reads": [
-            "249"
+            "248"
           ],
           "x-ms-ratelimit-remaining-subscription-global-reads": [
-            "3749"
+            "3748"
           ],
           "x-ms-routing-request-id": [
-            "SOUTHEASTASIA:20261113T020127Z:1b12d204-ac98-4ee3-89a7-d697e492409d"
+            "SOUTHEASTASIA-FDWEB2:20261223T082854Z:3a180bcf-fb6c-48c5-8e05-1e353ca23606"
           ],
           "Strict-Transport-Security": [
             "max-age=31536000; includeSubDomains"
@@ -554,77 +691,10 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: 13EED879FD524158B5E01F55D9B3FEC4 Ref B: SG2AA1070304062 Ref C: 2026-11-13T02:01:26Z"
+            "Ref A: 3953925DFA5641949FA422611E0AE7DC Ref B: SG2AA1040513036 Ref C: 2026-12-23T08:28:54Z"
           ],
           "Date": [
-            "Fri, 13 Nov 2026 02:01:27 GMT"
-          ]
-        },
-        "contentHeaders": {
-          "Content-Type": [
-            "application/json; charset=utf-8"
-          ],
-          "Expires": [
-            "-1"
-          ]
-        },
-        "body": "{\u0022status\u0022:\u0022Succeeded\u0022}"
-      }
-    },
-    {
-      "request": {
-        "method": "GET",
-        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/australiaeast/operations/6e3346ff-69e4-43e3-adeb-70eb56b0b368?api-version=2025-05-01\u0026t=639301320843780587\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]",
-        "headers": {
-          "x-ms-client-request-id": [
-            "a9ad6c53-14b0-4265-9e1c-cbac076ebc0f"
-          ]
-        }
-      },
-      "response": {
-        "statusCode": 200,
-        "headers": {
-          "Cache-Control": [
-            "no-cache"
-          ],
-          "Pragma": [
-            "no-cache"
-          ],
-          "x-ms-request-id": [
-            "1ebd9304-14a8-4469-be3a-7bb47f978c3f"
-          ],
-          "x-ms-throttle-levels": [
-            "operationConcurrencyPct=0.5, subscriptionReadRatePct=0.5, etc"
-          ],
-          "x-ms-correlation-request-id": [
-            "ce810989-1553-4ed3-8b9b-041c68b4ac86"
-          ],
-          "x-ms-arm-service-request-id": [
-            "da3cb6ad-3c06-48fa-805d-daa9ee760190"
-          ],
-          "x-ms-ratelimit-remaining-subscription-reads": [
-            "249"
-          ],
-          "x-ms-ratelimit-remaining-subscription-global-reads": [
-            "3749"
-          ],
-          "x-ms-routing-request-id": [
-            "SOUTHEASTASIA:20261113T020127Z:ce810989-1553-4ed3-8b9b-041c68b4ac86"
-          ],
-          "Strict-Transport-Security": [
-            "max-age=31536000; includeSubDomains"
-          ],
-          "X-Content-Type-Options": [
-            "nosniff"
-          ],
-          "X-Cache": [
-            "CONFIG_NOCACHE"
-          ],
-          "X-MSEdge-Ref": [
-            "Ref A: AE34F316400D4BBAA4422598C714F7C1 Ref B: SG2AA1040520054 Ref C: 2026-11-13T02:01:27Z"
-          ],
-          "Date": [
-            "Fri, 13 Nov 2026 02:01:27 GMT"
+            "Wed, 23 Dec 2026 08:28:53 GMT"
           ]
         },
         "contentHeaders": {
@@ -644,7 +714,7 @@
         "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/virtualNetworks/vmnet-a-vnet?api-version=2025-05-01",
         "headers": {
           "x-ms-client-request-id": [
-            "f7a18526-bc08-4f81-b4e6-3c142be3fecf"
+            "91e0d868-cb5f-4083-97b7-3793a0127a62"
           ]
         }
       },
@@ -658,16 +728,16 @@
             "no-cache"
           ],
           "x-ms-request-id": [
-            "b1b82beb-34b1-451e-89cf-286922cdb3b6"
+            "1c2e2187-80bd-4810-b463-444983245a05"
           ],
           "x-ms-throttle-levels": [
-            "operationRatePct=0.1, operationConcurrencyPct=2.0, subscriptionReadRatePct=0.6, etc"
+            "operationRatePct=0.1, operationConcurrencyPct=2.0, subscriptionReadRatePct=0.2, etc"
           ],
           "x-ms-correlation-request-id": [
-            "6546b90f-f2a6-441b-98a2-98e31c3d3259"
+            "2cc7433c-30ff-4545-a71e-c0bb935a7a6c"
           ],
           "x-ms-arm-service-request-id": [
-            "9d0e69cf-32b2-4961-9197-ee63a488493a"
+            "70b32279-63b5-4b63-b65f-d6623d7c4a5a"
           ],
           "x-ms-ratelimit-remaining-subscription-reads": [
             "248"
@@ -676,7 +746,7 @@
             "3748"
           ],
           "x-ms-routing-request-id": [
-            "AUSTRALIAEAST:20261113T020128Z:6546b90f-f2a6-441b-98a2-98e31c3d3259"
+            "AUSTRALIAEAST-FDWEB:20261223T082854Z:2cc7433c-30ff-4545-a71e-c0bb935a7a6c"
           ],
           "Strict-Transport-Security": [
             "max-age=31536000; includeSubDomains"
@@ -688,10 +758,10 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: 4763682CD75648F2A74A081F9D0FA653 Ref B: SG2AA1040520054 Ref C: 2026-11-13T02:01:27Z"
+            "Ref A: AD9B9901AE1E49479660774CB3FB8BBF Ref B: SG2AA1040513036 Ref C: 2026-12-23T08:28:54Z"
           ],
           "Date": [
-            "Fri, 13 Nov 2026 02:01:27 GMT"
+            "Wed, 23 Dec 2026 08:28:53 GMT"
           ]
         },
         "contentHeaders": {
@@ -702,77 +772,7 @@
             "-1"
           ]
         },
-        "body": "{\u0022name\u0022:\u0022vmnet-a-vnet\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/virtualNetworks/vmnet-a-vnet\u0022,\u0022etag\u0022:\u0022W/\\\u0022c3197786-5ec4-4d74-a6c5-5c204d40ec81\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks\u0022,\u0022location\u0022:\u0022australiaeast\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u0022a36cf12d-cdef-40e5-88ed-f7cf70739240\u0022,\u0022addressSpace\u0022:{\u0022addressPrefixes\u0022:[\u002210.0.0.0/16\u0022]},\u0022privateEndpointVNetPolicies\u0022:\u0022Disabled\u0022,\u0022subnets\u0022:[{\u0022name\u0022:\u0022default\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/virtualNetworks/vmnet-a-vnet/subnets/default\u0022,\u0022etag\u0022:\u0022W/\\\u0022c3197786-5ec4-4d74-a6c5-5c204d40ec81\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022addressPrefix\u0022:\u002210.0.0.0/24\u0022,\u0022serviceEndpoints\u0022:[],\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022},\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks/subnets\u0022}],\u0022virtualNetworkPeerings\u0022:[],\u0022enableDdosProtection\u0022:false}}"
-      }
-    },
-    {
-      "request": {
-        "method": "GET",
-        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/publicIPAddresses/vmnet-aPublicIP?api-version=2025-05-01",
-        "headers": {
-          "x-ms-client-request-id": [
-            "a3607d36-02d8-45d2-b9ba-6297b0eb8e6f"
-          ]
-        }
-      },
-      "response": {
-        "statusCode": 200,
-        "headers": {
-          "Cache-Control": [
-            "no-cache"
-          ],
-          "Pragma": [
-            "no-cache"
-          ],
-          "ETag": [
-            "W/\u0022e660b251-fb07-41a1-84d1-9ca4f2fb6669\u0022"
-          ],
-          "x-ms-request-id": [
-            "ac9ade6e-e2b2-4144-bf7e-6af4172171b7"
-          ],
-          "x-ms-throttle-levels": [
-            "operationRatePct=0.1, operationConcurrencyPct=0.5, subscriptionReadRatePct=0.6, etc"
-          ],
-          "x-ms-correlation-request-id": [
-            "d33a84a2-8f47-460d-92ae-7c99dfbdd396"
-          ],
-          "x-ms-arm-service-request-id": [
-            "f536df2d-7768-46cd-9dc1-e25c17d7bfdf"
-          ],
-          "x-ms-ratelimit-remaining-subscription-reads": [
-            "249"
-          ],
-          "x-ms-ratelimit-remaining-subscription-global-reads": [
-            "3749"
-          ],
-          "x-ms-routing-request-id": [
-            "AUSTRALIAEAST:20261113T020128Z:d33a84a2-8f47-460d-92ae-7c99dfbdd396"
-          ],
-          "Strict-Transport-Security": [
-            "max-age=31536000; includeSubDomains"
-          ],
-          "X-Content-Type-Options": [
-            "nosniff"
-          ],
-          "X-Cache": [
-            "CONFIG_NOCACHE"
-          ],
-          "X-MSEdge-Ref": [
-            "Ref A: BF0006C34FE64A41A659F5B55C7FAC05 Ref B: SG2AA1070304062 Ref C: 2026-11-13T02:01:28Z"
-          ],
-          "Date": [
-            "Fri, 13 Nov 2026 02:01:28 GMT"
-          ]
-        },
-        "contentHeaders": {
-          "Content-Type": [
-            "application/json; charset=utf-8"
-          ],
-          "Expires": [
-            "-1"
-          ]
-        },
-        "body": "{\u0022name\u0022:\u0022vmnet-aPublicIP\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/publicIPAddresses/vmnet-aPublicIP\u0022,\u0022etag\u0022:\u0022W/\\\u0022e660b251-fb07-41a1-84d1-9ca4f2fb6669\\\u0022\u0022,\u0022location\u0022:\u0022australiaeast\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u0022a2985876-8e73-46c2-bb43-86e400cb07aa\u0022,\u0022ipAddress\u0022:\u00224.196.233.250\u0022,\u0022publicIPAddressVersion\u0022:\u0022IPv4\u0022,\u0022publicIPAllocationMethod\u0022:\u0022Static\u0022,\u0022idleTimeoutInMinutes\u0022:4,\u0022ipTags\u0022:[],\u0022ddosSettings\u0022:{\u0022protectionMode\u0022:\u0022VirtualNetworkInherited\u0022}},\u0022type\u0022:\u0022Microsoft.Network/publicIPAddresses\u0022,\u0022sku\u0022:{\u0022name\u0022:\u0022Standard\u0022,\u0022tier\u0022:\u0022Regional\u0022}}"
+        "body": "{\u0022name\u0022:\u0022vmnet-a-vnet\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/virtualNetworks/vmnet-a-vnet\u0022,\u0022etag\u0022:\u0022W/\\\u0022227c141e-106c-4e90-87d8-9980275b6e9d\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks\u0022,\u0022location\u0022:\u0022australiaeast\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u002295a45b74-4d9e-49eb-a6fb-fb1725a6fc95\u0022,\u0022addressSpace\u0022:{\u0022addressPrefixes\u0022:[\u002210.0.0.0/16\u0022]},\u0022privateEndpointVNetPolicies\u0022:\u0022Disabled\u0022,\u0022subnets\u0022:[{\u0022name\u0022:\u0022default\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/virtualNetworks/vmnet-a-vnet/subnets/default\u0022,\u0022etag\u0022:\u0022W/\\\u0022227c141e-106c-4e90-87d8-9980275b6e9d\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022addressPrefix\u0022:\u002210.0.0.0/24\u0022,\u0022serviceEndpoints\u0022:[],\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022},\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks/subnets\u0022}],\u0022virtualNetworkPeerings\u0022:[],\u0022enableDdosProtection\u0022:false}}"
       }
     },
     {
@@ -784,7 +784,7 @@
             "application/json; charset=utf-8"
           ],
           "x-ms-client-request-id": [
-            "357dbdde-27e9-4048-8d8c-61456edc9073"
+            "d6ffaffb-332c-4395-85fe-222ad2efcfd0"
           ]
         },
         "body": "{\u0022id\u0022:null,\u0022location\u0022:\u0022australiaeast\u0022,\u0022properties\u0022:{\u0022networkSecurityGroup\u0022:{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG\u0022,\u0022location\u0022:null,\u0022tags\u0022:null,\u0022properties\u0022:{\u0022flushConnection\u0022:false,\u0022securityRules\u0022:[]}},\u0022ipConfigurations\u0022:[{\u0022name\u0022:\u0022ipconfig0\u0022,\u0022properties\u0022:{\u0022subnet\u0022:{\u0022name\u0022:null,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/virtualNetworks/vmnet-a-vnet/subnets/default\u0022,\u0022properties\u0022:{\u0022addressPrefix\u0022:\u0022\u0022,\u0022addressPrefixes\u0022:[],\u0022serviceEndpoints\u0022:[],\u0022serviceEndpointPolicies\u0022:[],\u0022ipAllocations\u0022:[],\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022,\u0022applicationGatewayIPConfigurations\u0022:[],\u0022ipamPoolPrefixAllocations\u0022:[]}},\u0022virtualNetworkTaps\u0022:[],\u0022applicationGatewayBackendAddressPools\u0022:[],\u0022loadBalancerBackendAddressPools\u0022:[],\u0022loadBalancerInboundNatRules\u0022:[],\u0022privateIPAllocationMethod\u0022:\u0022Dynamic\u0022,\u0022primary\u0022:true,\u0022publicIPAddress\u0022:{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/publicIPAddresses/vmnet-aPublicIP\u0022}}}],\u0022enableAcceleratedNetworking\u0022:false,\u0022enableIPForwarding\u0022:false}}"
@@ -802,22 +802,22 @@
             "1"
           ],
           "x-ms-request-id": [
-            "55b746e8-f76a-4f07-8c79-9577bc5ff9ba"
+            "4d03dd90-5835-4a9b-92d5-29bc12f32cf2"
           ],
           "Azure-AsyncOperation": [
-            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/australiaeast/operations/55b746e8-f76a-4f07-8c79-9577bc5ff9ba?api-version=2025-05-01\u0026t=639301320891636305\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
+            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/australiaeast/operations/4d03dd90-5835-4a9b-92d5-29bc12f32cf2?api-version=2025-05-01\u0026t=639336113352066028\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
           ],
           "x-ms-throttle-levels": [
-            "operationRatePct=0.1, operationConcurrencyPct=0.3, subscriptionWriteRatePct=1.9, etc"
+            "operationRatePct=0.1, operationConcurrencyPct=0.3, subscriptionWriteRatePct=0.4, etc"
           ],
           "x-ms-correlation-request-id": [
-            "6a3ee938-4033-45c5-95e1-70bd41cbd5cf"
+            "5dd33b55-dec4-4189-889b-abd265f74228"
           ],
-          "azure-asyncnotification": [
+          "Azure-AsyncNotification": [
             "Enabled"
           ],
           "x-ms-arm-service-request-id": [
-            "af938eac-091f-41ab-beff-0f8ae85ef058"
+            "a46680c9-931d-4541-b066-4dbc7d06f94e"
           ],
           "x-ms-ratelimit-remaining-subscription-writes": [
             "199"
@@ -826,7 +826,7 @@
             "2999"
           ],
           "x-ms-routing-request-id": [
-            "AUSTRALIAEAST:20261113T020129Z:6a3ee938-4033-45c5-95e1-70bd41cbd5cf"
+            "AUSTRALIAEAST-FDWEB:20261223T082855Z:5dd33b55-dec4-4189-889b-abd265f74228"
           ],
           "Strict-Transport-Security": [
             "max-age=31536000; includeSubDomains"
@@ -838,10 +838,10 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: 2298819A387F4ECFACF5B9E9060784A3 Ref B: SG2AA1070304062 Ref C: 2026-11-13T02:01:28Z"
+            "Ref A: 752301DA27604561979E15E2F1FDF17E Ref B: SG2AA1040513036 Ref C: 2026-12-23T08:28:54Z"
           ],
           "Date": [
-            "Fri, 13 Nov 2026 02:01:29 GMT"
+            "Wed, 23 Dec 2026 08:28:54 GMT"
           ]
         },
         "contentHeaders": {
@@ -852,16 +852,16 @@
             "-1"
           ]
         },
-        "body": "{\u0022name\u0022:\u0022vmnet-aVMNic\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkInterfaces/vmnet-aVMNic\u0022,\u0022etag\u0022:\u0022W/\\\u0022c6d632df-a083-4d48-beb7-3628ce760bef\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022resourceGuid\u0022:\u00227650c5ac-311c-482e-a8ed-48dade444c08\u0022,\u0022ipConfigurations\u0022:[{\u0022name\u0022:\u0022ipconfig0\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkInterfaces/vmnet-aVMNic/ipConfigurations/ipconfig0\u0022,\u0022etag\u0022:\u0022W/\\\u0022c6d632df-a083-4d48-beb7-3628ce760bef\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkInterfaces/ipConfigurations\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022privateIPAddress\u0022:\u002210.0.0.4\u0022,\u0022privateIPAllocationMethod\u0022:\u0022Dynamic\u0022,\u0022publicIPAddress\u0022:{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/publicIPAddresses/vmnet-aPublicIP\u0022},\u0022subnet\u0022:{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/virtualNetworks/vmnet-a-vnet/subnets/default\u0022},\u0022primary\u0022:true,\u0022privateIPAddressVersion\u0022:\u0022IPv4\u0022}}],\u0022dnsSettings\u0022:{\u0022dnsServers\u0022:[],\u0022appliedDnsServers\u0022:[],\u0022internalDomainNameSuffix\u0022:\u0022fxywzi5pzxsubchn45hxa22sia.px.internal.cloudapp.net\u0022},\u0022enableAcceleratedNetworking\u0022:false,\u0022vnetEncryptionSupported\u0022:false,\u0022enableIPForwarding\u0022:false,\u0022disableTcpStateTracking\u0022:false,\u0022networkSecurityGroup\u0022:{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG\u0022},\u0022hostedWorkloads\u0022:[],\u0022tapConfigurations\u0022:[],\u0022nicType\u0022:\u0022Standard\u0022,\u0022allowPort25Out\u0022:false,\u0022defaultOutboundConnectivityEnabled\u0022:false,\u0022auxiliaryMode\u0022:\u0022None\u0022,\u0022auxiliarySku\u0022:\u0022None\u0022},\u0022type\u0022:\u0022Microsoft.Network/networkInterfaces\u0022,\u0022location\u0022:\u0022australiaeast\u0022,\u0022kind\u0022:\u0022Regular\u0022}"
+        "body": "{\u0022name\u0022:\u0022vmnet-aVMNic\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkInterfaces/vmnet-aVMNic\u0022,\u0022etag\u0022:\u0022W/\\\u00226db6ba7f-8c4a-4ac8-817c-e24c10b9da0a\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022resourceGuid\u0022:\u0022cade07d4-ba3b-4d07-ac60-8113e683e6dc\u0022,\u0022ipConfigurations\u0022:[{\u0022name\u0022:\u0022ipconfig0\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkInterfaces/vmnet-aVMNic/ipConfigurations/ipconfig0\u0022,\u0022etag\u0022:\u0022W/\\\u00226db6ba7f-8c4a-4ac8-817c-e24c10b9da0a\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkInterfaces/ipConfigurations\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022privateIPAddress\u0022:\u002210.0.0.4\u0022,\u0022privateIPAllocationMethod\u0022:\u0022Dynamic\u0022,\u0022publicIPAddress\u0022:{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/publicIPAddresses/vmnet-aPublicIP\u0022},\u0022subnet\u0022:{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/virtualNetworks/vmnet-a-vnet/subnets/default\u0022},\u0022primary\u0022:true,\u0022privateIPAddressVersion\u0022:\u0022IPv4\u0022}}],\u0022dnsSettings\u0022:{\u0022dnsServers\u0022:[],\u0022appliedDnsServers\u0022:[],\u0022internalDomainNameSuffix\u0022:\u0022orn0jfm4jxvutjx15mlsljx2sf.px.internal.cloudapp.net\u0022},\u0022enableAcceleratedNetworking\u0022:false,\u0022vnetEncryptionSupported\u0022:false,\u0022enableIPForwarding\u0022:false,\u0022disableTcpStateTracking\u0022:false,\u0022networkSecurityGroup\u0022:{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG\u0022},\u0022hostedWorkloads\u0022:[],\u0022tapConfigurations\u0022:[],\u0022nicType\u0022:\u0022Standard\u0022,\u0022allowPort25Out\u0022:false,\u0022defaultOutboundConnectivityEnabled\u0022:false,\u0022auxiliaryMode\u0022:\u0022None\u0022,\u0022auxiliarySku\u0022:\u0022None\u0022},\u0022type\u0022:\u0022Microsoft.Network/networkInterfaces\u0022,\u0022location\u0022:\u0022australiaeast\u0022,\u0022kind\u0022:\u0022Regular\u0022}"
       }
     },
     {
       "request": {
         "method": "GET",
-        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/australiaeast/operations/55b746e8-f76a-4f07-8c79-9577bc5ff9ba?api-version=2025-05-01\u0026t=639301320891636305\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/australiaeast/operations/4d03dd90-5835-4a9b-92d5-29bc12f32cf2?api-version=2025-05-01\u0026t=639336113352066028\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]",
         "headers": {
           "x-ms-client-request-id": [
-            "709f52b0-ff5f-4830-8c76-9603dcbfaef0"
+            "76de77e7-4960-467e-a0a1-b69e1b8cd6fc"
           ]
         }
       },
@@ -875,16 +875,16 @@
             "no-cache"
           ],
           "x-ms-request-id": [
-            "43016918-b69e-4df6-b7cf-054e88d4e6be"
+            "39c2f8b0-7787-457b-9df9-cabb1a825fdd"
           ],
           "x-ms-throttle-levels": [
-            "operationRatePct=0.1, operationConcurrencyPct=0.5, subscriptionReadRatePct=0.7, etc"
+            "operationRatePct=0.1, operationConcurrencyPct=0.5, subscriptionReadRatePct=0.2, etc"
           ],
           "x-ms-correlation-request-id": [
-            "23dd3cdc-436e-4960-97da-c42d90de37c3"
+            "d5962ad0-182a-4ecd-b213-f8143d5faedf"
           ],
           "x-ms-arm-service-request-id": [
-            "30f8282d-4458-44d6-aee0-08b18d4ff063"
+            "0a0f59ae-2798-47aa-b6b4-44cad7cd9ee2"
           ],
           "x-ms-ratelimit-remaining-subscription-reads": [
             "249"
@@ -893,7 +893,7 @@
             "3749"
           ],
           "x-ms-routing-request-id": [
-            "SOUTHEASTASIA:20261113T020130Z:23dd3cdc-436e-4960-97da-c42d90de37c3"
+            "SOUTHEASTASIA-FDWEB:20261223T082856Z:d5962ad0-182a-4ecd-b213-f8143d5faedf"
           ],
           "Strict-Transport-Security": [
             "max-age=31536000; includeSubDomains"
@@ -905,10 +905,10 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: 839AE27A794D47BC8E9EE9C635ACCCF4 Ref B: SG2AA1070304062 Ref C: 2026-11-13T02:01:30Z"
+            "Ref A: ABD5FD7E628B443B82C93ECA4CF486F1 Ref B: SG2AA1040513036 Ref C: 2026-12-23T08:28:56Z"
           ],
           "Date": [
-            "Fri, 13 Nov 2026 02:01:30 GMT"
+            "Wed, 23 Dec 2026 08:28:56 GMT"
           ]
         },
         "contentHeaders": {
@@ -928,7 +928,7 @@
         "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkInterfaces/vmnet-aVMNic?api-version=2025-05-01",
         "headers": {
           "x-ms-client-request-id": [
-            "c4181204-6c93-439c-9943-e140d18a062f"
+            "cf07dcbf-692e-4313-862b-cf4041161607"
           ]
         }
       },
@@ -942,28 +942,28 @@
             "no-cache"
           ],
           "ETag": [
-            "W/\u0022efe39db4-7999-44c7-b933-d10702fdfc44\u0022"
+            "W/\u00228057e82f-2b21-4b4a-bd73-35522e0f87ee\u0022"
           ],
           "x-ms-request-id": [
-            "626ada4e-f831-484b-8f02-b4de5a312bbf"
+            "a0b52d8a-71e2-4a7c-9a01-05239787de81"
           ],
           "x-ms-throttle-levels": [
-            "operationRatePct=0.1, operationConcurrencyPct=0.5, subscriptionReadRatePct=0.7, etc"
+            "operationRatePct=0.1, operationConcurrencyPct=0.5, subscriptionReadRatePct=0.2, etc"
           ],
           "x-ms-correlation-request-id": [
-            "a03667c0-eac8-49b1-accc-09b1cdcdafae"
+            "43d5dd47-e6a5-4cab-9f05-bf638d1749b4"
           ],
           "x-ms-arm-service-request-id": [
-            "205e3787-e564-40a4-bfba-362a8f031969"
+            "01937d50-5718-4f46-bdb6-2f693632c8de"
           ],
           "x-ms-ratelimit-remaining-subscription-reads": [
-            "249"
+            "248"
           ],
           "x-ms-ratelimit-remaining-subscription-global-reads": [
-            "3749"
+            "3748"
           ],
           "x-ms-routing-request-id": [
-            "AUSTRALIAEAST:20261113T020130Z:a03667c0-eac8-49b1-accc-09b1cdcdafae"
+            "AUSTRALIAEAST-FDWEB:20261223T082856Z:43d5dd47-e6a5-4cab-9f05-bf638d1749b4"
           ],
           "Strict-Transport-Security": [
             "max-age=31536000; includeSubDomains"
@@ -975,10 +975,10 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: A94B2CB489914B75A28DE8A23B820EE4 Ref B: SG2AA1070304062 Ref C: 2026-11-13T02:01:30Z"
+            "Ref A: 13FA50C09C674C2FAB8B1BB172423295 Ref B: SG2AA1040513036 Ref C: 2026-12-23T08:28:56Z"
           ],
           "Date": [
-            "Fri, 13 Nov 2026 02:01:30 GMT"
+            "Wed, 23 Dec 2026 08:28:56 GMT"
           ]
         },
         "contentHeaders": {
@@ -989,7 +989,7 @@
             "-1"
           ]
         },
-        "body": "{\u0022name\u0022:\u0022vmnet-aVMNic\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkInterfaces/vmnet-aVMNic\u0022,\u0022etag\u0022:\u0022W/\\\u0022efe39db4-7999-44c7-b933-d10702fdfc44\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u00227650c5ac-311c-482e-a8ed-48dade444c08\u0022,\u0022ipConfigurations\u0022:[{\u0022name\u0022:\u0022ipconfig0\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkInterfaces/vmnet-aVMNic/ipConfigurations/ipconfig0\u0022,\u0022etag\u0022:\u0022W/\\\u0022efe39db4-7999-44c7-b933-d10702fdfc44\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkInterfaces/ipConfigurations\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022privateIPAddress\u0022:\u002210.0.0.4\u0022,\u0022privateIPAllocationMethod\u0022:\u0022Dynamic\u0022,\u0022publicIPAddress\u0022:{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/publicIPAddresses/vmnet-aPublicIP\u0022},\u0022subnet\u0022:{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/virtualNetworks/vmnet-a-vnet/subnets/default\u0022},\u0022primary\u0022:true,\u0022privateIPAddressVersion\u0022:\u0022IPv4\u0022}}],\u0022dnsSettings\u0022:{\u0022dnsServers\u0022:[],\u0022appliedDnsServers\u0022:[],\u0022internalDomainNameSuffix\u0022:\u0022fxywzi5pzxsubchn45hxa22sia.px.internal.cloudapp.net\u0022},\u0022enableAcceleratedNetworking\u0022:false,\u0022vnetEncryptionSupported\u0022:false,\u0022enableIPForwarding\u0022:false,\u0022disableTcpStateTracking\u0022:false,\u0022networkSecurityGroup\u0022:{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG\u0022},\u0022hostedWorkloads\u0022:[],\u0022tapConfigurations\u0022:[],\u0022nicType\u0022:\u0022Standard\u0022,\u0022allowPort25Out\u0022:false,\u0022defaultOutboundConnectivityEnabled\u0022:false,\u0022auxiliaryMode\u0022:\u0022None\u0022,\u0022auxiliarySku\u0022:\u0022None\u0022},\u0022type\u0022:\u0022Microsoft.Network/networkInterfaces\u0022,\u0022location\u0022:\u0022australiaeast\u0022,\u0022kind\u0022:\u0022Regular\u0022}"
+        "body": "{\u0022name\u0022:\u0022vmnet-aVMNic\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkInterfaces/vmnet-aVMNic\u0022,\u0022etag\u0022:\u0022W/\\\u00228057e82f-2b21-4b4a-bd73-35522e0f87ee\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u0022cade07d4-ba3b-4d07-ac60-8113e683e6dc\u0022,\u0022ipConfigurations\u0022:[{\u0022name\u0022:\u0022ipconfig0\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkInterfaces/vmnet-aVMNic/ipConfigurations/ipconfig0\u0022,\u0022etag\u0022:\u0022W/\\\u00228057e82f-2b21-4b4a-bd73-35522e0f87ee\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkInterfaces/ipConfigurations\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022privateIPAddress\u0022:\u002210.0.0.4\u0022,\u0022privateIPAllocationMethod\u0022:\u0022Dynamic\u0022,\u0022publicIPAddress\u0022:{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/publicIPAddresses/vmnet-aPublicIP\u0022},\u0022subnet\u0022:{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/virtualNetworks/vmnet-a-vnet/subnets/default\u0022},\u0022primary\u0022:true,\u0022privateIPAddressVersion\u0022:\u0022IPv4\u0022}}],\u0022dnsSettings\u0022:{\u0022dnsServers\u0022:[],\u0022appliedDnsServers\u0022:[],\u0022internalDomainNameSuffix\u0022:\u0022orn0jfm4jxvutjx15mlsljx2sf.px.internal.cloudapp.net\u0022},\u0022enableAcceleratedNetworking\u0022:false,\u0022vnetEncryptionSupported\u0022:false,\u0022enableIPForwarding\u0022:false,\u0022disableTcpStateTracking\u0022:false,\u0022networkSecurityGroup\u0022:{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG\u0022},\u0022hostedWorkloads\u0022:[],\u0022tapConfigurations\u0022:[],\u0022nicType\u0022:\u0022Standard\u0022,\u0022allowPort25Out\u0022:false,\u0022defaultOutboundConnectivityEnabled\u0022:false,\u0022auxiliaryMode\u0022:\u0022None\u0022,\u0022auxiliarySku\u0022:\u0022None\u0022},\u0022type\u0022:\u0022Microsoft.Network/networkInterfaces\u0022,\u0022location\u0022:\u0022australiaeast\u0022,\u0022kind\u0022:\u0022Regular\u0022}"
       }
     },
     {
@@ -1001,7 +1001,7 @@
             "application/json; charset=utf-8"
           ],
           "x-ms-client-request-id": [
-            "31f13b19-86b7-46a2-a3dd-9de0f206b3de"
+            "698b29c5-507e-499c-a593-e75478d6ddf8"
           ]
         },
         "body": "{\u0022id\u0022:null,\u0022name\u0022:null,\u0022location\u0022:\u0022australiaeast\u0022,\u0022properties\u0022:{\u0022hardwareProfile\u0022:{\u0022vmSize\u0022:\u0022Standard_D2ds_v6\u0022},\u0022storageProfile\u0022:{\u0022osDisk\u0022:null,\u0022imageReference\u0022:{\u0022publisher\u0022:\u0022MicrosoftWindowsServer\u0022,\u0022offer\u0022:\u0022WindowsServer\u0022,\u0022sku\u0022:\u00222022-datacenter-azure-edition\u0022,\u0022version\u0022:\u0022latest\u0022}},\u0022osProfile\u0022:{\u0022computerName\u0022:\u0022vmnet-a\u0022,\u0022adminUsername\u0022:\u0022azadmin\u0022,\u0022adminPassword\u0022:\u0022[redacted]\u0022,\u0022windowsConfiguration\u0022:{}},\u0022networkProfile\u0022:{\u0022networkInterfaces\u0022:[{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkInterfaces/vmnet-aVMNic\u0022}]},\u0022securityProfile\u0022:{\u0022uefiSettings\u0022:{\u0022secureBootEnabled\u0022:true,\u0022vTpmEnabled\u0022:true},\u0022securityType\u0022:\u0022TrustedLaunch\u0022},\u0022diagnosticsProfile\u0022:{\u0022bootDiagnostics\u0022:{\u0022enabled\u0022:false}}}}"
@@ -1022,7 +1022,7 @@
             "10"
           ],
           "Azure-AsyncOperation": [
-            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Compute/locations/australiaeast/operations/98d99f97-f1eb-4790-ba3d-3349529e60f9?p=73ace3ec-c609-4335-be20-a0f4a2e0a9a4\u0026api-version=2025-11-01\u0026t=639301320920922924\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
+            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Compute/locations/australiaeast/operations/103baf61-e47e-410b-bfc9-f018d9793045?p=73ace3ec-c609-4335-be20-a0f4a2e0a9a4\u0026api-version=2025-11-01\u0026t=639336113382779661\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
           ],
           "azure-asyncnotification": [
             "Enabled"
@@ -1037,7 +1037,7 @@
             "max-age=31536000; includeSubDomains"
           ],
           "x-ms-request-id": [
-            "98d99f97-f1eb-4790-ba3d-3349529e60f9"
+            "103baf61-e47e-410b-bfc9-f018d9793045"
           ],
           "x-ms-ratelimit-remaining-subscription-writes": [
             "199"
@@ -1046,10 +1046,10 @@
             "2999"
           ],
           "x-ms-correlation-request-id": [
-            "2450844d-d120-4ab2-946b-0327c6db9544"
+            "8b23d8fe-5672-4665-a267-be6a8c064c5f"
           ],
           "x-ms-routing-request-id": [
-            "AUSTRALIAEAST:20261113T020132Z:2450844d-d120-4ab2-946b-0327c6db9544"
+            "AUSTRALIAEAST-FDWEB:20261223T082858Z:8b23d8fe-5672-4665-a267-be6a8c064c5f"
           ],
           "X-Content-Type-Options": [
             "nosniff"
@@ -1058,10 +1058,10 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: FA6CAFBA038E4D5F9B7CC8BD3A371C45 Ref B: SG2AA1070304062 Ref C: 2026-11-13T02:01:31Z"
+            "Ref A: E0FC2FCD05014A0CA86A861A0F165F4E Ref B: SG2AA1040513036 Ref C: 2026-12-23T08:28:56Z"
           ],
           "Date": [
-            "Fri, 13 Nov 2026 02:01:32 GMT"
+            "Wed, 23 Dec 2026 08:28:57 GMT"
           ]
         },
         "contentHeaders": {
@@ -1072,16 +1072,16 @@
             "-1"
           ]
         },
-        "body": "{\r\n  \u0022name\u0022: \u0022vmnet-a\u0022,\r\n  \u0022id\u0022: \u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Compute/virtualMachines/vmnet-a\u0022,\r\n  \u0022type\u0022: \u0022Microsoft.Compute/virtualMachines\u0022,\r\n  \u0022location\u0022: \u0022australiaeast\u0022,\r\n  \u0022properties\u0022: {\r\n    \u0022hardwareProfile\u0022: {\r\n      \u0022vmSize\u0022: \u0022Standard_D2ds_v6\u0022\r\n    },\r\n    \u0022provisioningState\u0022: \u0022Creating\u0022,\r\n    \u0022vmId\u0022: \u00225deff160-c053-4dd6-ac62-7836a7ffcd44\u0022,\r\n    \u0022storageProfile\u0022: {\r\n      \u0022imageReference\u0022: {\r\n        \u0022publisher\u0022: \u0022MicrosoftWindowsServer\u0022,\r\n        \u0022offer\u0022: \u0022WindowsServer\u0022,\r\n        \u0022sku\u0022: \u00222022-datacenter-azure-edition\u0022,\r\n        \u0022version\u0022: \u0022latest\u0022,\r\n        \u0022exactVersion\u0022: \u002220348.5773.261025\u0022\r\n      },\r\n      \u0022osDisk\u0022: {\r\n        \u0022osType\u0022: \u0022Windows\u0022,\r\n        \u0022createOption\u0022: \u0022FromImage\u0022,\r\n        \u0022caching\u0022: \u0022ReadWrite\u0022,\r\n        \u0022managedDisk\u0022: {\r\n          \u0022storageAccountType\u0022: \u0022Premium_LRS\u0022\r\n        },\r\n        \u0022deleteOption\u0022: \u0022Detach\u0022,\r\n        \u0022diskSizeGB\u0022: 127\r\n      },\r\n      \u0022dataDisks\u0022: [],\r\n      \u0022diskControllerType\u0022: \u0022NVMe\u0022\r\n    },\r\n    \u0022osProfile\u0022: {\r\n      \u0022computerName\u0022: \u0022vmnet-a\u0022,\r\n      \u0022windowsConfiguration\u0022: {\r\n        \u0022provisionVMAgent\u0022: true,\r\n        \u0022enableAutomaticUpdates\u0022: true,\r\n        \u0022patchSettings\u0022: {\r\n          \u0022patchMode\u0022: \u0022AutomaticByOS\u0022,\r\n          \u0022assessmentMode\u0022: \u0022ImageDefault\u0022\r\n        },\r\n        \u0022enableVMAgentPlatformUpdates\u0022: true\r\n      },\r\n      \u0022secrets\u0022: [],\r\n      \u0022allowExtensionOperations\u0022: true,\r\n      \u0022requireGuestProvisionSignal\u0022: true,\r\n      \u0022adminUsername\u0022: \u0022azadmin\u0022\r\n    },\r\n    \u0022securityProfile\u0022: {\r\n      \u0022uefiSettings\u0022: {\r\n        \u0022secureBootEnabled\u0022: true,\r\n        \u0022vTpmEnabled\u0022: true\r\n      },\r\n      \u0022securityType\u0022: \u0022TrustedLaunch\u0022\r\n    },\r\n    \u0022networkProfile\u0022: {\u0022networkInterfaces\u0022:[{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkInterfaces/vmnet-aVMNic\u0022}]},\r\n    \u0022diagnosticsProfile\u0022: {\r\n      \u0022bootDiagnostics\u0022: {\r\n        \u0022enabled\u0022: false\r\n      }\r\n    },\r\n    \u0022timeCreated\u0022: \u00222026-11-13T02:01:31.295404\u002B00:00\u0022\r\n  },\r\n  \u0022etag\u0022: \u0022\\\u00221\\\u0022\u0022\r\n}"
+        "body": "{\r\n  \u0022name\u0022: \u0022vmnet-a\u0022,\r\n  \u0022id\u0022: \u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Compute/virtualMachines/vmnet-a\u0022,\r\n  \u0022type\u0022: \u0022Microsoft.Compute/virtualMachines\u0022,\r\n  \u0022location\u0022: \u0022australiaeast\u0022,\r\n  \u0022properties\u0022: {\r\n    \u0022hardwareProfile\u0022: {\r\n      \u0022vmSize\u0022: \u0022Standard_D2ds_v6\u0022\r\n    },\r\n    \u0022provisioningState\u0022: \u0022Creating\u0022,\r\n    \u0022vmId\u0022: \u002218bd7368-9761-484c-a733-bef833befea0\u0022,\r\n    \u0022storageProfile\u0022: {\r\n      \u0022imageReference\u0022: {\r\n        \u0022publisher\u0022: \u0022MicrosoftWindowsServer\u0022,\r\n        \u0022offer\u0022: \u0022WindowsServer\u0022,\r\n        \u0022sku\u0022: \u00222022-datacenter-azure-edition\u0022,\r\n        \u0022version\u0022: \u0022latest\u0022,\r\n        \u0022exactVersion\u0022: \u002220348.5773.261025\u0022\r\n      },\r\n      \u0022osDisk\u0022: {\r\n        \u0022osType\u0022: \u0022Windows\u0022,\r\n        \u0022createOption\u0022: \u0022FromImage\u0022,\r\n        \u0022caching\u0022: \u0022ReadWrite\u0022,\r\n        \u0022managedDisk\u0022: {\r\n          \u0022storageAccountType\u0022: \u0022Premium_LRS\u0022\r\n        },\r\n        \u0022deleteOption\u0022: \u0022Detach\u0022,\r\n        \u0022diskSizeGB\u0022: 127\r\n      },\r\n      \u0022dataDisks\u0022: [],\r\n      \u0022diskControllerType\u0022: \u0022NVMe\u0022\r\n    },\r\n    \u0022osProfile\u0022: {\r\n      \u0022computerName\u0022: \u0022vmnet-a\u0022,\r\n      \u0022windowsConfiguration\u0022: {\r\n        \u0022provisionVMAgent\u0022: true,\r\n        \u0022enableAutomaticUpdates\u0022: true,\r\n        \u0022patchSettings\u0022: {\r\n          \u0022patchMode\u0022: \u0022AutomaticByOS\u0022,\r\n          \u0022assessmentMode\u0022: \u0022ImageDefault\u0022\r\n        },\r\n        \u0022enableVMAgentPlatformUpdates\u0022: true\r\n      },\r\n      \u0022secrets\u0022: [],\r\n      \u0022allowExtensionOperations\u0022: true,\r\n      \u0022requireGuestProvisionSignal\u0022: true,\r\n      \u0022adminUsername\u0022: \u0022azadmin\u0022\r\n    },\r\n    \u0022securityProfile\u0022: {\r\n      \u0022uefiSettings\u0022: {\r\n        \u0022secureBootEnabled\u0022: true,\r\n        \u0022vTpmEnabled\u0022: true\r\n      },\r\n      \u0022securityType\u0022: \u0022TrustedLaunch\u0022\r\n    },\r\n    \u0022networkProfile\u0022: {\u0022networkInterfaces\u0022:[{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkInterfaces/vmnet-aVMNic\u0022}]},\r\n    \u0022diagnosticsProfile\u0022: {\r\n      \u0022bootDiagnostics\u0022: {\r\n        \u0022enabled\u0022: false\r\n      }\r\n    },\r\n    \u0022timeCreated\u0022: \u00222026-12-23T08:28:57.2436759\u002B00:00\u0022\r\n  },\r\n  \u0022etag\u0022: \u0022\\\u00221\\\u0022\u0022\r\n}"
       }
     },
     {
       "request": {
         "method": "GET",
-        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Compute/locations/australiaeast/operations/98d99f97-f1eb-4790-ba3d-3349529e60f9?p=73ace3ec-c609-4335-be20-a0f4a2e0a9a4\u0026api-version=2025-11-01\u0026t=639301320920922924\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Compute/locations/australiaeast/operations/103baf61-e47e-410b-bfc9-f018d9793045?p=73ace3ec-c609-4335-be20-a0f4a2e0a9a4\u0026api-version=2025-11-01\u0026t=639336113382779661\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]",
         "headers": {
           "x-ms-client-request-id": [
-            "1ff29b27-9b31-4de3-b80b-53a02069d01e"
+            "0914a279-2082-4b5b-915d-906777e4681c"
           ]
         }
       },
@@ -1107,7 +1107,7 @@
             "max-age=31536000; includeSubDomains"
           ],
           "x-ms-request-id": [
-            "17998b79-d6e6-4e63-8bdd-d12a583d4015"
+            "94ad06b6-68dd-47ed-9e7d-875b9ab1af38"
           ],
           "x-ms-ratelimit-remaining-subscription-reads": [
             "249"
@@ -1116,10 +1116,10 @@
             "3749"
           ],
           "x-ms-correlation-request-id": [
-            "d59e1096-5f6c-426f-8b11-25b47e10cf81"
+            "5f5d5287-c3b0-46cb-bd9d-1fdab961ebcc"
           ],
           "x-ms-routing-request-id": [
-            "SOUTHEASTASIA:20261113T020142Z:d59e1096-5f6c-426f-8b11-25b47e10cf81"
+            "SOUTHEASTASIA-FDWEB2:20261223T082908Z:5f5d5287-c3b0-46cb-bd9d-1fdab961ebcc"
           ],
           "X-Content-Type-Options": [
             "nosniff"
@@ -1128,10 +1128,10 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: 85EE528D3E2B46549D0DAEFEC3BE304E Ref B: SG2AA1070304062 Ref C: 2026-11-13T02:01:42Z"
+            "Ref A: AEE12982E86F4DBE80354054433BB28D Ref B: SG2AA1040513036 Ref C: 2026-12-23T08:29:08Z"
           ],
           "Date": [
-            "Fri, 13 Nov 2026 02:01:42 GMT"
+            "Wed, 23 Dec 2026 08:29:07 GMT"
           ]
         },
         "contentHeaders": {
@@ -1142,16 +1142,16 @@
             "-1"
           ]
         },
-        "body": "{\r\n  \u0022startTime\u0022: \u00222026-11-13T02:01:31.295404\u002B00:00\u0022,\r\n  \u0022status\u0022: \u0022InProgress\u0022,\r\n  \u0022name\u0022: \u002298d99f97-f1eb-4790-ba3d-3349529e60f9\u0022\r\n}"
+        "body": "{\r\n  \u0022startTime\u0022: \u00222026-12-23T08:28:57.2332897\u002B00:00\u0022,\r\n  \u0022status\u0022: \u0022InProgress\u0022,\r\n  \u0022name\u0022: \u0022103baf61-e47e-410b-bfc9-f018d9793045\u0022\r\n}"
       }
     },
     {
       "request": {
         "method": "GET",
-        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Compute/locations/australiaeast/operations/98d99f97-f1eb-4790-ba3d-3349529e60f9?p=73ace3ec-c609-4335-be20-a0f4a2e0a9a4\u0026api-version=2025-11-01\u0026t=639301320920922924\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Compute/locations/australiaeast/operations/103baf61-e47e-410b-bfc9-f018d9793045?p=73ace3ec-c609-4335-be20-a0f4a2e0a9a4\u0026api-version=2025-11-01\u0026t=639336113382779661\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]",
         "headers": {
           "x-ms-client-request-id": [
-            "ff3b3eca-95e4-481b-a764-eb8520f05879"
+            "c5f2c6d0-99b1-4bc5-9488-d90d76d6543f"
           ]
         }
       },
@@ -1174,7 +1174,7 @@
             "max-age=31536000; includeSubDomains"
           ],
           "x-ms-request-id": [
-            "3dfa8a48-29da-4273-8b6e-136b7af43caf"
+            "18707e76-573d-4a86-a40b-ec577edf5832"
           ],
           "x-ms-ratelimit-remaining-subscription-reads": [
             "249"
@@ -1183,10 +1183,10 @@
             "3749"
           ],
           "x-ms-correlation-request-id": [
-            "62001a96-4bde-452f-8eaf-224820a0cb70"
+            "ff681605-6efa-4d75-ac3c-8c3d9a280f24"
           ],
           "x-ms-routing-request-id": [
-            "SOUTHEASTASIA:20261113T020232Z:62001a96-4bde-452f-8eaf-224820a0cb70"
+            "SOUTHEASTASIA-FDWEB:20261223T082959Z:ff681605-6efa-4d75-ac3c-8c3d9a280f24"
           ],
           "X-Content-Type-Options": [
             "nosniff"
@@ -1195,10 +1195,10 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: 4C6D4840D06948AD9602B254BC8C2553 Ref B: SG2AA1040520054 Ref C: 2026-11-13T02:02:32Z"
+            "Ref A: 23A9C234EBB74B2BADC884A539E35E2A Ref B: SG2AA1040513036 Ref C: 2026-12-23T08:29:58Z"
           ],
           "Date": [
-            "Fri, 13 Nov 2026 02:02:32 GMT"
+            "Wed, 23 Dec 2026 08:29:58 GMT"
           ]
         },
         "contentHeaders": {
@@ -1209,7 +1209,7 @@
             "-1"
           ]
         },
-        "body": "{\r\n  \u0022startTime\u0022: \u00222026-11-13T02:01:31.295404\u002B00:00\u0022,\r\n  \u0022endTime\u0022: \u00222026-11-13T02:02:11.6053081\u002B00:00\u0022,\r\n  \u0022status\u0022: \u0022Succeeded\u0022,\r\n  \u0022name\u0022: \u002298d99f97-f1eb-4790-ba3d-3349529e60f9\u0022\r\n}"
+        "body": "{\r\n  \u0022startTime\u0022: \u00222026-12-23T08:28:57.2332897\u002B00:00\u0022,\r\n  \u0022endTime\u0022: \u00222026-12-23T08:29:46.267812\u002B00:00\u0022,\r\n  \u0022status\u0022: \u0022Succeeded\u0022,\r\n  \u0022name\u0022: \u0022103baf61-e47e-410b-bfc9-f018d9793045\u0022\r\n}"
       }
     },
     {
@@ -1218,7 +1218,7 @@
         "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Compute/virtualMachines/vmnet-a?api-version=2025-11-01",
         "headers": {
           "x-ms-client-request-id": [
-            "8b4806b6-80c9-430a-b18b-c03ef56117db"
+            "71051826-b228-47ac-8d1b-65639fc5da57"
           ]
         }
       },
@@ -1244,7 +1244,7 @@
             "max-age=31536000; includeSubDomains"
           ],
           "x-ms-request-id": [
-            "9a6a52c1-83c8-4a20-81da-ba361ca80e1d"
+            "8f520f5d-b778-4e9a-b420-b41cfa100bb3"
           ],
           "x-ms-ratelimit-remaining-subscription-reads": [
             "249"
@@ -1253,10 +1253,10 @@
             "3749"
           ],
           "x-ms-correlation-request-id": [
-            "47eadec1-a24a-4af2-b05a-fdfcee048349"
+            "81d50ed1-af1b-4780-b8e8-4259db88a22f"
           ],
           "x-ms-routing-request-id": [
-            "AUSTRALIAEAST:20261113T020233Z:47eadec1-a24a-4af2-b05a-fdfcee048349"
+            "AUSTRALIAEAST-FDWEB:20261223T082959Z:81d50ed1-af1b-4780-b8e8-4259db88a22f"
           ],
           "X-Content-Type-Options": [
             "nosniff"
@@ -1265,10 +1265,10 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: 4A01F14A19DF426A821CEE868D053B7B Ref B: SG2AA1040520054 Ref C: 2026-11-13T02:02:33Z"
+            "Ref A: F6F9A727C22640D1B584E63944EC1520 Ref B: SG2AA1040513036 Ref C: 2026-12-23T08:29:59Z"
           ],
           "Date": [
-            "Fri, 13 Nov 2026 02:02:32 GMT"
+            "Wed, 23 Dec 2026 08:29:59 GMT"
           ]
         },
         "contentHeaders": {
@@ -1279,7 +1279,7 @@
             "-1"
           ]
         },
-        "body": "{\r\n  \u0022name\u0022: \u0022vmnet-a\u0022,\r\n  \u0022id\u0022: \u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Compute/virtualMachines/vmnet-a\u0022,\r\n  \u0022type\u0022: \u0022Microsoft.Compute/virtualMachines\u0022,\r\n  \u0022location\u0022: \u0022australiaeast\u0022,\r\n  \u0022properties\u0022: {\r\n    \u0022hardwareProfile\u0022: {\r\n      \u0022vmSize\u0022: \u0022Standard_D2ds_v6\u0022\r\n    },\r\n    \u0022provisioningState\u0022: \u0022Succeeded\u0022,\r\n    \u0022vmId\u0022: \u00225deff160-c053-4dd6-ac62-7836a7ffcd44\u0022,\r\n    \u0022storageProfile\u0022: {\r\n      \u0022imageReference\u0022: {\r\n        \u0022publisher\u0022: \u0022MicrosoftWindowsServer\u0022,\r\n        \u0022offer\u0022: \u0022WindowsServer\u0022,\r\n        \u0022sku\u0022: \u00222022-datacenter-azure-edition\u0022,\r\n        \u0022version\u0022: \u0022latest\u0022,\r\n        \u0022exactVersion\u0022: \u002220348.5773.261025\u0022\r\n      },\r\n      \u0022osDisk\u0022: {\r\n        \u0022osType\u0022: \u0022Windows\u0022,\r\n        \u0022name\u0022: \u0022vmnet-a_OsDisk_1_6f787078c00f4b2a97658b16e02eaccd\u0022,\r\n        \u0022createOption\u0022: \u0022FromImage\u0022,\r\n        \u0022caching\u0022: \u0022ReadWrite\u0022,\r\n        \u0022managedDisk\u0022: {\r\n          \u0022storageAccountType\u0022: \u0022Premium_LRS\u0022,\r\n          \u0022id\u0022: \u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Compute/disks/vmnet-a_OsDisk_1_6f787078c00f4b2a97658b16e02eaccd\u0022\r\n        },\r\n        \u0022deleteOption\u0022: \u0022Detach\u0022,\r\n        \u0022diskSizeGB\u0022: 127\r\n      },\r\n      \u0022dataDisks\u0022: [],\r\n      \u0022diskControllerType\u0022: \u0022NVMe\u0022\r\n    },\r\n    \u0022osProfile\u0022: {\r\n      \u0022computerName\u0022: \u0022vmnet-a\u0022,\r\n      \u0022windowsConfiguration\u0022: {\r\n        \u0022provisionVMAgent\u0022: true,\r\n        \u0022enableAutomaticUpdates\u0022: true,\r\n        \u0022patchSettings\u0022: {\r\n          \u0022patchMode\u0022: \u0022AutomaticByOS\u0022,\r\n          \u0022assessmentMode\u0022: \u0022ImageDefault\u0022\r\n        },\r\n        \u0022enableVMAgentPlatformUpdates\u0022: true\r\n      },\r\n      \u0022secrets\u0022: [],\r\n      \u0022allowExtensionOperations\u0022: true,\r\n      \u0022requireGuestProvisionSignal\u0022: true,\r\n      \u0022adminUsername\u0022: \u0022azadmin\u0022\r\n    },\r\n    \u0022securityProfile\u0022: {\r\n      \u0022uefiSettings\u0022: {\r\n        \u0022secureBootEnabled\u0022: true,\r\n        \u0022vTpmEnabled\u0022: true\r\n      },\r\n      \u0022securityType\u0022: \u0022TrustedLaunch\u0022\r\n    },\r\n    \u0022networkProfile\u0022: {\u0022networkInterfaces\u0022:[{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkInterfaces/vmnet-aVMNic\u0022}]},\r\n    \u0022diagnosticsProfile\u0022: {\r\n      \u0022bootDiagnostics\u0022: {\r\n        \u0022enabled\u0022: false\r\n      }\r\n    },\r\n    \u0022timeCreated\u0022: \u00222026-11-13T02:01:31.295404\u002B00:00\u0022\r\n  },\r\n  \u0022etag\u0022: \u0022\\\u00222\\\u0022\u0022\r\n}"
+        "body": "{\r\n  \u0022name\u0022: \u0022vmnet-a\u0022,\r\n  \u0022id\u0022: \u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Compute/virtualMachines/vmnet-a\u0022,\r\n  \u0022type\u0022: \u0022Microsoft.Compute/virtualMachines\u0022,\r\n  \u0022location\u0022: \u0022australiaeast\u0022,\r\n  \u0022properties\u0022: {\r\n    \u0022hardwareProfile\u0022: {\r\n      \u0022vmSize\u0022: \u0022Standard_D2ds_v6\u0022\r\n    },\r\n    \u0022provisioningState\u0022: \u0022Succeeded\u0022,\r\n    \u0022vmId\u0022: \u002218bd7368-9761-484c-a733-bef833befea0\u0022,\r\n    \u0022storageProfile\u0022: {\r\n      \u0022imageReference\u0022: {\r\n        \u0022publisher\u0022: \u0022MicrosoftWindowsServer\u0022,\r\n        \u0022offer\u0022: \u0022WindowsServer\u0022,\r\n        \u0022sku\u0022: \u00222022-datacenter-azure-edition\u0022,\r\n        \u0022version\u0022: \u0022latest\u0022,\r\n        \u0022exactVersion\u0022: \u002220348.5773.261025\u0022\r\n      },\r\n      \u0022osDisk\u0022: {\r\n        \u0022osType\u0022: \u0022Windows\u0022,\r\n        \u0022name\u0022: \u0022vmnet-a_OsDisk_1_11816ac5380a40d595f4d8b549701537\u0022,\r\n        \u0022createOption\u0022: \u0022FromImage\u0022,\r\n        \u0022caching\u0022: \u0022ReadWrite\u0022,\r\n        \u0022managedDisk\u0022: {\r\n          \u0022storageAccountType\u0022: \u0022Premium_LRS\u0022,\r\n          \u0022id\u0022: \u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Compute/disks/vmnet-a_OsDisk_1_11816ac5380a40d595f4d8b549701537\u0022\r\n        },\r\n        \u0022deleteOption\u0022: \u0022Detach\u0022,\r\n        \u0022diskSizeGB\u0022: 127\r\n      },\r\n      \u0022dataDisks\u0022: [],\r\n      \u0022diskControllerType\u0022: \u0022NVMe\u0022\r\n    },\r\n    \u0022osProfile\u0022: {\r\n      \u0022computerName\u0022: \u0022vmnet-a\u0022,\r\n      \u0022windowsConfiguration\u0022: {\r\n        \u0022provisionVMAgent\u0022: true,\r\n        \u0022enableAutomaticUpdates\u0022: true,\r\n        \u0022patchSettings\u0022: {\r\n          \u0022patchMode\u0022: \u0022AutomaticByOS\u0022,\r\n          \u0022assessmentMode\u0022: \u0022ImageDefault\u0022\r\n        },\r\n        \u0022enableVMAgentPlatformUpdates\u0022: true\r\n      },\r\n      \u0022secrets\u0022: [],\r\n      \u0022allowExtensionOperations\u0022: true,\r\n      \u0022requireGuestProvisionSignal\u0022: true,\r\n      \u0022adminUsername\u0022: \u0022azadmin\u0022\r\n    },\r\n    \u0022securityProfile\u0022: {\r\n      \u0022uefiSettings\u0022: {\r\n        \u0022secureBootEnabled\u0022: true,\r\n        \u0022vTpmEnabled\u0022: true\r\n      },\r\n      \u0022securityType\u0022: \u0022TrustedLaunch\u0022\r\n    },\r\n    \u0022networkProfile\u0022: {\u0022networkInterfaces\u0022:[{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkInterfaces/vmnet-aVMNic\u0022}]},\r\n    \u0022diagnosticsProfile\u0022: {\r\n      \u0022bootDiagnostics\u0022: {\r\n        \u0022enabled\u0022: false\r\n      }\r\n    },\r\n    \u0022timeCreated\u0022: \u00222026-12-23T08:28:57.2436759\u002B00:00\u0022\r\n  },\r\n  \u0022etag\u0022: \u0022\\\u00222\\\u0022\u0022\r\n}"
       }
     },
     {
@@ -1288,7 +1288,7 @@
         "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Compute/virtualMachines/vmnet-a?api-version=2025-11-01\u0026$expand=instanceView",
         "headers": {
           "x-ms-client-request-id": [
-            "d4a6664d-6f7c-4d03-bd50-8c09b527ec12"
+            "97388e08-0382-4a88-b2ae-bad295fd612e"
           ]
         }
       },
@@ -1311,7 +1311,7 @@
             "max-age=31536000; includeSubDomains"
           ],
           "x-ms-request-id": [
-            "1f47424f-856c-4151-aa24-c330a797d476"
+            "b0fc4c8e-491c-4e3c-822a-5b7874c8c2aa"
           ],
           "x-ms-ratelimit-remaining-subscription-reads": [
             "249"
@@ -1320,10 +1320,10 @@
             "3749"
           ],
           "x-ms-correlation-request-id": [
-            "cbb0fc12-dce8-499d-a5ad-f410bb503740"
+            "576afab7-985b-4f11-b17b-01d281767f5b"
           ],
           "x-ms-routing-request-id": [
-            "AUSTRALIAEAST:20261113T020233Z:cbb0fc12-dce8-499d-a5ad-f410bb503740"
+            "AUSTRALIAEAST-FDWEB:20261223T083000Z:576afab7-985b-4f11-b17b-01d281767f5b"
           ],
           "X-Content-Type-Options": [
             "nosniff"
@@ -1332,10 +1332,10 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: A579DC0A582845338D1085EE15FD26B8 Ref B: SG2AA1040520054 Ref C: 2026-11-13T02:02:33Z"
+            "Ref A: BDC26C23823D4CB29F8DA485A037C7D3 Ref B: SG2AA1040513036 Ref C: 2026-12-23T08:29:59Z"
           ],
           "Date": [
-            "Fri, 13 Nov 2026 02:02:32 GMT"
+            "Wed, 23 Dec 2026 08:29:59 GMT"
           ]
         },
         "contentHeaders": {
@@ -1346,7 +1346,7 @@
             "-1"
           ]
         },
-        "body": "{\r\n  \u0022name\u0022: \u0022vmnet-a\u0022,\r\n  \u0022id\u0022: \u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Compute/virtualMachines/vmnet-a\u0022,\r\n  \u0022type\u0022: \u0022Microsoft.Compute/virtualMachines\u0022,\r\n  \u0022location\u0022: \u0022australiaeast\u0022,\r\n  \u0022properties\u0022: {\r\n    \u0022hardwareProfile\u0022: {\r\n      \u0022vmSize\u0022: \u0022Standard_D2ds_v6\u0022\r\n    },\r\n    \u0022provisioningState\u0022: \u0022Succeeded\u0022,\r\n    \u0022vmId\u0022: \u00225deff160-c053-4dd6-ac62-7836a7ffcd44\u0022,\r\n    \u0022storageProfile\u0022: {\r\n      \u0022imageReference\u0022: {\r\n        \u0022publisher\u0022: \u0022MicrosoftWindowsServer\u0022,\r\n        \u0022offer\u0022: \u0022WindowsServer\u0022,\r\n        \u0022sku\u0022: \u00222022-datacenter-azure-edition\u0022,\r\n        \u0022version\u0022: \u0022latest\u0022,\r\n        \u0022exactVersion\u0022: \u002220348.5773.261025\u0022\r\n      },\r\n      \u0022osDisk\u0022: {\r\n        \u0022osType\u0022: \u0022Windows\u0022,\r\n        \u0022name\u0022: \u0022vmnet-a_OsDisk_1_6f787078c00f4b2a97658b16e02eaccd\u0022,\r\n        \u0022createOption\u0022: \u0022FromImage\u0022,\r\n        \u0022caching\u0022: \u0022ReadWrite\u0022,\r\n        \u0022managedDisk\u0022: {\r\n          \u0022storageAccountType\u0022: \u0022Premium_LRS\u0022,\r\n          \u0022id\u0022: \u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Compute/disks/vmnet-a_OsDisk_1_6f787078c00f4b2a97658b16e02eaccd\u0022\r\n        },\r\n        \u0022deleteOption\u0022: \u0022Detach\u0022,\r\n        \u0022diskSizeGB\u0022: 127\r\n      },\r\n      \u0022dataDisks\u0022: [],\r\n      \u0022diskControllerType\u0022: \u0022NVMe\u0022\r\n    },\r\n    \u0022osProfile\u0022: {\r\n      \u0022computerName\u0022: \u0022vmnet-a\u0022,\r\n      \u0022windowsConfiguration\u0022: {\r\n        \u0022provisionVMAgent\u0022: true,\r\n        \u0022enableAutomaticUpdates\u0022: true,\r\n        \u0022patchSettings\u0022: {\r\n          \u0022patchMode\u0022: \u0022AutomaticByOS\u0022,\r\n          \u0022assessmentMode\u0022: \u0022ImageDefault\u0022\r\n        },\r\n        \u0022enableVMAgentPlatformUpdates\u0022: true\r\n      },\r\n      \u0022secrets\u0022: [],\r\n      \u0022allowExtensionOperations\u0022: true,\r\n      \u0022requireGuestProvisionSignal\u0022: true,\r\n      \u0022adminUsername\u0022: \u0022azadmin\u0022\r\n    },\r\n    \u0022securityProfile\u0022: {\r\n      \u0022uefiSettings\u0022: {\r\n        \u0022secureBootEnabled\u0022: true,\r\n        \u0022vTpmEnabled\u0022: true\r\n      },\r\n      \u0022securityType\u0022: \u0022TrustedLaunch\u0022\r\n    },\r\n    \u0022networkProfile\u0022: {\u0022networkInterfaces\u0022:[{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkInterfaces/vmnet-aVMNic\u0022}]},\r\n    \u0022diagnosticsProfile\u0022: {\r\n      \u0022bootDiagnostics\u0022: {\r\n        \u0022enabled\u0022: false\r\n      }\r\n    },\r\n    \u0022instanceView\u0022: {\r\n      \u0022vmAgent\u0022: {\r\n        \u0022vmAgentVersion\u0022: \u0022Unknown\u0022,\r\n        \u0022statuses\u0022: [\r\n          {\r\n            \u0022code\u0022: \u0022ProvisioningState/Unavailable\u0022,\r\n            \u0022level\u0022: \u0022Warning\u0022,\r\n            \u0022displayStatus\u0022: \u0022Not Ready\u0022,\r\n            \u0022message\u0022: \u0022VM status blob is found but not yet populated.\u0022,\r\n            \u0022time\u0022: \u00222026-11-13T02:02:33\u002B00:00\u0022\r\n          }\r\n        ]\r\n      },\r\n      \u0022disks\u0022: [\r\n        {\r\n          \u0022name\u0022: \u0022vmnet-a_OsDisk_1_6f787078c00f4b2a97658b16e02eaccd\u0022,\r\n          \u0022statuses\u0022: [\r\n            {\r\n              \u0022code\u0022: \u0022ProvisioningState/succeeded\u0022,\r\n              \u0022level\u0022: \u0022Info\u0022,\r\n              \u0022displayStatus\u0022: \u0022Provisioning succeeded\u0022,\r\n              \u0022time\u0022: \u00222026-11-13T02:01:34.2658173\u002B00:00\u0022\r\n            }\r\n          ]\r\n        }\r\n      ],\r\n      \u0022hyperVGeneration\u0022: \u0022V2\u0022,\r\n      \u0022capacityReservationType\u0022: \u0022NotEligible\u0022,\r\n      \u0022statuses\u0022: [\r\n        {\r\n          \u0022code\u0022: \u0022ProvisioningState/succeeded\u0022,\r\n          \u0022level\u0022: \u0022Info\u0022,\r\n          \u0022displayStatus\u0022: \u0022Provisioning succeeded\u0022,\r\n          \u0022time\u0022: \u00222026-11-13T02:02:11.4474228\u002B00:00\u0022\r\n        },\r\n        {\r\n          \u0022code\u0022: \u0022PowerState/running\u0022,\r\n          \u0022level\u0022: \u0022Info\u0022,\r\n          \u0022displayStatus\u0022: \u0022VM running\u0022\r\n        }\r\n      ]\r\n    },\r\n    \u0022timeCreated\u0022: \u00222026-11-13T02:01:31.295404\u002B00:00\u0022\r\n  },\r\n  \u0022etag\u0022: \u0022\\\u00222\\\u0022\u0022\r\n}"
+        "body": "{\r\n  \u0022name\u0022: \u0022vmnet-a\u0022,\r\n  \u0022id\u0022: \u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Compute/virtualMachines/vmnet-a\u0022,\r\n  \u0022type\u0022: \u0022Microsoft.Compute/virtualMachines\u0022,\r\n  \u0022location\u0022: \u0022australiaeast\u0022,\r\n  \u0022properties\u0022: {\r\n    \u0022hardwareProfile\u0022: {\r\n      \u0022vmSize\u0022: \u0022Standard_D2ds_v6\u0022\r\n    },\r\n    \u0022provisioningState\u0022: \u0022Succeeded\u0022,\r\n    \u0022vmId\u0022: \u002218bd7368-9761-484c-a733-bef833befea0\u0022,\r\n    \u0022storageProfile\u0022: {\r\n      \u0022imageReference\u0022: {\r\n        \u0022publisher\u0022: \u0022MicrosoftWindowsServer\u0022,\r\n        \u0022offer\u0022: \u0022WindowsServer\u0022,\r\n        \u0022sku\u0022: \u00222022-datacenter-azure-edition\u0022,\r\n        \u0022version\u0022: \u0022latest\u0022,\r\n        \u0022exactVersion\u0022: \u002220348.5773.261025\u0022\r\n      },\r\n      \u0022osDisk\u0022: {\r\n        \u0022osType\u0022: \u0022Windows\u0022,\r\n        \u0022name\u0022: \u0022vmnet-a_OsDisk_1_11816ac5380a40d595f4d8b549701537\u0022,\r\n        \u0022createOption\u0022: \u0022FromImage\u0022,\r\n        \u0022caching\u0022: \u0022ReadWrite\u0022,\r\n        \u0022managedDisk\u0022: {\r\n          \u0022storageAccountType\u0022: \u0022Premium_LRS\u0022,\r\n          \u0022id\u0022: \u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Compute/disks/vmnet-a_OsDisk_1_11816ac5380a40d595f4d8b549701537\u0022\r\n        },\r\n        \u0022deleteOption\u0022: \u0022Detach\u0022,\r\n        \u0022diskSizeGB\u0022: 127\r\n      },\r\n      \u0022dataDisks\u0022: [],\r\n      \u0022diskControllerType\u0022: \u0022NVMe\u0022\r\n    },\r\n    \u0022osProfile\u0022: {\r\n      \u0022computerName\u0022: \u0022vmnet-a\u0022,\r\n      \u0022windowsConfiguration\u0022: {\r\n        \u0022provisionVMAgent\u0022: true,\r\n        \u0022enableAutomaticUpdates\u0022: true,\r\n        \u0022patchSettings\u0022: {\r\n          \u0022patchMode\u0022: \u0022AutomaticByOS\u0022,\r\n          \u0022assessmentMode\u0022: \u0022ImageDefault\u0022\r\n        },\r\n        \u0022enableVMAgentPlatformUpdates\u0022: true\r\n      },\r\n      \u0022secrets\u0022: [],\r\n      \u0022allowExtensionOperations\u0022: true,\r\n      \u0022requireGuestProvisionSignal\u0022: true,\r\n      \u0022adminUsername\u0022: \u0022azadmin\u0022\r\n    },\r\n    \u0022securityProfile\u0022: {\r\n      \u0022uefiSettings\u0022: {\r\n        \u0022secureBootEnabled\u0022: true,\r\n        \u0022vTpmEnabled\u0022: true\r\n      },\r\n      \u0022securityType\u0022: \u0022TrustedLaunch\u0022\r\n    },\r\n    \u0022networkProfile\u0022: {\u0022networkInterfaces\u0022:[{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkInterfaces/vmnet-aVMNic\u0022}]},\r\n    \u0022diagnosticsProfile\u0022: {\r\n      \u0022bootDiagnostics\u0022: {\r\n        \u0022enabled\u0022: false\r\n      }\r\n    },\r\n    \u0022instanceView\u0022: {\r\n      \u0022vmAgent\u0022: {\r\n        \u0022vmAgentVersion\u0022: \u0022Unknown\u0022,\r\n        \u0022statuses\u0022: [\r\n          {\r\n            \u0022code\u0022: \u0022ProvisioningState/Unavailable\u0022,\r\n            \u0022level\u0022: \u0022Warning\u0022,\r\n            \u0022displayStatus\u0022: \u0022Not Ready\u0022,\r\n            \u0022message\u0022: \u0022VM status blob is found but not yet populated.\u0022,\r\n            \u0022time\u0022: \u00222026-12-23T08:30:00\u002B00:00\u0022\r\n          }\r\n        ]\r\n      },\r\n      \u0022disks\u0022: [\r\n        {\r\n          \u0022name\u0022: \u0022vmnet-a_OsDisk_1_11816ac5380a40d595f4d8b549701537\u0022,\r\n          \u0022statuses\u0022: [\r\n            {\r\n              \u0022code\u0022: \u0022ProvisioningState/succeeded\u0022,\r\n              \u0022level\u0022: \u0022Info\u0022,\r\n              \u0022displayStatus\u0022: \u0022Provisioning succeeded\u0022,\r\n              \u0022time\u0022: \u00222026-12-23T08:29:01.0019468\u002B00:00\u0022\r\n            }\r\n          ]\r\n        }\r\n      ],\r\n      \u0022hyperVGeneration\u0022: \u0022V2\u0022,\r\n      \u0022capacityReservationType\u0022: \u0022NotEligible\u0022,\r\n      \u0022statuses\u0022: [\r\n        {\r\n          \u0022code\u0022: \u0022ProvisioningState/succeeded\u0022,\r\n          \u0022level\u0022: \u0022Info\u0022,\r\n          \u0022displayStatus\u0022: \u0022Provisioning succeeded\u0022,\r\n          \u0022time\u0022: \u00222026-12-23T08:29:46.1264523\u002B00:00\u0022\r\n        },\r\n        {\r\n          \u0022code\u0022: \u0022PowerState/running\u0022,\r\n          \u0022level\u0022: \u0022Info\u0022,\r\n          \u0022displayStatus\u0022: \u0022VM running\u0022\r\n        }\r\n      ]\r\n    },\r\n    \u0022timeCreated\u0022: \u00222026-12-23T08:28:57.2436759\u002B00:00\u0022\r\n  },\r\n  \u0022etag\u0022: \u0022\\\u00222\\\u0022\u0022\r\n}"
       }
     },
     {
@@ -1355,7 +1355,7 @@
         "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkInterfaces/vmnet-aVMNic?api-version=2025-05-01",
         "headers": {
           "x-ms-client-request-id": [
-            "c58b3033-e6cf-426e-a5d2-1cb211d0168d"
+            "91275800-313d-452c-a0e0-e3b82ae2cf4e"
           ]
         }
       },
@@ -1369,19 +1369,19 @@
             "no-cache"
           ],
           "ETag": [
-            "W/\u00222462e860-24b0-43da-aed3-633e18770567\u0022"
+            "W/\u0022cf5c1e0e-b940-41f5-b721-7550ae440cba\u0022"
           ],
           "x-ms-request-id": [
-            "817f828d-ae18-4105-a1c5-8711a8ad272c"
+            "dc6180d6-b6fd-4399-a152-3f4895e2dce0"
           ],
           "x-ms-throttle-levels": [
             "operationConcurrencyPct=0.5, subscriptionReadRatePct=0.4, etc"
           ],
           "x-ms-correlation-request-id": [
-            "47c42cc5-a950-489f-b617-4b61ded50901"
+            "22095b8c-8105-435f-aae0-ab555ebfde67"
           ],
           "x-ms-arm-service-request-id": [
-            "4844c5b7-2ae5-48a6-ad9a-cf4720a736b9"
+            "77ec764c-d523-447b-b5a6-b1daec43e397"
           ],
           "x-ms-ratelimit-remaining-subscription-reads": [
             "249"
@@ -1390,7 +1390,7 @@
             "3749"
           ],
           "x-ms-routing-request-id": [
-            "AUSTRALIAEAST:20261113T020233Z:47c42cc5-a950-489f-b617-4b61ded50901"
+            "AUSTRALIAEAST-FDWEB:20261223T083000Z:22095b8c-8105-435f-aae0-ab555ebfde67"
           ],
           "Strict-Transport-Security": [
             "max-age=31536000; includeSubDomains"
@@ -1402,10 +1402,10 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: 38F6306F59C14E1BB0416E1DD0BB69F5 Ref B: SG2AA1040520054 Ref C: 2026-11-13T02:02:33Z"
+            "Ref A: 43D6DE82F8E34312A38EFD3BF9A29078 Ref B: SG2AA1040513036 Ref C: 2026-12-23T08:30:00Z"
           ],
           "Date": [
-            "Fri, 13 Nov 2026 02:02:33 GMT"
+            "Wed, 23 Dec 2026 08:29:59 GMT"
           ]
         },
         "contentHeaders": {
@@ -1416,7 +1416,7 @@
             "-1"
           ]
         },
-        "body": "{\u0022name\u0022:\u0022vmnet-aVMNic\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkInterfaces/vmnet-aVMNic\u0022,\u0022etag\u0022:\u0022W/\\\u00222462e860-24b0-43da-aed3-633e18770567\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u00227650c5ac-311c-482e-a8ed-48dade444c08\u0022,\u0022ipConfigurations\u0022:[{\u0022name\u0022:\u0022ipconfig0\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkInterfaces/vmnet-aVMNic/ipConfigurations/ipconfig0\u0022,\u0022etag\u0022:\u0022W/\\\u00222462e860-24b0-43da-aed3-633e18770567\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkInterfaces/ipConfigurations\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022privateIPAddress\u0022:\u002210.0.0.4\u0022,\u0022privateIPAllocationMethod\u0022:\u0022Dynamic\u0022,\u0022publicIPAddress\u0022:{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/publicIPAddresses/vmnet-aPublicIP\u0022},\u0022subnet\u0022:{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/virtualNetworks/vmnet-a-vnet/subnets/default\u0022},\u0022primary\u0022:true,\u0022privateIPAddressVersion\u0022:\u0022IPv4\u0022}}],\u0022dnsSettings\u0022:{\u0022dnsServers\u0022:[],\u0022appliedDnsServers\u0022:[],\u0022internalDomainNameSuffix\u0022:\u0022fxywzi5pzxsubchn45hxa22sia.px.internal.cloudapp.net\u0022},\u0022macAddress\u0022:\u002200-22-48-10-14-62\u0022,\u0022enableAcceleratedNetworking\u0022:false,\u0022vnetEncryptionSupported\u0022:false,\u0022enableIPForwarding\u0022:false,\u0022disableTcpStateTracking\u0022:false,\u0022networkSecurityGroup\u0022:{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG\u0022},\u0022primary\u0022:true,\u0022virtualMachine\u0022:{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Compute/virtualMachines/vmnet-a\u0022},\u0022hostedWorkloads\u0022:[],\u0022tapConfigurations\u0022:[],\u0022nicType\u0022:\u0022Standard\u0022,\u0022allowPort25Out\u0022:false,\u0022defaultOutboundConnectivityEnabled\u0022:false,\u0022auxiliaryMode\u0022:\u0022None\u0022,\u0022auxiliarySku\u0022:\u0022None\u0022},\u0022type\u0022:\u0022Microsoft.Network/networkInterfaces\u0022,\u0022location\u0022:\u0022australiaeast\u0022,\u0022kind\u0022:\u0022Regular\u0022}"
+        "body": "{\u0022name\u0022:\u0022vmnet-aVMNic\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkInterfaces/vmnet-aVMNic\u0022,\u0022etag\u0022:\u0022W/\\\u0022cf5c1e0e-b940-41f5-b721-7550ae440cba\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u0022cade07d4-ba3b-4d07-ac60-8113e683e6dc\u0022,\u0022ipConfigurations\u0022:[{\u0022name\u0022:\u0022ipconfig0\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkInterfaces/vmnet-aVMNic/ipConfigurations/ipconfig0\u0022,\u0022etag\u0022:\u0022W/\\\u0022cf5c1e0e-b940-41f5-b721-7550ae440cba\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/networkInterfaces/ipConfigurations\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022privateIPAddress\u0022:\u002210.0.0.4\u0022,\u0022privateIPAllocationMethod\u0022:\u0022Dynamic\u0022,\u0022publicIPAddress\u0022:{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/publicIPAddresses/vmnet-aPublicIP\u0022},\u0022subnet\u0022:{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/virtualNetworks/vmnet-a-vnet/subnets/default\u0022},\u0022primary\u0022:true,\u0022privateIPAddressVersion\u0022:\u0022IPv4\u0022}}],\u0022dnsSettings\u0022:{\u0022dnsServers\u0022:[],\u0022appliedDnsServers\u0022:[],\u0022internalDomainNameSuffix\u0022:\u0022orn0jfm4jxvutjx15mlsljx2sf.px.internal.cloudapp.net\u0022},\u0022macAddress\u0022:\u002200-22-48-92-30-BB\u0022,\u0022enableAcceleratedNetworking\u0022:false,\u0022vnetEncryptionSupported\u0022:false,\u0022enableIPForwarding\u0022:false,\u0022disableTcpStateTracking\u0022:false,\u0022networkSecurityGroup\u0022:{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkSecurityGroups/vmnet-aNSG\u0022},\u0022primary\u0022:true,\u0022virtualMachine\u0022:{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Compute/virtualMachines/vmnet-a\u0022},\u0022hostedWorkloads\u0022:[],\u0022tapConfigurations\u0022:[],\u0022nicType\u0022:\u0022Standard\u0022,\u0022allowPort25Out\u0022:false,\u0022defaultOutboundConnectivityEnabled\u0022:false,\u0022auxiliaryMode\u0022:\u0022None\u0022,\u0022auxiliarySku\u0022:\u0022None\u0022},\u0022type\u0022:\u0022Microsoft.Network/networkInterfaces\u0022,\u0022location\u0022:\u0022australiaeast\u0022,\u0022kind\u0022:\u0022Regular\u0022}"
       }
     },
     {
@@ -1425,7 +1425,7 @@
         "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/publicIPAddresses/vmnet-aPublicIP?api-version=2025-05-01",
         "headers": {
           "x-ms-client-request-id": [
-            "00a0f7af-59f7-4fbd-b756-041741d01c4f"
+            "1206d4d2-a276-4be2-a3c2-b3270bb154bb"
           ]
         }
       },
@@ -1439,19 +1439,19 @@
             "no-cache"
           ],
           "ETag": [
-            "W/\u0022fe293433-097e-44a9-8e6a-0437a32e3d39\u0022"
+            "W/\u00224f60b254-c388-447c-9891-504548dd63b4\u0022"
           ],
           "x-ms-request-id": [
-            "1e376868-7f11-4c7d-a84b-afa4f45e9060"
+            "7c0bc50e-b69c-4be2-a244-9aad57ea6d95"
           ],
           "x-ms-throttle-levels": [
-            "operationConcurrencyPct=0.5, subscriptionReadRatePct=0.5, etc"
+            "operationConcurrencyPct=0.5, subscriptionReadRatePct=0.4, etc"
           ],
           "x-ms-correlation-request-id": [
-            "eea8ef00-42a6-458e-ae5a-a091dc1aade4"
+            "5216d5df-c97a-4947-b236-487ae4420e3e"
           ],
           "x-ms-arm-service-request-id": [
-            "dbb396fc-0c3e-4829-afb7-56f9991a616b"
+            "72dc6b6d-f3e0-44f1-ba05-37c427c25ac9"
           ],
           "x-ms-ratelimit-remaining-subscription-reads": [
             "248"
@@ -1460,7 +1460,7 @@
             "3748"
           ],
           "x-ms-routing-request-id": [
-            "AUSTRALIAEAST:20261113T020234Z:eea8ef00-42a6-458e-ae5a-a091dc1aade4"
+            "AUSTRALIAEAST-FDWEB:20261223T083000Z:5216d5df-c97a-4947-b236-487ae4420e3e"
           ],
           "Strict-Transport-Security": [
             "max-age=31536000; includeSubDomains"
@@ -1472,10 +1472,10 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: 016E31D32ADF499FA8A18C41FBE91E2F Ref B: SG2AA1040520054 Ref C: 2026-11-13T02:02:34Z"
+            "Ref A: BE3D16846B834241A40AD83F5B39C9F5 Ref B: SG2AA1040513036 Ref C: 2026-12-23T08:30:00Z"
           ],
           "Date": [
-            "Fri, 13 Nov 2026 02:02:33 GMT"
+            "Wed, 23 Dec 2026 08:29:59 GMT"
           ]
         },
         "contentHeaders": {
@@ -1486,16 +1486,16 @@
             "-1"
           ]
         },
-        "body": "{\u0022name\u0022:\u0022vmnet-aPublicIP\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/publicIPAddresses/vmnet-aPublicIP\u0022,\u0022etag\u0022:\u0022W/\\\u0022fe293433-097e-44a9-8e6a-0437a32e3d39\\\u0022\u0022,\u0022location\u0022:\u0022australiaeast\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u0022a2985876-8e73-46c2-bb43-86e400cb07aa\u0022,\u0022ipAddress\u0022:\u00224.196.233.250\u0022,\u0022publicIPAddressVersion\u0022:\u0022IPv4\u0022,\u0022publicIPAllocationMethod\u0022:\u0022Static\u0022,\u0022idleTimeoutInMinutes\u0022:4,\u0022ipTags\u0022:[],\u0022ipConfiguration\u0022:{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkInterfaces/vmnet-aVMNic/ipConfigurations/ipconfig0\u0022},\u0022ddosSettings\u0022:{\u0022protectionMode\u0022:\u0022VirtualNetworkInherited\u0022}},\u0022type\u0022:\u0022Microsoft.Network/publicIPAddresses\u0022,\u0022sku\u0022:{\u0022name\u0022:\u0022Standard\u0022,\u0022tier\u0022:\u0022Regional\u0022}}"
+        "body": "{\u0022name\u0022:\u0022vmnet-aPublicIP\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/publicIPAddresses/vmnet-aPublicIP\u0022,\u0022etag\u0022:\u0022W/\\\u00224f60b254-c388-447c-9891-504548dd63b4\\\u0022\u0022,\u0022location\u0022:\u0022australiaeast\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u002238bab4f0-f5c7-4fd7-847a-e1b06530e3ca\u0022,\u0022ipAddress\u0022:\u002220.70.189.204\u0022,\u0022publicIPAddressVersion\u0022:\u0022IPv4\u0022,\u0022publicIPAllocationMethod\u0022:\u0022Static\u0022,\u0022idleTimeoutInMinutes\u0022:4,\u0022ipTags\u0022:[],\u0022ipConfiguration\u0022:{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/networkInterfaces/vmnet-aVMNic/ipConfigurations/ipconfig0\u0022},\u0022ddosSettings\u0022:{\u0022protectionMode\u0022:\u0022VirtualNetworkInherited\u0022}},\u0022type\u0022:\u0022Microsoft.Network/publicIPAddresses\u0022,\u0022sku\u0022:{\u0022name\u0022:\u0022Standard\u0022,\u0022tier\u0022:\u0022Regional\u0022}}"
       }
     },
     {
       "request": {
         "method": "GET",
-        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/virtualNetworks/vmnet-a-vnet?api-version=2025-07-01",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/virtualNetworks/vmnet-a-vnet?api-version=2026-05-01",
         "headers": {
           "x-ms-client-request-id": [
-            "ebf5e25a-5c2d-40f7-b465-8fe0dadc5c84"
+            "fdf76582-377b-4854-b1c8-18d250816d3e"
           ]
         }
       },
@@ -1509,25 +1509,25 @@
             "no-cache"
           ],
           "x-ms-request-id": [
-            "893f4deb-8d08-401c-aae6-ebf3c7cc11df"
+            "8a9e5cec-196c-4381-acbe-5bdd67879178"
           ],
           "x-ms-throttle-levels": [
-            "operationConcurrencyPct=2.0, subscriptionReadRatePct=0.5, etc"
+            "operationConcurrencyPct=2.0, subscriptionReadRatePct=0.4, etc"
           ],
           "x-ms-correlation-request-id": [
-            "54fd44ea-2fe7-4c51-9c16-1aa38785441e"
+            "c446a684-f26b-4c7b-86b0-8d549582f326"
           ],
           "x-ms-arm-service-request-id": [
-            "1b828c4f-f848-414b-a53c-6d72e704ad6c"
+            "5ddc70f7-18e4-4f23-a88d-94553e86c414"
           ],
           "x-ms-ratelimit-remaining-subscription-reads": [
-            "248"
+            "249"
           ],
           "x-ms-ratelimit-remaining-subscription-global-reads": [
-            "3748"
+            "3749"
           ],
           "x-ms-routing-request-id": [
-            "AUSTRALIAEAST:20261113T020234Z:54fd44ea-2fe7-4c51-9c16-1aa38785441e"
+            "AUSTRALIAEAST-FDWEB:20261223T083001Z:c446a684-f26b-4c7b-86b0-8d549582f326"
           ],
           "Strict-Transport-Security": [
             "max-age=31536000; includeSubDomains"
@@ -1539,10 +1539,10 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: 3C2FFB6DDFED46D48996A8A1E77672D0 Ref B: SG2AA1040520054 Ref C: 2026-11-13T02:02:34Z"
+            "Ref A: 9011C9E5B92D4B2E9C01821AADBD46DC Ref B: SG2AA1040513036 Ref C: 2026-12-23T08:30:00Z"
           ],
           "Date": [
-            "Fri, 13 Nov 2026 02:02:33 GMT"
+            "Wed, 23 Dec 2026 08:30:00 GMT"
           ]
         },
         "contentHeaders": {
@@ -1553,7 +1553,7 @@
             "-1"
           ]
         },
-        "body": "{\u0022name\u0022:\u0022vmnet-a-vnet\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/virtualNetworks/vmnet-a-vnet\u0022,\u0022etag\u0022:\u0022W/\\\u0022c3197786-5ec4-4d74-a6c5-5c204d40ec81\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks\u0022,\u0022location\u0022:\u0022australiaeast\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u0022a36cf12d-cdef-40e5-88ed-f7cf70739240\u0022,\u0022addressSpace\u0022:{\u0022addressPrefixes\u0022:[\u002210.0.0.0/16\u0022]},\u0022privateEndpointVNetPolicies\u0022:\u0022Disabled\u0022,\u0022subnets\u0022:[{\u0022name\u0022:\u0022default\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/virtualNetworks/vmnet-a-vnet/subnets/default\u0022,\u0022etag\u0022:\u0022W/\\\u0022c3197786-5ec4-4d74-a6c5-5c204d40ec81\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022addressPrefix\u0022:\u002210.0.0.0/24\u0022,\u0022ipConfigurations\u0022:[{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/SCENARIO-VMNET-A-RG/providers/Microsoft.Network/networkInterfaces/VMNET-AVMNIC/ipConfigurations/IPCONFIG0\u0022}],\u0022serviceEndpoints\u0022:[],\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022},\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks/subnets\u0022}],\u0022virtualNetworkPeerings\u0022:[],\u0022enableDdosProtection\u0022:false}}"
+        "body": "{\u0022name\u0022:\u0022vmnet-a-vnet\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/virtualNetworks/vmnet-a-vnet\u0022,\u0022etag\u0022:\u0022W/\\\u0022227c141e-106c-4e90-87d8-9980275b6e9d\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks\u0022,\u0022location\u0022:\u0022australiaeast\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u002295a45b74-4d9e-49eb-a6fb-fb1725a6fc95\u0022,\u0022addressSpace\u0022:{\u0022addressPrefixes\u0022:[\u002210.0.0.0/16\u0022]},\u0022privateEndpointVNetPolicies\u0022:\u0022Disabled\u0022,\u0022subnets\u0022:[{\u0022name\u0022:\u0022default\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vmnet-a-rg/providers/Microsoft.Network/virtualNetworks/vmnet-a-vnet/subnets/default\u0022,\u0022etag\u0022:\u0022W/\\\u0022227c141e-106c-4e90-87d8-9980275b6e9d\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u002273db9161-d800-4bad-b262-ba106745d57f\u0022,\u0022addressPrefix\u0022:\u002210.0.0.0/24\u0022,\u0022ipConfigurations\u0022:[{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/SCENARIO-VMNET-A-RG/providers/Microsoft.Network/networkInterfaces/VMNET-AVMNIC/ipConfigurations/IPCONFIG0\u0022}],\u0022serviceEndpoints\u0022:[],\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022},\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks/subnets\u0022}],\u0022virtualNetworkPeerings\u0022:[],\u0022enableDdosProtection\u0022:false}}"
       }
     }
   ]

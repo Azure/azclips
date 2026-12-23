@@ -7,16 +7,16 @@
     {
       "request": {
         "method": "PUT",
-        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/scenario-vnet-rg?api-version=2025-04-01",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/scenario-vnet-cmdlets-rg?api-version=2025-04-01",
         "headers": {
           "Content-Type": [
             "application/json; charset=utf-8"
           ],
           "x-ms-client-request-id": [
-            "42a3b0bc-3942-44e9-bbc5-7dc40472c17c"
+            "8bb796d2-8609-4a22-98e6-205c75fa0dfa"
           ]
         },
-        "body": "{\u0022id\u0022:\u0022\u0022,\u0022name\u0022:\u0022scenario-vnet-rg\u0022,\u0022type\u0022:\u0022\u0022,\u0022location\u0022:\u0022westus2\u0022,\u0022managedBy\u0022:\u0022\u0022,\u0022tags\u0022:null}"
+        "body": "{\u0022id\u0022:\u0022\u0022,\u0022name\u0022:\u0022scenario-vnet-cmdlets-rg\u0022,\u0022type\u0022:\u0022\u0022,\u0022location\u0022:\u0022westus2\u0022,\u0022managedBy\u0022:\u0022\u0022,\u0022tags\u0022:null}"
       },
       "response": {
         "statusCode": 201,
@@ -34,13 +34,13 @@
             "199"
           ],
           "x-ms-request-id": [
-            "d0d39f57-314c-4353-930f-e7f0ec9f99d1"
+            "c864c1ec-cb33-47db-8891-d6a4ad81d742"
           ],
           "x-ms-correlation-request-id": [
-            "d0d39f57-314c-4353-930f-e7f0ec9f99d1"
+            "c864c1ec-cb33-47db-8891-d6a4ad81d742"
           ],
           "x-ms-routing-request-id": [
-            "SOUTHEASTASIA:20261030T060657Z:d0d39f57-314c-4353-930f-e7f0ec9f99d1"
+            "SOUTHEASTASIA-FDWEB:20261223T081849Z:c864c1ec-cb33-47db-8891-d6a4ad81d742"
           ],
           "Strict-Transport-Security": [
             "max-age=31536000; includeSubDomains"
@@ -52,10 +52,10 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: D5ACC4F83FBB4DD595408E2DB9936A34 Ref B: SG2AA1070301031 Ref C: 2026-10-30T06:06:53Z"
+            "Ref A: DC992B540D0A4070B0F84E7C2ABEBE6C Ref B: SG2AA1070302034 Ref C: 2026-12-23T08:18:46Z"
           ],
           "Date": [
-            "Fri, 30 Oct 2026 06:06:56 GMT"
+            "Wed, 23 Dec 2026 08:18:49 GMT"
           ]
         },
         "contentHeaders": {
@@ -66,19 +66,19 @@
             "-1"
           ]
         },
-        "body": "{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-rg\u0022,\u0022name\u0022:\u0022scenario-vnet-rg\u0022,\u0022type\u0022:\u0022Microsoft.Resources/resourceGroups\u0022,\u0022location\u0022:\u0022westus2\u0022,\u0022managedBy\u0022:\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022}}"
+        "body": "{\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-cmdlets-rg\u0022,\u0022name\u0022:\u0022scenario-vnet-cmdlets-rg\u0022,\u0022type\u0022:\u0022Microsoft.Resources/resourceGroups\u0022,\u0022location\u0022:\u0022westus2\u0022,\u0022managedBy\u0022:\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022}}"
       }
     },
     {
       "request": {
         "method": "PUT",
-        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet?api-version=2025-07-01",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-cmdlets-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet?api-version=2026-05-01",
         "headers": {
           "Content-Type": [
             "application/json; charset=utf-8"
           ],
           "x-ms-client-request-id": [
-            "d38388bf-3c19-4354-809d-00f1649e4783"
+            "e770074d-2bdd-4b31-9bc1-a85f2a37d1f7"
           ]
         },
         "body": "{\u0022location\u0022:\u0022westus2\u0022,\u0022tags\u0022:{\u0022env\u0022:\u0022scenario\u0022},\u0022properties\u0022:{\u0022addressSpace\u0022:{\u0022addressPrefixes\u0022:[\u002210.0.0.0/16\u0022]},\u0022dhcpOptions\u0022:{\u0022dnsServers\u0022:[\u002210.0.0.4\u0022,\u002210.0.0.5\u0022]},\u0022flowTimeoutInMinutes\u0022:10,\u0022subnets\u0022:[{\u0022name\u0022:\u0022web\u0022,\u0022properties\u0022:{\u0022addressPrefix\u0022:\u002210.0.1.0/24\u0022,\u0022addressPrefixes\u0022:[\u002210.0.1.0/24\u0022],\u0022defaultOutboundAccess\u0022:false}},{\u0022name\u0022:\u0022data\u0022,\u0022properties\u0022:{\u0022addressPrefix\u0022:\u002210.0.2.0/24\u0022,\u0022addressPrefixes\u0022:[\u002210.0.2.0/24\u0022],\u0022serviceEndpoints\u0022:[{\u0022service\u0022:\u0022Microsoft.Storage\u0022}]}}]}}"
@@ -96,22 +96,22 @@
             "3"
           ],
           "x-ms-request-id": [
-            "e80777ea-d710-43ae-9619-6ef975239f32"
+            "b46bae06-8ab2-4eb3-a4cb-868074d3df04"
           ],
           "Azure-AsyncOperation": [
-            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/westus2/operations/e80777ea-d710-43ae-9619-6ef975239f32?api-version=2025-07-01\u0026t=639289372181212577\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
+            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/westus2/operations/b46bae06-8ab2-4eb3-a4cb-868074d3df04?api-version=2025-07-01\u0026t=639336107311183006\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
           ],
           "x-ms-throttle-levels": [
             "operationRatePct=0.1, operationConcurrencyPct=0.3, subscriptionWriteRatePct=0.1, etc"
           ],
           "x-ms-correlation-request-id": [
-            "25cd3ed1-3584-4206-a0bd-913b42aee37c"
+            "3bd572c9-9f3f-4f8a-9986-e6608f394ff7"
           ],
           "Azure-AsyncNotification": [
             "Enabled"
           ],
           "x-ms-arm-service-request-id": [
-            "e05e53aa-3487-4c5a-8477-0d2f1c0b7dbf"
+            "32bcd93b-38bb-4cd4-ba07-5494b61c9d12"
           ],
           "x-ms-throttling-version": [
             "v2"
@@ -120,7 +120,7 @@
             "199"
           ],
           "x-ms-routing-request-id": [
-            "WESTUS2:20261030T060658Z:25cd3ed1-3584-4206-a0bd-913b42aee37c"
+            "WESTUS2-FDWEB3:20261223T081851Z:3bd572c9-9f3f-4f8a-9986-e6608f394ff7"
           ],
           "Strict-Transport-Security": [
             "max-age=31536000; includeSubDomains"
@@ -132,10 +132,10 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: 730CFA5394734855832319D56FE6B819 Ref B: SG2AA1070301031 Ref C: 2026-10-30T06:06:57Z"
+            "Ref A: B499EB831B2F48D7BF428884F11D024D Ref B: SG2AA1070302034 Ref C: 2026-12-23T08:18:50Z"
           ],
           "Date": [
-            "Fri, 30 Oct 2026 06:06:57 GMT"
+            "Wed, 23 Dec 2026 08:18:51 GMT"
           ]
         },
         "contentHeaders": {
@@ -146,16 +146,16 @@
             "-1"
           ]
         },
-        "body": "{\u0022name\u0022:\u0022scenario-vnet\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet\u0022,\u0022etag\u0022:\u0022W/\\\u0022789852da-80e2-4760-ad5c-a627b846e366\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks\u0022,\u0022location\u0022:\u0022westus2\u0022,\u0022tags\u0022:{\u0022env\u0022:\u0022scenario\u0022},\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022resourceGuid\u0022:\u00223e6ddd54-3bea-4dc6-a9d7-96aa60e3f9fb\u0022,\u0022addressSpace\u0022:{\u0022addressPrefixes\u0022:[\u002210.0.0.0/16\u0022]},\u0022privateEndpointVNetPolicies\u0022:\u0022Disabled\u0022,\u0022dhcpOptions\u0022:{\u0022dnsServers\u0022:[\u002210.0.0.4\u0022,\u002210.0.0.5\u0022]},\u0022flowTimeoutInMinutes\u0022:10,\u0022subnets\u0022:[{\u0022name\u0022:\u0022web\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet/subnets/web\u0022,\u0022etag\u0022:\u0022W/\\\u0022789852da-80e2-4760-ad5c-a627b846e366\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022addressPrefix\u0022:\u002210.0.1.0/24\u0022,\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022,\u0022defaultOutboundAccess\u0022:false},\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks/subnets\u0022},{\u0022name\u0022:\u0022data\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet/subnets/data\u0022,\u0022etag\u0022:\u0022W/\\\u0022789852da-80e2-4760-ad5c-a627b846e366\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022addressPrefix\u0022:\u002210.0.2.0/24\u0022,\u0022serviceEndpoints\u0022:[{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022service\u0022:\u0022Microsoft.Storage\u0022,\u0022locations\u0022:[\u0022*\u0022]}],\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022,\u0022defaultOutboundAccess\u0022:false},\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks/subnets\u0022}],\u0022virtualNetworkPeerings\u0022:[],\u0022enableDdosProtection\u0022:false}}"
+        "body": "{\u0022name\u0022:\u0022scenario-vnet\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-cmdlets-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet\u0022,\u0022etag\u0022:\u0022W/\\\u0022d6586d6f-ab5d-4094-914c-c83c0a1651b1\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks\u0022,\u0022location\u0022:\u0022westus2\u0022,\u0022tags\u0022:{\u0022env\u0022:\u0022scenario\u0022},\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022resourceGuid\u0022:\u0022d4708d96-fff7-4eff-a988-f73b3fbdacec\u0022,\u0022addressSpace\u0022:{\u0022addressPrefixes\u0022:[\u002210.0.0.0/16\u0022]},\u0022privateEndpointVNetPolicies\u0022:\u0022Disabled\u0022,\u0022dhcpOptions\u0022:{\u0022dnsServers\u0022:[\u002210.0.0.4\u0022,\u002210.0.0.5\u0022]},\u0022flowTimeoutInMinutes\u0022:10,\u0022subnets\u0022:[{\u0022name\u0022:\u0022web\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-cmdlets-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet/subnets/web\u0022,\u0022etag\u0022:\u0022W/\\\u0022d6586d6f-ab5d-4094-914c-c83c0a1651b1\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022resourceGuid\u0022:\u0022066b2cc2-6aa1-4ae3-9de4-e234db0466a6\u0022,\u0022addressPrefix\u0022:\u002210.0.1.0/24\u0022,\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022,\u0022defaultOutboundAccess\u0022:false},\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks/subnets\u0022},{\u0022name\u0022:\u0022data\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-cmdlets-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet/subnets/data\u0022,\u0022etag\u0022:\u0022W/\\\u0022d6586d6f-ab5d-4094-914c-c83c0a1651b1\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022resourceGuid\u0022:\u002202b3de4d-8395-45dd-8329-2ffafca739be\u0022,\u0022addressPrefix\u0022:\u002210.0.2.0/24\u0022,\u0022serviceEndpoints\u0022:[{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022service\u0022:\u0022Microsoft.Storage\u0022,\u0022locations\u0022:[\u0022*\u0022]}],\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022,\u0022defaultOutboundAccess\u0022:false},\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks/subnets\u0022}],\u0022virtualNetworkPeerings\u0022:[],\u0022enableDdosProtection\u0022:false}}"
       }
     },
     {
       "request": {
         "method": "GET",
-        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/westus2/operations/e80777ea-d710-43ae-9619-6ef975239f32?api-version=2025-07-01\u0026t=639289372181212577\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/westus2/operations/b46bae06-8ab2-4eb3-a4cb-868074d3df04?api-version=2025-07-01\u0026t=639336107311183006\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]",
         "headers": {
           "x-ms-client-request-id": [
-            "727fd5a6-bd49-414b-b7f8-a464e84da6ed"
+            "9688431f-5d87-4afd-92db-e22e68e4f0d2"
           ]
         }
       },
@@ -172,16 +172,16 @@
             "10"
           ],
           "x-ms-request-id": [
-            "ba26f146-e3a0-4a1f-91e0-6b04d8709e01"
+            "03f10f76-4ccf-4c57-bb46-2e5dc9689fd6"
           ],
           "x-ms-throttle-levels": [
             "operationConcurrencyPct=0.5, etc"
           ],
           "x-ms-correlation-request-id": [
-            "a8d5a6b7-66bb-4f1e-b770-8833a0dbd881"
+            "edffb6de-8140-4b5a-a2ea-0359ff7cc421"
           ],
           "x-ms-arm-service-request-id": [
-            "353053ae-9a68-4a28-bfdb-465465e15f39"
+            "8fda29d8-9dab-4cfb-b3b3-185482f82479"
           ],
           "x-ms-throttling-version": [
             "v2"
@@ -190,7 +190,7 @@
             "249"
           ],
           "x-ms-routing-request-id": [
-            "SOUTHEASTASIA:20261030T060701Z:a8d5a6b7-66bb-4f1e-b770-8833a0dbd881"
+            "SOUTHEASTASIA-FDWEB2:20261223T081855Z:edffb6de-8140-4b5a-a2ea-0359ff7cc421"
           ],
           "Strict-Transport-Security": [
             "max-age=31536000; includeSubDomains"
@@ -202,10 +202,10 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: C9E89B38BAA54EF0972FEFA4378523B2 Ref B: SG2AA1070301031 Ref C: 2026-10-30T06:07:01Z"
+            "Ref A: 65FD82CF72624829B1FA18EB66F21DFC Ref B: SG2AA1070302034 Ref C: 2026-12-23T08:18:54Z"
           ],
           "Date": [
-            "Fri, 30 Oct 2026 06:07:00 GMT"
+            "Wed, 23 Dec 2026 08:18:55 GMT"
           ]
         },
         "contentHeaders": {
@@ -222,10 +222,10 @@
     {
       "request": {
         "method": "GET",
-        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/westus2/operations/e80777ea-d710-43ae-9619-6ef975239f32?api-version=2025-07-01\u0026t=639289372181212577\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/westus2/operations/b46bae06-8ab2-4eb3-a4cb-868074d3df04?api-version=2025-07-01\u0026t=639336107311183006\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]",
         "headers": {
           "x-ms-client-request-id": [
-            "525de55c-a158-432b-8f35-f39ae55fa902"
+            "50b74ae4-8c5f-44eb-b195-28a62e94e456"
           ]
         }
       },
@@ -239,16 +239,16 @@
             "no-cache"
           ],
           "x-ms-request-id": [
-            "dd74254b-b3ca-45b0-acdd-5ad16ac809f5"
+            "594d945e-82f4-457a-812e-32227935c7b1"
           ],
           "x-ms-throttle-levels": [
             "operationConcurrencyPct=0.5, etc"
           ],
           "x-ms-correlation-request-id": [
-            "d576c389-155f-4553-a664-a74f2ca347fb"
+            "a67bfec9-0af8-4ce2-bac4-7413ad7b89c1"
           ],
           "x-ms-arm-service-request-id": [
-            "ce79f6b5-9313-47b7-bdb2-4dcb2f0b3c5d"
+            "d19981e3-c0c0-4fd8-88de-9601e1927798"
           ],
           "x-ms-throttling-version": [
             "v2"
@@ -257,7 +257,7 @@
             "249"
           ],
           "x-ms-routing-request-id": [
-            "SOUTHEASTASIA:20261030T060711Z:d576c389-155f-4553-a664-a74f2ca347fb"
+            "SOUTHEASTASIA-FDWEB:20261223T081905Z:a67bfec9-0af8-4ce2-bac4-7413ad7b89c1"
           ],
           "Strict-Transport-Security": [
             "max-age=31536000; includeSubDomains"
@@ -269,10 +269,10 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: 03B30CD0CB52467381B94565173B9A86 Ref B: SG2AA1070301031 Ref C: 2026-10-30T06:07:11Z"
+            "Ref A: AF9300FB4A88489ABC9B1375254E9809 Ref B: SG2AA1070302034 Ref C: 2026-12-23T08:19:05Z"
           ],
           "Date": [
-            "Fri, 30 Oct 2026 06:07:10 GMT"
+            "Wed, 23 Dec 2026 08:19:05 GMT"
           ]
         },
         "contentHeaders": {
@@ -289,10 +289,10 @@
     {
       "request": {
         "method": "GET",
-        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet?api-version=2025-07-01",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-cmdlets-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet?api-version=2026-05-01",
         "headers": {
           "x-ms-client-request-id": [
-            "60fee728-e516-4200-91e4-70bfa8618682"
+            "6a9c252f-92f0-4d74-be26-6708f97c1cb8"
           ]
         }
       },
@@ -306,16 +306,16 @@
             "no-cache"
           ],
           "x-ms-request-id": [
-            "1d5f00d9-fd47-4347-b3a1-7da2118dc42f"
+            "992c4e3c-82bf-4457-9b2e-d2dc0db9e7ff"
           ],
           "x-ms-throttle-levels": [
             "operationRatePct=0.2, operationConcurrencyPct=2.0, etc"
           ],
           "x-ms-correlation-request-id": [
-            "f63cf415-202e-4f44-8d33-86fe136185c8"
+            "e4bed533-a38e-4fef-9f0f-1e03816fa0ac"
           ],
           "x-ms-arm-service-request-id": [
-            "774850bd-a264-4ac7-ba55-76690162d7ca"
+            "c10f9b88-e3c2-441e-acdc-94db614161f4"
           ],
           "x-ms-throttling-version": [
             "v2"
@@ -324,7 +324,7 @@
             "249"
           ],
           "x-ms-routing-request-id": [
-            "WESTUS2:20261030T060712Z:f63cf415-202e-4f44-8d33-86fe136185c8"
+            "WESTUS2-FDWEB3:20261223T081906Z:e4bed533-a38e-4fef-9f0f-1e03816fa0ac"
           ],
           "Strict-Transport-Security": [
             "max-age=31536000; includeSubDomains"
@@ -336,10 +336,10 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: A880D6065452496D90A3F79F6FFD8464 Ref B: SG2AA1070301031 Ref C: 2026-10-30T06:07:11Z"
+            "Ref A: 155DA1E1563340E68D3DD2A25B090080 Ref B: SG2AA1070302034 Ref C: 2026-12-23T08:19:05Z"
           ],
           "Date": [
-            "Fri, 30 Oct 2026 06:07:11 GMT"
+            "Wed, 23 Dec 2026 08:19:05 GMT"
           ]
         },
         "contentHeaders": {
@@ -350,16 +350,16 @@
             "-1"
           ]
         },
-        "body": "{\u0022name\u0022:\u0022scenario-vnet\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet\u0022,\u0022etag\u0022:\u0022W/\\\u002205c60ec9-c5f0-4625-92d4-4849330dfead\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks\u0022,\u0022location\u0022:\u0022westus2\u0022,\u0022tags\u0022:{\u0022env\u0022:\u0022scenario\u0022},\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u00223e6ddd54-3bea-4dc6-a9d7-96aa60e3f9fb\u0022,\u0022addressSpace\u0022:{\u0022addressPrefixes\u0022:[\u002210.0.0.0/16\u0022]},\u0022privateEndpointVNetPolicies\u0022:\u0022Disabled\u0022,\u0022dhcpOptions\u0022:{\u0022dnsServers\u0022:[\u002210.0.0.4\u0022,\u002210.0.0.5\u0022]},\u0022flowTimeoutInMinutes\u0022:10,\u0022subnets\u0022:[{\u0022name\u0022:\u0022web\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet/subnets/web\u0022,\u0022etag\u0022:\u0022W/\\\u002205c60ec9-c5f0-4625-92d4-4849330dfead\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022addressPrefix\u0022:\u002210.0.1.0/24\u0022,\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022,\u0022defaultOutboundAccess\u0022:false},\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks/subnets\u0022},{\u0022name\u0022:\u0022data\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet/subnets/data\u0022,\u0022etag\u0022:\u0022W/\\\u002205c60ec9-c5f0-4625-92d4-4849330dfead\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022addressPrefix\u0022:\u002210.0.2.0/24\u0022,\u0022serviceEndpoints\u0022:[{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022service\u0022:\u0022Microsoft.Storage\u0022,\u0022locations\u0022:[\u0022*\u0022]}],\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022,\u0022defaultOutboundAccess\u0022:false},\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks/subnets\u0022}],\u0022virtualNetworkPeerings\u0022:[],\u0022enableDdosProtection\u0022:false}}"
+        "body": "{\u0022name\u0022:\u0022scenario-vnet\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-cmdlets-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet\u0022,\u0022etag\u0022:\u0022W/\\\u0022b411739d-67ff-4726-a8e9-29768dc610d6\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks\u0022,\u0022location\u0022:\u0022westus2\u0022,\u0022tags\u0022:{\u0022env\u0022:\u0022scenario\u0022},\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u0022d4708d96-fff7-4eff-a988-f73b3fbdacec\u0022,\u0022addressSpace\u0022:{\u0022addressPrefixes\u0022:[\u002210.0.0.0/16\u0022]},\u0022privateEndpointVNetPolicies\u0022:\u0022Disabled\u0022,\u0022dhcpOptions\u0022:{\u0022dnsServers\u0022:[\u002210.0.0.4\u0022,\u002210.0.0.5\u0022]},\u0022flowTimeoutInMinutes\u0022:10,\u0022subnets\u0022:[{\u0022name\u0022:\u0022web\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-cmdlets-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet/subnets/web\u0022,\u0022etag\u0022:\u0022W/\\\u0022b411739d-67ff-4726-a8e9-29768dc610d6\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u0022066b2cc2-6aa1-4ae3-9de4-e234db0466a6\u0022,\u0022addressPrefix\u0022:\u002210.0.1.0/24\u0022,\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022,\u0022defaultOutboundAccess\u0022:false},\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks/subnets\u0022},{\u0022name\u0022:\u0022data\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-cmdlets-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet/subnets/data\u0022,\u0022etag\u0022:\u0022W/\\\u0022b411739d-67ff-4726-a8e9-29768dc610d6\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u002202b3de4d-8395-45dd-8329-2ffafca739be\u0022,\u0022addressPrefix\u0022:\u002210.0.2.0/24\u0022,\u0022serviceEndpoints\u0022:[{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022service\u0022:\u0022Microsoft.Storage\u0022,\u0022locations\u0022:[\u0022*\u0022]}],\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022,\u0022defaultOutboundAccess\u0022:false},\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks/subnets\u0022}],\u0022virtualNetworkPeerings\u0022:[],\u0022enableDdosProtection\u0022:false}}"
       }
     },
     {
       "request": {
         "method": "GET",
-        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-rg/providers/Microsoft.Network/virtualNetworks?api-version=2025-07-01",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-cmdlets-rg/providers/Microsoft.Network/virtualNetworks?api-version=2026-05-01",
         "headers": {
           "x-ms-client-request-id": [
-            "9b21fc41-1337-49f6-8304-c4503197ce36"
+            "8f72163a-fad6-4be8-8359-ec10ad2678f8"
           ]
         }
       },
@@ -373,16 +373,16 @@
             "no-cache"
           ],
           "x-ms-original-request-ids": [
-            "d2df5e41-c489-4ec8-83cc-52eb3c149123"
+            "9072a181-651b-4236-a6ae-df546a0eba84"
           ],
           "x-ms-throttle-levels": [
-            "operationConcurrencyPct=0.5, etc"
+            "operationConcurrencyPct=0.5, subscriptionReadRatePct=0.1, etc"
           ],
           "x-ms-correlation-request-id": [
-            "b4dfec9c-bbfd-46e8-9762-6300667537a5"
+            "225000e3-e791-4b20-9428-220be66a46e8"
           ],
           "x-ms-arm-service-request-id": [
-            "a3f027d5-55a9-41ff-b600-4a653c867bdd"
+            "0dd3493b-3103-4267-aa2c-05efe96889f2"
           ],
           "x-ms-throttling-version": [
             "v2"
@@ -391,10 +391,10 @@
             "249"
           ],
           "x-ms-request-id": [
-            "b4dfec9c-bbfd-46e8-9762-6300667537a5"
+            "225000e3-e791-4b20-9428-220be66a46e8"
           ],
           "x-ms-routing-request-id": [
-            "WESTUS2:20261030T060712Z:b4dfec9c-bbfd-46e8-9762-6300667537a5"
+            "WESTUS2-FDWEB2:20261223T081906Z:225000e3-e791-4b20-9428-220be66a46e8"
           ],
           "Strict-Transport-Security": [
             "max-age=31536000; includeSubDomains"
@@ -406,10 +406,10 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: 8811A62E56454A158FD998EBDDA3818C Ref B: SG2AA1070301031 Ref C: 2026-10-30T06:07:12Z"
+            "Ref A: E57EA4CC76A04C91A358E656BBC61DDC Ref B: SG2AA1070302034 Ref C: 2026-12-23T08:19:06Z"
           ],
           "Date": [
-            "Fri, 30 Oct 2026 06:07:11 GMT"
+            "Wed, 23 Dec 2026 08:19:06 GMT"
           ]
         },
         "contentHeaders": {
@@ -420,16 +420,16 @@
             "-1"
           ]
         },
-        "body": "{\u0022value\u0022:[{\u0022name\u0022:\u0022scenario-vnet\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet\u0022,\u0022etag\u0022:\u0022W/\\\u002205c60ec9-c5f0-4625-92d4-4849330dfead\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks\u0022,\u0022location\u0022:\u0022westus2\u0022,\u0022tags\u0022:{\u0022env\u0022:\u0022scenario\u0022},\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u00223e6ddd54-3bea-4dc6-a9d7-96aa60e3f9fb\u0022,\u0022addressSpace\u0022:{\u0022addressPrefixes\u0022:[\u002210.0.0.0/16\u0022]},\u0022privateEndpointVNetPolicies\u0022:\u0022Disabled\u0022,\u0022dhcpOptions\u0022:{\u0022dnsServers\u0022:[\u002210.0.0.4\u0022,\u002210.0.0.5\u0022]},\u0022flowTimeoutInMinutes\u0022:10,\u0022subnets\u0022:[{\u0022name\u0022:\u0022web\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet/subnets/web\u0022,\u0022etag\u0022:\u0022W/\\\u002205c60ec9-c5f0-4625-92d4-4849330dfead\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022addressPrefix\u0022:\u002210.0.1.0/24\u0022,\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022,\u0022defaultOutboundAccess\u0022:false},\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks/subnets\u0022},{\u0022name\u0022:\u0022data\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet/subnets/data\u0022,\u0022etag\u0022:\u0022W/\\\u002205c60ec9-c5f0-4625-92d4-4849330dfead\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022addressPrefix\u0022:\u002210.0.2.0/24\u0022,\u0022serviceEndpoints\u0022:[{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022service\u0022:\u0022Microsoft.Storage\u0022,\u0022locations\u0022:[\u0022*\u0022]}],\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022,\u0022defaultOutboundAccess\u0022:false},\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks/subnets\u0022}],\u0022virtualNetworkPeerings\u0022:[],\u0022enableDdosProtection\u0022:false}}]}"
+        "body": "{\u0022value\u0022:[{\u0022name\u0022:\u0022scenario-vnet\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-cmdlets-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet\u0022,\u0022etag\u0022:\u0022W/\\\u0022b411739d-67ff-4726-a8e9-29768dc610d6\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks\u0022,\u0022location\u0022:\u0022westus2\u0022,\u0022tags\u0022:{\u0022env\u0022:\u0022scenario\u0022},\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u0022d4708d96-fff7-4eff-a988-f73b3fbdacec\u0022,\u0022addressSpace\u0022:{\u0022addressPrefixes\u0022:[\u002210.0.0.0/16\u0022]},\u0022privateEndpointVNetPolicies\u0022:\u0022Disabled\u0022,\u0022dhcpOptions\u0022:{\u0022dnsServers\u0022:[\u002210.0.0.4\u0022,\u002210.0.0.5\u0022]},\u0022flowTimeoutInMinutes\u0022:10,\u0022subnets\u0022:[{\u0022name\u0022:\u0022web\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-cmdlets-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet/subnets/web\u0022,\u0022etag\u0022:\u0022W/\\\u0022b411739d-67ff-4726-a8e9-29768dc610d6\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u0022066b2cc2-6aa1-4ae3-9de4-e234db0466a6\u0022,\u0022addressPrefix\u0022:\u002210.0.1.0/24\u0022,\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022,\u0022defaultOutboundAccess\u0022:false},\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks/subnets\u0022},{\u0022name\u0022:\u0022data\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-cmdlets-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet/subnets/data\u0022,\u0022etag\u0022:\u0022W/\\\u0022b411739d-67ff-4726-a8e9-29768dc610d6\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u002202b3de4d-8395-45dd-8329-2ffafca739be\u0022,\u0022addressPrefix\u0022:\u002210.0.2.0/24\u0022,\u0022serviceEndpoints\u0022:[{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022service\u0022:\u0022Microsoft.Storage\u0022,\u0022locations\u0022:[\u0022*\u0022]}],\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022,\u0022defaultOutboundAccess\u0022:false},\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks/subnets\u0022}],\u0022virtualNetworkPeerings\u0022:[],\u0022enableDdosProtection\u0022:false}}]}"
       }
     },
     {
       "request": {
         "method": "GET",
-        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet?api-version=2025-07-01",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-cmdlets-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet?api-version=2026-05-01",
         "headers": {
           "x-ms-client-request-id": [
-            "b2b592c8-b1e4-4884-8a8b-9a21210af5fb"
+            "8d4e6723-665d-49ef-8cb5-e1c310fe1343"
           ]
         }
       },
@@ -443,25 +443,25 @@
             "no-cache"
           ],
           "x-ms-request-id": [
-            "0440a2e7-cda1-4ada-a9cb-631eb4791f90"
+            "e63feba1-6429-418f-89a0-567ae824a419"
           ],
           "x-ms-throttle-levels": [
-            "operationRatePct=0.2, operationConcurrencyPct=2.0, etc"
+            "operationRatePct=0.2, operationConcurrencyPct=2.0, subscriptionReadRatePct=0.1, etc"
           ],
           "x-ms-correlation-request-id": [
-            "3c3e0f40-c3aa-4567-9ac0-dc37a7fdc87f"
+            "05de423d-381d-40a8-a188-5999893a5b23"
           ],
           "x-ms-arm-service-request-id": [
-            "f6ff25c9-95af-4653-a212-4c778209ed3d"
+            "e39f8ffe-d99e-4028-895f-a0d2ad48af99"
           ],
           "x-ms-throttling-version": [
             "v2"
           ],
           "x-ms-ratelimit-remaining-subscription-reads": [
-            "249"
+            "248"
           ],
           "x-ms-routing-request-id": [
-            "WESTUS2:20261030T060712Z:3c3e0f40-c3aa-4567-9ac0-dc37a7fdc87f"
+            "WESTUS2-FDWEB2:20261223T081906Z:05de423d-381d-40a8-a188-5999893a5b23"
           ],
           "Strict-Transport-Security": [
             "max-age=31536000; includeSubDomains"
@@ -473,10 +473,10 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: 68C1D15BBBFC44B5BFCF20F9DDD82ACD Ref B: SG2AA1070301031 Ref C: 2026-10-30T06:07:12Z"
+            "Ref A: 26AD27C056384C77A250ADA08483D85E Ref B: SG2AA1070302034 Ref C: 2026-12-23T08:19:06Z"
           ],
           "Date": [
-            "Fri, 30 Oct 2026 06:07:12 GMT"
+            "Wed, 23 Dec 2026 08:19:06 GMT"
           ]
         },
         "contentHeaders": {
@@ -487,16 +487,16 @@
             "-1"
           ]
         },
-        "body": "{\u0022name\u0022:\u0022scenario-vnet\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet\u0022,\u0022etag\u0022:\u0022W/\\\u002205c60ec9-c5f0-4625-92d4-4849330dfead\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks\u0022,\u0022location\u0022:\u0022westus2\u0022,\u0022tags\u0022:{\u0022env\u0022:\u0022scenario\u0022},\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u00223e6ddd54-3bea-4dc6-a9d7-96aa60e3f9fb\u0022,\u0022addressSpace\u0022:{\u0022addressPrefixes\u0022:[\u002210.0.0.0/16\u0022]},\u0022privateEndpointVNetPolicies\u0022:\u0022Disabled\u0022,\u0022dhcpOptions\u0022:{\u0022dnsServers\u0022:[\u002210.0.0.4\u0022,\u002210.0.0.5\u0022]},\u0022flowTimeoutInMinutes\u0022:10,\u0022subnets\u0022:[{\u0022name\u0022:\u0022web\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet/subnets/web\u0022,\u0022etag\u0022:\u0022W/\\\u002205c60ec9-c5f0-4625-92d4-4849330dfead\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022addressPrefix\u0022:\u002210.0.1.0/24\u0022,\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022,\u0022defaultOutboundAccess\u0022:false},\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks/subnets\u0022},{\u0022name\u0022:\u0022data\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet/subnets/data\u0022,\u0022etag\u0022:\u0022W/\\\u002205c60ec9-c5f0-4625-92d4-4849330dfead\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022addressPrefix\u0022:\u002210.0.2.0/24\u0022,\u0022serviceEndpoints\u0022:[{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022service\u0022:\u0022Microsoft.Storage\u0022,\u0022locations\u0022:[\u0022*\u0022]}],\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022,\u0022defaultOutboundAccess\u0022:false},\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks/subnets\u0022}],\u0022virtualNetworkPeerings\u0022:[],\u0022enableDdosProtection\u0022:false}}"
+        "body": "{\u0022name\u0022:\u0022scenario-vnet\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-cmdlets-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet\u0022,\u0022etag\u0022:\u0022W/\\\u0022b411739d-67ff-4726-a8e9-29768dc610d6\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks\u0022,\u0022location\u0022:\u0022westus2\u0022,\u0022tags\u0022:{\u0022env\u0022:\u0022scenario\u0022},\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u0022d4708d96-fff7-4eff-a988-f73b3fbdacec\u0022,\u0022addressSpace\u0022:{\u0022addressPrefixes\u0022:[\u002210.0.0.0/16\u0022]},\u0022privateEndpointVNetPolicies\u0022:\u0022Disabled\u0022,\u0022dhcpOptions\u0022:{\u0022dnsServers\u0022:[\u002210.0.0.4\u0022,\u002210.0.0.5\u0022]},\u0022flowTimeoutInMinutes\u0022:10,\u0022subnets\u0022:[{\u0022name\u0022:\u0022web\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-cmdlets-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet/subnets/web\u0022,\u0022etag\u0022:\u0022W/\\\u0022b411739d-67ff-4726-a8e9-29768dc610d6\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u0022066b2cc2-6aa1-4ae3-9de4-e234db0466a6\u0022,\u0022addressPrefix\u0022:\u002210.0.1.0/24\u0022,\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022,\u0022defaultOutboundAccess\u0022:false},\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks/subnets\u0022},{\u0022name\u0022:\u0022data\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-cmdlets-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet/subnets/data\u0022,\u0022etag\u0022:\u0022W/\\\u0022b411739d-67ff-4726-a8e9-29768dc610d6\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u002202b3de4d-8395-45dd-8329-2ffafca739be\u0022,\u0022addressPrefix\u0022:\u002210.0.2.0/24\u0022,\u0022serviceEndpoints\u0022:[{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022service\u0022:\u0022Microsoft.Storage\u0022,\u0022locations\u0022:[\u0022*\u0022]}],\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022,\u0022defaultOutboundAccess\u0022:false},\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks/subnets\u0022}],\u0022virtualNetworkPeerings\u0022:[],\u0022enableDdosProtection\u0022:false}}"
       }
     },
     {
       "request": {
         "method": "DELETE",
-        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet?api-version=2025-07-01",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-cmdlets-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet?api-version=2026-05-01",
         "headers": {
           "x-ms-client-request-id": [
-            "93d6bf90-4aed-4042-83cb-0c2427db9c64"
+            "d85af8bd-56ca-4ff4-9d6c-19eebaf2dbf2"
           ]
         }
       },
@@ -510,28 +510,28 @@
             "no-cache"
           ],
           "Location": [
-            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/westus2/operationResults/sanitized-operation-token?api-version=2025-07-01\u0026t=639289372332946213\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
+            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/westus2/operationResults/sanitized-operation-token?api-version=2025-07-01\u0026t=639336107472251826\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
           ],
           "Retry-After": [
             "10"
           ],
           "x-ms-request-id": [
-            "0e773a0e-992b-49ef-8f70-65492d01d661"
+            "0c01a45b-d2ea-4416-b79f-ee24529c71f1"
           ],
           "Azure-AsyncOperation": [
-            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/westus2/operations/0e773a0e-992b-49ef-8f70-65492d01d661?api-version=2025-07-01\u0026t=639289372332789881\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
+            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/westus2/operations/0c01a45b-d2ea-4416-b79f-ee24529c71f1?api-version=2025-07-01\u0026t=639336107472251826\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
           ],
           "x-ms-throttle-levels": [
             "operationRatePct=0.1, operationConcurrencyPct=0.3, subscriptionWriteRatePct=0.2, etc"
           ],
           "x-ms-correlation-request-id": [
-            "5887f626-4611-4499-b28a-60c30617c6d2"
+            "fc9f1079-cf7b-49e8-80c2-399427aac71b"
           ],
           "Azure-AsyncNotification": [
             "Enabled"
           ],
           "x-ms-arm-service-request-id": [
-            "8dee3ebb-c547-4a8b-a65b-973e881477bc"
+            "33658e63-ba7a-493e-a9ff-a0cb7b7dd62a"
           ],
           "x-ms-throttling-version": [
             "v2"
@@ -540,7 +540,7 @@
             "199"
           ],
           "x-ms-routing-request-id": [
-            "WESTUS2:20261030T060713Z:5887f626-4611-4499-b28a-60c30617c6d2"
+            "WESTUS2-FDWEB2:20261223T081907Z:fc9f1079-cf7b-49e8-80c2-399427aac71b"
           ],
           "Strict-Transport-Security": [
             "max-age=31536000; includeSubDomains"
@@ -552,15 +552,18 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: C252522D65494486A2DACFADBBBA0174 Ref B: SG2AA1070301031 Ref C: 2026-10-30T06:07:13Z"
+            "Ref A: 7185EA9E9C8F403B93511682CECF1D9A Ref B: SG2AA1070302034 Ref C: 2026-12-23T08:19:06Z"
           ],
           "Date": [
-            "Fri, 30 Oct 2026 06:07:12 GMT"
+            "Wed, 23 Dec 2026 08:19:07 GMT"
           ]
         },
         "contentHeaders": {
           "Expires": [
             "-1"
+          ],
+          "Content-Length": [
+            "0"
           ]
         },
         "body": ""
@@ -569,10 +572,10 @@
     {
       "request": {
         "method": "GET",
-        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/westus2/operations/0e773a0e-992b-49ef-8f70-65492d01d661?api-version=2025-07-01\u0026t=639289372332789881\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/westus2/operations/0c01a45b-d2ea-4416-b79f-ee24529c71f1?api-version=2025-07-01\u0026t=639336107472251826\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]",
         "headers": {
           "x-ms-client-request-id": [
-            "361a3001-c96f-4b3f-bca9-9b07aabae31d"
+            "b898c868-14c4-42c3-87c8-aed0932e17aa"
           ]
         }
       },
@@ -586,16 +589,16 @@
             "no-cache"
           ],
           "x-ms-request-id": [
-            "fc753b5a-aebf-45e6-a02a-c496b3326317"
+            "383da0ae-b4f6-4492-983f-062fb6ec8173"
           ],
           "x-ms-throttle-levels": [
             "operationConcurrencyPct=0.5, subscriptionReadRatePct=0.1, etc"
           ],
           "x-ms-correlation-request-id": [
-            "4606136b-f6d7-40b0-b71a-c0a33bf5758c"
+            "69e1bd00-9959-4ed4-b737-5b5ded49946d"
           ],
           "x-ms-arm-service-request-id": [
-            "f05f819c-2520-4c07-85e1-09c8dae44056"
+            "04297c3c-ea81-4239-b695-1b6c3d6b108c"
           ],
           "x-ms-throttling-version": [
             "v2"
@@ -604,7 +607,7 @@
             "249"
           ],
           "x-ms-routing-request-id": [
-            "SOUTHEASTASIA:20261030T060724Z:4606136b-f6d7-40b0-b71a-c0a33bf5758c"
+            "SOUTHEASTASIA-FDWEB:20261223T081917Z:69e1bd00-9959-4ed4-b737-5b5ded49946d"
           ],
           "Strict-Transport-Security": [
             "max-age=31536000; includeSubDomains"
@@ -616,10 +619,10 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: 7080B0A193D546EBA381F8CE7B9BD074 Ref B: SG2AA1070301031 Ref C: 2026-10-30T06:07:23Z"
+            "Ref A: 94BF6D92031A4D4CB3F57F7BE60090DA Ref B: SG2AA1070302034 Ref C: 2026-12-23T08:19:17Z"
           ],
           "Date": [
-            "Fri, 30 Oct 2026 06:07:23 GMT"
+            "Wed, 23 Dec 2026 08:19:17 GMT"
           ]
         },
         "contentHeaders": {
@@ -636,10 +639,10 @@
     {
       "request": {
         "method": "GET",
-        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/westus2/operationResults/sanitized-operation-token?api-version=2025-07-01\u0026t=639289372332946213\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/westus2/operationResults/sanitized-operation-token?api-version=2025-07-01\u0026t=639336107472251826\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]",
         "headers": {
           "x-ms-client-request-id": [
-            "02613b67-4362-4962-a4b9-cd33eef62ec2"
+            "6cbbe45f-9fdc-44a5-af16-db5dce96f028"
           ]
         }
       },
@@ -653,25 +656,25 @@
             "no-cache"
           ],
           "Location": [
-            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/westus2/operationResults/sanitized-operation-token?api-version=2025-07-01\u0026t=639289372467429758\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
+            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/westus2/operationResults/sanitized-operation-token?api-version=2025-07-01\u0026t=639336107586639088\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
           ],
           "x-ms-request-id": [
-            "0e773a0e-992b-49ef-8f70-65492d01d661"
+            "0c01a45b-d2ea-4416-b79f-ee24529c71f1"
           ],
           "Azure-AsyncOperation": [
-            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/westus2/operations/0e773a0e-992b-49ef-8f70-65492d01d661?api-version=2025-07-01\u0026t=639289372467429758\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
+            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/westus2/operations/0c01a45b-d2ea-4416-b79f-ee24529c71f1?api-version=2025-07-01\u0026t=639336107586639088\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
           ],
           "x-ms-throttle-levels": [
             "operationConcurrencyPct=0.5, subscriptionReadRatePct=0.1, etc"
           ],
           "x-ms-correlation-request-id": [
-            "5887f626-4611-4499-b28a-60c30617c6d2"
+            "fc9f1079-cf7b-49e8-80c2-399427aac71b"
           ],
           "Azure-AsyncNotification": [
             "Enabled"
           ],
           "x-ms-arm-service-request-id": [
-            "8dee3ebb-c547-4a8b-a65b-973e881477bc"
+            "33658e63-ba7a-493e-a9ff-a0cb7b7dd62a"
           ],
           "x-ms-throttling-version": [
             "v2"
@@ -680,7 +683,7 @@
             "249"
           ],
           "x-ms-routing-request-id": [
-            "SOUTHEASTASIA:20261030T060726Z:930cb2dc-c015-449a-9a92-c42a7ebd4c5c"
+            "SOUTHEASTASIA-FDWEB:20261223T081918Z:638822e8-ceb5-4464-aa75-2d6b11ee2393"
           ],
           "Strict-Transport-Security": [
             "max-age=31536000; includeSubDomains"
@@ -692,10 +695,10 @@
             "CONFIG_NOCACHE"
           ],
           "X-MSEdge-Ref": [
-            "Ref A: AF3ABFEF48494AC18EF8E23A9AAB27AE Ref B: SG2AA1070301031 Ref C: 2026-10-30T06:07:24Z"
+            "Ref A: 82AA29733628442A841756D09D22DCA6 Ref B: SG2AA1070302034 Ref C: 2026-12-23T08:19:18Z"
           ],
           "Date": [
-            "Fri, 30 Oct 2026 06:07:25 GMT"
+            "Wed, 23 Dec 2026 08:19:18 GMT"
           ]
         },
         "contentHeaders": {
@@ -707,6 +710,503 @@
           ]
         },
         "body": ""
+      }
+    },
+    {
+      "request": {
+        "method": "PUT",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-cmdlets-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet-names?api-version=2026-05-01",
+        "headers": {
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "x-ms-client-request-id": [
+            "14c89459-2620-4655-af38-21784a01c014"
+          ]
+        },
+        "body": "{\u0022location\u0022:\u0022westus2\u0022,\u0022properties\u0022:{\u0022addressSpace\u0022:{\u0022addressPrefixes\u0022:[\u002210.0.0.0/16\u0022]},\u0022subnets\u0022:[{\u0022name\u0022:\u0022web\u0022,\u0022properties\u0022:{\u0022addressPrefix\u0022:\u002210.0.1.0/24\u0022,\u0022addressPrefixes\u0022:[\u002210.0.1.0/24\u0022]}},{\u0022name\u0022:\u0022data\u0022,\u0022properties\u0022:{\u0022addressPrefix\u0022:\u002210.0.2.0/24\u0022,\u0022addressPrefixes\u0022:[\u002210.0.2.0/24\u0022]}}],\u0022encryption\u0022:{\u0022enabled\u0022:true,\u0022enforcement\u0022:\u0022AllowUnencrypted\u0022}}}"
+      },
+      "response": {
+        "statusCode": 201,
+        "headers": {
+          "Cache-Control": [
+            "no-cache"
+          ],
+          "Pragma": [
+            "no-cache"
+          ],
+          "Retry-After": [
+            "3"
+          ],
+          "x-ms-request-id": [
+            "c28f687a-fb0c-4421-b9a4-17c7a3657eab"
+          ],
+          "Azure-AsyncOperation": [
+            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/westus2/operations/c28f687a-fb0c-4421-b9a4-17c7a3657eab?api-version=2025-07-01\u0026t=639336107591631623\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
+          ],
+          "x-ms-throttle-levels": [
+            "operationRatePct=0.2, operationConcurrencyPct=0.3, subscriptionWriteRatePct=0.3, etc"
+          ],
+          "x-ms-correlation-request-id": [
+            "1d2c0358-2dbc-469d-92cd-1bf19d7fcbb3"
+          ],
+          "Azure-AsyncNotification": [
+            "Enabled"
+          ],
+          "x-ms-arm-service-request-id": [
+            "7d50eb34-97ea-4577-b79e-e929fc9cb343"
+          ],
+          "x-ms-throttling-version": [
+            "v2"
+          ],
+          "x-ms-ratelimit-remaining-subscription-writes": [
+            "199"
+          ],
+          "x-ms-routing-request-id": [
+            "WESTUS2-FDWEB2:20261223T081919Z:1d2c0358-2dbc-469d-92cd-1bf19d7fcbb3"
+          ],
+          "Strict-Transport-Security": [
+            "max-age=31536000; includeSubDomains"
+          ],
+          "X-Content-Type-Options": [
+            "nosniff"
+          ],
+          "X-Cache": [
+            "CONFIG_NOCACHE"
+          ],
+          "X-MSEdge-Ref": [
+            "Ref A: E6D1FFE1C4114653BEA3696C256DDF25 Ref B: SG2AA1070302034 Ref C: 2026-12-23T08:19:18Z"
+          ],
+          "Date": [
+            "Wed, 23 Dec 2026 08:19:19 GMT"
+          ]
+        },
+        "contentHeaders": {
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Expires": [
+            "-1"
+          ]
+        },
+        "body": "{\u0022name\u0022:\u0022scenario-vnet-names\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-cmdlets-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet-names\u0022,\u0022etag\u0022:\u0022W/\\\u00221bc66695-b94a-4127-a41f-e90102b134a1\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks\u0022,\u0022location\u0022:\u0022westus2\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022resourceGuid\u0022:\u0022d2f5e288-fa89-4a2b-8919-a28216b8e091\u0022,\u0022addressSpace\u0022:{\u0022addressPrefixes\u0022:[\u002210.0.0.0/16\u0022]},\u0022encryption\u0022:{\u0022enabled\u0022:true,\u0022enforcement\u0022:\u0022AllowUnencrypted\u0022},\u0022privateEndpointVNetPolicies\u0022:\u0022Disabled\u0022,\u0022subnets\u0022:[{\u0022name\u0022:\u0022web\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-cmdlets-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet-names/subnets/web\u0022,\u0022etag\u0022:\u0022W/\\\u00221bc66695-b94a-4127-a41f-e90102b134a1\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022resourceGuid\u0022:\u0022f8cea8e5-2f0e-47d6-9ce5-e240aa6ff3ca\u0022,\u0022addressPrefix\u0022:\u002210.0.1.0/24\u0022,\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022,\u0022defaultOutboundAccess\u0022:false},\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks/subnets\u0022},{\u0022name\u0022:\u0022data\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-cmdlets-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet-names/subnets/data\u0022,\u0022etag\u0022:\u0022W/\\\u00221bc66695-b94a-4127-a41f-e90102b134a1\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Updating\u0022,\u0022resourceGuid\u0022:\u00221820a6ef-224e-40fd-9b69-412062cd7a0c\u0022,\u0022addressPrefix\u0022:\u002210.0.2.0/24\u0022,\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022,\u0022defaultOutboundAccess\u0022:false},\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks/subnets\u0022}],\u0022virtualNetworkPeerings\u0022:[],\u0022enableDdosProtection\u0022:false}}"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/westus2/operations/c28f687a-fb0c-4421-b9a4-17c7a3657eab?api-version=2025-07-01\u0026t=639336107591631623\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]",
+        "headers": {
+          "x-ms-client-request-id": [
+            "444022cd-3304-476b-8e04-4c7e4c0cb571"
+          ]
+        }
+      },
+      "response": {
+        "statusCode": 200,
+        "headers": {
+          "Cache-Control": [
+            "no-cache"
+          ],
+          "Pragma": [
+            "no-cache"
+          ],
+          "x-ms-request-id": [
+            "ef9f2c31-24de-4f4c-bcba-ebc4c4eef6d1"
+          ],
+          "x-ms-throttle-levels": [
+            "operationRatePct=0.1, operationConcurrencyPct=0.5, subscriptionReadRatePct=0.2, etc"
+          ],
+          "x-ms-correlation-request-id": [
+            "0bf724e3-adc5-42a8-ada8-3b980c4c753b"
+          ],
+          "x-ms-arm-service-request-id": [
+            "03852490-c32a-4777-ba30-f4195565d224"
+          ],
+          "x-ms-throttling-version": [
+            "v2"
+          ],
+          "x-ms-ratelimit-remaining-subscription-reads": [
+            "249"
+          ],
+          "x-ms-routing-request-id": [
+            "SOUTHEASTASIA-FDWEB:20261223T081923Z:0bf724e3-adc5-42a8-ada8-3b980c4c753b"
+          ],
+          "Strict-Transport-Security": [
+            "max-age=31536000; includeSubDomains"
+          ],
+          "X-Content-Type-Options": [
+            "nosniff"
+          ],
+          "X-Cache": [
+            "CONFIG_NOCACHE"
+          ],
+          "X-MSEdge-Ref": [
+            "Ref A: 58CCF2E5E1924511B64EFDFEBECB4ED7 Ref B: SG2AA1070302034 Ref C: 2026-12-23T08:19:22Z"
+          ],
+          "Date": [
+            "Wed, 23 Dec 2026 08:19:23 GMT"
+          ]
+        },
+        "contentHeaders": {
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Expires": [
+            "-1"
+          ]
+        },
+        "body": "{\u0022status\u0022:\u0022Succeeded\u0022}"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-cmdlets-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet-names?api-version=2026-05-01",
+        "headers": {
+          "x-ms-client-request-id": [
+            "4a1a69ab-cc7c-4bcc-a7b6-aa7e57ef59ac"
+          ]
+        }
+      },
+      "response": {
+        "statusCode": 200,
+        "headers": {
+          "Cache-Control": [
+            "no-cache"
+          ],
+          "Pragma": [
+            "no-cache"
+          ],
+          "x-ms-request-id": [
+            "46a50ee3-5f00-4d4b-8f5d-ec5ef218731e"
+          ],
+          "x-ms-throttle-levels": [
+            "operationConcurrencyPct=2.0, subscriptionReadRatePct=0.2, etc"
+          ],
+          "x-ms-correlation-request-id": [
+            "8e167f6e-295f-4a68-b7cb-19cb6e34d747"
+          ],
+          "x-ms-arm-service-request-id": [
+            "5852690f-a503-414b-a947-44ed889af55e"
+          ],
+          "x-ms-throttling-version": [
+            "v2"
+          ],
+          "x-ms-ratelimit-remaining-subscription-reads": [
+            "249"
+          ],
+          "x-ms-routing-request-id": [
+            "WESTUS2-FDWEB:20261223T081923Z:8e167f6e-295f-4a68-b7cb-19cb6e34d747"
+          ],
+          "Strict-Transport-Security": [
+            "max-age=31536000; includeSubDomains"
+          ],
+          "X-Content-Type-Options": [
+            "nosniff"
+          ],
+          "X-Cache": [
+            "CONFIG_NOCACHE"
+          ],
+          "X-MSEdge-Ref": [
+            "Ref A: 80EE82911F2441D5BB6E5B92F86F732A Ref B: SG2AA1070302034 Ref C: 2026-12-23T08:19:23Z"
+          ],
+          "Date": [
+            "Wed, 23 Dec 2026 08:19:23 GMT"
+          ]
+        },
+        "contentHeaders": {
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Expires": [
+            "-1"
+          ]
+        },
+        "body": "{\u0022name\u0022:\u0022scenario-vnet-names\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-cmdlets-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet-names\u0022,\u0022etag\u0022:\u0022W/\\\u0022e01f9980-bcf9-423e-a090-c848af298909\\\u0022\u0022,\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks\u0022,\u0022location\u0022:\u0022westus2\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u0022d2f5e288-fa89-4a2b-8919-a28216b8e091\u0022,\u0022addressSpace\u0022:{\u0022addressPrefixes\u0022:[\u002210.0.0.0/16\u0022]},\u0022encryption\u0022:{\u0022enabled\u0022:true,\u0022enforcement\u0022:\u0022AllowUnencrypted\u0022},\u0022privateEndpointVNetPolicies\u0022:\u0022Disabled\u0022,\u0022subnets\u0022:[{\u0022name\u0022:\u0022web\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-cmdlets-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet-names/subnets/web\u0022,\u0022etag\u0022:\u0022W/\\\u0022e01f9980-bcf9-423e-a090-c848af298909\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u0022f8cea8e5-2f0e-47d6-9ce5-e240aa6ff3ca\u0022,\u0022addressPrefix\u0022:\u002210.0.1.0/24\u0022,\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022,\u0022defaultOutboundAccess\u0022:false},\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks/subnets\u0022},{\u0022name\u0022:\u0022data\u0022,\u0022id\u0022:\u0022/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-cmdlets-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet-names/subnets/data\u0022,\u0022etag\u0022:\u0022W/\\\u0022e01f9980-bcf9-423e-a090-c848af298909\\\u0022\u0022,\u0022properties\u0022:{\u0022provisioningState\u0022:\u0022Succeeded\u0022,\u0022resourceGuid\u0022:\u00221820a6ef-224e-40fd-9b69-412062cd7a0c\u0022,\u0022addressPrefix\u0022:\u002210.0.2.0/24\u0022,\u0022delegations\u0022:[],\u0022privateEndpointNetworkPolicies\u0022:\u0022Disabled\u0022,\u0022privateLinkServiceNetworkPolicies\u0022:\u0022Enabled\u0022,\u0022defaultOutboundAccess\u0022:false},\u0022type\u0022:\u0022Microsoft.Network/virtualNetworks/subnets\u0022}],\u0022virtualNetworkPeerings\u0022:[],\u0022enableDdosProtection\u0022:false}}"
+      }
+    },
+    {
+      "request": {
+        "method": "DELETE",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-cmdlets-rg/providers/Microsoft.Network/virtualNetworks/scenario-vnet-names?api-version=2026-05-01",
+        "headers": {
+          "x-ms-client-request-id": [
+            "81900402-9bc8-4dbc-956e-bed04bceab42"
+          ]
+        }
+      },
+      "response": {
+        "statusCode": 202,
+        "headers": {
+          "Cache-Control": [
+            "no-cache"
+          ],
+          "Pragma": [
+            "no-cache"
+          ],
+          "Location": [
+            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/westus2/operationResults/sanitized-operation-token?api-version=2025-07-01\u0026t=639336107642656361\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
+          ],
+          "Retry-After": [
+            "10"
+          ],
+          "x-ms-request-id": [
+            "4423ddcc-3027-4912-8aa7-d3f83c6126dc"
+          ],
+          "Azure-AsyncOperation": [
+            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/westus2/operations/4423ddcc-3027-4912-8aa7-d3f83c6126dc?api-version=2025-07-01\u0026t=639336107642500110\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
+          ],
+          "x-ms-throttle-levels": [
+            "operationRatePct=0.2, operationConcurrencyPct=0.3, subscriptionWriteRatePct=0.4, etc"
+          ],
+          "x-ms-correlation-request-id": [
+            "88ac12a7-8cbb-4201-96bb-98a3fd4cd726"
+          ],
+          "Azure-AsyncNotification": [
+            "Enabled"
+          ],
+          "x-ms-arm-service-request-id": [
+            "5d7b6f8a-d792-46e2-80e6-d72c4db88e78"
+          ],
+          "x-ms-throttling-version": [
+            "v2"
+          ],
+          "x-ms-ratelimit-remaining-subscription-deletes": [
+            "199"
+          ],
+          "x-ms-routing-request-id": [
+            "WESTUS2-FDWEB:20261223T081924Z:88ac12a7-8cbb-4201-96bb-98a3fd4cd726"
+          ],
+          "Strict-Transport-Security": [
+            "max-age=31536000; includeSubDomains"
+          ],
+          "X-Content-Type-Options": [
+            "nosniff"
+          ],
+          "X-Cache": [
+            "CONFIG_NOCACHE"
+          ],
+          "X-MSEdge-Ref": [
+            "Ref A: D462CDF645CA476DAB87882C3156E6D9 Ref B: SG2AA1070302034 Ref C: 2026-12-23T08:19:23Z"
+          ],
+          "Date": [
+            "Wed, 23 Dec 2026 08:19:24 GMT"
+          ]
+        },
+        "contentHeaders": {
+          "Expires": [
+            "-1"
+          ],
+          "Content-Length": [
+            "0"
+          ]
+        },
+        "body": ""
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/westus2/operations/4423ddcc-3027-4912-8aa7-d3f83c6126dc?api-version=2025-07-01\u0026t=639336107642500110\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]",
+        "headers": {
+          "x-ms-client-request-id": [
+            "6a7ad05d-fea0-42e7-9080-5d0a6d638bdb"
+          ]
+        }
+      },
+      "response": {
+        "statusCode": 200,
+        "headers": {
+          "Cache-Control": [
+            "no-cache"
+          ],
+          "Pragma": [
+            "no-cache"
+          ],
+          "x-ms-request-id": [
+            "2850228c-2bd1-422b-9f4b-1cfb6d49b7ea"
+          ],
+          "x-ms-throttle-levels": [
+            "operationConcurrencyPct=0.5, subscriptionReadRatePct=0.2, etc"
+          ],
+          "x-ms-correlation-request-id": [
+            "92d0e7a4-7c5f-4dec-b12e-be2a59d1dfe8"
+          ],
+          "x-ms-arm-service-request-id": [
+            "5122f5c8-862a-4369-835d-161077931ce2"
+          ],
+          "x-ms-throttling-version": [
+            "v2"
+          ],
+          "x-ms-ratelimit-remaining-subscription-reads": [
+            "249"
+          ],
+          "x-ms-routing-request-id": [
+            "SOUTHEASTASIA-FDWEB:20261223T081934Z:92d0e7a4-7c5f-4dec-b12e-be2a59d1dfe8"
+          ],
+          "Strict-Transport-Security": [
+            "max-age=31536000; includeSubDomains"
+          ],
+          "X-Content-Type-Options": [
+            "nosniff"
+          ],
+          "X-Cache": [
+            "CONFIG_NOCACHE"
+          ],
+          "X-MSEdge-Ref": [
+            "Ref A: D553AE5A68AD43E9973AB6ED6BF11640 Ref B: SG2AA1070302034 Ref C: 2026-12-23T08:19:34Z"
+          ],
+          "Date": [
+            "Wed, 23 Dec 2026 08:19:34 GMT"
+          ]
+        },
+        "contentHeaders": {
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Expires": [
+            "-1"
+          ]
+        },
+        "body": "{\u0022status\u0022:\u0022Succeeded\u0022}"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/westus2/operationResults/sanitized-operation-token?api-version=2025-07-01\u0026t=639336107642656361\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]",
+        "headers": {
+          "x-ms-client-request-id": [
+            "0ee40070-c668-497c-995b-36f056fb1996"
+          ]
+        }
+      },
+      "response": {
+        "statusCode": 204,
+        "headers": {
+          "Cache-Control": [
+            "no-cache"
+          ],
+          "Pragma": [
+            "no-cache"
+          ],
+          "Location": [
+            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/westus2/operationResults/sanitized-operation-token?api-version=2025-07-01\u0026t=639336107756387242\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
+          ],
+          "x-ms-request-id": [
+            "4423ddcc-3027-4912-8aa7-d3f83c6126dc"
+          ],
+          "Azure-AsyncOperation": [
+            "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/westus2/operations/4423ddcc-3027-4912-8aa7-d3f83c6126dc?api-version=2025-07-01\u0026t=639336107756387242\u0026c=[redacted]\u0026s=[redacted]\u0026h=[redacted]"
+          ],
+          "x-ms-throttle-levels": [
+            "operationConcurrencyPct=0.5, subscriptionReadRatePct=0.2, etc"
+          ],
+          "x-ms-correlation-request-id": [
+            "88ac12a7-8cbb-4201-96bb-98a3fd4cd726"
+          ],
+          "Azure-AsyncNotification": [
+            "Enabled"
+          ],
+          "x-ms-arm-service-request-id": [
+            "5d7b6f8a-d792-46e2-80e6-d72c4db88e78"
+          ],
+          "x-ms-throttling-version": [
+            "v2"
+          ],
+          "x-ms-ratelimit-remaining-subscription-reads": [
+            "249"
+          ],
+          "x-ms-routing-request-id": [
+            "SOUTHEASTASIA-FDWEB2:20261223T081935Z:1c32ca52-6bc3-4d4c-b4b6-f097fd4a6115"
+          ],
+          "Strict-Transport-Security": [
+            "max-age=31536000; includeSubDomains"
+          ],
+          "X-Content-Type-Options": [
+            "nosniff"
+          ],
+          "X-Cache": [
+            "CONFIG_NOCACHE"
+          ],
+          "X-MSEdge-Ref": [
+            "Ref A: AAED80449D654F359432012B29C50FFD Ref B: SG2AA1070302034 Ref C: 2026-12-23T08:19:35Z"
+          ],
+          "Date": [
+            "Wed, 23 Dec 2026 08:19:35 GMT"
+          ]
+        },
+        "contentHeaders": {
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Expires": [
+            "-1"
+          ]
+        },
+        "body": ""
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "uri": "https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/scenario-vnet-cmdlets-rg/providers/Microsoft.Network/virtualNetworks?api-version=2026-05-01",
+        "headers": {
+          "x-ms-client-request-id": [
+            "9e7a5e89-810b-474a-ac3b-926ff6b5d436"
+          ]
+        }
+      },
+      "response": {
+        "statusCode": 200,
+        "headers": {
+          "Cache-Control": [
+            "no-cache"
+          ],
+          "Pragma": [
+            "no-cache"
+          ],
+          "x-ms-throttling-version": [
+            "v2"
+          ],
+          "x-ms-ratelimit-remaining-subscription-reads": [
+            "249"
+          ],
+          "x-ms-request-id": [
+            "bd346c07-1994-49e9-a763-b9fc8213be91"
+          ],
+          "x-ms-correlation-request-id": [
+            "bd346c07-1994-49e9-a763-b9fc8213be91"
+          ],
+          "x-ms-routing-request-id": [
+            "WESTUS2-FDWEB:20261223T081935Z:bd346c07-1994-49e9-a763-b9fc8213be91"
+          ],
+          "Strict-Transport-Security": [
+            "max-age=31536000; includeSubDomains"
+          ],
+          "X-Content-Type-Options": [
+            "nosniff"
+          ],
+          "X-Cache": [
+            "CONFIG_NOCACHE"
+          ],
+          "X-MSEdge-Ref": [
+            "Ref A: 973007BAC280472DBF21B6EF565ED5C0 Ref B: SG2AA1070302034 Ref C: 2026-12-23T08:19:35Z"
+          ],
+          "Date": [
+            "Wed, 23 Dec 2026 08:19:35 GMT"
+          ]
+        },
+        "contentHeaders": {
+          "Content-Type": [
+            "application/json; charset=utf-8"
+          ],
+          "Expires": [
+            "-1"
+          ]
+        },
+        "body": "{\u0022value\u0022:[]}"
       }
     }
   ]
