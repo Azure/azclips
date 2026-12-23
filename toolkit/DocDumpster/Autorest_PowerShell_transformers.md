@@ -225,6 +225,13 @@ The `tweakModelPlugin()` entry point initializes `ModelState<PwshModel>`, runs
    skipped regardless of traversal order. The schema is marked for downstream
    handling, not removed from the model here.
 
+   **Azclips decision:** handle parameter omission in command generation, not
+   the PS transformer. Keep single-value enums by default; make omission an
+   option. Hidden required inputs must still send their fixed value. Preserve
+   omitted optional inputs, and do not treat open enums as fixed. Keep shared
+   enum schemas; constants in unexpanded bodies also need shared
+   model/serialization support.
+
 ## [`plugin-tweak-model-azure-v2.ts`][azure-source]
 
 Analysis of [`powershell/plugins/plugin-tweak-model-azure-v2.ts`][azure-source].
