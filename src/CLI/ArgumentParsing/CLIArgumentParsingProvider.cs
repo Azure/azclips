@@ -156,7 +156,7 @@ public class CLIArgumentParsingProvider(PropertyParser propertyParser, ILoggingS
         var flattened = FlattenToStrings(source);
         if (flattened.Length == 0)
         {
-            if (targetType == typeof(bool))
+            if ((Nullable.GetUnderlyingType(targetType) ?? targetType) == typeof(bool))
             {
                 return true;
             }

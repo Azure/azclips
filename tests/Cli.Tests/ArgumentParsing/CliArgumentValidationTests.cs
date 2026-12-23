@@ -340,6 +340,20 @@ public class CliArgumentValidationTests
     }
 
     [Fact]
+    public void ParseArguments_BareNullableBooleanFlag_BindsTrue()
+    {
+        var parameters = new Dictionary<string, ParameterMetadata>
+        {
+            ["maybe"] = new("Maybe", "maybe", typeof(bool?), "Maybe.", false, [], []),
+        };
+        var (_, args) = new Core.Cli.Parser.ExtensionParser().Parse(["example", "--maybe"]);
+
+        var parsed = CreateProvider().ParseArguments(args, parameters, null);
+
+        Assert.True(Assert.IsType<bool>(parsed["Maybe"].Item2));
+    }
+
+    [Fact]
     public void ParseArguments_BooleanAlias_LeavesStringParametersUnchanged()
     {
         var (_, args) = new Core.Cli.Parser.ExtensionParser().Parse(["example", "--name", "y"]);
