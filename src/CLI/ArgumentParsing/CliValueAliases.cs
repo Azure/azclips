@@ -12,11 +12,9 @@ internal static class CliValueAliases
 {
     private static readonly Dictionary<Type, IReadOnlyDictionary<string, string>> s_aliasesByType = new()
     {
-        [typeof(bool)] = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["t"] = bool.TrueString, ["yes"] = bool.TrueString, ["y"] = bool.TrueString, ["1"] = bool.TrueString,
-            ["f"] = bool.FalseString, ["no"] = bool.FalseString, ["n"] = bool.FalseString, ["0"] = bool.FalseString,
-        },
+        [typeof(bool)] = Map(
+            (bool.TrueString, ["t", "yes", "y", "1"]),
+            (bool.FalseString, ["f", "no", "n", "0"])),
     };
 
     /// <summary>Returns the canonical spelling for <paramref name="value"/>, or the value unchanged when no alias applies.</summary>
@@ -27,4 +25,9 @@ internal static class CliValueAliases
             ? canonical
             : value;
     }
+
+    private static Dictionary<string, string> Map(params (string Canonical, string[] Aliases)[] groups) =>
+        groups
+            .SelectMany(group => group.Aliases.Select(alias => (alias, group.Canonical)))
+            .ToDictionary(pair => pair.alias, pair => pair.Canonical, StringComparer.OrdinalIgnoreCase);
 }
