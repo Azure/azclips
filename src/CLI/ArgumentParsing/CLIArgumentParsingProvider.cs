@@ -156,13 +156,13 @@ public class CLIArgumentParsingProvider(PropertyParser propertyParser, ILoggingS
         var flattened = FlattenToStrings(source);
         if (flattened.Length == 0)
         {
-            if (targetType == typeof(bool))
+            if ((Nullable.GetUnderlyingType(targetType) ?? targetType) == typeof(bool))
             {
                 return true;
             }
             throw AzclipsErrorException.UsageError($"Parameter '{invocationName}' requires a value.");
         }
-        return propertyParser.ConvertToType(invocationName, flattened[0], targetType);
+        return propertyParser.ConvertToType(invocationName, CliValueAliases.Normalize(flattened[0], targetType), targetType);
     }
 
     // List<List<string>> -> string[] (flattened)

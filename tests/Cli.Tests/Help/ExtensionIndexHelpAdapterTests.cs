@@ -89,7 +89,8 @@ public class ExtensionIndexHelpAdapterTests
 
     [Theory]
     [InlineData(typeof(string), "string", new[] { "Hot", "Cool" }, "Allowed values: Hot, Cool.")]
-    [InlineData(typeof(bool), "boolean", new[] { "yes", "no" }, null)]
+    [InlineData(typeof(bool), "boolean", new[] { "yes", "no" }, "Allowed values: yes, no.")]
+    [InlineData(typeof(bool?), "boolean", new[] { "yes", "no" }, "Allowed values: yes, no.")]
     [InlineData(typeof(int?), "integer", new string[0], null)]
     [InlineData(typeof(string[]), "string[]", new string[0], null)]
     [InlineData(typeof(List<string>), "string[]", new[] { "1", "2" }, "Allowed values: 1, 2.")]
