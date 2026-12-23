@@ -201,6 +201,18 @@ The `tweakModelPlugin()` entry point initializes `ModelState<PwshModel>`, runs
    for downstream generation rather than implementing polymorphic
    serialization here.
 
+   **Verified finding.** These `language.default` annotations have no active
+   reader. Upstream [subtype registration](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/llcsharp/model/model-class.ts#L476-L505)
+   and [JSON dispatch](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/llcsharp/model/model-class-json.ts#L181-L224)
+   read canonical discriminator/parent fields instead.
+
+   **Azclips:** reuse [existing IR](../packages/ir/src/model.ts#L234):
+   `parent`, `discriminatorValue`, `polymorphism.discriminator`/`subtypes`,
+   and property `inheritedFrom`/`overrides`. Resolve the discriminator's
+   `wireName`; the subtype map is authoritative. No PS annotation pass is
+   needed; [shared C# inheritance/polymorphism generation](../packages/generator/src/Generation/Generators/ModelGenerator.cs#L11)
+   is still unimplemented.
+
 - **Identify constants and skippable single-value enums** ([lines 283-352](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-model.ts#L283-L352)) --don't do it by default, provide option "omit single value enum" conifg
 
    Processes operation parameters and object properties. Required members
