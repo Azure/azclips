@@ -22,6 +22,22 @@ jobs:
     environment: bug-bash-identity
 
     steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          global-json-file: global.json
+
+      # build azclips from this branch so the run tests the checked-out code
+      - name: Build azclips
+        run: |
+          dotnet restore azclips.slnx
+          dotnet build azclips.slnx --no-restore --configuration Debug -p:CopilotSkipCliDownload=true
+
       - name: Get GitHub Actions OIDC token
         id: idtoken
         uses: actions/github-script@e69ef5462fd455e02edcaf4dd7708eda96b9eda0 # v7
@@ -29,29 +45,15 @@ jobs:
           result-encoding: string
           script: return await core.getIDToken('api://AzureADTokenExchange')
 
-      # install azcli, isolated (not on PATH)
-      - name: Install azclips (lean) - Linux
+      # use the source-built az, isolated (not on PATH); Resources is built alongside it for `group`
+      - name: Locate azclips CLI - Linux
         if: runner.os == 'Linux'
         shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.AZCLIPS_GH_TOKEN }}
         run: |
-          gh api repos/Azure/azclips/contents/install/azcli-install.sh \
-            -H 'Accept: application/vnd.github.raw' | bash -s -- --package lean
-          echo "AZCLI=$HOME/.local/share/azcli/az" >> "$GITHUB_ENV"
-
-      # lean package has no extensions, add Resources for `group`
-      - name: Install azclips add-on extensions - Linux
-        if: runner.os == 'Linux'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.AZCLIPS_GH_TOKEN }}
-        run: |
-          gh release download --repo Azure/azclips --pattern 'azcli-extensions-*.tar.gz' --dir . --clobber
-          mkdir -p azcli-extensions
-          tar -xzf ./azcli-extensions-*.tar.gz -C azcli-extensions
-          "$AZCLI" extension add --path ./azcli-extensions/azcli.extensions.resources.*.nupkg
-          "$AZCLI" extension list
+          az_path="$GITHUB_WORKSPACE/artifacts/Debug/Core.Cli/az"
+          [[ -x "$az_path" ]] || { echo "::error::Built az executable not found at $az_path."; exit 1; }
+          "$az_path" group list --help > /dev/null
+          echo "AZCLI=$az_path" >> "$GITHUB_ENV"
 
       # federated-token login
       - name: azclips login (OIDC federated token) - Linux
@@ -76,43 +78,24 @@ jobs:
           fi
           echo "OK: found resource group '${{ vars.AZURE_RESOURCE_GROUP }}' via OIDC-logged-in azclips (CLI)."
 
-      # azps bundles everything, no lean/full split. pin exact version so it doesn't
-      # get shadowed by the runner's pre-installed classic Az module.
-      - name: Install azps (PS modules) - Windows
-        if: runner.os == 'Windows'
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ secrets.AZCLIPS_GH_TOKEN }}
-        run: |
-          gh release download --repo Azure/azclips --pattern 'azps-cmdlets-*.tar.gz' --dir . --clobber
-          New-Item -ItemType Directory -Force -Path azps-cmdlets | Out-Null
-          $bundle = Get-ChildItem azps-cmdlets-*.tar.gz | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-          tar -xzf $bundle.FullName -C azps-cmdlets
-          ./azps-cmdlets/InstallModule.ps1
-          $accountsVersion = (Get-ChildItem azps-cmdlets/Az.Accounts.*.nupkg | Select-Object -First 1).BaseName -replace '^Az\.Accounts\.', ''
-          $resourcesVersion = (Get-ChildItem azps-cmdlets/Az.Resources.*.nupkg | Select-Object -First 1).BaseName -replace '^Az\.Resources\.', ''
-          "AZPS_ACCOUNTS_VERSION=$accountsVersion" | Out-File -FilePath $env:GITHUB_ENV -Append
-          "AZPS_RESOURCES_VERSION=$resourcesVersion" | Out-File -FilePath $env:GITHUB_ENV -Append
-
-      # federated-token login (PS)
-      - name: azps login (OIDC federated token) - Windows
+      # source-built modules are named Accounts/Resources, so they can't be confused with the
+      # runner's pre-installed classic Az.* modules. Calls are module-qualified to be explicit.
+      # Login and the assertion share one step so the check doesn't depend on the login
+      # context persisting between PowerShell sessions.
+      - name: azps login (OIDC federated token) and assert - Windows
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          Import-Module Az.Accounts -RequiredVersion $env:AZPS_ACCOUNTS_VERSION -Force
-          Connect-AzAccount -ServicePrincipal `
+          $ErrorActionPreference = 'Stop'
+          $env:PSModulePath = "$env:GITHUB_WORKSPACE/src/PS" + [IO.Path]::PathSeparator + $env:PSModulePath
+          Import-Module "$env:GITHUB_WORKSPACE/src/PS/Accounts/Accounts.psd1" -Force
+          Import-Module "$env:GITHUB_WORKSPACE/src/PS/Resources/Resources.psd1" -Force
+          Accounts\Connect-AzAccount -ServicePrincipal `
             -ClientId "${{ vars.AZURE_CLIENT_ID }}" `
             -FederatedToken "${{ steps.idtoken.outputs.result }}" `
             -TenantId "${{ vars.AZURE_TENANT_ID }}" `
             -SubscriptionId "${{ vars.AZURE_SUBSCRIPTION_ID }}"
-
-      # the actual test (PS)
-      - name: Run Get-AzResourceGroup and assert - Windows
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          Import-Module Az.Resources -RequiredVersion $env:AZPS_RESOURCES_VERSION -Force
-          $rg = Get-AzResourceGroup -Name "${{ vars.AZURE_RESOURCE_GROUP }}" -ErrorAction SilentlyContinue
+          $rg = Resources\Get-AzResourceGroup -Name "${{ vars.AZURE_RESOURCE_GROUP }}" -ErrorAction SilentlyContinue
           if (-not $rg) {
             Write-Host "::error::Resource group '${{ vars.AZURE_RESOURCE_GROUP }}' not found via Get-AzResourceGroup."
             exit 1
