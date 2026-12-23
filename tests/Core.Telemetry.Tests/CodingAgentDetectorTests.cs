@@ -1,6 +1,7 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
+using Core.Telemetry.Instrumentation;
 using Xunit;
 
 namespace Core.Telemetry.Tests;

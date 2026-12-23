@@ -1,6 +1,7 @@
 using Core.Abstractions;
 using Core.DependencyInjection;
-using Core.Telemetry;
+using Core.Telemetry.Buffering;
+using Core.Telemetry.Export;
 using Core.Tui.Azure;
 using Core.Tui.Rendering;
 using Core.Tui.Services;

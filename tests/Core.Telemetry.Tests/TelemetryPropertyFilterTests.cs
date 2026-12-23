@@ -6,6 +6,7 @@
 
 using System.Reflection;
 using Core.Abstractions;
+using Core.Telemetry.Policy;
 
 namespace Core.Telemetry.Tests;
 

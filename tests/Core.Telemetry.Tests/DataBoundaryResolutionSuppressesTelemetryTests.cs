@@ -2,6 +2,7 @@
 // Licensed under the MIT License.
 
 using System.Diagnostics;
+using Core.Telemetry.Routing;
 using OpenTelemetry;
 using OpenTelemetry.Trace;
 using Xunit;

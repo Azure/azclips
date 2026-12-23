@@ -10,7 +10,7 @@ using Core.Cli;
 using Core.Cli.Parser;
 using Core.Engine;
 using Core.Runtime;
-using Core.Telemetry;
+using Core.Telemetry.Routing;
 using Moq;
 
 namespace Cli.Tests.Commands;

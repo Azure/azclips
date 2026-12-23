@@ -5,6 +5,8 @@ using System.Diagnostics;
 using System.Text.Json;
 using Core.Abstractions;
 using Core.AssemblyLoading;
+using Core.Telemetry.Buffering;
+using Core.Telemetry.Policy;
 using Tests.Common.Utilities;
 
 namespace Core.Telemetry.Tests;

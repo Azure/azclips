@@ -6,6 +6,11 @@
 
 using System.Diagnostics;
 using Core.Abstractions;
+using Core.Telemetry.Buffering;
+using Core.Telemetry.Export;
+using Core.Telemetry.Instrumentation;
+using Core.Telemetry.Policy;
+using Core.Telemetry.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using OpenTelemetry;
 

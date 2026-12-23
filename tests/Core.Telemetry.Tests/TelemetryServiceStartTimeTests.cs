@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Globalization;
 using Core.Abstractions;
 using Core.AssemblyLoading;
+using Core.Telemetry.Instrumentation;
 using OpenTelemetry;
 using OpenTelemetry.Trace;
 

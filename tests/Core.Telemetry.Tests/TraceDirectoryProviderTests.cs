@@ -3,6 +3,8 @@
 
 using Core.Abstractions;
 using Core.Runtime.Persistence;
+using Core.Telemetry.Buffering;
+using Core.Telemetry.Export;
 using Microsoft.Extensions.DependencyInjection;
 using OpenTelemetry;
 using OpenTelemetry.Trace;

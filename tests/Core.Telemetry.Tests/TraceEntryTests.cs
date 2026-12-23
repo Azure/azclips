@@ -2,6 +2,7 @@
 // Licensed under the MIT License.
 
 using System.Text.Json;
+using Core.Telemetry.Buffering;
 
 namespace Core.Telemetry.Tests;
 

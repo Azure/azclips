@@ -1,6 +1,8 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
+using Core.Telemetry.Routing;
+
 namespace Core.Telemetry.Tests;
 
 public class DataBoundaryRoutingTests

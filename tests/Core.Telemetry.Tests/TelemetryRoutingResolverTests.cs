@@ -2,6 +2,7 @@
 // Licensed under the MIT License.
 
 using Core.Abstractions;
+using Core.Telemetry.Routing;
 using Tests.Common.Stubs;
 
 namespace Core.Telemetry.Tests;

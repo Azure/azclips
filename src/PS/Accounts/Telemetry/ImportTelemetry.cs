@@ -4,7 +4,8 @@
 using System.Diagnostics;
 using Core.Abstractions;
 using Core.DependencyInjection;
-using Core.Telemetry;
+using Core.Telemetry.Instrumentation;
+using Core.Telemetry.Routing;
 
 namespace Microsoft.Azure.Azclips.Cmdlets.Accounts.Telemetry;
 

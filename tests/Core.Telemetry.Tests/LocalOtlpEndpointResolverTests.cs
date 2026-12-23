@@ -2,6 +2,7 @@
 // Licensed under the MIT License.
 
 using System;
+using Core.Telemetry.Export;
 
 namespace Core.Telemetry.Tests;
 

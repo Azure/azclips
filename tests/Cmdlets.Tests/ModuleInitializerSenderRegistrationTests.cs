@@ -2,7 +2,7 @@
 // Licensed under the MIT License.
 
 using Core.DependencyInjection;
-using Core.Telemetry;
+using Core.Telemetry.Export;
 using Microsoft.Azure.Azclips.Cmdlets.Accounts;
 using Microsoft.Extensions.DependencyInjection;
 using OpenTelemetry.Trace;

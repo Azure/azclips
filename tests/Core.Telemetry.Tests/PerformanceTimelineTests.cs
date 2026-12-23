@@ -3,6 +3,7 @@
 
 using System.Diagnostics;
 using Core.Abstractions;
+using Core.Telemetry.Instrumentation;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Core.Telemetry.Tests;

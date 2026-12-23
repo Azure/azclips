@@ -4,6 +4,7 @@
 using System.Diagnostics;
 using Core.Abstractions;
 using Core.AssemblyLoading;
+using Core.Telemetry.Instrumentation;
 using Moq;
 using OpenTelemetry;
 using OpenTelemetry.Trace;

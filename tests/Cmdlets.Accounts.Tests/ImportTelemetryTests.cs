@@ -3,7 +3,7 @@
 
 using System.Diagnostics;
 using Core.Abstractions;
-using Core.Telemetry;
+using Core.Telemetry.Instrumentation;
 using Microsoft.Azure.Azclips.Cmdlets.Accounts.Telemetry;
 using Microsoft.Extensions.Time.Testing;
 

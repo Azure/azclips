@@ -6,7 +6,6 @@ using System.Net;
 using Core.Abstractions;
 using Core.Agent.Telemetry;
 using Core.Agent.Tools.Resource.Cache;
-using Core.Telemetry;
 using Microsoft.Extensions.Time.Testing;
 using Tests.Common.Stubs;
 using Tests.Common.Utilities;

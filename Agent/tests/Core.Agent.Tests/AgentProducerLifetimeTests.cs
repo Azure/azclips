@@ -4,7 +4,7 @@
 using System.Diagnostics;
 using Core.Abstractions;
 using Core.Agent.Telemetry;
-using Core.Telemetry;
+using Core.Telemetry.Buffering;
 using Microsoft.Extensions.Time.Testing;
 using Tests.Common.Utilities;
 

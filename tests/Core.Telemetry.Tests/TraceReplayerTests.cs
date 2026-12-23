@@ -4,6 +4,8 @@
 using System.Diagnostics;
 using System.Text.Json;
 using Core.Abstractions;
+using Core.Telemetry.Buffering;
+using Core.Telemetry.Export;
 using OpenTelemetry;
 using OpenTelemetry.Trace;
 using Tests.Common.Utilities;

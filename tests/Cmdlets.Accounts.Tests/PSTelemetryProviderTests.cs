@@ -3,7 +3,9 @@
 
 using System.Diagnostics;
 using Core.Abstractions;
-using Core.Telemetry;
+using Core.Telemetry.Export;
+using Core.Telemetry.Instrumentation;
+using Core.Telemetry.Policy;
 using Microsoft.Azure.Azclips.Cmdlets.Accounts.Telemetry;
 using Moq;
 using OpenTelemetry;

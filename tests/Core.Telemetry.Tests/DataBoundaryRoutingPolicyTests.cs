@@ -2,6 +2,8 @@
 // Licensed under the MIT License.
 
 using Core.Abstractions;
+using Core.Telemetry.Export;
+using Core.Telemetry.Routing;
 
 namespace Core.Telemetry.Tests;
 

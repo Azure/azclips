@@ -2,6 +2,8 @@
 // Licensed under the MIT License.
 
 using System.Text;
+using Core.Telemetry.Buffering;
+using Core.Telemetry.Export;
 
 namespace Core.Telemetry.Tests;
 

@@ -1,6 +1,8 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
+using Core.Telemetry.Buffering;
+
 namespace Core.Telemetry.Tests;
 
 public class TraceFileFormatTests

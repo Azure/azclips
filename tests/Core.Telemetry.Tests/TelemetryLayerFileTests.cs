@@ -3,6 +3,8 @@
 
 using System.Diagnostics;
 using Core.Abstractions;
+using Core.Telemetry.Buffering;
+using Core.Telemetry.Policy;
 using static Core.Telemetry.Tests.TelemetryLayerTestEnvironment;
 
 namespace Core.Telemetry.Tests;

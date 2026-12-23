@@ -16,7 +16,10 @@ using Core.Configuration.Options;
 using Core.Extensions;
 using Core.Runtime;
 using Core.Runtime.Recovery;
-using Core.Telemetry;
+using Core.Telemetry.Buffering;
+using Core.Telemetry.Export;
+using Core.Telemetry.Instrumentation;
+using Core.Telemetry.Routing;
 using Core.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection;
 

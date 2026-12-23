@@ -1,6 +1,7 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
+using Core.Telemetry.Buffering;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Core.Telemetry.Tests;

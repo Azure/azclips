@@ -28,7 +28,7 @@ public class AgentStartupBoundaryTests
         var context = new TelemetryInvocationContext(Guid.NewGuid().ToString("N"), true,
             UploadRegion: UploadRegion.ROW);
         using var root = new System.Diagnostics.Activity("recovery").Start();
-        Core.Telemetry.RecoveryTelemetry.TagRecoveryContext(root, context);
+        Core.Telemetry.Instrumentation.RecoveryTelemetry.TagRecoveryContext(root, context);
 
         var startup = await AgentStartupBoundary.ResolveAsync(
             Options(), auth, profiles, handedOverBoundary: null,

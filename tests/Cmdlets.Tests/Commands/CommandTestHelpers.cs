@@ -13,7 +13,7 @@ using Core.ArgumentParsing;
 using Core.DependencyInjection;
 using Core.Engine;
 using Core.Runtime;
-using Core.Telemetry;
+using Core.Telemetry.Routing;
 using Microsoft.Azure.Azclips.Cmdlets.Accounts;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;

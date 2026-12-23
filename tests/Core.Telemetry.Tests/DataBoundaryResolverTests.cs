@@ -6,6 +6,8 @@ using System.Text.Json;
 using Core.Abstractions;
 using Core.Runtime;
 using Core.Runtime.Persistence;
+using Core.Telemetry.Export;
+using Core.Telemetry.Routing;
 using Tests.Common.Stubs;
 
 namespace Core.Telemetry.Tests;

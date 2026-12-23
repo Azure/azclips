@@ -4,6 +4,9 @@
 using System.Diagnostics;
 using System.Text.Json;
 using Core.Abstractions;
+using Core.Telemetry.Buffering;
+using Core.Telemetry.Export;
+using Core.Telemetry.Policy;
 using OpenTelemetry;
 using static Core.Telemetry.Tests.TelemetryLayerTestEnvironment;
 

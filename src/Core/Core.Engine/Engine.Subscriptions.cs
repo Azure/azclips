@@ -3,7 +3,6 @@
 
 using Core.Abstractions;
 using Core.Abstractions.Runtime;
-using Core.Telemetry;
 using Core.Runtime;
 using System.Diagnostics;
 using Microsoft.Azure.Azclips.ExtensionRuntime;

@@ -3,6 +3,9 @@
 
 using System.Diagnostics;
 using Core.Abstractions;
+using Core.Telemetry.Buffering;
+using Core.Telemetry.Export;
+using Core.Telemetry.Instrumentation;
 using OpenTelemetry;
 using OpenTelemetry.Trace;
 using Tests.Common.Utilities;
