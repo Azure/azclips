@@ -262,6 +262,14 @@ mentioned as a TODO, not implemented.
   Explicit pageable metadata takes precedence and bypasses response-shape
   inference for that operation.
 
+  **Verified finding / Azclips decision.** [Shared IR](../packages/ir/src/operation.ts#L348)
+  already records items and continuation; shared generation/runtime handle
+  paging and items-only output. No PS paging transform is needed: the
+  [PS output adapter](../../src/PS/Common/CmdletOutputStreamsFactory.cs#L30)
+  already supports item enumeration. Next-link execution currently uses GET.
+  Other paging gaps are shared work; legacy output differences remain
+  command-specific.
+
 - **Infer collection unwrapping from response shapes** ([lines 43-103](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-model-azure-v2.ts#L43-L103))
 
   Without `x-ms-pageable`, examines response body schemas. A direct array
