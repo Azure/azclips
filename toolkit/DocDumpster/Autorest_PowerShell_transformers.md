@@ -304,6 +304,13 @@ mentioned as a TODO, not implemented.
   defaults into existing options. These fields describe generator/runtime
   behavior; this pass does not start a job or execute a polling loop.
 
+  **Azclips decision:** reuse [existing LRO metadata](../packages/ir/src/operation.ts#L418)
+  in `operation.semantics.longRunning` and `command.steps[].longRunning`.
+  PS generation can derive `-AsJob` and `-NoWait` for supported LRO commands
+  and parameter sets. No separate `asjob`/`nowait` IR flags or PS annotation
+  pass are needed. Shared no-wait execution and the PS job adapter still
+  need implementation.
+
 - **Normalize the exposed response list for long-running operations**
   ([lines 116-130](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-model-azure-v2.ts#L116-L130))
 
