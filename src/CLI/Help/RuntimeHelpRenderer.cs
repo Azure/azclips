@@ -324,10 +324,7 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
             lines.Add($"--{parameter.Name}{aliases}{valueType}{required}:");
             lines.Add(parameter.Description);
 
-            // Boolean metadata can contain legacy spellings that the CLI parser does not accept.
-            if (parameter.AllowedValues.Length > 0
-                && parameter.ParameterType != typeof(bool)
-                && parameter.ParameterType != typeof(bool?))
+            if (parameter.AllowedValues.Length > 0)
             {
                 lines.Add($"Allowed values: {string.Join(", ", parameter.AllowedValues)}.");
             }

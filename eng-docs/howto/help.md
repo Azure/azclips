@@ -74,11 +74,11 @@ Command arguments show their input type beside the option name, for example
 `--name (string) [Required]:`. Collections include the element type, such as
 `string[]`; nested collections add another `[]` for each level, such as
 `string[][]`. See the argument description for input syntax. Help lists
-choices from command metadata when available, except for boolean options,
-which use the CLI's boolean syntax. For explicit values of scalar boolean
-parameters, `true`, `t`, `yes`, `y`, and `1` mean true; `false`, `f`, `no`, `n`,
-and `0` mean false. The spellings are case-insensitive. A bare boolean switch
-still means true.
+choices from command metadata when available. Boolean aliases are handled by
+the CLI rather than listed in the extension's metadata. For explicit values
+of scalar boolean parameters, `true`, `t`, `yes`, `y`, and `1` mean true;
+`false`, `f`, `no`, `n`, and `0` mean false. The spellings are case-insensitive.
+A bare boolean switch still means true.
 
 | Resolved topic | Applicable selectors |
 | --- | --- |
