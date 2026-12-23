@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797983607227,
+  "lastUpdate": 1797988602445,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips Resources CLI Benchmarks": [
@@ -12854,6 +12854,48 @@ window.BENCHMARK_DATA = {
             "range": "± 336002.9842339154"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "xumi@microsoft.com",
+            "name": "xuming-ms",
+            "username": "xuming-ms"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "403cb9eaea09de62b500effa34b6ed92d9f4c027",
+          "message": "{Telemetry} Detect coding-agent invocations in CLI and PowerShell (#1617)\n\n**Related command**\n\nAll CLI and PowerShell commands (process-wide telemetry classification,\nnot command-specific).\n\n**Description**\n\nAdds `CodingAgentDetector` (shared `Core.Telemetry`), which checks known\ncoding-agent\nenvironment markers (Copilot CLI, Claude, Cursor, Codex, etc.) and emits\nthe result as a\n`codingAgent` tag on telemetry spans. Both `CLITelemetryProvider` and\n`PSTelemetryProvider`\nset this tag, so CLI and PowerShell invocations are classified the same\nway.\n\nAddresses Azure/CLIPS#1123.\n\n**Testing Guide**\n\n- `dotnet test tests/Core.Telemetry.Tests/Core.Telemetry.Tests.csproj\n--filter \"FullyQualifiedName~CodingAgentDetectorTests\"`\n- `dotnet test tests/Cli.Tests/Cli.Tests.csproj --filter\n\"FullyQualifiedName~CliTelemetryProviderTests\"`\n- `dotnet test\ntests/Cmdlets.Accounts.Tests/Cmdlets.Accounts.Tests.csproj --filter\n\"FullyQualifiedName~PSTelemetryProviderTests\"`\n\nVerified against production telemetry. Run this in\n`azclipsbronzedfrow.westus` → `AzCLIPS`:\n\n```kql\nRawClientTelemetry\n| where ext_ingest_time >= ago(1d)\n| extend data = parse_json(original_message).data\n| extend product = tostring(data.productName),\n         codingAgent = tostring(data.codingAgent)\n| where product in (\"CLI\", \"PowerShell\")\n| extend agentState = case(\n    isempty(codingAgent), \"Unknown (old or missing data)\",\n    codingAgent == \"none\", \"No agent detected\",\n    \"Agent detected\")\n| summarize spans = count() by product, agentState, codingAgent\n| order by product asc, agentState asc, spans desc\n```\n\nI verified it returns all three states (Agent set, Agent not set,\nhistory data) for both CLI and PowerShell.\n\n\n![Kusto query confirming codingAgent states for CLI and\nPowerShell](https://github.com/user-attachments/assets/060ace86-d8c5-4c25-93da-a05408562e96)\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-22T23:16:26Z",
+          "tree_id": "ecbe7a7cbe4c7d558d72eeecd4ae1b69ec115f6f",
+          "url": "https://github.com/Azure/azclips/commit/403cb9eaea09de62b500effa34b6ed92d9f4c027"
+        },
+        "date": 1797988602445,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.CLI.ResourceGroupBenchmarks.ListResourceGroups",
+            "value": 5409557.041011475,
+            "unit": "ns",
+            "range": "± 220093.36677846315"
+          },
+          {
+            "name": "Benchmark.CLI.ResourceGroupBenchmarks.CreateResourceGroup",
+            "value": 5020508.844270944,
+            "unit": "ns",
+            "range": "± 191796.17541508417"
+          },
+          {
+            "name": "Benchmark.CLI.ResourceGroupBenchmarks.GetResourceGroup",
+            "value": 4980682.445381787,
+            "unit": "ns",
+            "range": "± 171337.4902606511"
+          }
+        ]
       }
     ],
     "Azclips Compute CLI Benchmarks": [
@@ -21130,6 +21172,48 @@ window.BENCHMARK_DATA = {
             "range": "± 301293.57509975194"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "xumi@microsoft.com",
+            "name": "xuming-ms",
+            "username": "xuming-ms"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "403cb9eaea09de62b500effa34b6ed92d9f4c027",
+          "message": "{Telemetry} Detect coding-agent invocations in CLI and PowerShell (#1617)\n\n**Related command**\n\nAll CLI and PowerShell commands (process-wide telemetry classification,\nnot command-specific).\n\n**Description**\n\nAdds `CodingAgentDetector` (shared `Core.Telemetry`), which checks known\ncoding-agent\nenvironment markers (Copilot CLI, Claude, Cursor, Codex, etc.) and emits\nthe result as a\n`codingAgent` tag on telemetry spans. Both `CLITelemetryProvider` and\n`PSTelemetryProvider`\nset this tag, so CLI and PowerShell invocations are classified the same\nway.\n\nAddresses Azure/CLIPS#1123.\n\n**Testing Guide**\n\n- `dotnet test tests/Core.Telemetry.Tests/Core.Telemetry.Tests.csproj\n--filter \"FullyQualifiedName~CodingAgentDetectorTests\"`\n- `dotnet test tests/Cli.Tests/Cli.Tests.csproj --filter\n\"FullyQualifiedName~CliTelemetryProviderTests\"`\n- `dotnet test\ntests/Cmdlets.Accounts.Tests/Cmdlets.Accounts.Tests.csproj --filter\n\"FullyQualifiedName~PSTelemetryProviderTests\"`\n\nVerified against production telemetry. Run this in\n`azclipsbronzedfrow.westus` → `AzCLIPS`:\n\n```kql\nRawClientTelemetry\n| where ext_ingest_time >= ago(1d)\n| extend data = parse_json(original_message).data\n| extend product = tostring(data.productName),\n         codingAgent = tostring(data.codingAgent)\n| where product in (\"CLI\", \"PowerShell\")\n| extend agentState = case(\n    isempty(codingAgent), \"Unknown (old or missing data)\",\n    codingAgent == \"none\", \"No agent detected\",\n    \"Agent detected\")\n| summarize spans = count() by product, agentState, codingAgent\n| order by product asc, agentState asc, spans desc\n```\n\nI verified it returns all three states (Agent set, Agent not set,\nhistory data) for both CLI and PowerShell.\n\n\n![Kusto query confirming codingAgent states for CLI and\nPowerShell](https://github.com/user-attachments/assets/060ace86-d8c5-4c25-93da-a05408562e96)\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-22T23:16:26Z",
+          "tree_id": "ecbe7a7cbe4c7d558d72eeecd4ae1b69ec115f6f",
+          "url": "https://github.com/Azure/azclips/commit/403cb9eaea09de62b500effa34b6ed92d9f4c027"
+        },
+        "date": 1797988602445,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.CLI.VirtualMachineBenchmarks.ListVirtualMachines",
+            "value": 9159335.35302714,
+            "unit": "ns",
+            "range": "± 383209.7783663918"
+          },
+          {
+            "name": "Benchmark.CLI.VirtualMachineBenchmarks.CreateVirtualMachine",
+            "value": 14492857.203046745,
+            "unit": "ns",
+            "range": "± 718065.7698373366"
+          },
+          {
+            "name": "Benchmark.CLI.VirtualMachineBenchmarks.GetVirtualMachine",
+            "value": 8620164.488759367,
+            "unit": "ns",
+            "range": "± 354709.3472461011"
+          }
+        ]
       }
     ],
     "Azclips Managedserviceidentity CLI Benchmarks": [
@@ -28722,6 +28806,90 @@ window.BENCHMARK_DATA = {
             "range": "± 173464.12409236774"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "xumi@microsoft.com",
+            "name": "xuming-ms",
+            "username": "xuming-ms"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "403cb9eaea09de62b500effa34b6ed92d9f4c027",
+          "message": "{Telemetry} Detect coding-agent invocations in CLI and PowerShell (#1617)\n\n**Related command**\n\nAll CLI and PowerShell commands (process-wide telemetry classification,\nnot command-specific).\n\n**Description**\n\nAdds `CodingAgentDetector` (shared `Core.Telemetry`), which checks known\ncoding-agent\nenvironment markers (Copilot CLI, Claude, Cursor, Codex, etc.) and emits\nthe result as a\n`codingAgent` tag on telemetry spans. Both `CLITelemetryProvider` and\n`PSTelemetryProvider`\nset this tag, so CLI and PowerShell invocations are classified the same\nway.\n\nAddresses Azure/CLIPS#1123.\n\n**Testing Guide**\n\n- `dotnet test tests/Core.Telemetry.Tests/Core.Telemetry.Tests.csproj\n--filter \"FullyQualifiedName~CodingAgentDetectorTests\"`\n- `dotnet test tests/Cli.Tests/Cli.Tests.csproj --filter\n\"FullyQualifiedName~CliTelemetryProviderTests\"`\n- `dotnet test\ntests/Cmdlets.Accounts.Tests/Cmdlets.Accounts.Tests.csproj --filter\n\"FullyQualifiedName~PSTelemetryProviderTests\"`\n\nVerified against production telemetry. Run this in\n`azclipsbronzedfrow.westus` → `AzCLIPS`:\n\n```kql\nRawClientTelemetry\n| where ext_ingest_time >= ago(1d)\n| extend data = parse_json(original_message).data\n| extend product = tostring(data.productName),\n         codingAgent = tostring(data.codingAgent)\n| where product in (\"CLI\", \"PowerShell\")\n| extend agentState = case(\n    isempty(codingAgent), \"Unknown (old or missing data)\",\n    codingAgent == \"none\", \"No agent detected\",\n    \"Agent detected\")\n| summarize spans = count() by product, agentState, codingAgent\n| order by product asc, agentState asc, spans desc\n```\n\nI verified it returns all three states (Agent set, Agent not set,\nhistory data) for both CLI and PowerShell.\n\n\n![Kusto query confirming codingAgent states for CLI and\nPowerShell](https://github.com/user-attachments/assets/060ace86-d8c5-4c25-93da-a05408562e96)\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-22T23:16:26Z",
+          "tree_id": "ecbe7a7cbe4c7d558d72eeecd4ae1b69ec115f6f",
+          "url": "https://github.com/Azure/azclips/commit/403cb9eaea09de62b500effa34b6ed92d9f4c027"
+        },
+        "date": 1797988602445,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.ListFederatedIdentityCredentials",
+            "value": 5379494.269791666,
+            "unit": "ns",
+            "range": "± 326448.795576348"
+          },
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.CreateFederatedIdentityCredential",
+            "value": 4915210.529258098,
+            "unit": "ns",
+            "range": "± 275748.6994859136"
+          },
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.GetFederatedIdentityCredential",
+            "value": 4987547.53108253,
+            "unit": "ns",
+            "range": "± 342924.51205203874"
+          },
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.UpdateFederatedIdentityCredential",
+            "value": 5280325.95435467,
+            "unit": "ns",
+            "range": "± 393903.47002462053"
+          },
+          {
+            "name": "Benchmark.CLI.FederatedIdentityCredentialBenchmarks.DeleteFederatedIdentityCredential",
+            "value": 4512611.744456178,
+            "unit": "ns",
+            "range": "± 380832.345665858"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.ListUserAssignedIdentities",
+            "value": 6052839.002273667,
+            "unit": "ns",
+            "range": "± 334097.1958443606"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.CreateUserAssignedIdentity",
+            "value": 5788021.912808802,
+            "unit": "ns",
+            "range": "± 293918.1902472229"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.GetUserAssignedIdentity",
+            "value": 5537757.667985013,
+            "unit": "ns",
+            "range": "± 306738.47006964276"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.UpdateUserAssignedIdentity",
+            "value": 5331828.355605657,
+            "unit": "ns",
+            "range": "± 297371.4173439629"
+          },
+          {
+            "name": "Benchmark.CLI.UserAssignedIdentityBenchmarks.DeleteUserAssignedIdentity",
+            "value": 4830783.826887472,
+            "unit": "ns",
+            "range": "± 304880.97595009394"
+          }
+        ]
       }
     ],
     "Azclips Keyvault CLI Benchmarks": [
@@ -32742,6 +32910,66 @@ window.BENCHMARK_DATA = {
             "value": 8409286.95556015,
             "unit": "ns",
             "range": "± 378435.8728187725"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "xumi@microsoft.com",
+            "name": "xuming-ms",
+            "username": "xuming-ms"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "403cb9eaea09de62b500effa34b6ed92d9f4c027",
+          "message": "{Telemetry} Detect coding-agent invocations in CLI and PowerShell (#1617)\n\n**Related command**\n\nAll CLI and PowerShell commands (process-wide telemetry classification,\nnot command-specific).\n\n**Description**\n\nAdds `CodingAgentDetector` (shared `Core.Telemetry`), which checks known\ncoding-agent\nenvironment markers (Copilot CLI, Claude, Cursor, Codex, etc.) and emits\nthe result as a\n`codingAgent` tag on telemetry spans. Both `CLITelemetryProvider` and\n`PSTelemetryProvider`\nset this tag, so CLI and PowerShell invocations are classified the same\nway.\n\nAddresses Azure/CLIPS#1123.\n\n**Testing Guide**\n\n- `dotnet test tests/Core.Telemetry.Tests/Core.Telemetry.Tests.csproj\n--filter \"FullyQualifiedName~CodingAgentDetectorTests\"`\n- `dotnet test tests/Cli.Tests/Cli.Tests.csproj --filter\n\"FullyQualifiedName~CliTelemetryProviderTests\"`\n- `dotnet test\ntests/Cmdlets.Accounts.Tests/Cmdlets.Accounts.Tests.csproj --filter\n\"FullyQualifiedName~PSTelemetryProviderTests\"`\n\nVerified against production telemetry. Run this in\n`azclipsbronzedfrow.westus` → `AzCLIPS`:\n\n```kql\nRawClientTelemetry\n| where ext_ingest_time >= ago(1d)\n| extend data = parse_json(original_message).data\n| extend product = tostring(data.productName),\n         codingAgent = tostring(data.codingAgent)\n| where product in (\"CLI\", \"PowerShell\")\n| extend agentState = case(\n    isempty(codingAgent), \"Unknown (old or missing data)\",\n    codingAgent == \"none\", \"No agent detected\",\n    \"Agent detected\")\n| summarize spans = count() by product, agentState, codingAgent\n| order by product asc, agentState asc, spans desc\n```\n\nI verified it returns all three states (Agent set, Agent not set,\nhistory data) for both CLI and PowerShell.\n\n\n![Kusto query confirming codingAgent states for CLI and\nPowerShell](https://github.com/user-attachments/assets/060ace86-d8c5-4c25-93da-a05408562e96)\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-22T23:16:26Z",
+          "tree_id": "ecbe7a7cbe4c7d558d72eeecd4ae1b69ec115f6f",
+          "url": "https://github.com/Azure/azclips/commit/403cb9eaea09de62b500effa34b6ed92d9f4c027"
+        },
+        "date": 1797988602445,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.SetSecret",
+            "value": 7571374.272597137,
+            "unit": "ns",
+            "range": "± 338252.0732920755"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.GetSecret",
+            "value": 7512631.886081109,
+            "unit": "ns",
+            "range": "± 307178.70997671766"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.ListSecrets",
+            "value": 7951868.769357496,
+            "unit": "ns",
+            "range": "± 325302.71396575804"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.CreateCertificate",
+            "value": 9802649.144289808,
+            "unit": "ns",
+            "range": "± 361362.00321803713"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.GetCertificate",
+            "value": 8058168.558389674,
+            "unit": "ns",
+            "range": "± 314914.90274795255"
+          },
+          {
+            "name": "Benchmark.CLI.KeyVaultBenchmarks.ListCertificates",
+            "value": 8084149.094625441,
+            "unit": "ns",
+            "range": "± 305741.2713434676"
           }
         ]
       }
