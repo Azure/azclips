@@ -3,6 +3,7 @@
 
 using Core.Abstractions;
 using Core.Cli.Help;
+using Core.Runtime;
 using Microsoft.Azure.Azclips.Extensions.Accounts;
 using Tests.Common.Utilities;
 
@@ -442,7 +443,7 @@ public class RuntimeHelpRendererTests
 
         Assert.Equal("\u001b[1m# EXAMPLES\u001b[0m", lines[0]);
         Assert.Equal("1. Create", lines[1]);
-        Assert.Equal("$ \u001b[32maz vm create\u001b[39m", lines[2]);
+        Assert.Equal($"$ {Typeable}az vm create{Default}", lines[2]);
     }
 
     [Fact]
@@ -454,28 +455,29 @@ public class RuntimeHelpRendererTests
         var colored = new RuntimeHelpRenderer(useColor: true).RenderCommand(command, null);
 
         Assert.Equal(plain, colored.Select(StripAnsi));
+        string[] allowed = ["\u001b[0m", "\u001b[1m", Typeable, Default];
         Assert.All(
-            System.Text.RegularExpressions.Regex.Matches(string.Join("\n", colored), "\u001b\\[(\\d+)m"),
-            match => Assert.Contains(match.Groups[1].Value, new[] { "0", "1", "32", "39" }));
+            System.Text.RegularExpressions.Regex.Matches(string.Join("\n", colored), "\u001b\\[\\d+m"),
+            match => Assert.Contains(match.Value, allowed));
     }
 
     [Fact]
-    public void RenderCommand_WithColor_ColorsTypeableTextGreenAndLeavesTheRestDefault()
+    public void RenderCommand_WithColor_ColorsTypeableTextAndLeavesTheRestDefault()
     {
-        const string G = "\u001b[32m";
-        const string D = "\u001b[39m";
+        var T = Typeable;
+        var D = Default;
 
         var lines = new RuntimeHelpRenderer(useColor: true).RenderCommand(ColorfulCommand(), null);
 
-        Assert.Contains($"{G}az vm create{D}:", lines);
+        Assert.Contains($"{T}az vm create{D}:", lines);
         Assert.Contains("Create a VM.", lines);
-        Assert.Contains($"{G}--size -s{D} (string) [Required]:", lines);
+        Assert.Contains($"{T}--size -s{D} (string) [Required]:", lines);
         Assert.Contains("VM size.", lines);
-        Assert.Contains($"Allowed values: {G}Basic{D}, {G}Standard{D}.", lines);
+        Assert.Contains($"Allowed values: {T}Basic{D}, {T}Standard{D}.", lines);
         Assert.Contains("Values from: az vm list-sizes.", lines);
-        Assert.Contains($"{G}--debug{D}:", lines);
+        Assert.Contains($"{T}--debug{D}:", lines);
         Assert.Contains("1. Create", lines);
-        Assert.Contains($"$ {G}az vm create --size Basic{D}", lines);
+        Assert.Contains($"$ {T}az vm create --size Basic{D}", lines);
     }
 
     [Fact]
@@ -489,10 +491,14 @@ public class RuntimeHelpRendererTests
 
         var lines = new RuntimeHelpRenderer(useColor: true).RenderGroup(group, null);
 
-        Assert.Contains("\u001b[32mvm disk\u001b[39m:", lines);
-        Assert.Contains("\u001b[32mvm create\u001b[39m [Preview]:", lines);
+        Assert.Contains($"{Typeable}vm disk{Default}:", lines);
+        Assert.Contains($"{Typeable}vm create{Default} [Preview]:", lines);
         Assert.Contains("Manage disks.", lines);
     }
+
+    private static string Typeable => AnsiColor.Foreground(CliColors.HelpTypeable);
+
+    private static string Default => AnsiColor.DefaultForeground;
 
     private static RuntimeHelpCommand ColorfulCommand() => new(
         CommandPath: "vm create",

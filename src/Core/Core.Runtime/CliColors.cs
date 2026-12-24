@@ -26,7 +26,7 @@ public static class CliColors
     public static ConsoleColor Muted { get; } = ConsoleColor.DarkGray;
 
     /// <summary>Help text the user can type: commands, parameters, allowed values and examples.</summary>
-    public static ConsoleColor HelpTypeable { get; } = ConsoleColor.DarkGreen;
+    public static ConsoleColor HelpTypeable { get; } = ConsoleColor.Blue;
 
     /// <summary>Object keys in coloured JSON/YAML results.</summary>
     public static ConsoleColor OutputKey { get; } = ConsoleColor.DarkCyan;

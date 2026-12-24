@@ -94,7 +94,9 @@ internal static class Program
             Require(!rendered.Contains("[1m") && !rendered.Contains("[0m"),
                 "Literal ANSI escape sequences appeared in the console buffer.");
             Require((attributes[header] & 8) != 0, "Help heading is not bold/intense.");
-            Require((attributes[body] & 8) == 0, "Bold formatting leaked into argument text.");
+            // Check the ':' after the flag name: the name itself is coloured, and conhost shows both
+            // bold and bright palette colours via the same intensity bit.
+            Require((attributes[body + "--debug".Length] & 8) == 0, "Bold formatting leaked into argument text.");
         }
         finally
         {
