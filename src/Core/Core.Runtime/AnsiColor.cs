@@ -4,14 +4,18 @@
 namespace Core.Runtime;
 
 /// <summary>
-/// Converts <see cref="ConsoleColor"/> palette slots to ANSI escape sequences, for output that
-/// embeds several coloured spans in one string rather than setting <see cref="Console.ForegroundColor"/>.
-/// Choose colours in <see cref="CliColors"/>, not here.
+/// ANSI escape sequences for colouring parts of a line. Choose colours in <see cref="CliColors"/>.
 /// </summary>
 public static class AnsiColor
 {
     /// <summary>Returns the terminal to its default text colour without clearing other styles such as bold.</summary>
     public const string DefaultForeground = "\u001b[39m";
+
+    /// <summary>Switches on bold text.</summary>
+    public const string Bold = "\u001b[1m";
+
+    /// <summary>Clears all colours and styles, including bold.</summary>
+    public const string Reset = "\u001b[0m";
 
     /// <summary>Returns the escape sequence that switches text to the <paramref name="color"/> palette slot.</summary>
     public static string Foreground(ConsoleColor color) => color switch

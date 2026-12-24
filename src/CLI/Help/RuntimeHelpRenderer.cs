@@ -19,11 +19,6 @@ public interface IHelpRenderer
 
 public sealed class RuntimeHelpRenderer : IHelpRenderer
 {
-    private const string Bold = "\u001b[1m";
-    private const string Reset = "\u001b[0m";
-    // Text the user can type is coloured (CliColors.HelpTypeable); everything else stays in the
-    // terminal's default foreground. Spans end with the default-foreground code rather than a
-    // full reset so the header bold is never disturbed.
     private static readonly string TypeableColor = AnsiColor.Foreground(CliColors.HelpTypeable);
     private const string ExamplePrompt = "$ ";
 
@@ -81,7 +76,7 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
     private string SectionHeader(string title)
     {
         var header = $"# {title.ToUpperInvariant()}";
-        return _useColor ? $"{Bold}{header}{Reset}" : header;
+        return _useColor ? $"{AnsiColor.Bold}{header}{AnsiColor.Reset}" : header;
     }
 
     private string Typeable(string text)

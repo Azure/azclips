@@ -14,12 +14,8 @@ namespace Core.Cli.Output;
 /// </summary>
 internal static class JsonColorizer
 {
-    internal const string Reset = "\u001b[0m";
+    internal const string Reset = AnsiColor.Reset;
 
-    // A JSON line needs many short-lived coloured spans within one already-built string, so the
-    // codes are embedded directly rather than mutating Console.ForegroundColor. Colours are
-    // chosen in CliColors. Internal (not private) so tests can assert against these instead of
-    // redeclaring literals.
     internal static readonly string KeyColor = AnsiColor.Foreground(CliColors.OutputKey);
     internal static readonly string StringColor = AnsiColor.Foreground(CliColors.OutputString);
     internal static readonly string NumberColor = AnsiColor.Foreground(CliColors.OutputNumber);

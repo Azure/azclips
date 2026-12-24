@@ -7,12 +7,7 @@ namespace Core.Runtime;
 /// The single place CLI colours are chosen, named by purpose rather than appearance.
 /// </summary>
 /// <remarks>
-/// Values are <see cref="ConsoleColor"/> terminal palette slots, so the user's terminal theme
-/// decides the actual RGB. Whole-line writers pass them to <see cref="Console.ForegroundColor"/>;
-/// writers that colour parts of a line convert them with <see cref="AnsiColor.Foreground"/>.
-/// Whether colour is emitted at all is decided separately by <see cref="ColorPolicy"/>.
-/// In <see cref="ConsoleColor"/>, plain names (Green, Yellow, ...) are the bright slots and
-/// Dark* names are the normal slots.
+/// Plain <see cref="ConsoleColor"/> names (Green, Yellow, ...) are the bright terminal slots; Dark* names are the normal slots.
 /// </remarks>
 public static class CliColors
 {
