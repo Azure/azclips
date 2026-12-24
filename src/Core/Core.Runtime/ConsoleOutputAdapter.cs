@@ -33,13 +33,13 @@ public class ConsoleOutputAdapter : IOutputAdapter
 
     public Task WriteWarningAsync(string message)
     {
-        ConsoleSink.EmitStderr(ConsoleColor.Yellow, message);
+        ConsoleSink.EmitStderr(CliColors.Warning, message);
         return Task.CompletedTask;
     }
 
     public Task WriteErrorAsync(string message)
     {
-        ConsoleSink.EmitStderr(ConsoleColor.Red, message);
+        ConsoleSink.EmitStderr(CliColors.Error, message);
         return Task.CompletedTask;
     }
 

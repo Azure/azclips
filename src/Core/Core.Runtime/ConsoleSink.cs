@@ -62,18 +62,18 @@ public static class ConsoleSink
         finally { Console.ForegroundColor = originalColor; }
     }
 
-    /// <summary>Emits an <c>ERROR:</c>-prefixed diagnostic in red on stderr.</summary>
-    public static void Error(string message) => EmitStderr(ConsoleColor.Red, $"ERROR: {message}");
+    /// <summary>Emits an <c>ERROR:</c>-prefixed diagnostic on stderr in <see cref="CliColors.Error"/>.</summary>
+    public static void Error(string message) => EmitStderr(CliColors.Error, $"ERROR: {message}");
 
-    /// <summary>Emits a <c>WARNING:</c>-prefixed diagnostic in yellow on stderr.</summary>
-    public static void Warn(string message) => EmitStderr(ConsoleColor.Yellow, $"WARNING: {message}");
+    /// <summary>Emits a <c>WARNING:</c>-prefixed diagnostic on stderr in <see cref="CliColors.Warning"/>.</summary>
+    public static void Warn(string message) => EmitStderr(CliColors.Warning, $"WARNING: {message}");
 
     /// <summary>Emits an <c>INFO:</c>-prefixed diagnostic on stderr (no color).</summary>
     public static void Info(string message) => EmitStderrPlain($"INFO: {message}");
 
-    /// <summary>Emits a <c>VERBOSE:</c>-prefixed diagnostic in dark gray on stderr.</summary>
-    public static void Verbose(string message) => EmitStderr(ConsoleColor.DarkGray, $"VERBOSE: {message}");
+    /// <summary>Emits a <c>VERBOSE:</c>-prefixed diagnostic on stderr in <see cref="CliColors.Muted"/>.</summary>
+    public static void Verbose(string message) => EmitStderr(CliColors.Muted, $"VERBOSE: {message}");
 
-    /// <summary>Emits a <c>DEBUG:</c>-prefixed diagnostic in dark gray on stderr.</summary>
-    public static void Debug(string message) => EmitStderr(ConsoleColor.DarkGray, $"DEBUG: {message}");
+    /// <summary>Emits a <c>DEBUG:</c>-prefixed diagnostic on stderr in <see cref="CliColors.Muted"/>.</summary>
+    public static void Debug(string message) => EmitStderr(CliColors.Muted, $"DEBUG: {message}");
 }

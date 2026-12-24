@@ -2,8 +2,8 @@
 // Licensed under the MIT License.
 
 using Core.Abstractions;
-using Core.Cli.Output;
 using Core.Cli.Parser;
+using Core.Runtime;
 
 namespace Core.Cli.Help;
 
@@ -21,10 +21,10 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
 {
     private const string Bold = "\u001b[1m";
     private const string Reset = "\u001b[0m";
-    // Text the user can type is coloured; everything else stays in the terminal's default
-    // foreground. ConsoleColor maps to 16-colour SGR codes so the user's theme palette decides
-    // the RGB, and spans end with SGR 39 (default foreground) so the header bold is never disturbed.
-    private static readonly string TypeableColor = AnsiColor.Foreground(ConsoleColor.DarkGreen);
+    // Text the user can type is coloured (CliColors.HelpTypeable); everything else stays in the
+    // terminal's default foreground. Spans end with the default-foreground code rather than a
+    // full reset so the header bold is never disturbed.
+    private static readonly string TypeableColor = AnsiColor.Foreground(CliColors.HelpTypeable);
     private const string ExamplePrompt = "$ ";
 
     private sealed record SectionDefinition<T>(
