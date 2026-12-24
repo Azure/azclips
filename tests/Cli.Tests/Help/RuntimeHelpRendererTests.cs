@@ -264,9 +264,9 @@ public class RuntimeHelpRendererTests
     }
 
     [Fact]
-    public void RenderCommand_ShouldNotEmitEscapeCodes_WhenBoldHeadersIsFalse()
+    public void RenderCommand_ShouldNotEmitEscapeCodes_WhenUseColorIsFalse()
     {
-        var renderer = new RuntimeHelpRenderer(boldHeaders: false);
+        var renderer = new RuntimeHelpRenderer(useColor: false);
         var command = new RuntimeHelpCommand(
             CommandPath: "vm create",
             Summary: "Create a VM.",
@@ -282,9 +282,9 @@ public class RuntimeHelpRendererTests
     }
 
     [Fact]
-    public void RenderCommand_ShouldWrapSectionHeaders_WhenBoldHeadersIsTrue()
+    public void RenderCommand_ShouldWrapSectionHeaders_WhenUseColorIsTrue()
     {
-        var renderer = new RuntimeHelpRenderer(boldHeaders: true);
+        var renderer = new RuntimeHelpRenderer(useColor: true);
         var command = new RuntimeHelpCommand(
             CommandPath: "vm create",
             Summary: "Create a VM.",
@@ -434,16 +434,83 @@ public class RuntimeHelpRendererTests
     }
 
     [Fact]
-    public void RenderStandaloneSection_ShouldHonorBoldHeaders()
+    public void RenderStandaloneSection_ShouldHonorUseColor()
     {
-        var renderer = new RuntimeHelpRenderer(boldHeaders: true);
+        var renderer = new RuntimeHelpRenderer(useColor: true);
 
         var lines = renderer.RenderExamplesSection([new("Create", "az vm create")], null);
 
         Assert.Equal("\u001b[1m# EXAMPLES\u001b[0m", lines[0]);
-        Assert.DoesNotContain("\u001b[", lines[1]);
-        Assert.Contains("$ az vm create", lines[2]);
+        Assert.Equal("1. Create", lines[1]);
+        Assert.Equal("$ \u001b[32maz vm create\u001b[39m", lines[2]);
     }
+
+    [Fact]
+    public void RenderCommand_WithColor_MatchesPlainOutputOnceAnsiIsStripped()
+    {
+        var command = ColorfulCommand();
+
+        var plain = new RuntimeHelpRenderer(useColor: false).RenderCommand(command, null);
+        var colored = new RuntimeHelpRenderer(useColor: true).RenderCommand(command, null);
+
+        Assert.Equal(plain, colored.Select(StripAnsi));
+        Assert.All(
+            System.Text.RegularExpressions.Regex.Matches(string.Join("\n", colored), "\u001b\\[(\\d+)m"),
+            match => Assert.Contains(match.Groups[1].Value, new[] { "0", "1", "32", "39" }));
+    }
+
+    [Fact]
+    public void RenderCommand_WithColor_ColorsTypeableTextGreenAndLeavesTheRestDefault()
+    {
+        const string G = "\u001b[32m";
+        const string D = "\u001b[39m";
+
+        var lines = new RuntimeHelpRenderer(useColor: true).RenderCommand(ColorfulCommand(), null);
+
+        Assert.Contains($"{G}az vm create{D}:", lines);
+        Assert.Contains("Create a VM.", lines);
+        Assert.Contains($"{G}--size -s{D} (string) [Required]:", lines);
+        Assert.Contains("VM size.", lines);
+        Assert.Contains($"Allowed values: {G}Basic{D}, {G}Standard{D}.", lines);
+        Assert.Contains("Values from: az vm list-sizes.", lines);
+        Assert.Contains($"{G}--debug{D}:", lines);
+        Assert.Contains("1. Create", lines);
+        Assert.Contains($"$ {G}az vm create --size Basic{D}", lines);
+    }
+
+    [Fact]
+    public void RenderGroup_WithColor_ColorsCommandNamesButNotTags()
+    {
+        var group = new RuntimeHelpGroup(
+            "vm",
+            "Manage VMs.",
+            [new RuntimeHelpGroupSummary("vm disk", "Manage disks.")],
+            [new RuntimeHelpCommandSummary("vm create", "Create a VM.", [HelpTag.Preview])]);
+
+        var lines = new RuntimeHelpRenderer(useColor: true).RenderGroup(group, null);
+
+        Assert.Contains("\u001b[32mvm disk\u001b[39m:", lines);
+        Assert.Contains("\u001b[32mvm create\u001b[39m [Preview]:", lines);
+        Assert.Contains("Manage disks.", lines);
+    }
+
+    private static RuntimeHelpCommand ColorfulCommand() => new(
+        CommandPath: "vm create",
+        Summary: "Create a VM.",
+        Description: string.Empty,
+        Parameters:
+        [
+            new("size", ["s"], true, "VM size.", "VM size.", ["Basic", "Standard"], "(All)", false, false,
+                ValueSources: "az vm list-sizes")
+            {
+                ParameterType = typeof(string),
+            },
+        ],
+        Examples: [new("Create", "az vm create --size Basic")],
+        Tags: []);
+
+    private static string StripAnsi(string line)
+        => System.Text.RegularExpressions.Regex.Replace(line, "\u001b\\[\\d+m", string.Empty);
 
     [Fact]
     public void SelectedCommandSections_IncludeAllParameterGroupsInDocumentOrder_WithoutIdentityOrGlobals()
@@ -491,9 +558,9 @@ public class RuntimeHelpRendererTests
     [InlineData("arguments", false)]
     [InlineData("examples", true)]
     [InlineData("EXAMPLES", false)]
-    public void SelectedEmptyCommandSection_ExplainsAbsenceAndLinksToFullTerminalHelp(string section, bool boldHeaders)
+    public void SelectedEmptyCommandSection_ExplainsAbsenceAndLinksToFullTerminalHelp(string section, bool useColor)
     {
-        var renderer = new RuntimeHelpRenderer([section], boldHeaders);
+        var renderer = new RuntimeHelpRenderer([section], useColor);
 
         Assert.Equal(
             [$"No {section.ToLowerInvariant()} are available for 'az vm create'.",

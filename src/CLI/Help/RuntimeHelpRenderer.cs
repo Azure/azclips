@@ -2,6 +2,7 @@
 // Licensed under the MIT License.
 
 using Core.Abstractions;
+using Core.Cli.Output;
 using Core.Cli.Parser;
 
 namespace Core.Cli.Help;
@@ -20,6 +21,10 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
 {
     private const string Bold = "\u001b[1m";
     private const string Reset = "\u001b[0m";
+    // Text the user can type is coloured; everything else stays in the terminal's default
+    // foreground. ConsoleColor maps to 16-colour SGR codes so the user's theme palette decides
+    // the RGB, and spans end with SGR 39 (default foreground) so the header bold is never disturbed.
+    private static readonly string TypeableColor = AnsiColor.Foreground(ConsoleColor.DarkGreen);
     private const string ExamplePrompt = "$ ";
 
     private sealed record SectionDefinition<T>(
@@ -59,25 +64,28 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray());
 
-    private readonly bool _boldHeaders;
+    private readonly bool _useColor;
     private readonly IReadOnlyList<string>? _sections;
 
-    public RuntimeHelpRenderer(bool boldHeaders = false)
-        : this(sections: null, boldHeaders)
+    public RuntimeHelpRenderer(bool useColor = false)
+        : this(sections: null, useColor)
     {
     }
 
-    public RuntimeHelpRenderer(IReadOnlyList<string>? sections, bool boldHeaders = false)
+    public RuntimeHelpRenderer(IReadOnlyList<string>? sections, bool useColor = false)
     {
-        _boldHeaders = boldHeaders;
+        _useColor = useColor;
         _sections = sections;
     }
 
     private string SectionHeader(string title)
     {
         var header = $"# {title.ToUpperInvariant()}";
-        return _boldHeaders ? $"{Bold}{header}{Reset}" : header;
+        return _useColor ? $"{Bold}{header}{Reset}" : header;
     }
+
+    private string Typeable(string text)
+        => _useColor && text.Length > 0 ? $"{TypeableColor}{text}{AnsiColor.DefaultForeground}" : text;
 
     public string[] RenderRoot(IEnumerable<RuntimeHelpGroup> groups, uint? terminalWidth)
         => RenderSelected(groups, terminalWidth, RootSections, "az");
@@ -154,7 +162,7 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
             }
 
             var group = ordered[index];
-            AppendNameAndSummary(lines, FormatTaggedName(group.GroupPath, group.RootCommandTags), group.Summary);
+            AppendNameAndSummary(lines, group.GroupPath, group.RootCommandTags, group.Summary);
         }
 
         return [.. lines];
@@ -163,7 +171,7 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
     internal string[] RenderGroupIdentitySection(RuntimeHelpGroup group, uint? terminalWidth)
     {
         var lines = new List<string> { SectionHeader("Group") };
-        AppendNameAndSummary(lines, $"az {group.GroupPath}", group.Summary);
+        AppendNameAndSummary(lines, $"az {group.GroupPath}", [], group.Summary);
         return [.. lines];
     }
 
@@ -182,7 +190,7 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
                 lines.Add(string.Empty);
             }
 
-            AppendNameAndSummary(lines, subgroups[index].Name, subgroups[index].Summary);
+            AppendNameAndSummary(lines, subgroups[index].Name, [], subgroups[index].Summary);
         }
 
         return [.. lines];
@@ -205,7 +213,7 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
             }
 
             var command = commands[index];
-            AppendNameAndSummary(lines, FormatTaggedName(command.Name, command.Tags), command.Summary);
+            AppendNameAndSummary(lines, command.Name, command.Tags, command.Summary);
         }
 
         return [.. lines];
@@ -214,22 +222,20 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
     internal string[] RenderCommandIdentitySection(RuntimeHelpCommand command, uint? terminalWidth)
     {
         var lines = new List<string> { SectionHeader("Command") };
-        AppendNameAndSummary(lines, $"az {command.CommandPath}", command.Summary);
+        AppendNameAndSummary(lines, $"az {command.CommandPath}", [], command.Summary);
         return [.. lines];
     }
 
-    private static string FormatTaggedName(string name, HelpTag[] tags)
-        => tags.Length == 0 ? name : $"{name} [{string.Join(",", tags)}]";
-
-    private static void AppendNameAndSummary(List<string> lines, string name, string summary)
+    private void AppendNameAndSummary(List<string> lines, string name, HelpTag[] tags, string summary)
     {
+        var tagText = tags.Length == 0 ? string.Empty : $" [{string.Join(",", tags)}]";
         if (string.IsNullOrWhiteSpace(summary))
         {
-            lines.Add(name);
+            lines.Add(Typeable(name) + tagText);
             return;
         }
 
-        lines.Add($"{name}:");
+        lines.Add($"{Typeable(name)}{tagText}:");
         lines.Add(summary);
     }
 
@@ -246,7 +252,7 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
             var aliases = flag.Aliases.Count == 0
                 ? string.Empty
                 : " " + string.Join(" ", flag.Aliases);
-            lines.Add($"{flag.Name}{aliases}:");
+            lines.Add(Typeable($"{flag.Name}{aliases}") + ":");
             lines.Add(flag.Summary);
         }
 
@@ -321,7 +327,7 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
                 : $" -{string.Join(" -", parameter.Aliases)}";
             var valueType = parameter.ParameterType is { } type ? $" ({FormatParameterType(type)})" : string.Empty;
             var required = parameter.Required ? " [Required]" : string.Empty;
-            lines.Add($"--{parameter.Name}{aliases}{valueType}{required}:");
+            lines.Add(Typeable($"--{parameter.Name}{aliases}") + $"{valueType}{required}:");
             lines.Add(parameter.Description);
 
             // Boolean metadata can contain legacy spellings that the CLI parser does not accept.
@@ -329,7 +335,9 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
                 && parameter.ParameterType != typeof(bool)
                 && parameter.ParameterType != typeof(bool?))
             {
-                lines.Add($"Allowed values: {string.Join(", ", parameter.AllowedValues)}.");
+                lines.Add("Allowed values: "
+                    + string.Join(", ", parameter.AllowedValues.Select(Typeable))
+                    + ".");
             }
 
             if (!string.IsNullOrEmpty(parameter.ValueSources))
@@ -372,7 +380,7 @@ public sealed class RuntimeHelpRenderer : IHelpRenderer
             }
 
             lines.Add($"{index + 1}. {examples[index].Title}");
-            lines.Add(ExamplePrompt + examples[index].Command);
+            lines.Add(ExamplePrompt + Typeable(examples[index].Command));
         }
 
         return [.. lines];
