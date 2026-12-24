@@ -14,7 +14,7 @@ Describe 'Signed output strong-name policy' {
     }
 
     It 'fails closed without the verification tool' {
-        Mock Test-Path { $false } -ParameterFilter { $LiteralPath -like '*sn.exe' }
+        Mock Test-Path { $Path -contains $root }
         { & $verify -WorkingRoot $root -RequireStrongName $true } |
             Should -Throw '*Strong-name verification*'
     }
