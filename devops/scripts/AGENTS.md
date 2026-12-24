@@ -236,6 +236,8 @@ When you change behavior in one, **update its sibling** so Windows and Unix stay
 
 ## Editing Rules for Agents
 
+- `packaging/signing/prepare_signing_inputs.ps1` checks `current` inputs against the same run's `Finalize` digest before extracting the staged copies. `get_signing_input_digest.ps1` binds sorted file names and SHA-256 hashes, not absolute paths. `specific` beta inputs use the existing build preflight. Both paths use the signing checkout's `third-party-signing.json`: when upgrading an unsigned dependency, review its package, version and target framework, then pin the exact DLL name and SHA-256 from the restored package. Never learn pins from a signing input. New modules using the same bytes require no policy changes.
+- `packaging/signing/verify_signed_outputs.ps1` requires the Windows .NET Framework 4.8 SDK when `RequireStrongName` is enabled. Check the configured public key token and force `sn.exe -vf` verification on every first-party Windows and package DLL. Neither the token nor a CLR flag proves signature validity. Run `tests/Release.Tests/Prepare-SigningInputs.Tests.ps1` and `tests/Release.Tests/Verify-SignedOutputs.Tests.ps1` on Windows with the SDK for real signature coverage.
 - Beta tagging tests in `ci/test_pipeline_input_safety.py` cover the manual request, source repository, public project, successful finalization and exact `refs/heads/main` guard. Do not reintroduce a queue-time branch override.
 - `ci/verify_beta_build.py` reads public Azure DevOps metadata and checks GitHub PR head identity for manually selected non-main builds. Keep the producer ID and artifact aligned with `azclips-beta-sign.yml`; only resource-triggered signing requires tagging-stage proof. Exercise it offline via `ci/test_pipeline_input_safety.py`.
 

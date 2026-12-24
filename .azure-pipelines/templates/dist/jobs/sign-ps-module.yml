@@ -62,6 +62,9 @@ jobs:
       name: ${{ parameters.windows_pool }}
     timeoutInMinutes: 60
     variables:
+    - ${{ if eq(parameters.source_artifact_source, 'current') }}:
+      - name: SigningInputDigest
+        value: $[ stageDependencies.Finalize.Summary.outputs['SigningInputs.PowerShell'] ]
     - ${{ if eq(parameters.esrp_enable_windows_timestamp, true) }}:
       - name: ESRPAuthenticodeSignParameters
         value: '{ "OpusName": "Microsoft", "OpusInfo": "http://www.microsoft.com", "FileDigest": "/fd \"SHA256\"", "PageHash": "/NPH", "TimeStamp": "/tr \"http://rfc3161.gtm.corp.microsoft.com/TSS/HttpTspServer\" /td sha256" }'
@@ -124,6 +127,7 @@ jobs:
         targetType: filePath
         filePath: devops/scripts/packaging/signing/prepare_signing_inputs.ps1
         arguments: >-
+          -SourceArtifactSource '${{ parameters.source_artifact_source }}'
           -UnsignedRoot "$(Pipeline.Workspace)/unsigned"
           -WorkingRoot "$(Pipeline.Workspace)/signing-work"
           -ReleaseRoot "$(Build.ArtifactStagingDirectory)/signed-release"
@@ -132,6 +136,9 @@ jobs:
           -ExpectedStrongNameToken '${{ parameters.esrp_strong_name_public_key_token }}'
           -EnableNonAzclipsDllSigning '${{ parameters.esrp_enable_non_azclips_dll_signing }}'
         pwsh: true
+      ${{ if eq(parameters.source_artifact_source, 'current') }}:
+        env:
+          SIGNING_INPUT_DIGEST: $(SigningInputDigest)
     - task: PowerShell@2
       displayName: Stage InstallModule Script For Signing
       inputs:
@@ -176,6 +183,7 @@ jobs:
             $_.Name -like 'Core.*.dll' -or
             $_.Name -ieq 'az.dll' -or
             $_.Name -ieq 'azclips-agent.dll' -or
+            $_.Name -ieq 'Azclips.Agent.Tools.dll' -or
             $_.Name -like 'Microsoft.Azure.Azclips*.exe'
           } | Sort-Object FullName
           Write-Host "PowerShell module payload candidates ($($payloads.Count))"
@@ -305,6 +313,7 @@ jobs:
         Pattern: |
           **/az.dll
           **/azclips-agent.dll
+          **/Azclips.Agent.Tools.dll
           **/Core.*.dll
           **/Microsoft.Azure.Azclips*.dll
           **/Microsoft.Azure.Azclips*.exe
@@ -452,6 +461,7 @@ jobs:
           Pattern: |
             **/az.dll
             **/azclips-agent.dll
+            **/Azclips.Agent.Tools.dll
             **/Core.*.dll
             **/Microsoft.Azure.Azclips*.dll
             **/Microsoft.Azure.Azclips*.exe

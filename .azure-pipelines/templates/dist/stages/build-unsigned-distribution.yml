@@ -339,6 +339,7 @@ stages:
   - template: ../jobs/finalize-build-summary.yml
     parameters:
       ubuntu_pool: ${{ parameters.ubuntu_pool }}
+      emit_signing_digests: ${{ or(eq(parameters.release_channel, 'stable'), eq(parameters.release_channel, 'source')) }}
       final_artifact_name: ${{ parameters.final_artifact_name }}
       ps_modules_artifact_name: ${{ parameters.ps_modules_artifact_name }}
       build_docker_images: ${{ and(eq(parameters.build_docker_images, true), eq(parameters.include_docker_images_in_final_distribution, true), or(eq(parameters.build_cli_docker_images, true), eq(parameters.build_powershell_docker_images, true))) }}
