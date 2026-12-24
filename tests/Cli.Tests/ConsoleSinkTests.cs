@@ -62,8 +62,8 @@ public class ConsoleSinkTests
     [Fact]
     public void EmitStderr_WritesToStderr_WithoutPrefix()
     {
-        // Interactive callers (e.g. ConsoleOutputAdapter.WriteWarningAsync) use the low-level
-        // primitive to bypass the LEVEL: prefix while still routing to stderr.
+        // Interactive callers use the low-level primitive to bypass the LEVEL: prefix while
+        // still routing to stderr.
         var (stdout, stderr) = CaptureConsole(() => ConsoleSink.EmitStderr(ConsoleColor.Yellow, "raw message"));
 
         Assert.Equal(string.Empty, stdout);

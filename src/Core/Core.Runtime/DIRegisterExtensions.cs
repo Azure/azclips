@@ -20,10 +20,6 @@ public static class DIRegisterExtensions
     public static IServiceCollection RegisterRuntimeServices(this IServiceCollection services)
     {
         services.AddSingleton<IPersistenceStore, FilePersistenceStore>();
-        // Output abstraction - allows supporting both Console (CLI) and PowerShell hosts
-        // Original design used Console.WriteLine directly; this abstraction enables
-        // future PowerShell output formatting without changing engine logic
-        services.AddSingleton<IOutputAdapter, ConsoleOutputAdapter>();
         services.AddSingleton<ILoggingService, ScopedLoggingService>();
         services.AddSingleton<IHttpTerminateHandler, DefaultHttpTerminateHandler>();
         services.AddSingleton<ITracingInterceptor, DefaultTracingInterceptor>();
