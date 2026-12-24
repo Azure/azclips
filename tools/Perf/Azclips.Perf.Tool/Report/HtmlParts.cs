@@ -125,7 +125,7 @@ internal static class HtmlParts
 
     /// <summary>The path from a report directory to a run directory, as a URL prefix ending in '/'.</summary>
     internal static string RelativeHref(string from, string to) =>
-        Path.GetRelativePath(from, to).Replace('\\', '/').TrimEnd('/') + "/";
+        string.Join("/", Path.GetRelativePath(from, to).Replace('\\', '/').TrimEnd('/').Split('/').Select(Uri.EscapeDataString)) + "/";
 
     /// <summary>Escapes the HTML-significant characters only; WebUtility.HtmlEncode would also turn ± and µ into entities.</summary>
     internal static string E(string text) => text

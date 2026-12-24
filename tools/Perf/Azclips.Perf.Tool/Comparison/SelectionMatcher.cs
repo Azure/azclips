@@ -16,5 +16,6 @@ internal static class SelectionMatcher
             || string.Equals(selection.Benchmark, $"{record.Class}.{record.Method}", StringComparison.OrdinalIgnoreCase));
 
     private static bool Matches(string? filter, string value) =>
-        filter is null || string.Equals(filter, value, StringComparison.OrdinalIgnoreCase);
+        string.IsNullOrEmpty(filter) || string.Equals(filter, "ALL", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(filter, value, StringComparison.OrdinalIgnoreCase);
 }
