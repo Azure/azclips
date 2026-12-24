@@ -54,13 +54,13 @@ public sealed class RuntimeHelpDispatcher
         : this(
             engine,
             ExtensionHintTable.Default,
-            new RuntimeHelpRenderer(sections, ShouldBoldHeaders(output)),
+            new RuntimeHelpRenderer(sections, ShouldUseColor(output)),
             output ?? Console.Out,
             streams)
     {
     }
 
-    internal static bool ShouldBoldHeaders(TextWriter? output)
+    internal static bool ShouldUseColor(TextWriter? output)
     {
         if (ReferenceEquals(output, Console.Error))
         {
@@ -90,7 +90,7 @@ public sealed class RuntimeHelpDispatcher
     private static IHelpRenderer CreateRenderer(
         TextWriter? output, IReadOnlyList<string>? sections, HelpOutput destination, IHelpBrowserLauncher browser)
     {
-        var terminal = new RuntimeHelpRenderer(sections, ShouldBoldHeaders(output));
+        var terminal = new RuntimeHelpRenderer(sections, ShouldUseColor(output));
         return destination == HelpOutput.Online
             ? new OnlineHelpRenderer(terminal, browser, sections is not null)
             : terminal;

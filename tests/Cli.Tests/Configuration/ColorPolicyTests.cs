@@ -139,8 +139,8 @@ public class ColorPolicyTests
 
         Assert.False(ColorPolicy.ShouldEmitColor(targetIsRedirected: false));
         Assert.False(ColorPolicy.ShouldEmitColor(targetIsRedirected: true));
-        Assert.False(RuntimeHelpDispatcher.ShouldBoldHeaders(Console.Out));
-        Assert.False(RuntimeHelpDispatcher.ShouldBoldHeaders(Console.Error));
+        Assert.False(RuntimeHelpDispatcher.ShouldUseColor(Console.Out));
+        Assert.False(RuntimeHelpDispatcher.ShouldUseColor(Console.Error));
         var value = new { Name = "rg1" };
         var allowsColor = ColorPolicy.ShouldEmitColor(Console.IsOutputRedirected);
         Assert.Equal(

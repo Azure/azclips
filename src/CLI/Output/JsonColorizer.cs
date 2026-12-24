@@ -3,6 +3,7 @@
 
 using System.Text;
 using System.Text.Json;
+using Core.Runtime;
 
 namespace Core.Cli.Output;
 
@@ -13,27 +14,12 @@ namespace Core.Cli.Output;
 /// </summary>
 internal static class JsonColorizer
 {
-    internal const string Reset = "\u001b[0m";
+    internal const string Reset = AnsiColor.Reset;
 
-    // Expressed as ConsoleColor (the same vocabulary ConsoleSink/ConsoleOutputAdapter use
-    // elsewhere) rather than ad-hoc named constants, even though the rendering mechanism here
-    // differs from ConsoleSink's set-Console.ForegroundColor-then-write-then-reset model: a JSON
-    // line needs many short-lived colored spans within one already-built string, not one color
-    // for the whole write, so the codes are embedded directly rather than mutating console state.
-    // Internal (not private) so tests can assert against these instead of redeclaring literals.
-    internal static readonly string KeyColor = Ansi(ConsoleColor.Cyan);
-    internal static readonly string StringColor = Ansi(ConsoleColor.Green);
-    internal static readonly string NumberColor = Ansi(ConsoleColor.Yellow);
-    internal static readonly string LiteralColor = Ansi(ConsoleColor.Magenta); // true/false/null
-
-    private static string Ansi(ConsoleColor color) => color switch
-    {
-        ConsoleColor.Cyan => "\u001b[36m",
-        ConsoleColor.Green => "\u001b[32m",
-        ConsoleColor.Yellow => "\u001b[33m",
-        ConsoleColor.Magenta => "\u001b[35m",
-        _ => throw new ArgumentOutOfRangeException(nameof(color), color, "No ANSI mapping registered for this color."),
-    };
+    internal static readonly string KeyColor = AnsiColor.Foreground(CliColors.OutputKey);
+    internal static readonly string StringColor = AnsiColor.Foreground(CliColors.OutputString);
+    internal static readonly string NumberColor = AnsiColor.Foreground(CliColors.OutputNumber);
+    internal static readonly string LiteralColor = AnsiColor.Foreground(CliColors.OutputLiteral); // true/false/null
 
     /// <summary>
     /// Wraps object keys, string values, numbers, and true/false/null literals in <paramref

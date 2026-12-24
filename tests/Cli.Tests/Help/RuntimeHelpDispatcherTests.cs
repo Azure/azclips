@@ -103,22 +103,22 @@ public class RuntimeHelpDispatcherTests
     }
 
     [Fact]
-    public void ShouldBoldHeaders_ShouldSuppressAnsiForArbitraryWriter()
+    public void ShouldUseColor_ShouldSuppressAnsiForArbitraryWriter()
     {
         using var output = new StringWriter();
 
-        Assert.False(RuntimeHelpDispatcher.ShouldBoldHeaders(output));
+        Assert.False(RuntimeHelpDispatcher.ShouldUseColor(output));
     }
 
     [Fact]
-    public void ShouldBoldHeaders_ShouldUseOutputPolicyForConsoleOut()
+    public void ShouldUseColor_ShouldUseOutputPolicyForConsoleOut()
     {
         var originalNoColor = Environment.GetEnvironmentVariable("NO_COLOR");
         try
         {
             Environment.SetEnvironmentVariable("NO_COLOR", "1");
 
-            Assert.False(RuntimeHelpDispatcher.ShouldBoldHeaders(Console.Out));
+            Assert.False(RuntimeHelpDispatcher.ShouldUseColor(Console.Out));
         }
         finally
         {
@@ -127,7 +127,7 @@ public class RuntimeHelpDispatcherTests
     }
 
     [Fact]
-    public void ShouldBoldHeaders_ShouldHonorForceColorForArbitraryWriterOnlyThroughPolicyInput()
+    public void ShouldUseColor_ShouldHonorForceColorForArbitraryWriterOnlyThroughPolicyInput()
     {
         var originalNoColor = Environment.GetEnvironmentVariable("NO_COLOR");
         var originalForceColor = Environment.GetEnvironmentVariable("FORCE_COLOR");
@@ -136,7 +136,7 @@ public class RuntimeHelpDispatcherTests
             Environment.SetEnvironmentVariable("NO_COLOR", null);
             Environment.SetEnvironmentVariable("FORCE_COLOR", "1");
 
-            Assert.False(RuntimeHelpDispatcher.ShouldBoldHeaders(new StringWriter()));
+            Assert.False(RuntimeHelpDispatcher.ShouldUseColor(new StringWriter()));
             Assert.True(ColorPolicy.ShouldEmitColor(targetIsRedirected: true));
         }
         finally
