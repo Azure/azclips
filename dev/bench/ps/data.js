@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798006260546,
+  "lastUpdate": 1798094453731,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips Compute PS Benchmarks": [
@@ -8358,6 +8358,48 @@ window.BENCHMARK_DATA = {
             "value": 5516583.529802658,
             "unit": "ns",
             "range": "± 187898.81754768948"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "0481e1513351e483a2b4165341c625cc1a357310",
+          "message": "[CLI] Highlight typeable text in terminal help and centralise CLI colours (#1634)\n\n**Related command**\n`az <group|command> --help` (terminal help output)\n\n**Description**\nFixes Azure/CLIPS#1334. Makes terminal help easier to scan by colouring\neverything the user can type and leaving descriptions in the terminal's\ndefault colour.\n\n- **Bright blue (`CliColors.HelpTypeable` = `ConsoleColor.Blue`, SGR\n94):** the `az <group>`/`az <command>` identity line,\ngroup/subgroup/command names, parameter and global-flag names with\naliases, each allowed value, and example commands.\n- **Default foreground:** summaries, descriptions, types (`(string)`),\ntags (`[Required]`, `[Preview]`), labels (`Allowed values:`, `Values\nfrom:`), example titles, and the `$ ` prompt.\n- **Headers:** unchanged (bold). No new bold is introduced.\n\nTheme safety:\n- Only 16-colour SGR codes are used, so the user's terminal palette\ndecides the actual colour. There are no 256-colour/truecolor,\nbackground, dim or grey codes.\n- Coloured spans end with SGR 39 (default foreground) rather than a full\nreset, so header bold is unaffected.\n- Colour follows the existing `ColorPolicy` (`NO_COLOR`, `FORCE_COLOR`,\n`core.output.color`, `TERM=dumb`, redirection). With colour off, help is\nbyte-for-byte unchanged.\n\nCode changes:\n- `RuntimeHelpRenderer`: `boldHeaders` renamed to `useColor`; typeable\ntext is wrapped by a single `Typeable` helper.\n- `RuntimeHelpDispatcher`: `ShouldBoldHeaders` renamed to\n`ShouldUseColor` (same policy).\n\nCentralised CLI colours:\n- New `CliColors` (Core.Runtime) is the single place CLI colours are\nchosen, named by purpose (`Error`, `Warning`, `Muted`, `HelpTypeable`,\n`OutputKey`/`OutputString`/`OutputNumber`/`OutputLiteral`). Each value\nis a `ConsoleColor` terminal palette slot, so the user's theme decides\nthe RGB.\n- New `AnsiColor` (Core.Runtime) is the single slot-to-escape-code\ntable, used where colour is embedded in text (help, JSON/YAML).\n`JsonColorizer`'s own table is removed.\n- `ConsoleSink`, `ConsoleOutputAdapter`, `JsonColorizer` (and\n`YamlColorizer` through it) and help now read colours only from\n`CliColors`. Changing a colour is a one-line edit there.\n- Removed the unused `IOutputAdapter`, `ConsoleOutputAdapter` and\n`OutputColor` (Core.Abstractions/Core.Runtime). Nothing resolved the\nadapter or called `WriteColoredAsync`, and `OutputColor` was the last\ncolour-by-name API outside `CliColors`.\n- JSON/YAML, error, warning and debug output is byte-for-byte unchanged\n(JSON keeps codes 36/32/33/35 via the `Dark*` slots).\n\n**Testing Guide**\n- `dotnet test tests\\Cli.Tests\\Cli.Tests.csproj --filter\n\"FullyQualifiedName~Help|FullyQualifiedName~AnsiColor|FullyQualifiedName~ColorPolicy|FullyQualifiedName~Colorizer|FullyQualifiedName~StreamRouting|FullyQualifiedName~ConsoleSink|FullyQualifiedName~CliOutputFormatter\"`:\npassed (628 passed, 3 skipped).\n- `dotnet build azclips.slnx`: succeeded, no new warnings in changed\nfiles.\n- Manual: `$env:FORCE_COLOR='1'; az config get core.logging.level -o\njsonc` emits the same 36/32/35 codes as before.\n- Manual: `$env:FORCE_COLOR='1'; az vm create --help` shows blue\nnames/values/examples and default-colour descriptions.\n- New tests check that coloured help matches plain help once ANSI codes\nare stripped, that only bold, reset, the typeable colour and SGR 39 are\nemitted, and that only typeable text is coloured. Tests read the colour\nfrom `CliColors`. `AnsiColorTests` covers all 16 `ConsoleColor`\nmappings.\n- Manual: switched through several Windows Terminal colour schemes (dark\nand light); help, jsonc/yamlc, errors and warnings stayed readable with\nno colour leaking into later output. Note: Solarized maps the bright\nslots to greys by design, so bright-slot colours (help `Blue`, warning\n`Yellow`) render greyish there.\n\n**History Notes**\n[CLI] Highlight commands, parameters, allowed values and examples in\nterminal help\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-24T05:45:37Z",
+          "tree_id": "052b25b90687ac4c5e666981657eebd2c9402d34",
+          "url": "https://github.com/Azure/azclips/commit/0481e1513351e483a2b4165341c625cc1a357310"
+        },
+        "date": 1798094453731,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.ListVirtualMachines",
+            "value": 6454188.021203554,
+            "unit": "ns",
+            "range": "± 385717.18836395076"
+          },
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.CreateVirtualMachine",
+            "value": 12034997.721683828,
+            "unit": "ns",
+            "range": "± 670808.1278927703"
+          },
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.GetVirtualMachine",
+            "value": 5454113.398099475,
+            "unit": "ns",
+            "range": "± 331034.3344022861"
           }
         ]
       }
@@ -21046,6 +21088,48 @@ window.BENCHMARK_DATA = {
             "range": "± 175908.38804879793"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "0481e1513351e483a2b4165341c625cc1a357310",
+          "message": "[CLI] Highlight typeable text in terminal help and centralise CLI colours (#1634)\n\n**Related command**\n`az <group|command> --help` (terminal help output)\n\n**Description**\nFixes Azure/CLIPS#1334. Makes terminal help easier to scan by colouring\neverything the user can type and leaving descriptions in the terminal's\ndefault colour.\n\n- **Bright blue (`CliColors.HelpTypeable` = `ConsoleColor.Blue`, SGR\n94):** the `az <group>`/`az <command>` identity line,\ngroup/subgroup/command names, parameter and global-flag names with\naliases, each allowed value, and example commands.\n- **Default foreground:** summaries, descriptions, types (`(string)`),\ntags (`[Required]`, `[Preview]`), labels (`Allowed values:`, `Values\nfrom:`), example titles, and the `$ ` prompt.\n- **Headers:** unchanged (bold). No new bold is introduced.\n\nTheme safety:\n- Only 16-colour SGR codes are used, so the user's terminal palette\ndecides the actual colour. There are no 256-colour/truecolor,\nbackground, dim or grey codes.\n- Coloured spans end with SGR 39 (default foreground) rather than a full\nreset, so header bold is unaffected.\n- Colour follows the existing `ColorPolicy` (`NO_COLOR`, `FORCE_COLOR`,\n`core.output.color`, `TERM=dumb`, redirection). With colour off, help is\nbyte-for-byte unchanged.\n\nCode changes:\n- `RuntimeHelpRenderer`: `boldHeaders` renamed to `useColor`; typeable\ntext is wrapped by a single `Typeable` helper.\n- `RuntimeHelpDispatcher`: `ShouldBoldHeaders` renamed to\n`ShouldUseColor` (same policy).\n\nCentralised CLI colours:\n- New `CliColors` (Core.Runtime) is the single place CLI colours are\nchosen, named by purpose (`Error`, `Warning`, `Muted`, `HelpTypeable`,\n`OutputKey`/`OutputString`/`OutputNumber`/`OutputLiteral`). Each value\nis a `ConsoleColor` terminal palette slot, so the user's theme decides\nthe RGB.\n- New `AnsiColor` (Core.Runtime) is the single slot-to-escape-code\ntable, used where colour is embedded in text (help, JSON/YAML).\n`JsonColorizer`'s own table is removed.\n- `ConsoleSink`, `ConsoleOutputAdapter`, `JsonColorizer` (and\n`YamlColorizer` through it) and help now read colours only from\n`CliColors`. Changing a colour is a one-line edit there.\n- Removed the unused `IOutputAdapter`, `ConsoleOutputAdapter` and\n`OutputColor` (Core.Abstractions/Core.Runtime). Nothing resolved the\nadapter or called `WriteColoredAsync`, and `OutputColor` was the last\ncolour-by-name API outside `CliColors`.\n- JSON/YAML, error, warning and debug output is byte-for-byte unchanged\n(JSON keeps codes 36/32/33/35 via the `Dark*` slots).\n\n**Testing Guide**\n- `dotnet test tests\\Cli.Tests\\Cli.Tests.csproj --filter\n\"FullyQualifiedName~Help|FullyQualifiedName~AnsiColor|FullyQualifiedName~ColorPolicy|FullyQualifiedName~Colorizer|FullyQualifiedName~StreamRouting|FullyQualifiedName~ConsoleSink|FullyQualifiedName~CliOutputFormatter\"`:\npassed (628 passed, 3 skipped).\n- `dotnet build azclips.slnx`: succeeded, no new warnings in changed\nfiles.\n- Manual: `$env:FORCE_COLOR='1'; az config get core.logging.level -o\njsonc` emits the same 36/32/35 codes as before.\n- Manual: `$env:FORCE_COLOR='1'; az vm create --help` shows blue\nnames/values/examples and default-colour descriptions.\n- New tests check that coloured help matches plain help once ANSI codes\nare stripped, that only bold, reset, the typeable colour and SGR 39 are\nemitted, and that only typeable text is coloured. Tests read the colour\nfrom `CliColors`. `AnsiColorTests` covers all 16 `ConsoleColor`\nmappings.\n- Manual: switched through several Windows Terminal colour schemes (dark\nand light); help, jsonc/yamlc, errors and warnings stayed readable with\nno colour leaking into later output. Note: Solarized maps the bright\nslots to greys by design, so bright-slot colours (help `Blue`, warning\n`Yellow`) render greyish there.\n\n**History Notes**\n[CLI] Highlight commands, parameters, allowed values and examples in\nterminal help\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-24T05:45:37Z",
+          "tree_id": "052b25b90687ac4c5e666981657eebd2c9402d34",
+          "url": "https://github.com/Azure/azclips/commit/0481e1513351e483a2b4165341c625cc1a357310"
+        },
+        "date": 1798094453731,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.ListResourceGroups",
+            "value": 3539466.6356839766,
+            "unit": "ns",
+            "range": "± 218113.41623852632"
+          },
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.CreateResourceGroup",
+            "value": 3055938.800768608,
+            "unit": "ns",
+            "range": "± 185370.07720524142"
+          },
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.GetResourceGroup",
+            "value": 3188027.716265797,
+            "unit": "ns",
+            "range": "± 273319.668883306"
+          }
+        ]
       }
     ],
     "Azclips Managedserviceidentity PS Benchmarks": [
@@ -28806,6 +28890,90 @@ window.BENCHMARK_DATA = {
             "range": "± 169934.43633334254"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "0481e1513351e483a2b4165341c625cc1a357310",
+          "message": "[CLI] Highlight typeable text in terminal help and centralise CLI colours (#1634)\n\n**Related command**\n`az <group|command> --help` (terminal help output)\n\n**Description**\nFixes Azure/CLIPS#1334. Makes terminal help easier to scan by colouring\neverything the user can type and leaving descriptions in the terminal's\ndefault colour.\n\n- **Bright blue (`CliColors.HelpTypeable` = `ConsoleColor.Blue`, SGR\n94):** the `az <group>`/`az <command>` identity line,\ngroup/subgroup/command names, parameter and global-flag names with\naliases, each allowed value, and example commands.\n- **Default foreground:** summaries, descriptions, types (`(string)`),\ntags (`[Required]`, `[Preview]`), labels (`Allowed values:`, `Values\nfrom:`), example titles, and the `$ ` prompt.\n- **Headers:** unchanged (bold). No new bold is introduced.\n\nTheme safety:\n- Only 16-colour SGR codes are used, so the user's terminal palette\ndecides the actual colour. There are no 256-colour/truecolor,\nbackground, dim or grey codes.\n- Coloured spans end with SGR 39 (default foreground) rather than a full\nreset, so header bold is unaffected.\n- Colour follows the existing `ColorPolicy` (`NO_COLOR`, `FORCE_COLOR`,\n`core.output.color`, `TERM=dumb`, redirection). With colour off, help is\nbyte-for-byte unchanged.\n\nCode changes:\n- `RuntimeHelpRenderer`: `boldHeaders` renamed to `useColor`; typeable\ntext is wrapped by a single `Typeable` helper.\n- `RuntimeHelpDispatcher`: `ShouldBoldHeaders` renamed to\n`ShouldUseColor` (same policy).\n\nCentralised CLI colours:\n- New `CliColors` (Core.Runtime) is the single place CLI colours are\nchosen, named by purpose (`Error`, `Warning`, `Muted`, `HelpTypeable`,\n`OutputKey`/`OutputString`/`OutputNumber`/`OutputLiteral`). Each value\nis a `ConsoleColor` terminal palette slot, so the user's theme decides\nthe RGB.\n- New `AnsiColor` (Core.Runtime) is the single slot-to-escape-code\ntable, used where colour is embedded in text (help, JSON/YAML).\n`JsonColorizer`'s own table is removed.\n- `ConsoleSink`, `ConsoleOutputAdapter`, `JsonColorizer` (and\n`YamlColorizer` through it) and help now read colours only from\n`CliColors`. Changing a colour is a one-line edit there.\n- Removed the unused `IOutputAdapter`, `ConsoleOutputAdapter` and\n`OutputColor` (Core.Abstractions/Core.Runtime). Nothing resolved the\nadapter or called `WriteColoredAsync`, and `OutputColor` was the last\ncolour-by-name API outside `CliColors`.\n- JSON/YAML, error, warning and debug output is byte-for-byte unchanged\n(JSON keeps codes 36/32/33/35 via the `Dark*` slots).\n\n**Testing Guide**\n- `dotnet test tests\\Cli.Tests\\Cli.Tests.csproj --filter\n\"FullyQualifiedName~Help|FullyQualifiedName~AnsiColor|FullyQualifiedName~ColorPolicy|FullyQualifiedName~Colorizer|FullyQualifiedName~StreamRouting|FullyQualifiedName~ConsoleSink|FullyQualifiedName~CliOutputFormatter\"`:\npassed (628 passed, 3 skipped).\n- `dotnet build azclips.slnx`: succeeded, no new warnings in changed\nfiles.\n- Manual: `$env:FORCE_COLOR='1'; az config get core.logging.level -o\njsonc` emits the same 36/32/35 codes as before.\n- Manual: `$env:FORCE_COLOR='1'; az vm create --help` shows blue\nnames/values/examples and default-colour descriptions.\n- New tests check that coloured help matches plain help once ANSI codes\nare stripped, that only bold, reset, the typeable colour and SGR 39 are\nemitted, and that only typeable text is coloured. Tests read the colour\nfrom `CliColors`. `AnsiColorTests` covers all 16 `ConsoleColor`\nmappings.\n- Manual: switched through several Windows Terminal colour schemes (dark\nand light); help, jsonc/yamlc, errors and warnings stayed readable with\nno colour leaking into later output. Note: Solarized maps the bright\nslots to greys by design, so bright-slot colours (help `Blue`, warning\n`Yellow`) render greyish there.\n\n**History Notes**\n[CLI] Highlight commands, parameters, allowed values and examples in\nterminal help\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-24T05:45:37Z",
+          "tree_id": "052b25b90687ac4c5e666981657eebd2c9402d34",
+          "url": "https://github.com/Azure/azclips/commit/0481e1513351e483a2b4165341c625cc1a357310"
+        },
+        "date": 1798094453731,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.ListFederatedIdentityCredentials",
+            "value": 3587141.862449799,
+            "unit": "ns",
+            "range": "± 201396.76561175584"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.CreateFederatedIdentityCredential",
+            "value": 3078501.1138415243,
+            "unit": "ns",
+            "range": "± 173702.12500270733"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.GetFederatedIdentityCredential",
+            "value": 3094647.0322906156,
+            "unit": "ns",
+            "range": "± 207959.62862929748"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.UpdateFederatedIdentityCredential",
+            "value": 3496346.6247484908,
+            "unit": "ns",
+            "range": "± 265112.0164827271"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.DeleteFederatedIdentityCredential",
+            "value": 2847402.5621242486,
+            "unit": "ns",
+            "range": "± 206938.85247017935"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.ListUserAssignedIdentities",
+            "value": 3799781.2036180906,
+            "unit": "ns",
+            "range": "± 233102.76943150596"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.CreateUserAssignedIdentity",
+            "value": 3251604.079782958,
+            "unit": "ns",
+            "range": "± 189497.1104325103"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.GetUserAssignedIdentity",
+            "value": 3209256.545618971,
+            "unit": "ns",
+            "range": "± 205412.47478366573"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.UpdateUserAssignedIdentity",
+            "value": 3149264.6536301645,
+            "unit": "ns",
+            "range": "± 200011.3676791836"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.DeleteUserAssignedIdentity",
+            "value": 2664665.9719044752,
+            "unit": "ns",
+            "range": "± 188613.48460145658"
+          }
+        ]
       }
     ],
     "Azclips Keyvault PS Benchmarks": [
@@ -32946,6 +33114,66 @@ window.BENCHMARK_DATA = {
             "value": 4757383.845115811,
             "unit": "ns",
             "range": "± 261039.3914604083"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "0481e1513351e483a2b4165341c625cc1a357310",
+          "message": "[CLI] Highlight typeable text in terminal help and centralise CLI colours (#1634)\n\n**Related command**\n`az <group|command> --help` (terminal help output)\n\n**Description**\nFixes Azure/CLIPS#1334. Makes terminal help easier to scan by colouring\neverything the user can type and leaving descriptions in the terminal's\ndefault colour.\n\n- **Bright blue (`CliColors.HelpTypeable` = `ConsoleColor.Blue`, SGR\n94):** the `az <group>`/`az <command>` identity line,\ngroup/subgroup/command names, parameter and global-flag names with\naliases, each allowed value, and example commands.\n- **Default foreground:** summaries, descriptions, types (`(string)`),\ntags (`[Required]`, `[Preview]`), labels (`Allowed values:`, `Values\nfrom:`), example titles, and the `$ ` prompt.\n- **Headers:** unchanged (bold). No new bold is introduced.\n\nTheme safety:\n- Only 16-colour SGR codes are used, so the user's terminal palette\ndecides the actual colour. There are no 256-colour/truecolor,\nbackground, dim or grey codes.\n- Coloured spans end with SGR 39 (default foreground) rather than a full\nreset, so header bold is unaffected.\n- Colour follows the existing `ColorPolicy` (`NO_COLOR`, `FORCE_COLOR`,\n`core.output.color`, `TERM=dumb`, redirection). With colour off, help is\nbyte-for-byte unchanged.\n\nCode changes:\n- `RuntimeHelpRenderer`: `boldHeaders` renamed to `useColor`; typeable\ntext is wrapped by a single `Typeable` helper.\n- `RuntimeHelpDispatcher`: `ShouldBoldHeaders` renamed to\n`ShouldUseColor` (same policy).\n\nCentralised CLI colours:\n- New `CliColors` (Core.Runtime) is the single place CLI colours are\nchosen, named by purpose (`Error`, `Warning`, `Muted`, `HelpTypeable`,\n`OutputKey`/`OutputString`/`OutputNumber`/`OutputLiteral`). Each value\nis a `ConsoleColor` terminal palette slot, so the user's theme decides\nthe RGB.\n- New `AnsiColor` (Core.Runtime) is the single slot-to-escape-code\ntable, used where colour is embedded in text (help, JSON/YAML).\n`JsonColorizer`'s own table is removed.\n- `ConsoleSink`, `ConsoleOutputAdapter`, `JsonColorizer` (and\n`YamlColorizer` through it) and help now read colours only from\n`CliColors`. Changing a colour is a one-line edit there.\n- Removed the unused `IOutputAdapter`, `ConsoleOutputAdapter` and\n`OutputColor` (Core.Abstractions/Core.Runtime). Nothing resolved the\nadapter or called `WriteColoredAsync`, and `OutputColor` was the last\ncolour-by-name API outside `CliColors`.\n- JSON/YAML, error, warning and debug output is byte-for-byte unchanged\n(JSON keeps codes 36/32/33/35 via the `Dark*` slots).\n\n**Testing Guide**\n- `dotnet test tests\\Cli.Tests\\Cli.Tests.csproj --filter\n\"FullyQualifiedName~Help|FullyQualifiedName~AnsiColor|FullyQualifiedName~ColorPolicy|FullyQualifiedName~Colorizer|FullyQualifiedName~StreamRouting|FullyQualifiedName~ConsoleSink|FullyQualifiedName~CliOutputFormatter\"`:\npassed (628 passed, 3 skipped).\n- `dotnet build azclips.slnx`: succeeded, no new warnings in changed\nfiles.\n- Manual: `$env:FORCE_COLOR='1'; az config get core.logging.level -o\njsonc` emits the same 36/32/35 codes as before.\n- Manual: `$env:FORCE_COLOR='1'; az vm create --help` shows blue\nnames/values/examples and default-colour descriptions.\n- New tests check that coloured help matches plain help once ANSI codes\nare stripped, that only bold, reset, the typeable colour and SGR 39 are\nemitted, and that only typeable text is coloured. Tests read the colour\nfrom `CliColors`. `AnsiColorTests` covers all 16 `ConsoleColor`\nmappings.\n- Manual: switched through several Windows Terminal colour schemes (dark\nand light); help, jsonc/yamlc, errors and warnings stayed readable with\nno colour leaking into later output. Note: Solarized maps the bright\nslots to greys by design, so bright-slot colours (help `Blue`, warning\n`Yellow`) render greyish there.\n\n**History Notes**\n[CLI] Highlight commands, parameters, allowed values and examples in\nterminal help\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-24T05:45:37Z",
+          "tree_id": "052b25b90687ac4c5e666981657eebd2c9402d34",
+          "url": "https://github.com/Azure/azclips/commit/0481e1513351e483a2b4165341c625cc1a357310"
+        },
+        "date": 1798094453731,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.SetSecret",
+            "value": 4573423.92189397,
+            "unit": "ns",
+            "range": "± 252471.06598368744"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.GetSecret",
+            "value": 4242024.665891159,
+            "unit": "ns",
+            "range": "± 236041.24843836855"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.ListSecrets",
+            "value": 4679385.546742209,
+            "unit": "ns",
+            "range": "± 278456.8447609962"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.CreateCertificate",
+            "value": 6674698.984915975,
+            "unit": "ns",
+            "range": "± 277865.1574489553"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.GetCertificate",
+            "value": 5043329.304277644,
+            "unit": "ns",
+            "range": "± 387427.36033947696"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.ListCertificates",
+            "value": 4844815.1473771855,
+            "unit": "ns",
+            "range": "± 352183.3805550975"
           }
         ]
       }
