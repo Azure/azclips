@@ -132,17 +132,32 @@ Describe 'New-PerfWorktree and Remove-PerfWorktree' {
         @(git -C $repo worktree list).Count | Should -Be 1
     }
 
-    It 'replaces a stale worktree for the same commit' {
+    It 'keeps worktrees for the same commit independent <Scenario>' -ForEach @(
+        @{ Scenario = 'in one checkout'; UseClone = $false }
+        @{ Scenario = 'across clones'; UseClone = $true }
+    ) {
         $repo = New-TestRepo
         $commit = (git -C $repo rev-parse HEAD).Trim()
-        $root = Join-Path $TestDrive 'stale'
-        $path = New-PerfWorktree -RepoRoot $repo -Commit $commit -Root $root
-        Set-Content -LiteralPath (Join-Path $path 'leftover.txt') -Value 'x'
+        $secondRepo = $repo
+        if ($UseClone) {
+            $secondRepo = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+            Invoke-Git $repo @('clone', '--quiet', $repo, $secondRepo) | Out-Null
+        }
+        $root = Join-Path $TestDrive 'shared-worktrees'
+        $first = New-PerfWorktree -RepoRoot $repo -Commit $commit -Root $root
+        $marker = Join-Path $first 'in-progress.txt'
+        Set-Content -LiteralPath $marker -Value 'first run'
 
-        $again = New-PerfWorktree -RepoRoot $repo -Commit $commit -Root $root
+        $second = New-PerfWorktree -RepoRoot $secondRepo -Commit $commit -Root $root
 
-        $again | Should -Be $path
-        Test-Path -LiteralPath (Join-Path $again 'leftover.txt') | Should -BeFalse
+        $second | Should -Not -Be $first
+        (git -C $second rev-parse HEAD).Trim() | Should -Be $commit
+        Test-Path -LiteralPath $marker | Should -BeTrue
+
+        Remove-PerfWorktree -RepoRoot $secondRepo -Path $second
+
+        Test-Path -LiteralPath $second | Should -BeFalse
+        Get-Content -LiteralPath $marker | Should -Be 'first run'
     }
 }
 

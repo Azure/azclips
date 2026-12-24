@@ -94,7 +94,7 @@ function Invoke-Run {
     $logs = Join-Path $partial 'logs'
     $sourceRoot = $repoRoot
     $worktree = $null
-    $completed = $false
+    $removeWorktree = $false
 
     try {
         if ($source.kind -eq 'ref') {
@@ -154,11 +154,12 @@ function Invoke-Run {
         Invoke-PerfTool @('normalize', '--context', $contextPath, '--cases', $casesPath, '--run', $partial)
 
         $final = Publish-PerfRun -RunsRoot $runsRoot -Name $name
-        $completed = $true
 
         $run = Get-Content -Raw -LiteralPath (Join-Path $final 'run.json') | ConvertFrom-Json
         $cases = @($run.cases)
         $unsuccessful = @($cases | Where-Object { $_.outcome -ne 'succeeded' })
+        # Normalization records failed and not-run cases without failing, so keep the worktree for inspection unless every case succeeded.
+        $removeWorktree = $unsuccessful.Count -eq 0
         Write-Host "[perf] Saved '$name' to $final"
         Write-Host "[perf] $($cases.Count) expected, $($cases.Count - $unsuccessful.Count) succeeded, $($unsuccessful.Count) failed or not run"
         foreach ($case in $unsuccessful) {
@@ -171,7 +172,7 @@ function Invoke-Run {
     }
     finally {
         if ($worktree) {
-            if ($completed) {
+            if ($removeWorktree) {
                 # The run is already published, so a cleanup failure (e.g. a file lock) must not change its exit code.
                 try {
                     Remove-PerfWorktree -RepoRoot $repoRoot -Path $worktree

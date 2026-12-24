@@ -126,8 +126,7 @@ function New-PerfWorktree {
         [string]$Root = (Join-Path ([IO.Path]::GetTempPath()) 'azclips-perf')
     )
 
-    $path = Join-Path $Root $Commit.Substring(0, 8)
-    Remove-PerfWorktree -RepoRoot $RepoRoot -Path $path
+    $path = Join-Path $Root "$($Commit.Substring(0, 8))-$([IO.Path]::GetRandomFileName())"
     New-Item -ItemType Directory -Force -Path $Root | Out-Null
     Invoke-Git $RepoRoot @('worktree', 'add', '--detach', $path, $Commit) | Out-Null
     $path

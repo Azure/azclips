@@ -66,10 +66,11 @@ comparison workflow, to run less.
 - `-Ref main`: the latest `origin/main`, fetched first;
 - `-Ref <sha>`: that commit. Commits that predate this workflow are rejected.
 
-`-Ref` builds run in `%TEMP%\azclips-perf\<sha8>` without touching your checkout; the folder is
-removed on success and kept on failure. Narrow a run with `-Platform CLI|PS`, `-Extension <name>`
-and `-Benchmark <name>`; filters combine, and an invalid combination fails before any benchmark
-runs.
+Each `-Ref` run gets its own worktree in `%TEMP%\azclips-perf\<sha8>-<random-id>` without
+touching your checkout. The folder is removed when every case succeeds and kept otherwise; kept
+worktrees are not reused or removed by later runs.
+Narrow a run with `-Platform CLI|PS`, `-Extension <name>` and `-Benchmark <name>`; filters
+combine, and an invalid combination fails before any benchmark runs.
 `-Extension ALL` is the same as omitting `-Extension`.
 
 Runs are saved to `artifacts\Benchmark\local\runs\<name>\`. Re-using a name replaces the old run
