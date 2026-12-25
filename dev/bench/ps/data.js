@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798094453731,
+  "lastUpdate": 1798168916364,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips Compute PS Benchmarks": [
@@ -8400,6 +8400,48 @@ window.BENCHMARK_DATA = {
             "value": 5454113.398099475,
             "unit": "ns",
             "range": "± 331034.3344022861"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jaysontai@microsoft.com",
+            "name": "JaysonTaiMicrosoft",
+            "username": "JaysonTaiMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "39a8fae2e03c8565eb2878749163092a0f288974",
+          "message": "{Benchmark} Add perf.ps1 `run` and `compare` tool commands (#1635)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\n- **`tools\\Perf\\perf.ps1 run <name>`**: builds Release and benchmarks\none source: the working tree (including uncommitted changes), `-Ref\nmain` (latest `origin/main`, fetched first) or `-Ref <sha>`. `-Ref`\nbuilds run in a temporary git worktree under\n`%TEMP%\\azclips-perf\\<sha8>` without touching the checkout; commits that\npredate the workflow are rejected. `-Platform`, `-Extension` and\n`-Benchmark` narrow the run.\n- **Run store**: runs are saved to\n`artifacts\\Benchmark\\local\\runs\\<name>\\`. A run is built in\n`.<name>.partial\\` and only replaces an existing run of the same name\nonce it completes.\n- **`tools\\Perf\\perf.ps1 compare <a> <b>`**: compares two saved runs and\nwrites/opens an HTML report under `artifacts\\Benchmark\\local\\reports\\`.\nIt never builds or benchmarks.\n- **`tools\\Perf\\Perf.Functions.ps1`** plus Pester tests in\n`tests\\Perf.Tests\\` (run-name validation, source resolution, worktrees,\nhost support detection, run publishing).\n- **CI**: a `perf-script-tests` Pester job in\n`.github/workflows/build-and-test.yml`.\n- **Docs**: a \"Compare local changes\" section in\n`tests/Benchmark/README.md` and a paragraph in\n`eng-docs/spec/benchmark-workflows.md` pointing to the run store.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n`dotnet test\ntools\\Perf\\Azclips.Perf.Tool.Tests\\Azclips.Perf.Tool.Tests.csproj`\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [ ] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [ ] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-25T02:30:40Z",
+          "tree_id": "431234e66c3561b173a205e55fbc9f13b2ccc67d",
+          "url": "https://github.com/Azure/azclips/commit/39a8fae2e03c8565eb2878749163092a0f288974"
+        },
+        "date": 1798168916364,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.ListVirtualMachines",
+            "value": 5280978.12522686,
+            "unit": "ns",
+            "range": "± 212165.88477021258"
+          },
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.CreateVirtualMachine",
+            "value": 10306910.791573605,
+            "unit": "ns",
+            "range": "± 445090.9686262782"
+          },
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.GetVirtualMachine",
+            "value": 4810749.381666332,
+            "unit": "ns",
+            "range": "± 177891.7329523933"
           }
         ]
       }
@@ -21130,6 +21172,48 @@ window.BENCHMARK_DATA = {
             "range": "± 273319.668883306"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jaysontai@microsoft.com",
+            "name": "JaysonTaiMicrosoft",
+            "username": "JaysonTaiMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "39a8fae2e03c8565eb2878749163092a0f288974",
+          "message": "{Benchmark} Add perf.ps1 `run` and `compare` tool commands (#1635)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\n- **`tools\\Perf\\perf.ps1 run <name>`**: builds Release and benchmarks\none source: the working tree (including uncommitted changes), `-Ref\nmain` (latest `origin/main`, fetched first) or `-Ref <sha>`. `-Ref`\nbuilds run in a temporary git worktree under\n`%TEMP%\\azclips-perf\\<sha8>` without touching the checkout; commits that\npredate the workflow are rejected. `-Platform`, `-Extension` and\n`-Benchmark` narrow the run.\n- **Run store**: runs are saved to\n`artifacts\\Benchmark\\local\\runs\\<name>\\`. A run is built in\n`.<name>.partial\\` and only replaces an existing run of the same name\nonce it completes.\n- **`tools\\Perf\\perf.ps1 compare <a> <b>`**: compares two saved runs and\nwrites/opens an HTML report under `artifacts\\Benchmark\\local\\reports\\`.\nIt never builds or benchmarks.\n- **`tools\\Perf\\Perf.Functions.ps1`** plus Pester tests in\n`tests\\Perf.Tests\\` (run-name validation, source resolution, worktrees,\nhost support detection, run publishing).\n- **CI**: a `perf-script-tests` Pester job in\n`.github/workflows/build-and-test.yml`.\n- **Docs**: a \"Compare local changes\" section in\n`tests/Benchmark/README.md` and a paragraph in\n`eng-docs/spec/benchmark-workflows.md` pointing to the run store.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n`dotnet test\ntools\\Perf\\Azclips.Perf.Tool.Tests\\Azclips.Perf.Tool.Tests.csproj`\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [ ] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [ ] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-25T02:30:40Z",
+          "tree_id": "431234e66c3561b173a205e55fbc9f13b2ccc67d",
+          "url": "https://github.com/Azure/azclips/commit/39a8fae2e03c8565eb2878749163092a0f288974"
+        },
+        "date": 1798168916364,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.ListResourceGroups",
+            "value": 3700716.317926045,
+            "unit": "ns",
+            "range": "± 237054.36153639716"
+          },
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.CreateResourceGroup",
+            "value": 3149238.3204175867,
+            "unit": "ns",
+            "range": "± 187918.92983742533"
+          },
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.GetResourceGroup",
+            "value": 3183420.946554149,
+            "unit": "ns",
+            "range": "± 204121.65598746698"
+          }
+        ]
       }
     ],
     "Azclips Managedserviceidentity PS Benchmarks": [
@@ -28974,6 +29058,90 @@ window.BENCHMARK_DATA = {
             "range": "± 188613.48460145658"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jaysontai@microsoft.com",
+            "name": "JaysonTaiMicrosoft",
+            "username": "JaysonTaiMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "39a8fae2e03c8565eb2878749163092a0f288974",
+          "message": "{Benchmark} Add perf.ps1 `run` and `compare` tool commands (#1635)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\n- **`tools\\Perf\\perf.ps1 run <name>`**: builds Release and benchmarks\none source: the working tree (including uncommitted changes), `-Ref\nmain` (latest `origin/main`, fetched first) or `-Ref <sha>`. `-Ref`\nbuilds run in a temporary git worktree under\n`%TEMP%\\azclips-perf\\<sha8>` without touching the checkout; commits that\npredate the workflow are rejected. `-Platform`, `-Extension` and\n`-Benchmark` narrow the run.\n- **Run store**: runs are saved to\n`artifacts\\Benchmark\\local\\runs\\<name>\\`. A run is built in\n`.<name>.partial\\` and only replaces an existing run of the same name\nonce it completes.\n- **`tools\\Perf\\perf.ps1 compare <a> <b>`**: compares two saved runs and\nwrites/opens an HTML report under `artifacts\\Benchmark\\local\\reports\\`.\nIt never builds or benchmarks.\n- **`tools\\Perf\\Perf.Functions.ps1`** plus Pester tests in\n`tests\\Perf.Tests\\` (run-name validation, source resolution, worktrees,\nhost support detection, run publishing).\n- **CI**: a `perf-script-tests` Pester job in\n`.github/workflows/build-and-test.yml`.\n- **Docs**: a \"Compare local changes\" section in\n`tests/Benchmark/README.md` and a paragraph in\n`eng-docs/spec/benchmark-workflows.md` pointing to the run store.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n`dotnet test\ntools\\Perf\\Azclips.Perf.Tool.Tests\\Azclips.Perf.Tool.Tests.csproj`\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [ ] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [ ] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-25T02:30:40Z",
+          "tree_id": "431234e66c3561b173a205e55fbc9f13b2ccc67d",
+          "url": "https://github.com/Azure/azclips/commit/39a8fae2e03c8565eb2878749163092a0f288974"
+        },
+        "date": 1798168916364,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.ListFederatedIdentityCredentials",
+            "value": 3818944.064516129,
+            "unit": "ns",
+            "range": "± 251876.09834253867"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.CreateFederatedIdentityCredential",
+            "value": 3256989.5120724346,
+            "unit": "ns",
+            "range": "± 204517.551195735"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.GetFederatedIdentityCredential",
+            "value": 3281443.0761523047,
+            "unit": "ns",
+            "range": "± 224425.807725837"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.UpdateFederatedIdentityCredential",
+            "value": 3572966.6619718308,
+            "unit": "ns",
+            "range": "± 263639.95241701894"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.DeleteFederatedIdentityCredential",
+            "value": 2701151.442771084,
+            "unit": "ns",
+            "range": "± 202599.37699695793"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.ListUserAssignedIdentities",
+            "value": 4001677.408249497,
+            "unit": "ns",
+            "range": "± 261604.85312666142"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.CreateUserAssignedIdentity",
+            "value": 3390249.464891041,
+            "unit": "ns",
+            "range": "± 222489.68468997453"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.GetUserAssignedIdentity",
+            "value": 3447747.5301810866,
+            "unit": "ns",
+            "range": "± 229884.24586348172"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.UpdateUserAssignedIdentity",
+            "value": 3379268.1627111826,
+            "unit": "ns",
+            "range": "± 234783.53650208673"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.DeleteUserAssignedIdentity",
+            "value": 2783885.186532663,
+            "unit": "ns",
+            "range": "± 204197.80886209742"
+          }
+        ]
       }
     ],
     "Azclips Keyvault PS Benchmarks": [
@@ -33174,6 +33342,66 @@ window.BENCHMARK_DATA = {
             "value": 4844815.1473771855,
             "unit": "ns",
             "range": "± 352183.3805550975"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jaysontai@microsoft.com",
+            "name": "JaysonTaiMicrosoft",
+            "username": "JaysonTaiMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "39a8fae2e03c8565eb2878749163092a0f288974",
+          "message": "{Benchmark} Add perf.ps1 `run` and `compare` tool commands (#1635)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\n- **`tools\\Perf\\perf.ps1 run <name>`**: builds Release and benchmarks\none source: the working tree (including uncommitted changes), `-Ref\nmain` (latest `origin/main`, fetched first) or `-Ref <sha>`. `-Ref`\nbuilds run in a temporary git worktree under\n`%TEMP%\\azclips-perf\\<sha8>` without touching the checkout; commits that\npredate the workflow are rejected. `-Platform`, `-Extension` and\n`-Benchmark` narrow the run.\n- **Run store**: runs are saved to\n`artifacts\\Benchmark\\local\\runs\\<name>\\`. A run is built in\n`.<name>.partial\\` and only replaces an existing run of the same name\nonce it completes.\n- **`tools\\Perf\\perf.ps1 compare <a> <b>`**: compares two saved runs and\nwrites/opens an HTML report under `artifacts\\Benchmark\\local\\reports\\`.\nIt never builds or benchmarks.\n- **`tools\\Perf\\Perf.Functions.ps1`** plus Pester tests in\n`tests\\Perf.Tests\\` (run-name validation, source resolution, worktrees,\nhost support detection, run publishing).\n- **CI**: a `perf-script-tests` Pester job in\n`.github/workflows/build-and-test.yml`.\n- **Docs**: a \"Compare local changes\" section in\n`tests/Benchmark/README.md` and a paragraph in\n`eng-docs/spec/benchmark-workflows.md` pointing to the run store.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n`dotnet test\ntools\\Perf\\Azclips.Perf.Tool.Tests\\Azclips.Perf.Tool.Tests.csproj`\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [ ] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [ ] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-25T02:30:40Z",
+          "tree_id": "431234e66c3561b173a205e55fbc9f13b2ccc67d",
+          "url": "https://github.com/Azure/azclips/commit/39a8fae2e03c8565eb2878749163092a0f288974"
+        },
+        "date": 1798168916364,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.SetSecret",
+            "value": 4464828.262679329,
+            "unit": "ns",
+            "range": "± 204705.96111324747"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.GetSecret",
+            "value": 4351842.170583468,
+            "unit": "ns",
+            "range": "± 202803.09933960676"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.ListSecrets",
+            "value": 4887452.343038484,
+            "unit": "ns",
+            "range": "± 241976.86031167724"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.CreateCertificate",
+            "value": 7025999.738654781,
+            "unit": "ns",
+            "range": "± 252993.12247977196"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.GetCertificate",
+            "value": 5029373.869828456,
+            "unit": "ns",
+            "range": "± 213303.7397307389"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.ListCertificates",
+            "value": 4951463.947437186,
+            "unit": "ns",
+            "range": "± 245627.72788002508"
           }
         ]
       }

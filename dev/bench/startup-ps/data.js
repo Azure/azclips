@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798094453731,
+  "lastUpdate": 1798168916364,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips PS Startup (warm)": [
@@ -7454,6 +7454,42 @@ window.BENCHMARK_DATA = {
             "range": "± 8952720.47034245"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jaysontai@microsoft.com",
+            "name": "JaysonTaiMicrosoft",
+            "username": "JaysonTaiMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "39a8fae2e03c8565eb2878749163092a0f288974",
+          "message": "{Benchmark} Add perf.ps1 `run` and `compare` tool commands (#1635)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\n- **`tools\\Perf\\perf.ps1 run <name>`**: builds Release and benchmarks\none source: the working tree (including uncommitted changes), `-Ref\nmain` (latest `origin/main`, fetched first) or `-Ref <sha>`. `-Ref`\nbuilds run in a temporary git worktree under\n`%TEMP%\\azclips-perf\\<sha8>` without touching the checkout; commits that\npredate the workflow are rejected. `-Platform`, `-Extension` and\n`-Benchmark` narrow the run.\n- **Run store**: runs are saved to\n`artifacts\\Benchmark\\local\\runs\\<name>\\`. A run is built in\n`.<name>.partial\\` and only replaces an existing run of the same name\nonce it completes.\n- **`tools\\Perf\\perf.ps1 compare <a> <b>`**: compares two saved runs and\nwrites/opens an HTML report under `artifacts\\Benchmark\\local\\reports\\`.\nIt never builds or benchmarks.\n- **`tools\\Perf\\Perf.Functions.ps1`** plus Pester tests in\n`tests\\Perf.Tests\\` (run-name validation, source resolution, worktrees,\nhost support detection, run publishing).\n- **CI**: a `perf-script-tests` Pester job in\n`.github/workflows/build-and-test.yml`.\n- **Docs**: a \"Compare local changes\" section in\n`tests/Benchmark/README.md` and a paragraph in\n`eng-docs/spec/benchmark-workflows.md` pointing to the run store.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n`dotnet test\ntools\\Perf\\Azclips.Perf.Tool.Tests\\Azclips.Perf.Tool.Tests.csproj`\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [ ] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [ ] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-25T02:30:40Z",
+          "tree_id": "431234e66c3561b173a205e55fbc9f13b2ccc67d",
+          "url": "https://github.com/Azure/azclips/commit/39a8fae2e03c8565eb2878749163092a0f288974"
+        },
+        "date": 1798168916364,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.PsWarmStartupBenchmarks.Config",
+            "value": 258761044.4,
+            "unit": "ns",
+            "range": "± 7816095.368728013"
+          },
+          {
+            "name": "Benchmark.Startup.PsWarmStartupBenchmarks.Login",
+            "value": 259137502.38,
+            "unit": "ns",
+            "range": "± 6293800.872393774"
+          }
+        ]
       }
     ],
     "Azclips PS Startup (cold)": [
@@ -14906,6 +14942,42 @@ window.BENCHMARK_DATA = {
             "value": 446254251.11,
             "unit": "ns",
             "range": "± 10111271.093600348"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jaysontai@microsoft.com",
+            "name": "JaysonTaiMicrosoft",
+            "username": "JaysonTaiMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "39a8fae2e03c8565eb2878749163092a0f288974",
+          "message": "{Benchmark} Add perf.ps1 `run` and `compare` tool commands (#1635)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\n- **`tools\\Perf\\perf.ps1 run <name>`**: builds Release and benchmarks\none source: the working tree (including uncommitted changes), `-Ref\nmain` (latest `origin/main`, fetched first) or `-Ref <sha>`. `-Ref`\nbuilds run in a temporary git worktree under\n`%TEMP%\\azclips-perf\\<sha8>` without touching the checkout; commits that\npredate the workflow are rejected. `-Platform`, `-Extension` and\n`-Benchmark` narrow the run.\n- **Run store**: runs are saved to\n`artifacts\\Benchmark\\local\\runs\\<name>\\`. A run is built in\n`.<name>.partial\\` and only replaces an existing run of the same name\nonce it completes.\n- **`tools\\Perf\\perf.ps1 compare <a> <b>`**: compares two saved runs and\nwrites/opens an HTML report under `artifacts\\Benchmark\\local\\reports\\`.\nIt never builds or benchmarks.\n- **`tools\\Perf\\Perf.Functions.ps1`** plus Pester tests in\n`tests\\Perf.Tests\\` (run-name validation, source resolution, worktrees,\nhost support detection, run publishing).\n- **CI**: a `perf-script-tests` Pester job in\n`.github/workflows/build-and-test.yml`.\n- **Docs**: a \"Compare local changes\" section in\n`tests/Benchmark/README.md` and a paragraph in\n`eng-docs/spec/benchmark-workflows.md` pointing to the run store.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n`dotnet test\ntools\\Perf\\Azclips.Perf.Tool.Tests\\Azclips.Perf.Tool.Tests.csproj`\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n---\n\n- [ ] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [ ] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [ ] I added or updated tests for behavior changes.\n- [ ] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\n---------\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-25T02:30:40Z",
+          "tree_id": "431234e66c3561b173a205e55fbc9f13b2ccc67d",
+          "url": "https://github.com/Azure/azclips/commit/39a8fae2e03c8565eb2878749163092a0f288974"
+        },
+        "date": 1798168916364,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.Startup.PsColdStartupBenchmarks.Config",
+            "value": 434910207.61,
+            "unit": "ns",
+            "range": "± 11114228.851661354"
+          },
+          {
+            "name": "Benchmark.Startup.PsColdStartupBenchmarks.Login",
+            "value": 438122247.89,
+            "unit": "ns",
+            "range": "± 8904327.711221442"
           }
         ]
       }
