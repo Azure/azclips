@@ -21,11 +21,12 @@ Existing steps to use as references:
 - `tweak-ir`: takes no options. It is the only step that renames anything.
 - `flatten-model`: takes options, runs ordered sub-passes and adds rendering hints.
 - `create-command`: changes the document type from `IR` to `TransformedIR`.
+- `ps.derive`: annotates commands with PowerShell metadata when its `enabled` option is true; otherwise it is a no-op, including for emit-only IR.
 
 The steps run in this order (`STAGE_CATALOG`):
 
 ```
-tsp-emit → seed-ir → tweak-ir → flatten-model → create-command → csharp
+tsp-emit → seed-ir → tweak-ir → flatten-model → create-command → ps.derive → csharp
 ```
 
 ## The contract
@@ -48,6 +49,9 @@ interface TransformStep<In extends IR = IR, Out extends IR = In> {
   - Steps that run before `create-command` use `TransformStep` (`IR → IR`).
   - A step that projects operations into commands uses `TransformStep<IR, TransformedIR>`.
   - Steps that run after commands exist use `TransformStep<TransformedIR, TransformedIR>`.
+  - An opt-in annotation step such as `ps.derive` may use `TransformStep` so its
+    unconfigured no-op also accepts emit-only IR; when enabled it must diagnose
+    missing commands before accessing them.
 - The compiler does not check these types when it runs the steps. What actually guarantees the input type is the catalog order plus `requires`.
 
 ## Step skeleton

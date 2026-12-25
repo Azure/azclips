@@ -147,6 +147,32 @@ describe("ace: dispatch", () => {
   });
 });
 
+describe("ace compile: PowerShell derivation", () => {
+  it("enables ps.derive through YAML stage config and captures validated metadata", async () => {
+    const outDir = join(dir, "ps-derive");
+    const config = writeConfig(join(dir, "ps-derive.yaml"), [
+      "schema-version: 1",
+      `tsp-location: ${yamlPath(PETS_TSP)}`,
+      `output-dir: ${yamlPath(outDir)}`,
+      ...NO_GENERATOR,
+      "  ps.derive:",
+      "    options:",
+      "      enabled: true",
+      "      modulePrefix: Az",
+    ]);
+
+    const { code, err } = await captureRun(["compile", config, "--capture-ir"]);
+    expect(code, err).toBe(0);
+    const capture = walkFiles(join(outDir, "ir")).find((file) => file.endsWith("-ps.derive.json"));
+    expect(capture).toBeDefined();
+    const ir = parseTransformedIR(JSON.parse(readFileSync(capture!, "utf8")));
+    expect(ir.schemaVersion).toBe(IR_SCHEMA_VERSION);
+    expect(ir.target.dialect?.ps).toMatchObject({ name: "PetStore", prefix: "Az" });
+    expect(ir.commands.length).toBeGreaterThan(0);
+    expect(ir.commands.every((command) => command.dialect?.ps?.subject.startsWith("Az"))).toBe(true);
+  });
+});
+
 describe("ace compile: argument parsing", () => {
   it("fails when no config is named and the current directory has none, flags or not", async () => {
     // `dir` holds no aceconfig.yaml.

@@ -126,6 +126,7 @@ run, and whether each runs by default:
 { id: "tweak-ir",       kind: "transform", default: "on" }
 { id: "flatten-model",  kind: "transform", default: "on" }
 { id: "create-command", kind: "transform", default: "on" }
+{ id: "ps.derive",      kind: "transform", default: "on" }
 { id: "csharp",         kind: "generate",  default: "on" }
 ```
 
@@ -286,9 +287,70 @@ request body onto its operation's parameter surface
 it writes only rendering hints and leaves `IRModel.properties` exactly as
 emitted.
 
+`psDeriveStep` fulfils the `ps.derive` stage after `create-command`. Its behavior
+is opt-in through its `enabled` option; unconfigured runs leave the IR unchanged,
+including workflows that disable command generation. Enable derivation explicitly:
+
+```yaml
+stages:
+  ps.derive:
+    options:
+      enabled: true
+      modulePrefix: Az
+      subjectPrefix: Contoso
+```
+
+It annotates canonical commands and parameters with PowerShell dialects and writes
+module metadata to `target.dialect.ps`; it creates no second command graph.
+When enabled, it reports an error if `create-command` has not produced commands.
+Missing or `null` options use their defaults. Naming singularizes subjects and
+retains action-specific words. Atomic PUT updates use `Set`; PATCH and `getPut`
+updates retain `Update`. Compound actions use the first inferred name without
+creating additional commands.
+
+Memberships, defaults, and the parameter name/alias namespace belong to the
+case-insensitive resolved cmdlet identity (verb and subject), not the canonical
+action. For example, ElasticSan's `Get` and `List` commands all contribute named
+sets to `Get-AzElasticSan`, so the resource `Name` is mandatory only for `Get`.
+Default sets prefer the fewest visible required parameters, breaking ties by
+canonical command identity. Any mutating step enables `SupportsShouldProcess`,
+including the write of a `getPut` command. Shortening checks the entire family's
+names, aliases, and proposed names before applying any renames, independent of
+command array order. Identity/InputObject derivation and command fan-out remain
+out of scope.
+
+The stage calls the exported `validatePsDialect` helper. Later PowerShell
+transforms, including directives, can reuse it to check duplicate completion and
+ValidateSet values, named memberships, multiple all-set fallbacks, effective
+parameter names/aliases across the cmdlet family, sibling default agreement, and
+default-set coverage by visible parameters. Repeated declarations of the same
+effective public parameter across siblings are allowed; distinct parameters may
+not share a name or alias. Internal and hidden parameters do not establish coverage.
+These are transformer diagnostics, not PowerShell-specific checks in IR parsing.
+
+PowerShell naming intentionally does not reuse neutral/emitter casing helpers.
+Its compatibility references are
+[`autorest.powershell` at `e1eb117872e89b64227131f8dbaf7fe5cfa2e466`](https://github.com/Azure/autorest.powershell/tree/e1eb117872e89b64227131f8dbaf7fe5cfa2e466)
+and `@azure-tools/codegen@2.5.294`, the PowerShell workspace's
+[locked codegen version](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/common/config/rush/pnpm-lock.yaml).
+The English action dictionary (`powershell/internal/verbs.ts`) locates action
+words; the `verb-mapping` table (`powershell/autorest-configuration.md`) maps them
+to PowerShell verbs. They are intentionally different. Name inference comes from
+`powershell/plugins/create-commands-v2.ts`, noun deduplication from
+`powershell/plugins/ps-namer-v2.ts`, and singularization/text casing from codegen.
+
+To refresh these ports, obtain the pinned AutoRest sources and the exact codegen
+package (`npm pack @azure-tools/codegen@2.5.294 --ignore-scripts` in a scratch
+directory). Transcribe the dictionary data from those snapshots, preserving
+lookup precedence, and port algorithm changes explicitly rather than substituting
+an approximate English inflector. Update these pins together with the parity
+expectations under `packages/transformers/test/ps`, then run `npm run build` and
+`npm run test -w @azure-client-engine/transformers -- test/ps` from this directory.
+The dictionaries stay local; no AutoRest runtime dependency is introduced.
+
 The compiler maps each of these steps to its stage id; hosts register nothing.
-Every stage *runs* unless its section sets `disabled: true` (`seed-ir` is
-mandatory and cannot be disabled); per-service settings such as
+Stages follow their catalog defaults unless their section sets `disabled`
+(`seed-ir` is mandatory and cannot be disabled); per-service settings such as
 `inliningThreshold` and `noInline` arrive through `stages.<id>.options`. The
 package participates in the root workspace build and test commands.
 

@@ -72,6 +72,7 @@ export const SEED_IR_STAGE = "seed-ir";
 export const TWEAK_IR_STAGE = "tweak-ir";
 export const FLATTEN_MODEL_STAGE = "flatten-model";
 export const CREATE_COMMAND_STAGE = "create-command";
+export const PS_DERIVE_STAGE = "ps.derive";
 export const CSHARP_STAGE = "csharp";
 
 /**
@@ -94,6 +95,8 @@ export const STAGE_CATALOG: readonly StageDescriptor[] = [
   // see `IR`, stages after it see commands. It carries the target `seed-ir` wrote,
   // which `TransformedIR` requires.
   { id: CREATE_COMMAND_STAGE, kind: "transform", default: "on", requires: [SEED_IR_STAGE] },
+  // Its enabled option requires commands; unconfigured runs also support emit-only workflows.
+  { id: PS_DERIVE_STAGE, kind: "transform", default: "on" },
   // Declared rather than assumed: without commands the generator has nothing to
   // emit, so disabling the projection is a config error instead of a crash.
   { id: CSHARP_STAGE, kind: "generate", default: "on", requires: [CREATE_COMMAND_STAGE] },
