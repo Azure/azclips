@@ -135,8 +135,8 @@ resolved job settings:
      untracked, non-ignored files, and the list of changed paths.
    - `-Ref main`: `git fetch origin main`, then the exact SHA of `origin/main`.
    - `-Ref <sha>`: `git rev-parse --verify <sha>^{commit}`.
-   - For `-Ref`, remove any stale `%TEMP%\azclips-perf\<sha8>`, then
-     `git worktree add --detach` it there. The invoking checkout is never switched or modified.
+   - For `-Ref`, use `git worktree add --detach` to create a unique worktree for the run at
+     `%TEMP%\azclips-perf\<sha8>-<random-id>`. The invoking checkout is never switched or modified.
    - Check that the source's host supports `--list-cases` before building, so a too-old ref
      fails in seconds.
 3. **Build Release** in the source checkout with
@@ -155,8 +155,8 @@ resolved job settings:
    lands in the run's `bdn\` directory.
 7. **Publish atomically.** Write `runs\.<name>.partial`, then swap it in for `runs\<name>`,
    replacing an existing run of that name only now.
-8. **Clean up.** Remove the `-Ref` worktree if every step succeeded; otherwise keep it and
-   print its path. The next run of that SHA removes it first.
+8. **Clean up.** Remove the `-Ref` worktree if every step and every expected case succeeded;
+   otherwise keep it and print its path. Later runs of the same SHA leave it alone.
 9. **Summarize.** Print expected, succeeded, and failed counts and the run path. Exit `0`
    only if every expected case succeeded. If the host exited non-zero although every case
    succeeded, print a warning with the host log path.
