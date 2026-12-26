@@ -305,12 +305,14 @@ New-Item -ItemType Directory -Path $stage | Out-Null
 $release = Invoke-RestMethod https://api.github.com/repos/Azure/azclips/releases/latest -ErrorAction Stop
 $assets = @($release.assets | Where-Object name -Like 'azps-cmdlets-*.tar.gz')
 if ($assets.Count -ne 1) { throw 'Expected exactly one PowerShell bundle.' }
-$archive = Join-Path $stage $assets[0].name
-Invoke-WebRequest $assets[0].browser_download_url -OutFile $archive -ErrorAction Stop
+$archive = Join-Path $stage 'azps-cmdlets.tar.gz'
+$url = "https://github.com/Azure/azclips/releases/download/$($release.tag_name)/$($assets[0].name)"
+if ($assets[0].browser_download_url -cne $url) { throw 'Unexpected release URL.' }
+Invoke-WebRequest $url -OutFile $archive -ErrorAction Stop
+if ("sha256:$((Get-FileHash -LiteralPath $archive).Hash)" -ne $assets[0].digest) { throw 'Bundle SHA256 mismatch.' }
 tar -xzf $archive -C $stage
 if ($LASTEXITCODE -ne 0) { throw 'PowerShell bundle extraction failed.' }
 & (Join-Path $stage 'InstallModule.ps1')
-Unregister-PSRepository -Name LocalAzclips
 $accountsPackage = Get-ChildItem -LiteralPath $stage -Filter 'Az.Accounts.*.nupkg'
 $accountsVersion = $accountsPackage.BaseName.Substring('Az.Accounts.'.Length)
 $resourcesPackage = Get-ChildItem -LiteralPath $stage -Filter 'Az.Resources.*.nupkg'
