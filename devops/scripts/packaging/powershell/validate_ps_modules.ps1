@@ -7,8 +7,8 @@ param(
 
     [string]$PwshPath = 'pwsh',
 
-    [ValidateSet('Accounts', 'Config', 'Resources', 'Compute', 'MsGraph', 'Storage')]
-    [string[]]$Module = @('Accounts', 'Config', 'Resources', 'Compute', 'MsGraph', 'Storage')
+    [ValidateNotNullOrEmpty()]
+    [string[]]$Module
 )
 
 $ErrorActionPreference = 'Stop'
@@ -45,15 +45,33 @@ if (-not (Test-Path -Path $modulesRoot -PathType Container))
 }
 
 $resolvedSourcePsRoot = $null
-if ($SourcePsRoot -and (Test-Path -Path $SourcePsRoot -PathType Container))
+if ($SourcePsRoot)
 {
-    $resolvedSourcePsRoot = (Resolve-Path -Path $SourcePsRoot).Path
+    $resolvedSourcePsRoot = (Resolve-Path -LiteralPath $SourcePsRoot).Path
+}
+
+. (Join-Path $PSScriptRoot 'shared/module_definitions.ps1')
+$discoveryRoot = if ($resolvedSourcePsRoot) { $resolvedSourcePsRoot } else { $modulesRoot }
+$availableModules = @(Get-AzModuleDefinitions -SourcePsRoot $discoveryRoot |
+    Where-Object SourceModule -ne 'Az' |
+    Select-Object -ExpandProperty SourceModule)
+if (-not $availableModules)
+{
+    throw "No PowerShell modules with cmdlets found under: $discoveryRoot"
+}
+if (-not $Module)
+{
+    $Module = $availableModules
 }
 
 $validated = New-Object System.Collections.Generic.List[string]
 
 foreach ($moduleName in $Module)
 {
+    if ($moduleName -notin $availableModules)
+    {
+        throw "Unknown PowerShell module '$moduleName' under: $discoveryRoot"
+    }
     $manifestPath = Join-Path $modulesRoot "$moduleName/$moduleName.psd1"
     if (-not (Test-Path -Path $manifestPath -PathType Leaf))
     {
