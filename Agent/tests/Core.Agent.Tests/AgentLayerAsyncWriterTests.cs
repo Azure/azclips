@@ -3,7 +3,7 @@
 
 using Core.Abstractions;
 using Core.Agent.AgentMode;
-using Core.Telemetry;
+using Core.Telemetry.Buffering;
 using Tests.Common.Utilities;
 
 namespace Core.Agent.Tests;

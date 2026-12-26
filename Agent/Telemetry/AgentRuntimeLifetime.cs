@@ -6,7 +6,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using Core.Abstractions;
 using Core.Agent.Tools;
-using Core.Telemetry;
+using Core.Telemetry.Buffering;
 
 namespace Core.Agent.Telemetry;
 

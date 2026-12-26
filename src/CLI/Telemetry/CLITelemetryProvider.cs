@@ -6,7 +6,8 @@
 
 using System.Diagnostics;
 using Core.Abstractions;
-using Core.Telemetry;
+using Core.Telemetry.Export;
+using Core.Telemetry.Instrumentation;
 using OpenTelemetry;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;

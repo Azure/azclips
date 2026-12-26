@@ -8,7 +8,7 @@ using System.Globalization;
 using Core.Engine.Utils;
 using Core.Runtime;
 using Core.Runtime.Handler;
-using Core.Telemetry;
+using Core.Telemetry.Routing;
 using OpenTelemetry;
 
 namespace Core.Engine

@@ -8,7 +8,7 @@ using Core.Abstractions.Runtime;
 using Core.DependencyInjection;
 using Core.Runtime;
 using Core.Runtime.Recovery;
-using Core.Telemetry;
+using Core.Telemetry.Instrumentation;
 
 namespace Microsoft.Azure.Azclips.Extensions.Agent.Processors.Troubleshoot
 {

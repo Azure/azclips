@@ -315,7 +315,7 @@ CLI.Activity.Root
 Nested callbacks use their immediate active parent. Standalone Agent sessions may be independent roots.
 
 All application-owned activity creation goes through
-[`TelemetryService`](../../src/Core/Core.Telemetry/TelemetryService.cs).
+[`TelemetryService`](../../src/Core/Core.Telemetry/Instrumentation/TelemetryService.cs).
 Its existing APIs retain ambient CLI/PS behavior; explicit-parent and independent-root
 APIs make the new boundary intentional. An Agent Session becomes current in its scope;
 a direct CLI tool's independent timing root restores the CLI ambient immediately.
@@ -389,7 +389,7 @@ An already admitted rename may finish later: `PublicationUnconfirmed` reports th
 Timer setup consumes the original budget; the 1 ms correction tolerance is not a real-time guarantee.
 Completion failures do not change the command's business result.
 
-[`TraceReplayer`](../../src/Core/Core.Telemetry/TraceReplayer.cs) replays parents before children.
+[`TraceReplayer`](../../src/Core/Core.Telemetry/Export/TraceReplayer.cs) replays parents before children.
 One upload run shares old-to-new SpanId mappings across service/profile groups, isolated by export target and upload region.
 The uploader holds related CLI and Agent files until the invocation is ready and retains the reserved set on export failure.
 Managed records preserve unresolved nonzero parents and primitive tag types; legacy fallback behavior remains unchanged.

@@ -2,7 +2,9 @@
 // Licensed under the MIT License.
 
 using Core.Abstractions;
-using Core.Telemetry;
+using Core.Telemetry.Buffering;
+using Core.Telemetry.Instrumentation;
+using Core.Telemetry.Routing;
 
 namespace Core.Agent.Telemetry;
 

@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Runtime.ExceptionServices;
 using Core.Abstractions;
 using Core.Agent.Providers;
-using Core.Telemetry;
+using Core.Telemetry.Routing;
 
 namespace Core.Agent.AgentMode;
 

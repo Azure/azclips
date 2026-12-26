@@ -296,7 +296,7 @@ public class ConfigurationServiceTests
         var options = service.GetConfiguration<AgentOptions>();
 
         Assert.Equal("custom-deployment", options.Builtin.ModelId);
-        Assert.Equal("custom-deployment", Core.Telemetry.RecoveryTelemetry.GetConfiguredModel(options));
+        Assert.Equal("custom-deployment", Core.Telemetry.Instrumentation.RecoveryTelemetry.GetConfiguredModel(options));
     }
 
     [Fact]

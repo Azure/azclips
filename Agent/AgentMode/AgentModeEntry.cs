@@ -9,7 +9,9 @@ using Core.Agent.Plan;
 using Core.Agent.Telemetry;
 using Core.DependencyInjection;
 using Core.Runtime;
-using Core.Telemetry;
+using Core.Telemetry.Buffering;
+using Core.Telemetry.Instrumentation;
+using Core.Telemetry.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Core.Agent.AgentMode;

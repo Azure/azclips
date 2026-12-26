@@ -2,7 +2,7 @@
 // Licensed under the MIT License.
 
 using System.Diagnostics;
-using Core.Telemetry;
+using Core.Telemetry.Buffering;
 using OpenTelemetry;
 
 namespace Benchmark.Telemetry;

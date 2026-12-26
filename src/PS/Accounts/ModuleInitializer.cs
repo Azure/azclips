@@ -5,7 +5,8 @@ using System.Management.Automation;
 using Core.Abstractions;
 using Core.DependencyInjection;
 using Core.Runtime;
-using Core.Telemetry;
+using Core.Telemetry.Export;
+using Core.Telemetry.Instrumentation;
 using Microsoft.Azure.Azclips.Cmdlets.Accounts.Telemetry;
 using Microsoft.Extensions.DependencyInjection;
 

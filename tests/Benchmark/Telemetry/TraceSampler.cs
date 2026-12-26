@@ -3,7 +3,7 @@
 
 using System.Globalization;
 using System.Text.Json;
-using Core.Telemetry;
+using Core.Telemetry.Buffering;
 
 namespace Benchmark.Telemetry;
 

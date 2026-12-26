@@ -30,7 +30,7 @@ public class EngineSubscriptionTests
             new Mock<IArgumentParsingService>().Object,
             mockConfig.Object,
             new Mock<IHttpPipelineService>().Object,
-            new Core.Telemetry.DataBoundaryResolver(new Mock<IPersistenceStore>().Object, new Mock<IProfileService>().Object));
+            new Core.Telemetry.Routing.DataBoundaryResolver(new Mock<IPersistenceStore>().Object, new Mock<IProfileService>().Object));
 
         OutputStreamDelegate noop = (_, _) => Task.CompletedTask;
         var streams = new OutputStreams(noop, noop, noop, noop, noop, noop);

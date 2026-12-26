@@ -3,6 +3,8 @@
 
 using Core.Abstractions;
 using System.Diagnostics;
+using Core.Telemetry.Instrumentation;
+using Core.Telemetry.Routing;
 
 namespace Core.Telemetry.Tests;
 

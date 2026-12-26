@@ -1,7 +1,7 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
-using Core.Telemetry;
+using Core.Telemetry.Export;
 using OpenTelemetry;
 using OpenTelemetry.Trace;
 

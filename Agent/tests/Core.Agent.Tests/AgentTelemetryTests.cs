@@ -5,7 +5,7 @@ using System.Diagnostics;
 using Core.Abstractions;
 using Core.Agent.AgentMode;
 using Core.Agent.Telemetry;
-using Core.Telemetry;
+using Core.Telemetry.Routing;
 using GitHub.Copilot;
 using Tests.Common.Stubs;
 using Tests.Common.Utilities;

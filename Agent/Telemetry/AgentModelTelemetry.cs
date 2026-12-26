@@ -4,7 +4,7 @@
 using System.Diagnostics;
 using Core.Abstractions;
 using Core.Agent.Providers;
-using Core.Telemetry;
+using Core.Telemetry.Instrumentation;
 using GitHub.Copilot;
 
 namespace Core.Agent.Telemetry;
