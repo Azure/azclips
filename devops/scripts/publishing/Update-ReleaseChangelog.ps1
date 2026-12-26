@@ -1,8 +1,10 @@
 param(
     [string] $RepoRoot,
     [Parameter(Mandatory = $true)]
+    [ValidatePattern('\A[0-9]+\.[0-9]+\.[0-9]+\z')]
     [string] $Version,
     [Parameter(Mandatory = $true)]
+    [ValidatePattern('\A[^\r\n]+\z')]
     [string] $ReleaseTimestamp,
     [string] $GitHubRepository,
     [switch] $AllowEmpty,
@@ -112,54 +114,43 @@ function Move-UpcomingReleaseToVersion {
     Write-Utf8NoBomFile -Path $ChangeLogPath -Lines $newLines
 }
 
-function Get-ManifestReleaseNotesBlock {
-    param(
-        [string] $Indent,
-        [string[]] $ReleaseNotes
-    )
-
-    $manifestNotes = @($ReleaseNotes | ForEach-Object { $_.Replace('`', '''').Replace('"', '''') })
-    return @(
-        "${Indent}ReleaseNotes = @'"
-        $manifestNotes
-        "'@"
-    )
-}
-
 function Set-ManifestReleaseNotes {
     param(
         [string] $ManifestPath,
         [string[]] $ReleaseNotes
     )
 
+    # Keep the existing display formatting, then encode the complete value as one data literal.
+    $notes = ($ReleaseNotes -join "`n").Replace('`', '''').Replace('"', '''')
+    $literal = "'" + [System.Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($notes) + "'"
+
     $lines = New-Object System.Collections.Generic.List[string]
-    $lines.AddRange([string[]](Get-Content -Path $ManifestPath))
-    $releaseNotesLineIndex = -1
-    $releaseNotesIndent = '        '
-
+    $lines.AddRange([string[]](Get-Content -LiteralPath $ManifestPath))
     for ($index = 0; $index -lt $lines.Count; $index++) {
-        if ($lines[$index] -match '^(?<indent>\s*)#?\s*ReleaseNotes\s*=') {
-            $releaseNotesLineIndex = $index
-            $releaseNotesIndent = $Matches.indent
-            break
+        if ($lines[$index] -notmatch '^(?<indent>\s*)(?<comment>#?)\s*ReleaseNotes\s*=') {
+            continue
         }
-    }
 
-    $block = Get-ManifestReleaseNotesBlock -Indent $releaseNotesIndent -ReleaseNotes $ReleaseNotes
-
-    if ($releaseNotesLineIndex -ge 0) {
-        $removeCount = 1
-        if ($lines[$releaseNotesLineIndex] -match "=\s*@'") {
-            for ($index = $releaseNotesLineIndex + 1; $index -lt $lines.Count; $index++) {
-                $removeCount++
-                if ($lines[$index].Trim() -eq "'@") {
-                    break
-                }
+        if ($Matches.comment) {
+            $lines[$index] = "$($Matches.indent)ReleaseNotes = $literal"
+        }
+        else {
+            # The previous release may use a here-string or a multiline quoted string.
+            $tokens = $null
+            $errors = $null
+            $null = [System.Management.Automation.Language.Parser]::ParseInput(($lines -join "`n"), [ref]$tokens, [ref]$errors)
+            $value = $tokens | Where-Object {
+                $_.Extent.StartLineNumber -eq ($index + 1) -and $_ -is [System.Management.Automation.Language.StringToken]
+            } | Select-Object -First 1
+            if ($errors.Count -or -not $value) {
+                throw "Could not read ReleaseNotes in $ManifestPath"
             }
+            $end = $value.Extent.EndLineNumber - 1
+            $prefix = $lines[$index].Substring(0, $value.Extent.StartColumnNumber - 1)
+            $suffix = $lines[$end].Substring($value.Extent.EndColumnNumber - 1)
+            $lines[$index] = $prefix + $literal + $suffix
+            $lines.RemoveRange($index + 1, $end - $index)
         }
-
-        $lines.RemoveRange($releaseNotesLineIndex, $removeCount)
-        $lines.InsertRange($releaseNotesLineIndex, [string[]]$block)
         Write-Utf8NoBomFile -Path $ManifestPath -Lines $lines
         return
     }
@@ -172,11 +163,10 @@ function Set-ManifestReleaseNotes {
         throw "Could not find closing manifest hashtable in $ManifestPath"
     }
 
-    $releaseNotesBlock = Get-ManifestReleaseNotesBlock -Indent '        ' -ReleaseNotes $ReleaseNotes
     $privateDataBlock = @(
         'PrivateData = @{'
         '    PSData = @{'
-    ) + $releaseNotesBlock + @(
+        "        ReleaseNotes = $literal"
         '    }'
         '}'
         ''
@@ -481,8 +471,8 @@ foreach ($changeLog in $moduleChangeLogs) {
 
     $manifest = Import-PowerShellDataFile -Path $manifestPath
     $currentModuleVersion = [string]$manifest.ModuleVersion
-    if ([string]::IsNullOrWhiteSpace($currentModuleVersion)) {
-        throw "ModuleVersion was not found in $manifestPath"
+    if ($currentModuleVersion -notmatch '\A[0-9]+(?:\.[0-9]+){1,3}\z') {
+        throw "Missing or invalid ModuleVersion in $manifestPath"
     }
 
     $moduleReleases.Add([pscustomobject]@{
