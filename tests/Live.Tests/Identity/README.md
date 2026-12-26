@@ -3,8 +3,9 @@
 **Owning Squad:** Identity
 
 Tests both surfaces in one workflow run: CLI on `ubuntu-latest`, PowerShell on
-`windows-latest`. All the one-time Azure/GitHub setup is scripted - you only need to
-set your `ALIAS`.
+`windows-latest`. The workflow builds azclips from your branch, so it tests the code you
+pushed rather than a published release. All the one-time Azure/GitHub setup is scripted -
+you only need to set your `ALIAS`.
 
 ## Prerequisite
 
@@ -41,9 +42,9 @@ set your `ALIAS`.
 - Both matrix jobs succeed: `oidc-login-test (ubuntu-latest)` and
   `oidc-login-test (windows-latest)`.
 - The login steps ("azclips login (OIDC federated token) - Linux" /
-  "azps login (OIDC federated token) - Windows") finish without `AADSTS*` errors.
-- The assertion steps ("Run az group list and assert - Linux" /
-  "Run Get-AzResourceGroup and assert - Windows") each find the bootstrap-created
+  "azps login (OIDC federated token) and assert - Windows") finish without `AADSTS*` errors.
+- The assertions ("Run az group list and assert - Linux" /
+  "azps login (OIDC federated token) and assert - Windows") each find the bootstrap-created
   resource group.
 
 ## Cleanup
