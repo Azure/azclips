@@ -9,18 +9,20 @@ pwsh_root="$work_root/pwsh"
 mkdir -p "$work_root"
 
 apk add --no-cache \
-  bash \
   ca-certificates \
-  curl \
-  jq \
-  gzip \
-  icu-libs \
+  less \
+  ncurses-terminfo-base \
   krb5-libs \
   libgcc \
+  libintl \
+  libssl3 \
   libstdc++ \
-  openssl \
-  tar \
-  zlib
+  tzdata \
+  userspace-rcu \
+  zlib \
+  icu-libs \
+  curl \
+  jq
 
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 . "$script_dir/../shared/bootstrap_powershell.sh"
