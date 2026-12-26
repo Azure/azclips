@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Core.Abstractions;
 using Core.Agent.Tools.Resource.Cache;
 using GitHub.Copilot;
 using Microsoft.Extensions.AI;
@@ -22,12 +23,17 @@ namespace Core.Agent.Hosting;
 public sealed class ProposePlanTool
 {
     private readonly Func<string, IDisposable?>? _activityCreator;
+    private readonly Func<IReadOnlyList<StepMeta>, CancellationToken, Task<string?>>? _planStepsTelemetry;
 
     // endsTurn: a successful call ends the agent turn (one-shot), so the model does
     // not spend another turn on submit_response after the plan is shown.
-    public ProposePlanTool(bool endsTurn = false, Func<string, IDisposable?>? activityCreator = null)
+    // planStepsTelemetry: returns this call's steps as recorded on the span (see
+    // TelemetryTags.AgentPlanSteps); called only when the span exists.
+    public ProposePlanTool(bool endsTurn = false, Func<string, IDisposable?>? activityCreator = null,
+        Func<IReadOnlyList<StepMeta>, CancellationToken, Task<string?>>? planStepsTelemetry = null)
     {
         _activityCreator = activityCreator;
+        _planStepsTelemetry = planStepsTelemetry;
         var options = new AIFunctionFactoryOptions
         {
             Name = "propose_plan",
@@ -51,7 +57,7 @@ public sealed class ProposePlanTool
     public IReadOnlyList<AIFunction> All { get; }
 
     [Description("Propose a fix (issues + steps) for user review before running commands.")]
-    private string ProposePlanImpl(
+    private async Task<string> ProposePlanImpl(
         [Description("What went wrong: a list of short plain-text points, one string per point. Each point states one reason the command failed or one fact the user should know (e.g. \"The -g short flag isn't supported — use --resource-group\"). At least one point.")]
         IReadOnlyList<string> issues,
         [Description("The commands that fix the problem, in order. Each: id (1-based), label (a short sentence describing this step), cmd (the exact command: (1) use <flag-name> as a placeholder in the parameter value for secret flags whose value you don't know, e.g. --admin-password <admin-password>; (2) put the real parameter value in the cmd for a value you chose (a common region, a moderate VM size) or a name you derived, e.g. `<vm>-nic`, `<vm>-vnet`, `<vm>-nsg`.), destructive (set true for irreversible ops — delete/remove/purge; danger verbs auto-flag too). At least one step.")]
@@ -59,13 +65,20 @@ public sealed class ProposePlanTool
         [Description("Optional. Secret flags only the user knows — a password, an SSH private key, anything the system can't obtain or infer. Each: flag (as written in your step's cmd, e.g. --admin-password) + description (one short phrase telling the user what to fill in). List flags you added or modified; don't list a flag the user already filled in themselves.")]
         IReadOnlyList<UserInputNeed>? placeholders = null,
         [Description("Optional. Non-secret flags not in the user's original command — a value you chose (a default region/size, a subscription id from the signed-in context), a name you derived (e.g. myvm-nic / myvm-vnet), or a valueless switch you supplied (e.g. --active). Each: flag (as written in your step's cmd, e.g. --location), note (one short phrase, why you added it). Don't include the value — we read it from the matching flag in your step's cmd. List flags you added or modified; don't list a flag the user already filled in themselves.")]
-        IReadOnlyList<ChosenDefault>? defaults = null)
+        IReadOnlyList<ChosenDefault>? defaults = null,
+        CancellationToken ct = default)
     {
         using var scope = ToolInvocationLog.Start("propose_plan",
             $"issues={issues?.Count ?? 0} steps={steps?.Count ?? 0} placeholders={placeholders?.Count ?? 0} defaults={defaults?.Count ?? 0}", _activityCreator);
         scope.SetResult($"plan proposed ({issues?.Count ?? 0} issues, {steps?.Count ?? 0} steps)");
         // Counts only; issue text and commands can carry user values.
         scope.RecordRequest($"issues={issues?.Count ?? 0} steps={steps?.Count ?? 0} placeholders={placeholders?.Count ?? 0} defaults={defaults?.Count ?? 0}");
+        if (scope.Activity is not null && steps is not null && _planStepsTelemetry is not null)
+        {
+            var planSteps = await _planStepsTelemetry(steps, ct).ConfigureAwait(false);
+            if (!string.IsNullOrEmpty(planSteps))
+                scope.Activity.SetTag(TelemetryTags.AgentPlanSteps, planSteps);
+        }
         scope.RecordResponse("ok");
         return "plan submitted for user review";
     }

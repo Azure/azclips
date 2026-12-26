@@ -233,7 +233,7 @@ internal static class PreToolUseHook
 
     // Reads the CLI command names from the live catalog for the az-prefix rule. A failed
     // lookup gives no names, so no step changes; the result is kept for the session.
-    private static async Task<IReadOnlyList<string>> ReadCommandNamesAsync(SessionState state, CancellationToken ct)
+    internal static async Task<IReadOnlyList<string>> ReadCommandNamesAsync(SessionState state, CancellationToken ct)
     {
         if (state.ReadCommandCatalog is null) return [];
         try
