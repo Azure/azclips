@@ -65,12 +65,6 @@ namespace Core.Extensions
         public bool Pinned { get; set; }
 
         /// <summary>
-        /// NuGet feed the extension was installed from. <c>null</c> for local-path installs (future).
-        /// </summary>
-        [JsonPropertyName("source")]
-        public string? Source { get; set; }
-
-        /// <summary>
         /// UTC timestamp of the install (or last successful <c>update</c>).
         /// </summary>
         [JsonPropertyName("installedAt")]

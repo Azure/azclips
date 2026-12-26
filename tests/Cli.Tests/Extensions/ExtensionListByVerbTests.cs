@@ -1,6 +1,7 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
+using System.Text.Json;
 using Microsoft.Azure.Azclips.Extensions.Extension.Processors;
 using Xunit;
 
@@ -18,7 +19,6 @@ public class ExtensionListByVerbTests
             Version: "1.0.0",
             SelectedVersion: "1.0.0",
             Pinned: false,
-            Source: null,
             InstalledAt: DateTimeOffset.UtcNow,
             Location: null,
             Namespaces: namespaces,
@@ -31,7 +31,9 @@ public class ExtensionListByVerbTests
 
         Assert.Single(result);
         Assert.True(result.ContainsKey("group"));
-        Assert.Equal("Microsoft.Azure.Azclips.Extensions.Resources", result["group"].Single().PackageId);
+        var row = Assert.Single(result["group"]);
+        Assert.Equal("Microsoft.Azure.Azclips.Extensions.Resources", row.PackageId);
+        Assert.False(JsonSerializer.SerializeToElement(row).TryGetProperty("Source", out _));
     }
 
     [Fact]
@@ -100,7 +102,6 @@ public class ExtensionListByVerbTests
             Version: "0.1.0",
             SelectedVersion: "0.1.0",
             Pinned: false,
-            Source: null,
             InstalledAt: DateTimeOffset.UtcNow,
             Location: bundledLocation,
             Namespaces: new[] { "login" },
@@ -111,7 +112,6 @@ public class ExtensionListByVerbTests
             Version: "1.2.3",
             SelectedVersion: "1.2.3",
             Pinned: false,
-            Source: null,
             InstalledAt: DateTimeOffset.UtcNow,
             Location: installedLocation,
             Namespaces: new[] { "vm" },

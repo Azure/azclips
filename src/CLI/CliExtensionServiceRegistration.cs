@@ -183,7 +183,7 @@ public static class CliExtensionServiceRegistration
     }
 
     /// <summary>
-    /// Overlays preferences from the file registry (pinned, source, installedAt) onto discovered entries.
+    /// Overlays preferences from the file registry (pinned, installedAt) onto discovered entries.
     /// This ensures user pins and metadata are preserved even when discovery re-runs.
     /// </summary>
     private static void MergePreferencesFromFileRegistry(
@@ -194,9 +194,8 @@ public static class CliExtensionServiceRegistration
         {
             if (discoveredRegistry.Extensions.TryGetValue(packageId, out var discovered))
             {
-                // Preserve preferences from file: pinned state, source, install timestamp.
+                // Preserve preferences from file: pinned state and install timestamp.
                 discovered.Pinned = fileEntry.Pinned;
-                discovered.Source = fileEntry.Source;
                 discovered.InstalledAt = fileEntry.InstalledAt;
             }
         }

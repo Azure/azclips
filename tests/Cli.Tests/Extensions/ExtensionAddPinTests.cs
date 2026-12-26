@@ -70,6 +70,19 @@ public sealed class ExtensionAddPinTests : IDisposable
     }
 
     [Theory]
+    [InlineData(null)]
+    [InlineData(" ")]
+    public void AddByNameRequiresAnExplicitFeed(string? feedUrl)
+    {
+        var error = Assert.Throws<UsageErrorException>(() =>
+            new AddExtensionProcessor { Name = PackageId, FeedUrl = feedUrl }.Process());
+
+        Assert.Contains("--feed-url", error.Message);
+        Assert.Contains("--path", error.Message);
+        Assert.False(Directory.Exists(InstalledRoot));
+    }
+
+    [Theory]
     [InlineData(false, false, false)]
     [InlineData(false, false, true)]
     [InlineData(false, true, false)]
@@ -388,7 +401,6 @@ public sealed class ExtensionAddPinTests : IDisposable
         {
             Version = "1.0.0",
             Pinned = pinned,
-            Source = "original-source",
             InstalledAt = DateTimeOffset.UtcNow.AddDays(-1),
         };
         _store.Save(registry);

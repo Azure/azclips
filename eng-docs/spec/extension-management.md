@@ -62,19 +62,19 @@ All under `az extension`. Kebab-case CLI convention.
 
 | Command                                        | Behavior                                                                                                                                                                                                                                                                                              |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `az extension add --name <pkg> [--version <version>] [--pin]` | Install alongside existing versions. Already-installed versions are no-ops, including with `--pin`. A normal add preserves an existing pin; `--pin` moves it to the newly installed version. `--force` is not accepted. |
-| `az extension list`                            | Show installed extensions: name, `selectedVersion`, namespaces, install source, install date, and every discovered candidate per package (`candidates: [{ version, tier, location }]`, sorted by SemVer descending across Bundled + Installed tiers). `--by-verb` regroups output verb-headed (§3.5). |
+| `az extension add --name <pkg> --feed-url <url> [--version <version>] [--pin]` | Install alongside existing versions. For a local `.nupkg`, use `--path` instead of `--name` and `--feed-url`. Already-installed versions are no-ops, including with `--pin`. A normal add preserves an existing pin; `--pin` moves it to the newly installed version. `--force` is not accepted. |
+| `az extension list`                            | Show installed extensions: name, `selectedVersion`, namespaces, install date, and every discovered candidate per package (`candidates: [{ version, tier, location }]`, sorted by SemVer descending across Bundled + Installed tiers). `--by-verb` regroups output verb-headed (§3.5). |
 | `az extension remove --name <name> (--version <v> \| --all) [--force]` | Require exactly one removal scope. Delete only matching Installed versions, or the Installed package directory with `--all`; never delete Bundled copies. A pinned target requires `--force`. After deletion succeeds, clear only a preference targeting a removed version; preserve unaffected preferences. Report removed versions, not subsequent dispatch selection. Missing Installed targets return `ExtensionNotFound`. |
-| `az extension update --name <name> [--version <v>] [--feed-url <url>] [--force]` | Resolve current selection through discovery, stage and validate the target, and install alongside previous versions. Bundled-selected packages can update into Installed; never modify Bundled files. Pin protection requires `--force`, which moves the pin to a successfully installed new version. Already available targets are no-ops; ordinary unpinned updates do not write registry entries. |
+| `az extension update --name <name> --feed-url <url> [--version <v>] [--force]` | Resolve current selection through discovery, stage and validate the target, and install alongside previous versions. Bundled-selected packages can update into Installed; never modify Bundled files. Pin protection requires `--force`, which moves the pin to a successfully installed new version. Already available targets are no-ops; ordinary unpinned updates do not write registry entries. |
 | `az extension pin --name <name> [--version <v>]` | Pin an already discovered version (Bundled or Installed); never install implicitly. Without a version, capture the discovery-selected version, not stale registry bookkeeping. Missing versions fail with available versions and preserve preferences. |
 | `az extension unpin --name <name>` | Remove only the package's registry entry, including legacy unpinned entries. Retain all payloads and unrelated preferences; report the resulting default selection. |
-| `az extension show <name>`                     | Detail view: full path, version, namespaces, contributions, source feed, install date, compat range.                                                                                                                                                                                                  |
+| `az extension show <name>`                     | Detail view: full path, version, pin state, namespaces, and install date. |
 
-`extension add --name <token>` resolves two ways: **dotted token** → passthrough (full package id, including third-party); **bare token** that is _not_ a known verb → legacy `Microsoft.Azure.Azclips.Extensions.{name}` prefix-strip. A bare token that **is** a known verb in the embedded `ExtensionHintTable` is rejected with a usage error pointing the user at the owning package id (e.g. `add --name disk` errors with "use `--name Compute`"). The unit of install is a package, not a verb — accepting a verb here would silently pull in unrelated sibling verbs (Compute ships both `vm` and `disk`).
+`extension add --name <token>` resolves two ways: **dotted token** → passthrough (full package id, including third-party); **bare token** that is _not_ a known verb → legacy `Microsoft.Azure.Azclips.Extensions.{name}` prefix-strip. A bare token that **is** a known verb in the embedded `ExtensionHintTable` is rejected with a usage error pointing the user at the owning package id (e.g. `--name disk` suggests `--name Compute`). The unit of install is a package, not a verb — accepting a verb here would silently pull in unrelated sibling verbs (Compute ships both `vm` and `disk`).
 
 The same rule applies to `extension remove/show/update/pin/unpin --name <token>`: only the package id (full or short suffix) is a valid selector. A miss is enriched with a "did you mean _PackageId_?" hint when the token is a verb or namespace contributed by exactly one installed package — diagnostic only, never auto-resolves the destructive action.
 
-When `extension add --name <token>` misses every configured feed, the resulting `ExtensionNotFound` (exit 4) probes the local repo via `LocalArtifactProbe.Find` (walks up from cwd looking for `azclips.slnx`, then globs `artifacts/Debug/<packageId>/<packageId>.*.nupkg`) and surfaces the most recently written match as an `--path` suggestion in the error message. Suggestion-only — never auto-installs from local builds.
+When the feed specified by `extension add --feed-url` lacks the requested package, the resulting `ExtensionNotFound` (exit 4) probes the local repo via `LocalArtifactProbe.Find` (walks up from cwd looking for `azclips.slnx`, then globs `artifacts/Debug/<packageId>/<packageId>.*.nupkg`) and surfaces the most recently written match as a `--path` suggestion in the error message. Suggestion-only — never auto-installs from local builds.
 
 ### 3.2 Conflict at install time
 
@@ -84,7 +84,7 @@ When `extension add --name <token>` misses every configured feed, the resulting 
 2. **Per-leaf collision.** Every `(verb, path)` tuple the candidate contributes is checked against a discovery-backed registry (Bundled + Installed leaves overlaid with file-registry preferences). All collisions across the candidate's full leaf set are accumulated and surfaced as a single `LeafConflict`:
 
     ```
-    > az extension add Contoso.Foo
+    > az extension add --name Contoso.Foo --feed-url <url>
     ERROR: [LeafConflict] Extension 'Contoso.Foo' has 2 leaf conflicts with already-installed extensions.
     Remove the conflicting extension(s) first or rename the offending leaves.
     ```
@@ -102,8 +102,9 @@ When the dispatcher sees an unknown token, it consults the embedded hint catalog
     ```
     > az vm list
     Error: 'vm list' is provided by extension 'Microsoft.Azure.Azclips.Extensions.Compute',
-    which is not installed. Install it with:
-      az extension add --name Compute
+    which is not installed. Install it from a feed with:
+      az extension add --name Compute --feed-url <url>
+    Or install a local package with: az extension add --path <package.nupkg>
     ```
 
 2. **Verb match, no path match**: "package X provides verb '<verb>' but no '<path>' leaf — try `az <verb> --help` after installing."
@@ -139,7 +140,7 @@ the process exit code.
 
 ### 3.5 `extension list` output
 
-Default output groups by extension. Each row carries every existing field plus `selectedVersion` (the version dispatch will route to) and `candidates` (every discovered `(version, tier, location)` triple, sorted by SemVer descending across both Bundled and Installed tiers):
+Default output groups by extension. Each row includes `selectedVersion` (the version dispatch will route to) and `candidates` (every discovered `(version, tier, location)` triple, sorted by SemVer descending across both Bundled and Installed tiers):
 
 ```jsonc
 [
@@ -150,7 +151,6 @@ Default output groups by extension. Each row carries every existing field plus `
         "version": "0.1.2",
         "selectedVersion": "0.1.2",
         "pinned": false,
-        "source": null,
         "installedAt": "2026-08-13T...",
         "location": "<install>/Extensions/.../Compute.dll",
         "candidates": [
@@ -189,8 +189,8 @@ Each contributor row under a verb carries the same `candidates` array as the def
 
 **Field-level stability contract:**
 
-- Default JSON: `[{ packageId, verb, namespaces, version, selectedVersion, pinned, source, installedAt, location, candidates }]`. `version` remains for backward-compat and equals `selectedVersion`; consumers should migrate to `selectedVersion` in future changes.
-- `--by-verb` JSON: `{ verb: [{ packageId, version, selectedVersion, pinned, source, installedAt, location, candidates }] }`.
+- Default JSON: `[{ packageId, verb, namespaces, version, selectedVersion, pinned, installedAt, location, candidates }]`. `version` remains for backward-compat and equals `selectedVersion`; consumers should migrate to `selectedVersion` in future changes.
+- `--by-verb` JSON: `{ verb: [{ packageId, version, selectedVersion, pinned, installedAt, location, candidates }] }`.
 - `candidates[i]` shape: `{ version, tier, location }`. `tier` is `"Bundled"` or `"Installed"` (path-inferred from the configured `assemblyLoading.installedExtensionsRoot`).
 
 ---
@@ -207,16 +207,15 @@ A single JSON file at `~/.azclips/extensions/registry.json`:
         "Microsoft.Azure.Azclips.Extensions.Compute": {
             "version": "1.1.0",
             "pinned": false,
-            "source": "https://api.nuget.org/v3/index.json",
             "installedAt": "2026-04-12T10:23:00Z"
         },
     }
 }
 ```
 
-- The registry stores extension preferences only: selected `version`, `pinned`, `source`, and `installedAt`.
+- The registry stores extension preferences only: selected `version`, `pinned`, and `installedAt`.
 - Command leaves and namespaces are discovered from installed extension metadata at runtime; they are not persisted in this file.
-- Older files may include `schemaVersion`, `verb`, `namespaces`, and `contributions`. The reader ignores these obsolete fields and preserves the preferences; the next write emits only the current preference fields.
+- Older files may include `schemaVersion`, `verb`, `namespaces`, `contributions`, and `source`. The reader ignores these obsolete fields and preserves the preferences; the next write emits only the current preference fields.
 - Built-in extensions (`extension`, `login`, `config`) are not in this file — they live in the in-memory seed (§4.6).
 
 **Future-proofing commitments.** These describe runtime ownership behavior. Any future persisted override state needs a separately designed registry format.
@@ -257,7 +256,7 @@ public class ExtensionIndex : IExtensionIndex { ... }
 
 `extension add` is multi-step and transactional:
 
-1. Resolve package from feed (or accept `--path` for a local nupkg).
+1. Resolve the package from the single feed specified by `--feed-url` (or accept `--path` for a local `.nupkg`). Do not enumerate NuGet configuration sources.
 2. Resolve identity before extraction. Match existing package directories case-insensitively and reuse their actual paths, including for new versions. If that NuGet release version is already installed, read its extension contract before reporting an unchanged result. A directory with no DLL declaring `[ExtensionVerb]` fails with `ExtensionNotFound` and instructions to move that version directory aside and retry; it is not repaired or overwritten.
 3. Extract DLLs to a unique staging directory under `~/.azclips/extensions/.staging/`. Its non-version directory names exclude it from runtime discovery.
 4. Read `[ExtensionVerb]` declarations and CLI command keys from the staged candidate. Leaf reading uses a throwaway ALC and can execute extension index initialization; stream-based assembly loading avoids locking staged DLLs.
@@ -267,11 +266,10 @@ public class ExtensionIndex : IExtensionIndex { ... }
 
 `extension update` uses the same staged installation and retention mechanism. Resolve
 the current version, namespaces, and contributions from discovery with preferences
-overlaid, not file-registry install bookkeeping. Explicit `--feed-url` takes precedence
-over an available source preference, then configured NuGet feeds. Do not invent missing
-source/install records. A successful forced update of a pinned package moves its pin
-to the new version, recording the new install timestamp and supplied/existing source
-when known. Other updates leave preferences unchanged. Bundled-only or Bundled-selected
+overlaid, not file-registry install bookkeeping. `--feed-url` is required on every update;
+it is never persisted or reused, and there is no fallback to another feed. A successful
+forced update of a pinned package moves its pin to the new version, recording the new
+install timestamp. Other updates leave preferences unchanged. Bundled-only or Bundled-selected
 packages can install a new version into Installed; Bundled files are never mutated.
 
 Pin protection is checked before target resolution. An already discovered target
@@ -361,7 +359,7 @@ Bundled extensions are **not** seeded into the `LeafIndex` from a hardcoded map.
 
 ### 4.8 Telemetry
 
-`Add` / `Update` / `Remove` activities are tagged with five OTEL-shaped attributes: `extension.package_id`, `extension.version`, `extension.source` (feed URL or `"path"` sentinel), `extension.namespace_count`, `extension.contribution_count`. Tags are set as soon as each value becomes known, so failed installs (e.g. mid-iteration `LeafConflict`) still carry whatever was determined before the throw — including the _attempted_ contribution count read from `s_cliTable`. Sideloaded (`--path`) installs are distinguishable from feed installs in the data. **PII note:** package id + version are PII-safe for first-party feeds; revisit before enabling third-party feeds.
+`Add` / `Update` / `Remove` activities use `extension.package_id`, `extension.version`, `extension.namespace_count`, and `extension.contribution_count`. Only `Add` and `Update` tag `extension.source`: the feed URL supplied for that invocation or the `"path"` sentinel for a local install. Tags are set as soon as each value becomes known, so failed installs (e.g. mid-iteration `LeafConflict`) still carry whatever was determined before the throw — including the _attempted_ contribution count read from `s_cliTable`. **PII note:** package id + version are PII-safe for first-party feeds; revisit before enabling third-party feeds.
 
 ---
 

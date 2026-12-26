@@ -83,7 +83,6 @@ public class ShowExtensionProcessor : IProcessor
             Namespaces = namespaces,
             Version = entry.Version,
             Pinned = entry.Pinned,
-            Source = entry.Source,
             InstalledAt = entry.InstalledAt,
             Location = entry.Location,
         };

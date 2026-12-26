@@ -57,18 +57,13 @@ public class ExtensionInstaller
         bool includeUnlisted = false,
         CancellationToken cancellationToken = default)
     {
-        var repositories = GetSourceRepositories();
-
-        // Resolve latest version if not specified
-        if (string.IsNullOrWhiteSpace(version))
-        {
-            version = await GetLatestVersionAsync(packageId, repositories, includePrerelease, includeUnlisted, cancellationToken) ?? throw AzclipsErrorException.ExtensionNotFound($"Could not find package {packageId} in any configured NuGet feed.");
-        }
+        var repository = GetSourceRepository();
+        version = await ResolveVersionAsync(packageId, version, repository, cancellationToken, includePrerelease, includeUnlisted);
         var outputDir = InitializeExtensionFolder(packageId, version);
 
         var rootPackage = new PackageIdentity(packageId, NuGetVersion.Parse(version));
         _logger.Info($"Installing {packageId}@{version}...");
-        await ExtractPackageAssembliesAsync(rootPackage, repositories, outputDir, cancellationToken);
+        await ExtractPackageAssembliesAsync(rootPackage, repository, outputDir, cancellationToken);
 
         _logger.Info($"Installed {packageId}@{version} to {outputDir}");
         return outputDir;
@@ -110,19 +105,17 @@ public class ExtensionInstaller
         string? version,
         CancellationToken cancellationToken = default)
     {
-        var repositories = GetSourceRepositories();
-        version = await ResolveVersionAsync(packageId, version, cancellationToken);
+        var repository = GetSourceRepository();
+        version = await ResolveVersionAsync(packageId, version, repository, cancellationToken);
         var identity = new PackageIdentity(packageId, NuGetVersion.Parse(version));
         return await PrepareAsync(identity,
-            path => ExtractPackageAssembliesAsync(identity, repositories, path, cancellationToken));
+            path => ExtractPackageAssembliesAsync(identity, repository, path, cancellationToken));
     }
 
     public async Task<string> ResolveVersionAsync(string packageId, string? version,
         CancellationToken cancellationToken = default)
     {
-        return !string.IsNullOrWhiteSpace(version) ? version :
-            await GetLatestVersionAsync(packageId, GetSourceRepositories(), true, false, cancellationToken)
-                ?? throw AzclipsErrorException.ExtensionNotFound($"Could not find package {packageId} in any configured NuGet feed.");
+        return await ResolveVersionAsync(packageId, version, GetSourceRepository(), cancellationToken);
     }
 
     public async Task<PreparedExtension> PrepareFromPackageAsync(
@@ -289,78 +282,49 @@ public class ExtensionInstaller
         }
     }
 
-    /// <summary>
-    /// Gets the configured NuGet source repositories.
-    /// </summary>
-    /// <returns>A read-only list of configured NuGet source repositories.</returns>
-    private IReadOnlyList<SourceRepository> GetSourceRepositories()
+    internal static string RequireFeedUrl(string? feedUrl)
     {
-        if (!string.IsNullOrWhiteSpace(FeedUrl))
+        if (string.IsNullOrWhiteSpace(feedUrl))
         {
-            var customSource = new PackageSource(FeedUrl, "CustomFeed");
-            var customRepository = Repository.Factory.GetCoreV3(customSource);
-            return [customRepository];
+            throw AzclipsErrorException.UsageError(
+                "Feed-based extension installs and updates require --feed-url. Bundled extensions need no installation. " +
+                "To install a local package, use 'az extension add --path <package.nupkg>'.");
         }
-        return GetDefaultSourceRepositories();
+
+        return feedUrl;
     }
 
-    /// <summary>
-    /// Gets default NuGet source repositories.
-    /// </summary>
-    private static IReadOnlyList<SourceRepository> GetDefaultSourceRepositories()
-    {
-        var settings = Settings.LoadDefaultSettings(root: null);
-        var packageSourceProvider = new PackageSourceProvider(settings);
-        var sourceRepositoryProvider = new SourceRepositoryProvider(packageSourceProvider, Repository.Provider.GetCoreV3());
+    private SourceRepository GetSourceRepository() =>
+        Repository.Factory.GetCoreV3(new PackageSource(RequireFeedUrl(FeedUrl), "CustomFeed"));
 
-        var repositories = sourceRepositoryProvider.GetRepositories().ToList();
-
-        return repositories;
-    }
-
-    /// <summary>
-    /// Gets the latest version of a package from configured NuGet feeds.
-    /// </summary>
-    /// <param name="packageId">The NuGet package ID.</param>
-    /// <param name="repositories">The list of NuGet source repositories to search.</param>
-    /// <param name="includePrerelease">Whether to include prerelease versions.</param>
-    /// <param name="includeUnlisted">Whether to include unlisted versions.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>The latest version string, or null if not found.</returns>
-    private async Task<string?> GetLatestVersionAsync(
+    private static async Task<string> ResolveVersionAsync(
         string packageId,
-        IReadOnlyList<SourceRepository> repositories,
-        bool includePrerelease,
-        bool includeUnlisted,
-        CancellationToken cancellationToken)
+        string? version,
+        SourceRepository repository,
+        CancellationToken cancellationToken,
+        bool includePrerelease = true,
+        bool includeUnlisted = false)
     {
-        using var cacheContext = new SourceCacheContext();
-        var logger = NullLogger.Instance;
-
-        foreach (var repository in repositories)
+        if (!string.IsNullOrWhiteSpace(version))
         {
-            var metadataResource = await repository.GetResourceAsync<PackageMetadataResource>(cancellationToken);
-
-            var packages = await metadataResource.GetMetadataAsync(
-                packageId,
-                includePrerelease: includePrerelease,
-                includeUnlisted: includeUnlisted,
-                cacheContext,
-                logger,
-                cancellationToken);
-
-            var latestVersion = packages
-                .Select(p => p.Identity.Version)
-                .OrderByDescending(v => v)
-                .FirstOrDefault();
-
-            if (latestVersion != null)
-            {
-                return latestVersion.ToString();
-            }
+            return version;
         }
 
-        return null;
+        using var cacheContext = new SourceCacheContext();
+        var metadataResource = await repository.GetResourceAsync<PackageMetadataResource>(cancellationToken);
+        var packages = await metadataResource.GetMetadataAsync(
+            packageId,
+            includePrerelease,
+            includeUnlisted,
+            cacheContext,
+            NullLogger.Instance,
+            cancellationToken);
+
+        return packages
+            .Select(p => p.Identity.Version)
+            .OrderByDescending(v => v)
+            .FirstOrDefault()?.ToString()
+            ?? throw AzclipsErrorException.ExtensionNotFound($"Could not find package {packageId} in the specified NuGet feed.");
     }
 
     /// <summary>
@@ -368,7 +332,7 @@ public class ExtensionInstaller
     /// </summary>
     private async Task ExtractPackageAssembliesAsync(
         PackageIdentity package,
-        IReadOnlyList<SourceRepository> repositories,
+        SourceRepository repository,
         string outputDir,
         CancellationToken cancellationToken)
     {
@@ -388,37 +352,28 @@ public class ExtensionInstaller
         }
 
         using var cacheContext = new SourceCacheContext();
-        var logger = NullLogger.Instance;
+        var downloadResource = await repository.GetResourceAsync<DownloadResource>(cancellationToken);
 
-        // Download from repository
-        var notFoundInEveryFeed = true;
-        foreach (var repository in repositories)
+        using var downloadResult = await downloadResource.GetDownloadResourceResultAsync(
+            package,
+            new PackageDownloadContext(cacheContext),
+            globalPackagesFolder,
+            NullLogger.Instance,
+            cancellationToken);
+
+        if (downloadResult.Status == DownloadResourceResultStatus.Available &&
+            downloadResult.PackageReader is PackageReaderBase reader)
         {
-            var downloadResource = await repository.GetResourceAsync<DownloadResource>(cancellationToken);
-
-            using var downloadResult = await downloadResource.GetDownloadResourceResultAsync(
-                package,
-                new PackageDownloadContext(cacheContext),
-                globalPackagesFolder,
-                logger,
-                cancellationToken);
-
-            if (downloadResult.Status == DownloadResourceResultStatus.Available &&
-                downloadResult.PackageReader is PackageReaderBase reader)
-            {
-                await ExtractLibItemsAsync(reader, outputDir, cancellationToken);
-                return;
-            }
-
-            notFoundInEveryFeed &= downloadResult.Status == DownloadResourceResultStatus.NotFound;
+            await ExtractLibItemsAsync(reader, outputDir, cancellationToken);
+            return;
         }
 
-        if (notFoundInEveryFeed)
+        if (downloadResult.Status == DownloadResourceResultStatus.NotFound)
         {
-            throw AzclipsErrorException.ExtensionNotFound($"Could not find package {package.Id}@{package.Version} in any configured NuGet feed.");
+            throw AzclipsErrorException.ExtensionNotFound($"Could not find package {package.Id}@{package.Version} in the specified NuGet feed.");
         }
 
-        throw new InvalidOperationException($"Could not download package {package.Id}@{package.Version} from any configured repository.");
+        throw new InvalidOperationException($"Could not download package {package.Id}@{package.Version} from the specified NuGet feed.");
     }
 
     /// <summary>
