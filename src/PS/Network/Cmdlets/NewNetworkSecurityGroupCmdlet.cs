@@ -17,9 +17,6 @@ public class NewNetworkSecurityGroupCmdlet : PSCmdlet
     private OutputStreams streams = null!;
     private IEngine engine = null!;
 
-    [Parameter(Mandatory = false)]
-    public string SubscriptionId { get; set; } = "";
-
     [Parameter(Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Alias("ResourceName")]
     public string Name { get; set; } = "";
@@ -28,12 +25,16 @@ public class NewNetworkSecurityGroupCmdlet : PSCmdlet
     public string ResourceGroupName { get; set; } = "";
 
     [Parameter(Mandatory = true, ValueFromPipelineByPropertyName = true)]
+    [ValidateNotNullOrWhiteSpace]
     public string Location { get; set; } = "";
 
-    [Parameter(Mandatory = false, ValueFromPipelineByPropertyName = true)]
+    [Parameter]
+    public string SubscriptionId { get; set; } = "";
+
+    [Parameter(ValueFromPipelineByPropertyName = true)]
     public Hashtable? Tag { get; set; }
 
-    [Parameter(Mandatory = false)]
+    [Parameter]
     public string? Profile { get; set; }
 
     protected override void BeginProcessing()
@@ -49,32 +50,19 @@ public class NewNetworkSecurityGroupCmdlet : PSCmdlet
             return;
         }
 
-        var telemetryService = AzclipsServiceProvider.GetRequiredService<ITelemetryService>();
-        using var activity = telemetryService.StartRootActivity();
-
-        var parameters = new Dictionary<string, object>
-        {
-            { "Name", Name },
-            { "ResourceGroupName", ResourceGroupName },
-            { "Location", Location },
-        };
-
-        var bound = MyInvocation.BoundParameters;
-        if (bound.ContainsKey(nameof(SubscriptionId))) { parameters.Add("SubscriptionId", SubscriptionId); }
-        if (bound.ContainsKey(nameof(Tag)))            { parameters.Add("Tag", ToKeyValuePairs(Tag!)); }
-        if (bound.ContainsKey(nameof(Profile)))        { parameters.Add("Profile", Profile!); }
-
-        var moduleName = MyInvocation.MyCommand.ModuleName;
-        var moduleVersion = MyInvocation.MyCommand.Version?.ToString();
-        var invocation = new CommandInvocation("Network", "New-AzNetworkSecurityGroup", parameters, false, moduleName, moduleVersion);
-        telemetryService.TagInvocation(invocation);
-
-        using ISession session = engine.OpenExecutionSession(invocation, streams, _cts.Token);
-        session.Run();
+        this.Run(
+            engine,
+            "New-AzNetworkSecurityGroup",
+            this.GivenArguments(
+                (nameof(Name), Name),
+                (nameof(ResourceGroupName), ResourceGroupName),
+                (nameof(Location), Location),
+                (nameof(SubscriptionId), SubscriptionId),
+                (nameof(Tag), NetworkCmdletArgumentConverter.ToKeyValueList(Tag, nameof(Tag))),
+                (nameof(Profile), Profile)),
+            streams,
+            _cts.Token);
     }
-
-    private static string[] ToKeyValuePairs(Hashtable table) =>
-        table.Cast<DictionaryEntry>().Select(entry => $"{entry.Key}={entry.Value}").ToArray();
 
     protected override void EndProcessing() => _cts.Dispose();
 

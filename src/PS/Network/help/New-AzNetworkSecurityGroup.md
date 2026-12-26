@@ -4,7 +4,7 @@ external help file: Microsoft.Azure.Azclips.Cmdlets.Network.dll-Help.xml
 HelpUri: https://learn.microsoft.com/powershell/module/az.network/new-aznetworksecuritygroup?view=azps-preview
 Locale: en-US
 Module Name: Network
-ms.date: 09/30/2026
+ms.date: 12/23/2026
 PlatyPS schema version: 2024-05-01
 title: New-AzNetworkSecurityGroup
 ---
@@ -13,7 +13,7 @@ title: New-AzNetworkSecurityGroup
 
 ## SYNOPSIS
 
-Create a network security group.
+Create a network security group, or replace an existing one.
 
 ## SYNTAX
 
@@ -27,20 +27,25 @@ New-AzNetworkSecurityGroup -Name <string> -ResourceGroupName <string> -Location 
 
 ## ALIASES
 
-None.
 
 ## DESCRIPTION
 
-Creates an Azure network security group in the specified resource group and location.
+Creates a network security group with the default security rules of Azure. `-Location` is required.
+If a network security group with this name exists, the cmdlet replaces it, and its custom security rules are removed.
+This cmdlet has no parameters for security rules.
 
 ## EXAMPLES
 
-### Example 1
-
-Create `my-nsg` in `my-rg` and apply two tags.
+### Create a network security group
 
 ```powershell
-New-AzNetworkSecurityGroup -Name my-nsg -ResourceGroupName my-rg -Location eastus -Tag @{ owner = 'network'; env = 'test' }
+New-AzNetworkSecurityGroup -ResourceGroupName myrg -Name mynsg -Location eastus
+```
+
+### Create a network security group with tags
+
+```powershell
+New-AzNetworkSecurityGroup -ResourceGroupName myrg -Name mynsg -Location eastus -Tag @{ owner = 'network'; env = 'test' }
 ```
 
 ## PARAMETERS
@@ -69,7 +74,7 @@ HelpMessage: ''
 
 ### -Location
 
-The Azure region in which to create the network security group.
+Azure region of the network security group, for example `eastus`. It is required and cannot be blank. The cmdlet does not use the location of the resource group.
 
 ```yaml
 Type: System.String
@@ -90,7 +95,7 @@ HelpMessage: ''
 
 ### -Name
 
-The name of the network security group.
+Name of the network security group. A network security group that already has this name is replaced, and its custom security rules are removed.
 
 ```yaml
 Type: System.String
@@ -112,7 +117,7 @@ HelpMessage: ''
 
 ### -Profile
 
-The named AzClips connection profile to use instead of the active profile.
+Name of the saved AzClips profile to use for this command. Defaults to the active profile. Use `Get-AzProfile` to list the saved profiles.
 
 ```yaml
 Type: System.String
@@ -133,7 +138,7 @@ HelpMessage: ''
 
 ### -ResourceGroupName
 
-The name of the resource group.
+Name of an existing resource group for the network security group.
 
 ```yaml
 Type: System.String
@@ -154,7 +159,7 @@ HelpMessage: ''
 
 ### -SubscriptionId
 
-The Azure subscription ID. Defaults to the active profile's subscription.
+ID of the subscription for the network security group. Defaults to the subscription of the active profile.
 
 ```yaml
 Type: System.String
@@ -175,7 +180,7 @@ HelpMessage: ''
 
 ### -Tag
 
-Resource tags as a hashtable.
+Tags for the resource, as a hashtable, for example `@{ owner = 'team-a' }`. A key that contains `=` is an error.
 
 ```yaml
 Type: System.Collections.Hashtable
@@ -237,11 +242,12 @@ You can pipe a hashtable by property name to Tag.
 
 ### Microsoft.Azure.Azclips.Extensions.Network.Models.NetworkSecurityGroup
 
-Returns the created network security group.
+The new network security group.
 
 ## NOTES
 
-This preview migrates NSG lifecycle creation only; security-rule authoring remains outside this cmdlet.
-
 ## RELATED LINKS
 
+[Get-AzNetworkSecurityGroup](./Get-AzNetworkSecurityGroup.md)
+
+[Remove-AzNetworkSecurityGroup](./Remove-AzNetworkSecurityGroup.md)

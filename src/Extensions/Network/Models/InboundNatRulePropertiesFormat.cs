@@ -15,7 +15,8 @@ public partial class InboundNatRulePropertiesFormat
 
     /// <summary>A reference to a private IP address defined on a network interface of a VM. Traffic sent to the frontend port of each of the frontend IP configurations is forwarded to the backend IP.</summary>
     [JsonPropertyName("backendIPConfiguration")]
-    public NetworkInterfaceIPConfiguration? BackendIPConfiguration { get; set; }
+    [JsonInclude]
+    internal NetworkInterfaceIPConfiguration? BackendIPConfiguration { get; set; }
 
     /// <summary>The reference to the transport protocol used by the load balancing rule.</summary>
     /// <remarks>Known values (extensible enum TransportProtocol): "Udp", "Tcp", "All", "Quic".</remarks>
@@ -71,6 +72,93 @@ public partial class InboundNatRulePropertiesFormat
             FrontendIPConfiguration.Id = value;
         }
     }
+
+    /// <summary>Resource ID.</summary>
+    [JsonIgnore]
+    public string? BackendIpConfigurationId { get => BackendIPConfiguration?.Id; }
+
+    /// <summary>The name of the ip configuration.</summary>
+    [JsonIgnore]
+    public string? BackendIpConfigurationName { get => BackendIPConfiguration?.Name; }
+
+    /// <summary>Resource type.</summary>
+    [JsonIgnore]
+    public string? BackendIpConfigurationType { get => BackendIPConfiguration?.Type; }
+
+    /// <summary>A unique read-only string that changes whenever the resource is updated.</summary>
+    [JsonIgnore]
+    public string? BackendIpConfigurationEtag { get => BackendIPConfiguration?.Etag; }
+
+    /// <summary>The reference to Virtual Network Taps.</summary>
+    [JsonIgnore]
+    public IList<VirtualNetworkTap>? VirtualNetworkTaps { get => BackendIPConfiguration?.Properties?.VirtualNetworkTaps; }
+
+    /// <summary>The reference to ApplicationGatewayBackendAddressPool resource.</summary>
+    [JsonIgnore]
+    public IList<ApplicationGatewayBackendAddressPool>? ApplicationGatewayBackendAddressPools { get => BackendIPConfiguration?.Properties?.ApplicationGatewayBackendAddressPools; }
+
+    /// <summary>The reference to LoadBalancerBackendAddressPool resource.</summary>
+    [JsonIgnore]
+    public IList<BackendAddressPool>? LoadBalancerBackendAddressPools { get => BackendIPConfiguration?.Properties?.LoadBalancerBackendAddressPools; }
+
+    /// <summary>A list of references of LoadBalancerInboundNatRules.</summary>
+    [JsonIgnore]
+    public IList<InboundNatRule>? LoadBalancerInboundNatRules { get => BackendIPConfiguration?.Properties?.LoadBalancerInboundNatRules; }
+
+    /// <summary>Private IP address of the IP configuration. It can be a single IP address or a CIDR block in the format &lt;address&gt;/&lt;prefix-length&gt;.</summary>
+    [JsonIgnore]
+    public string? PrivateIPAddress { get => BackendIPConfiguration?.Properties?.PrivateIPAddress; }
+
+    /// <summary>The private IP address prefix length. If specified and the allocation method is dynamic, the service will allocate a CIDR block instead of a single IP address.</summary>
+    [JsonIgnore]
+    public int? PrivateIPAddressPrefixLength { get => BackendIPConfiguration?.Properties?.PrivateIPAddressPrefixLength; }
+
+    /// <summary>The private IP address allocation method.</summary>
+    /// <remarks>Known values (extensible enum IPAllocationMethod): "Static", "Dynamic".</remarks>
+    [JsonIgnore]
+    public string? PrivateIPAllocationMethod { get => BackendIPConfiguration?.Properties?.PrivateIPAllocationMethod; }
+
+    /// <summary>Whether the specific IP configuration is IPv4 or IPv6. Default is IPv4.</summary>
+    /// <remarks>Known values (extensible enum IPVersion): "IPv4", "IPv6".</remarks>
+    [JsonIgnore]
+    public string? PrivateIPAddressVersion { get => BackendIPConfiguration?.Properties?.PrivateIPAddressVersion; }
+
+    /// <summary>Subnet bound to the IP configuration.</summary>
+    [JsonIgnore]
+    public Subnet? Subnet { get => BackendIPConfiguration?.Properties?.Subnet; }
+
+    /// <summary>Whether this is a primary customer address on the network interface.</summary>
+    [JsonIgnore]
+    public bool? Primary { get => BackendIPConfiguration?.Properties?.Primary; }
+
+    /// <summary>Public IP address bound to the IP configuration.</summary>
+    [JsonIgnore]
+    public PublicIPAddress? PublicIPAddress { get => BackendIPConfiguration?.Properties?.PublicIPAddress; }
+
+    /// <summary>Application security groups in which the IP configuration is included.</summary>
+    [JsonIgnore]
+    public IList<ApplicationSecurityGroup>? ApplicationSecurityGroups { get => BackendIPConfiguration?.Properties?.ApplicationSecurityGroups; }
+
+    /// <summary>The provisioning state of the network interface IP configuration.</summary>
+    /// <remarks>Known values (extensible enum ProvisioningState): "Failed", "Succeeded", "Canceled", "Creating", "Updating", "Deleting".</remarks>
+    [JsonIgnore]
+    public string? PropertiesProvisioningState { get => BackendIPConfiguration?.Properties?.ProvisioningState; }
+
+    /// <summary>Resource ID.</summary>
+    [JsonIgnore]
+    public string? GatewayLoadBalancerId { get => BackendIPConfiguration?.Properties?.GatewayLoadBalancer?.Id; }
+
+    /// <summary>The group ID for current private link connection.</summary>
+    [JsonIgnore]
+    public string? PrivateLinkConnectionPropertiesGroupId { get => BackendIPConfiguration?.Properties?.PrivateLinkConnectionProperties?.GroupId; }
+
+    /// <summary>The required member name for current private link connection.</summary>
+    [JsonIgnore]
+    public string? PrivateLinkConnectionPropertiesRequiredMemberName { get => BackendIPConfiguration?.Properties?.PrivateLinkConnectionProperties?.RequiredMemberName; }
+
+    /// <summary>List of FQDNs for current private link connection.</summary>
+    [JsonIgnore]
+    public IList<string>? PrivateLinkConnectionPropertiesFqdns { get => BackendIPConfiguration?.Properties?.PrivateLinkConnectionProperties?.Fqdns; }
 
     /// <summary>Resource ID.</summary>
     [JsonIgnore]

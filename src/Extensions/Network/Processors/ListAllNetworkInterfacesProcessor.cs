@@ -17,7 +17,7 @@ public partial class ListAllNetworkInterfacesProcessor : ProcessorBase<object, N
     internal string Accept { get; set; } = string.Empty;
     protected override HttpMethod Method => HttpMethod.Get;
 
-    protected override string CreateRequestUri() => $"{Endpoint}/subscriptions/{Uri.EscapeDataString(SubscriptionId)}/providers/Microsoft.Network/networkInterfaces?api-version=2025-07-01";
+    protected override string CreateRequestUri() => $"{Endpoint}/subscriptions/{Uri.EscapeDataString(SubscriptionId)}/providers/Microsoft.Network/networkInterfaces?api-version=2026-05-01";
     private IEnumerable<NetworkInterface>? pageItems(NetworkInterfaceListResult body) => body.Value;
     private string? nextLink(NetworkInterfaceListResult body) => body.NextLink;
     protected override async Task<bool> BeforeWriteOutputAsyncAndReturn(NetworkInterfaceListResult? body)

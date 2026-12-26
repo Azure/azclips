@@ -4,7 +4,7 @@ external help file: Microsoft.Azure.Azclips.Cmdlets.Network.dll-Help.xml
 HelpUri: https://learn.microsoft.com/powershell/module/az.network/remove-aznetworksecuritygroup?view=azps-preview
 Locale: en-US
 Module Name: Network
-ms.date: 10/22/2026
+ms.date: 12/23/2026
 PlatyPS schema version: 2024-05-01
 title: Remove-AzNetworkSecurityGroup
 ---
@@ -28,17 +28,21 @@ Remove-AzNetworkSecurityGroup -Name <string> -ResourceGroupName <string> [-Subsc
 
 ## DESCRIPTION
 
-Deletes the named network security group from the specified resource group and subscription.
-The delete fails while the network security group is still associated with a subnet or network interface, so dissociate it first.
+Deletes a network security group and its rules. The cmdlet asks for confirmation. Use `-Force` to delete without a question.
+Azure rejects the request while a subnet or a network interface uses the network security group.
 
 ## EXAMPLES
 
-### Remove a network security group
-
-Delete the network security group `mynsg` from resource group `myrg`.
+### Delete a network security group
 
 ```powershell
 Remove-AzNetworkSecurityGroup -ResourceGroupName myrg -Name mynsg
+```
+
+### Delete without a question and return a result
+
+```powershell
+Remove-AzNetworkSecurityGroup -ResourceGroupName myrg -Name mynsg -Force -PassThru
 ```
 
 ## PARAMETERS
@@ -67,7 +71,7 @@ HelpMessage: ''
 
 ### -Force
 
-Deletes the network security group without prompting for confirmation.
+Deletes the network security group without a question. `-WhatIf` still prevents the delete.
 
 ```yaml
 Type: System.Management.Automation.SwitchParameter
@@ -88,7 +92,7 @@ HelpMessage: ''
 
 ### -Name
 
-Name of the network security group.
+Name of the network security group to delete.
 
 ```yaml
 Type: System.String
@@ -110,7 +114,7 @@ HelpMessage: ''
 
 ### -PassThru
 
-Returns `$true` when the operation succeeds. By default this cmdlet does not emit an object.
+Returns `$true` when the delete is complete. By default, this cmdlet returns no output.
 
 ```yaml
 Type: System.Management.Automation.SwitchParameter
@@ -131,7 +135,7 @@ HelpMessage: ''
 
 ### -Profile
 
-Azure profile to target, e.g. `latest`.
+Name of the saved AzClips profile to use for this command. Defaults to the active profile. Use `Get-AzProfile` to list the saved profiles.
 
 ```yaml
 Type: System.String
@@ -173,7 +177,7 @@ HelpMessage: ''
 
 ### -SubscriptionId
 
-ID of the subscription that contains the network security group. Defaults to the subscription of the current context.
+ID of the subscription that contains the network security group. Defaults to the subscription of the active profile.
 
 ```yaml
 Type: System.String
@@ -227,8 +231,12 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ### System.Boolean
 
-Returned only when `-PassThru` is specified: `$true` once the network security group has been deleted.
+`$true` when the network security group is deleted. The cmdlet returns it only with `-PassThru`.
 
 ## NOTES
 
 ## RELATED LINKS
+
+[Get-AzNetworkSecurityGroup](./Get-AzNetworkSecurityGroup.md)
+
+[New-AzNetworkSecurityGroup](./New-AzNetworkSecurityGroup.md)

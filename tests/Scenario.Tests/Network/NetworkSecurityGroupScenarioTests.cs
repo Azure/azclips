@@ -155,6 +155,9 @@ public class NetworkSecurityGroupScenarioTests
     {
         var listed = Assert.IsType<List<NetworkSecurityGroup>>(output);
         Assert.Equal([NsgName, "second-nsg"], listed.Select(nsg => nsg.Name!).ToArray());
+
+        // Spec: network-network-security-groups-tests, T2.
+        Assert.All(listed, nsg => Assert.Equal("Microsoft.Network/networkSecurityGroups", nsg.Type));
     }
 
     private static void AssertNsg(object output)

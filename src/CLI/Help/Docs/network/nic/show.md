@@ -5,7 +5,7 @@ schema: 1.0.0
 online version: https://learn.microsoft.com/cli/azure/network/nic?view=azure-cli-preview#az-network-nic-show
 ---
 
-Description: Retrieve the full definition of a single network interface, including its IP configurations, DNS settings, MAC address and provisioning state. Use `--expand` to inline referenced sub-resources.
+Description: Show one network interface, with its IP configurations, DNS settings, and provisioning state. Use `--expand` to show the full content of linked resources instead of only their IDs.
 
 ### Show a network interface
 
@@ -19,7 +19,7 @@ az network nic show --name mynic --resource-group myrg
 az network nic show --name $nicName --resource-group $rg --subscription-id $subId
 ```
 
-### Show a network interface with its public IP address expanded
+### Show the public IP address of a network interface
 
 ```bash
 az network nic show --name mynic --resource-group myrg --expand ipConfigurations/publicIPAddress

@@ -12,9 +12,9 @@ public partial class SecurityRule
     [JsonPropertyName("id")]
     public string? Id { get; set; }
 
-    /// <summary>The name of the security rule.</summary>
+    /// <summary>The name of the resource that is unique within a resource group. This name can be used to access the resource.</summary>
     [JsonPropertyName("name")]
-    public string Name { get; set; } = null !;
+    public string Name { get; set; } = null!;
 
     /// <summary>Resource type.</summary>
     [JsonPropertyName("type")]

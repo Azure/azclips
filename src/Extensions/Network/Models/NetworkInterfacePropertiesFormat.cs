@@ -40,6 +40,10 @@ public partial class NetworkInterfacePropertiesFormat
     [JsonPropertyName("macAddress")]
     public string? MacAddress { get; set; }
 
+    /// <summary>The index of the physical network adapter.</summary>
+    [JsonPropertyName("networkAdapterIndex")]
+    public int? NetworkAdapterIndex { get; set; }
+
     /// <summary>Whether this is a primary network interface on a virtual machine.</summary>
     [JsonPropertyName("primary")]
     public bool? Primary { get; set; }
@@ -238,6 +242,10 @@ public partial class NetworkInterfacePropertiesFormat
     [JsonIgnore]
     public string? PrivateEndpointEtag { get => PrivateEndpoint?.Etag; }
 
+    /// <summary>The ID of the subnet from which the private IP will be allocated.</summary>
+    [JsonIgnore]
+    public Subnet? Subnet { get => PrivateEndpoint?.Properties?.Subnet; }
+
     /// <summary>An array of references to the network interfaces created for this private endpoint.</summary>
     [JsonIgnore]
     public IList<NetworkInterface>? NetworkInterfaces { get => PrivateEndpoint?.Properties?.NetworkInterfaces; }
@@ -293,223 +301,6 @@ public partial class NetworkInterfacePropertiesFormat
     /// </remarks>
     [JsonIgnore]
     public string? BillingSku { get => PrivateEndpoint?.Properties?.BillingSku; }
-
-    /// <summary>Resource ID.</summary>
-    [JsonIgnore]
-    public string? SubnetId { get => PrivateEndpoint?.Properties?.Subnet?.Id; }
-
-    /// <summary>The name of the subnet.</summary>
-    [JsonIgnore]
-    public string? SubnetName { get => PrivateEndpoint?.Properties?.Subnet?.Name; }
-
-    /// <summary>Resource type.</summary>
-    [JsonIgnore]
-    public string? SubnetType { get => PrivateEndpoint?.Properties?.Subnet?.Type; }
-
-    /// <summary>A unique read-only string that changes whenever the resource is updated.</summary>
-    [JsonIgnore]
-    public string? SubnetEtag { get => PrivateEndpoint?.Properties?.Subnet?.Etag; }
-
-    /// <summary>The address prefix for the subnet.</summary>
-    [JsonIgnore]
-    public string? AddressPrefix { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.AddressPrefix; }
-
-    /// <summary>List of address prefixes for the subnet.</summary>
-    [JsonIgnore]
-    public IList<string>? AddressPrefixes { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.AddressPrefixes; }
-
-    /// <summary>An array of service endpoints.</summary>
-    [JsonIgnore]
-    public IList<ServiceEndpointPropertiesFormat>? ServiceEndpoints { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.ServiceEndpoints; }
-
-    /// <summary>An array of service endpoint policies.</summary>
-    [JsonIgnore]
-    public IList<ServiceEndpointPolicy>? ServiceEndpointPolicies { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.ServiceEndpointPolicies; }
-
-    /// <summary>An array of references to private endpoints.</summary>
-    [JsonIgnore]
-    public IList<PrivateEndpoint>? PrivateEndpoints { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.PrivateEndpoints; }
-
-    /// <summary>An array of references to the network interface IP configurations using subnet.</summary>
-    [JsonIgnore]
-    public IList<IPConfiguration>? SubnetPropertiesIpConfigurations { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.IpConfigurations; }
-
-    /// <summary>Array of IP configuration profiles which reference this subnet.</summary>
-    [JsonIgnore]
-    public IList<IPConfigurationProfile>? IpConfigurationProfiles { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.IpConfigurationProfiles; }
-
-    /// <summary>Array of IpAllocation which reference this subnet.</summary>
-    [JsonIgnore]
-    public IList<SubResource>? IpAllocations { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.IpAllocations; }
-
-    /// <summary>An array of references to the external resources using subnet.</summary>
-    [JsonIgnore]
-    public IList<ResourceNavigationLink>? ResourceNavigationLinks { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.ResourceNavigationLinks; }
-
-    /// <summary>An array of references to services injecting into this subnet.</summary>
-    [JsonIgnore]
-    public IList<ServiceAssociationLink>? ServiceAssociationLinks { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.ServiceAssociationLinks; }
-
-    /// <summary>An array of references to the delegations on the subnet.</summary>
-    [JsonIgnore]
-    public IList<Delegation>? Delegations { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.Delegations; }
-
-    /// <summary>A read-only string identifying the intention of use for this subnet based on delegations and other user-defined properties.</summary>
-    [JsonIgnore]
-    public string? Purpose { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.Purpose; }
-
-    /// <summary>The provisioning state of the subnet resource.</summary>
-    /// <remarks>Known values (extensible enum ProvisioningState): "Failed", "Succeeded", "Canceled", "Creating", "Updating", "Deleting".</remarks>
-    [JsonIgnore]
-    public string? SubnetPropertiesProvisioningState { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.ProvisioningState; }
-
-    /// <summary>Enable or Disable apply network policies on private end point in the subnet.</summary>
-    /// <remarks>Known values (extensible enum VirtualNetworkPrivateEndpointNetworkPolicies): "Enabled", "Disabled", "NetworkSecurityGroupEnabled", "RouteTableEnabled".</remarks>
-    [JsonIgnore]
-    public string? PrivateEndpointNetworkPolicies { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.PrivateEndpointNetworkPolicies; }
-
-    /// <summary>Enable or Disable apply network policies on private link service in the subnet.</summary>
-    /// <remarks>Known values (extensible enum VirtualNetworkPrivateLinkServiceNetworkPolicies): "Enabled", "Disabled".</remarks>
-    [JsonIgnore]
-    public string? PrivateLinkServiceNetworkPolicies { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.PrivateLinkServiceNetworkPolicies; }
-
-    /// <summary>Application gateway IP configurations of virtual network resource.</summary>
-    [JsonIgnore]
-    public IList<ApplicationGatewayIPConfiguration>? ApplicationGatewayIPConfigurations { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.ApplicationGatewayIPConfigurations; }
-
-    /// <summary>Set this property to Tenant to allow sharing subnet with other subscriptions in your AAD tenant. This property can only be set if defaultOutboundAccess is set to false, both properties can only be set if subnet is empty.</summary>
-    /// <remarks>Known values (extensible enum SharingScope): "Tenant", "DelegatedServices".</remarks>
-    [JsonIgnore]
-    public string? SharingScope { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.SharingScope; }
-
-    /// <summary>Set this property to false to disable default outbound connectivity for all VMs in the subnet.</summary>
-    [JsonIgnore]
-    public bool? DefaultOutboundAccess { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.DefaultOutboundAccess; }
-
-    /// <summary>A list of IPAM Pools for allocating IP address prefixes.</summary>
-    [JsonIgnore]
-    public IList<IpamPoolPrefixAllocation>? IpamPoolPrefixAllocations { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.IpamPoolPrefixAllocations; }
-
-    /// <summary>Resource ID.</summary>
-    [JsonIgnore]
-    public string? Id { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.NetworkSecurityGroup?.Id; }
-
-    /// <summary>The name of the network security group.</summary>
-    [JsonIgnore]
-    public string? PropertiesNetworkSecurityGroupName { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.NetworkSecurityGroup?.Name; }
-
-    /// <summary>Resource type.</summary>
-    [JsonIgnore]
-    public string? PropertiesNetworkSecurityGroupType { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.NetworkSecurityGroup?.Type; }
-
-    /// <summary>Resource location.</summary>
-    [JsonIgnore]
-    public string? Location { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.NetworkSecurityGroup?.Location; }
-
-    /// <summary>Resource tags.</summary>
-    [JsonIgnore]
-    public IDictionary<string, string>? Tags { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.NetworkSecurityGroup?.Tags; }
-
-    /// <summary>A unique read-only string that changes whenever the resource is updated.</summary>
-    [JsonIgnore]
-    public string? Etag { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.NetworkSecurityGroup?.Etag; }
-
-    /// <summary>When enabled, flows created from Network Security Group connections will be re-evaluated when rules are updates. Initial enablement will trigger re-evaluation.</summary>
-    [JsonIgnore]
-    public bool? PropertiesFlushConnection { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.NetworkSecurityGroup?.Properties?.FlushConnection; }
-
-    /// <summary>A collection of security rules of the network security group.</summary>
-    [JsonIgnore]
-    public IList<SecurityRule>? PropertiesSecurityRules { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.NetworkSecurityGroup?.Properties?.SecurityRules; }
-
-    /// <summary>The default security rules of network security group.</summary>
-    [JsonIgnore]
-    public IList<SecurityRule>? PropertiesDefaultSecurityRules { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.NetworkSecurityGroup?.Properties?.DefaultSecurityRules; }
-
-    /// <summary>A collection of references to network interfaces.</summary>
-    [JsonIgnore]
-    public IList<NetworkInterface>? PropertiesNetworkSecurityGroupPropertiesNetworkInterfaces { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.NetworkSecurityGroup?.Properties?.NetworkInterfaces; }
-
-    /// <summary>A collection of references to subnets.</summary>
-    [JsonIgnore]
-    public IList<Subnet>? PropertiesSubnets { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.NetworkSecurityGroup?.Properties?.Subnets; }
-
-    /// <summary>A collection of references to flow log resources.</summary>
-    [JsonIgnore]
-    public IList<FlowLog>? PropertiesFlowLogs { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.NetworkSecurityGroup?.Properties?.FlowLogs; }
-
-    /// <summary>The resource GUID property of the network security group resource.</summary>
-    [JsonIgnore]
-    public string? NetworkSecurityGroupPropertiesResourceGuid { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.NetworkSecurityGroup?.Properties?.ResourceGuid; }
-
-    /// <summary>The provisioning state of the network security group resource.</summary>
-    /// <remarks>Known values (extensible enum ProvisioningState): "Failed", "Succeeded", "Canceled", "Creating", "Updating", "Deleting".</remarks>
-    [JsonIgnore]
-    public string? PropertiesNetworkSecurityGroupPropertiesProvisioningState { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.NetworkSecurityGroup?.Properties?.ProvisioningState; }
-
-    /// <summary>Resource ID.</summary>
-    [JsonIgnore]
-    public string? RouteTableId { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.RouteTable?.Id; }
-
-    /// <summary>The name of the route table.</summary>
-    [JsonIgnore]
-    public string? RouteTableName { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.RouteTable?.Name; }
-
-    /// <summary>Resource type.</summary>
-    [JsonIgnore]
-    public string? RouteTableType { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.RouteTable?.Type; }
-
-    /// <summary>Resource location.</summary>
-    [JsonIgnore]
-    public string? RouteTableLocation { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.RouteTable?.Location; }
-
-    /// <summary>Resource tags.</summary>
-    [JsonIgnore]
-    public IDictionary<string, string>? RouteTableTags { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.RouteTable?.Tags; }
-
-    /// <summary>A unique read-only string that changes whenever the resource is updated.</summary>
-    [JsonIgnore]
-    public string? RouteTableEtag { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.RouteTable?.Etag; }
-
-    /// <summary>Collection of routes contained within a route table.</summary>
-    [JsonIgnore]
-    public IList<Route>? Routes { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.RouteTable?.Properties?.Routes; }
-
-    /// <summary>A collection of references to subnets.</summary>
-    [JsonIgnore]
-    public IList<Subnet>? RouteTablePropertiesSubnets { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.RouteTable?.Properties?.Subnets; }
-
-    /// <summary>Whether to disable the routes learned by BGP on that route table. True means disable.</summary>
-    [JsonIgnore]
-    public bool? DisableBgpRoutePropagation { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.RouteTable?.Properties?.DisableBgpRoutePropagation; }
-
-    /// <summary>Whether to disable the routes learned by peering on the route table. 'None' means peering routes are enabled, 'All' means all peering routes are disabled.</summary>
-    /// <remarks>
-    /// Known values (extensible enum DisablePeeringRoute):
-    /// <list type="bullet">
-    /// <item><description>"None": Peering routes are enabled.</description></item>
-    /// <item><description>"All": All peering routes are disabled.</description></item>
-    /// </list>
-    /// </remarks>
-    [JsonIgnore]
-    public string? DisablePeeringRoute { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.RouteTable?.Properties?.DisablePeeringRoute; }
-
-    /// <summary>The provisioning state of the route table resource.</summary>
-    /// <remarks>Known values (extensible enum ProvisioningState): "Failed", "Succeeded", "Canceled", "Creating", "Updating", "Deleting".</remarks>
-    [JsonIgnore]
-    public string? RouteTablePropertiesProvisioningState { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.RouteTable?.Properties?.ProvisioningState; }
-
-    /// <summary>The resource GUID property of the route table.</summary>
-    [JsonIgnore]
-    public string? RouteTablePropertiesResourceGuid { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.RouteTable?.Properties?.ResourceGuid; }
-
-    /// <summary>Resource ID.</summary>
-    [JsonIgnore]
-    public string? NatGatewayId { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.NatGateway?.Id; }
-
-    /// <summary>Resource ID.</summary>
-    [JsonIgnore]
-    public string? ServiceGatewayId { get => PrivateEndpoint?.Properties?.Subnet?.Properties?.ServiceGateway?.Id; }
 
     /// <summary>The name of the extended location.</summary>
     [JsonIgnore]

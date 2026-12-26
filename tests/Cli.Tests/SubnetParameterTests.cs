@@ -173,6 +173,42 @@ public class SubnetParameterTests
         Assert.Equal("10.0.1.0/24", serializedSubnet.GetProperty("properties").GetProperty("addressPrefixes")[0].GetString());
     }
 
+    [Fact]
+    public async Task Delete_FinishesOnTheLocationResult_AndWritesNothing()
+    {
+        const string statusUri = "https://management.azure.com/subscriptions/s/providers/Microsoft.Network/locations/eastus/operations/op1?api-version=2026-05-01";
+        const string resultUri = "https://management.azure.com/subscriptions/s/providers/Microsoft.Network/locations/eastus/operationResults/op1?api-version=2026-05-01";
+        var gets = new List<string>();
+        var pipeline = new FakeHttpPipeline((request, _) =>
+        {
+            if (request.Method == HttpMethod.Delete)
+            {
+                var accepted = new HttpResponseMessage(HttpStatusCode.Accepted);
+                accepted.Headers.Add("Azure-AsyncOperation", statusUri);
+                accepted.Headers.Add("Location", resultUri);
+                return accepted;
+            }
+
+            gets.Add(request.RequestUri!.ToString());
+            return gets[^1] == statusUri
+                ? Json("""{ "status": "Succeeded" }""")
+                : new HttpResponseMessage(HttpStatusCode.NoContent);
+        });
+        var processor = new DeleteSubnetsProcessor
+        {
+            SubscriptionId = SubscriptionId,
+            ResourceGroupName = "my-rg",
+            VirtualNetworkName = "my-vnet",
+            SubnetName = "web"
+        };
+        var output = new FakeOutputHandler();
+        Init(processor, pipeline, output);
+
+        await processor.ProcessAsync();
+
+        Assert.Equal([statusUri, resultUri], gets);
+        Assert.Empty(output.WrittenValues);
+    }
     [Theory]
     [InlineData("network vnet subnet create", "g", "resource-group")]
     [InlineData("network vnet subnet create", "n", "name")]

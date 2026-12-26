@@ -35,7 +35,7 @@ public partial class CreateOrUpdateNetworkSecurityGroupsProcessor : ProcessorBas
     public IList<SecurityRule>? SecurityRules { get => Body?.SecurityRules; set => (Body ??= new NetworkSecurityGroup()).SecurityRules = value; }
     protected override HttpMethod Method => HttpMethod.Put;
 
-    protected override string CreateRequestUri() => $"{Endpoint}/subscriptions/{Uri.EscapeDataString(SubscriptionId)}/resourceGroups/{Uri.EscapeDataString(ResourceGroupName)}/providers/Microsoft.Network/networkSecurityGroups/{Uri.EscapeDataString(NetworkSecurityGroupName)}?api-version=2025-07-01";
+    protected override string CreateRequestUri() => $"{Endpoint}/subscriptions/{Uri.EscapeDataString(SubscriptionId)}/resourceGroups/{Uri.EscapeDataString(ResourceGroupName)}/providers/Microsoft.Network/networkSecurityGroups/{Uri.EscapeDataString(NetworkSecurityGroupName)}?api-version=2026-05-01";
     protected override NetworkSecurityGroup? CreateRequestBody() => Body;
     protected override Func<HttpResponseMessage, string?> GetFinalUri => _ => null;
     protected override Func<HttpResponseMessage, string?> GetOperationLocationUri => response => response.GetFirstHeader("Operation-Location");

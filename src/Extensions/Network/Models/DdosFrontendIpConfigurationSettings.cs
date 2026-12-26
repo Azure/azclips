@@ -10,18 +10,5 @@ public partial class DdosFrontendIpConfigurationSettings
 {
     /// <summary>The reference to the DDoS Custom Policy resource.</summary>
     [JsonPropertyName("ddosCustomPolicy")]
-    [JsonInclude]
-    internal SubResource? DdosCustomPolicy { get; set; }
-
-    /// <summary>Resource ID.</summary>
-    [JsonIgnore]
-    public string? DdosCustomPolicyId
-    {
-        get => DdosCustomPolicy?.Id;
-        set
-        {
-            DdosCustomPolicy ??= new SubResource();
-            DdosCustomPolicy.Id = value;
-        }
-    }
+    public SubResource? DdosCustomPolicy { get; set; }
 }

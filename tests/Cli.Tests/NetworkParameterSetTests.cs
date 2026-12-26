@@ -41,6 +41,15 @@ public class NetworkParameterSetTests
         Assert.Equal(TestSubscriptionId, processor.SubscriptionId);
     }
 
+    [Theory]
+    [InlineData("network vnet create", "g=rg n=vnet")]
+    [InlineData("network nsg create", "g=rg n=nsg")]
+    [InlineData("network nic create", "g=rg n=nic subnet=default vnet-name=vnet")]
+    [InlineData("network public-ip create", "g=rg n=pip")]
+    public void CliBinding_CreateWithoutLocation_Binds(string command, string arguments)
+    {
+        Assert.NotNull(Bind(command, arguments));
+    }
     [Fact]
     public void CliBinding_ListWithoutResourceGroup_Binds()
     {

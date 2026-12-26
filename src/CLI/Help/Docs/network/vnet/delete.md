@@ -5,7 +5,7 @@ schema: 1.0.0
 online version: https://learn.microsoft.com/cli/azure/network/vnet?view=azure-cli-preview#az-network-vnet-delete
 ---
 
-Description: Remove the specified virtual network from its resource group. The delete fails while the virtual network is still in use — detach or delete dependent resources such as network interfaces, private endpoints, and gateways first.
+Description: Delete a virtual network and its subnets. The command does not ask for confirmation, and it writes no output. Azure rejects the request while a resource, such as a network interface or a gateway, uses the virtual network.
 
 ### Delete a virtual network
 

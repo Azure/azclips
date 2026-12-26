@@ -4,7 +4,7 @@ external help file: Microsoft.Azure.Azclips.Cmdlets.Network.dll-Help.xml
 HelpUri: https://learn.microsoft.com/powershell/module/az.network/remove-azvirtualnetwork?view=azps-preview
 Locale: en-US
 Module Name: Network
-ms.date: 09/08/2026
+ms.date: 12/23/2026
 PlatyPS schema version: 2024-05-01
 title: Remove-AzVirtualNetwork
 ---
@@ -28,17 +28,21 @@ Remove-AzVirtualNetwork -Name <string> -ResourceGroupName <string> [-Subscriptio
 
 ## DESCRIPTION
 
-Deletes the named virtual network from the specified resource group and subscription.
-The delete fails while the virtual network is still in use, so detach or delete dependent resources such as network interfaces, private endpoints, and gateways first.
+Deletes a virtual network and its subnets. The cmdlet asks for confirmation. Use `-Force` to delete without a question.
+Azure rejects the request while a resource, such as a network interface or a gateway, uses the virtual network.
 
 ## EXAMPLES
 
-### Remove a virtual network
-
-Delete the virtual network `myvnet` from resource group `myrg`.
+### Delete a virtual network
 
 ```powershell
 Remove-AzVirtualNetwork -ResourceGroupName myrg -Name myvnet
+```
+
+### Delete without a question and return a result
+
+```powershell
+Remove-AzVirtualNetwork -ResourceGroupName myrg -Name myvnet -Force -PassThru
 ```
 
 ## PARAMETERS
@@ -67,7 +71,7 @@ HelpMessage: ''
 
 ### -Force
 
-Delete the virtual network without prompting for confirmation.
+Deletes the virtual network without a question. `-WhatIf` still prevents the delete.
 
 ```yaml
 Type: System.Management.Automation.SwitchParameter
@@ -88,7 +92,7 @@ HelpMessage: ''
 
 ### -Name
 
-The name of the virtual network.
+Name of the virtual network to delete.
 
 ```yaml
 Type: System.String
@@ -110,7 +114,7 @@ HelpMessage: ''
 
 ### -PassThru
 
-Return $true when the delete succeeds. By default this cmdlet returns no output.
+Returns `$true` when the delete is complete. By default, this cmdlet returns no output.
 
 ```yaml
 Type: System.Management.Automation.SwitchParameter
@@ -131,7 +135,7 @@ HelpMessage: ''
 
 ### -Profile
 
-Name of a saved profile to use for this call instead of the currently-active one. Manage profiles with `Set-AzProfile` / `Get-AzProfile`.
+Name of the saved AzClips profile to use for this command. Defaults to the active profile. Use `Get-AzProfile` to list the saved profiles.
 
 ```yaml
 Type: System.String
@@ -152,7 +156,7 @@ HelpMessage: ''
 
 ### -ResourceGroupName
 
-The resource group name.
+Name of the resource group that contains the virtual network.
 
 ```yaml
 Type: System.String
@@ -173,7 +177,7 @@ HelpMessage: ''
 
 ### -SubscriptionId
 
-Azure Subscription Id. Defaults to the active profile's subscription.
+ID of the subscription that contains the virtual network. Defaults to the subscription of the active profile.
 
 ```yaml
 Type: System.String
@@ -225,14 +229,14 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-### System.Void
-
-This cmdlet does not emit an object on the pipeline; it only writes progress and status messages via the Information and Verbose streams.
-
 ### System.Boolean
 
-Returned only when `-PassThru` is specified: `$true` once the virtual network has been deleted.
+`$true` when the virtual network is deleted. The cmdlet returns it only with `-PassThru`.
 
 ## NOTES
 
 ## RELATED LINKS
+
+[Get-AzVirtualNetwork](./Get-AzVirtualNetwork.md)
+
+[New-AzVirtualNetwork](./New-AzVirtualNetwork.md)

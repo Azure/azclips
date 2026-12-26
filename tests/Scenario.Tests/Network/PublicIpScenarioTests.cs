@@ -108,7 +108,7 @@ public class PublicIpScenarioTests
         var create = record.Entries.First(e => e.Request.Method == "PUT");
 
         Assert.Contains($"/publicIPAddresses/{PipName}", create.Request.Uri);
-        Assert.Contains("api-version=2025-07-01", create.Request.Uri);
+        Assert.Contains("api-version=2026-05-01", create.Request.Uri);
 
         var body = create.Request.Body!;
         Assert.Contains("\"publicIPAllocationMethod\":\"Static\"", body);
@@ -144,6 +144,170 @@ public class PublicIpScenarioTests
 
         Assert.NotEmpty(afterDelete);
         Assert.All(afterDelete, e => Assert.Contains("/operations/pip-delete", e.Request.Uri));
+    }
+
+    /// <summary>
+    /// A live run of these inputs needs other resources, special access or a retired SKU, so the test
+    /// uses the fake backend.
+    /// </summary>
+    // Spec: network-public-ip-addresses-tests, T2.
+    [Fact]
+    public void Create_SendsDependencyAndRestrictedInputs()
+    {
+        const string networkIds = $"/subscriptions/{SubscriptionId}/resourceGroups/{ResourceGroupName}/providers/Microsoft.Network";
+
+        CreateOnBothSurfaces(["--sku", "Basic"], new() { ["Sku"] = "Basic" }, (body, pip) =>
+        {
+            Assert.Equal("Basic", body.GetProperty("sku").GetProperty("name").GetString());
+            Assert.Equal("Dynamic", body.GetProperty("properties").GetProperty("publicIPAllocationMethod").GetString());
+            Assert.Equal("Dynamic", pip.PublicIPAllocationMethod);
+        });
+
+        CreateOnBothSurfaces(["--edge-zone", "scenario-edge"], new() { ["EdgeZone"] = "scenario-edge" }, (body, pip) =>
+        {
+            Assert.Equal("scenario-edge", body.GetProperty("extendedLocation").GetProperty("name").GetString());
+            Assert.Equal("EdgeZone", body.GetProperty("extendedLocation").GetProperty("type").GetString());
+            Assert.Equal("scenario-edge", pip.ExtendedLocationName);
+            Assert.Equal("EdgeZone", pip.ExtendedLocationType);
+        });
+
+        CreateOnBothSurfaces(
+            ["--public-ip-prefix", "scenario-prefix", "--ip-address", "203.0.113.10"],
+            new() { ["PublicIpPrefix"] = "scenario-prefix", ["IpAddress"] = "203.0.113.10" },
+            (body, pip) =>
+            {
+                var properties = body.GetProperty("properties");
+                Assert.Equal($"{networkIds}/publicIPPrefixes/scenario-prefix", properties.GetProperty("publicIPPrefix").GetProperty("id").GetString());
+                Assert.Equal("203.0.113.10", properties.GetProperty("ipAddress").GetString());
+                Assert.Equal($"{networkIds}/publicIPPrefixes/scenario-prefix", pip.PublicIpPrefixId);
+            });
+
+        CreateOnBothSurfaces(
+            ["--dns-name", "scenario-label", "--reverse-fqdn", "scenario.contoso.com"],
+            new() { ["DomainNameLabel"] = "scenario-label", ["ReverseFqdn"] = "scenario.contoso.com" },
+            (body, pip) =>
+            {
+                var dnsSettings = body.GetProperty("properties").GetProperty("dnsSettings");
+                Assert.Equal("scenario-label", dnsSettings.GetProperty("domainNameLabel").GetString());
+                Assert.Equal("scenario.contoso.com", dnsSettings.GetProperty("reverseFqdn").GetString());
+                Assert.Equal("scenario-label", pip.DnsSettingsDomainNameLabel);
+                Assert.Equal("scenario.contoso.com", pip.DnsSettingsReverseFqdn);
+            });
+
+        CreateOnBothSurfaces(
+            ["--protection-mode", "Enabled", "--ddos-protection-plan", "scenario-plan", "--ddos-custom-policy", "scenario-policy"],
+            new() { ["DdosProtectionMode"] = "Enabled", ["DdosProtectionPlanId"] = "scenario-plan", ["DdosCustomPolicyId"] = "scenario-policy" },
+            (body, pip) =>
+            {
+                var ddosSettings = body.GetProperty("properties").GetProperty("ddosSettings");
+                Assert.Equal("Enabled", ddosSettings.GetProperty("protectionMode").GetString());
+                Assert.Equal($"{networkIds}/ddosProtectionPlans/scenario-plan", ddosSettings.GetProperty("ddosProtectionPlan").GetProperty("id").GetString());
+                Assert.Equal($"{networkIds}/ddosCustomPolicies/scenario-policy", ddosSettings.GetProperty("ddosCustomPolicy").GetProperty("id").GetString());
+                Assert.Equal($"{networkIds}/ddosProtectionPlans/scenario-plan", pip.DdosProtectionPlanId);
+                Assert.Equal($"{networkIds}/ddosCustomPolicies/scenario-policy", pip.DdosCustomPolicyId);
+            });
+    }
+
+    /// <summary>
+    /// Each of these inputs needs one more live address, adds cost or is not certain to work in the live
+    /// region, so the test uses the fake backend.
+    /// </summary>
+    // Spec: network-public-ip-addresses-tests, T3.
+    [Fact]
+    public void Create_SendsOptionsThatAreNotInTheLiveLifecycle()
+    {
+        CreateOnBothSurfaces(["--version", "IPv6"], new() { ["IpAddressVersion"] = "IPv6" }, (body, pip) =>
+        {
+            Assert.Equal("IPv6", body.GetProperty("properties").GetProperty("publicIPAddressVersion").GetString());
+            Assert.Equal("Static", body.GetProperty("properties").GetProperty("publicIPAllocationMethod").GetString());
+            Assert.Equal("IPv6", pip.PublicIPAddressVersion);
+            Assert.Equal("Static", pip.PublicIPAllocationMethod);
+        });
+
+        CreateOnBothSurfaces(["--sku", "Standard", "--tier", "Global"], new() { ["Sku"] = "Standard", ["Tier"] = "Global" }, (body, pip) =>
+        {
+            Assert.Equal("Standard", body.GetProperty("sku").GetProperty("name").GetString());
+            Assert.Equal("Global", body.GetProperty("sku").GetProperty("tier").GetString());
+            Assert.Equal("Standard", pip.SkuName);
+            Assert.Equal("Global", pip.SkuTier);
+        });
+
+        CreateOnBothSurfaces(["--sku", "StandardV2"], new() { ["Sku"] = "StandardV2" }, (body, pip) =>
+        {
+            Assert.Equal("StandardV2", body.GetProperty("sku").GetProperty("name").GetString());
+            Assert.Equal("StandardV2", pip.SkuName);
+        });
+
+        CreateOnBothSurfaces(["--protection-mode", "Enabled"], new() { ["DdosProtectionMode"] = "Enabled" }, (body, pip) =>
+        {
+            var ddosSettings = body.GetProperty("properties").GetProperty("ddosSettings");
+            Assert.Equal("Enabled", ddosSettings.GetProperty("protectionMode").GetString());
+            Assert.False(ddosSettings.TryGetProperty("ddosProtectionPlan", out _));
+            Assert.Equal("Enabled", pip.DdosSettingsProtectionMode);
+            Assert.Null(pip.DdosProtectionPlanId);
+        });
+
+        CreateOnBothSurfaces(
+            ["--dns-name", "scenario-label", "--dns-name-scope", "TenantReuse", "--ip-tags", "RoutingPreference=Internet"],
+            new()
+            {
+                ["DomainNameLabel"] = "scenario-label",
+                ["DomainNameLabelScope"] = "TenantReuse",
+                ["IpTag"] = new List<string> { "RoutingPreference=Internet" },
+            },
+            (body, pip) =>
+            {
+                var properties = body.GetProperty("properties");
+                Assert.Equal("scenario-label", properties.GetProperty("dnsSettings").GetProperty("domainNameLabel").GetString());
+                Assert.Equal("TenantReuse", properties.GetProperty("dnsSettings").GetProperty("domainNameLabelScope").GetString());
+                var sentTag = Assert.Single(properties.GetProperty("ipTags").EnumerateArray());
+                Assert.Equal("RoutingPreference", sentTag.GetProperty("ipTagType").GetString());
+                Assert.Equal("Internet", sentTag.GetProperty("tag").GetString());
+
+                Assert.Equal("scenario-label", pip.DnsSettingsDomainNameLabel);
+                Assert.Equal("TenantReuse", pip.DnsSettingsDomainNameLabelScope);
+                var ipTag = Assert.Single(pip.IpTags ?? []);
+                Assert.Equal("RoutingPreference", ipTag.IpTagType);
+                Assert.Equal("Internet", ipTag.Tag);
+            });
+    }
+
+    /// <summary>
+    /// Creates the address against a new fake backend on each surface, checks the request body and the
+    /// output, and checks that both surfaces send the same body.
+    /// </summary>
+    private static void CreateOnBothSurfaces(string[] cliOptions, Dictionary<string, object> psParameters, Action<JsonElement, PublicIPAddress> assert)
+    {
+        string Create(ClientType surface, Func<ScenarioHost, IReadOnlyList<object>> run)
+        {
+            var record = new SessionRecord();
+            using var host = new ScenarioHost(
+                surface,
+                new RecordPlaybackInterceptor(RecorderMode.Record, record),
+                new FakePublicIpArmBackend(SubscriptionId, ResourceGroupName),
+                extensions: [ExtensionUnderTest.Network]);
+            var pip = Assert.IsType<PublicIPAddress>(Assert.Single(run(host)));
+
+            var body = Assert.Single(record.Entries, entry => entry.Request.Method == "PUT").Request.Body!;
+            using var document = JsonDocument.Parse(body);
+            assert(document.RootElement, pip);
+            return body;
+        }
+
+        var cliBody = Create(ClientType.CLI, host => host.RunCli(
+        [
+            "network", "public-ip", "create",
+            "--subscription-id", SubscriptionId,
+            "--resource-group", ResourceGroupName,
+            "--name", PipName,
+            "--location", Location,
+            .. cliOptions,
+        ]));
+        var psBody = Create(ClientType.PowerShell, host => host.RunPowerShell(
+            "New-AzPublicIpAddress",
+            new Dictionary<string, object>(PsShowParameters().Concat(psParameters)) { ["Location"] = Location },
+            extension: "Network"));
+        Assert.Equal(cliBody, psBody);
     }
 
     /// <summary>Records the whole lifecycle from the CLI surface against the fake ARM backend.</summary>

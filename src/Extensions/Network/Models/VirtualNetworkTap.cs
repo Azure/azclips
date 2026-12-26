@@ -14,7 +14,7 @@ public partial class VirtualNetworkTap
 
     /// <summary>The name of virtual network tap.</summary>
     [JsonPropertyName("name")]
-    public string Name { get; set; } = null !;
+    public string Name { get; set; } = null!;
 
     /// <summary>Resource type.</summary>
     [JsonPropertyName("type")]
@@ -36,53 +36,4 @@ public partial class VirtualNetworkTap
     /// <summary>A unique read-only string that changes whenever the resource is updated.</summary>
     [JsonPropertyName("etag")]
     public string? Etag { get; set; }
-
-    /// <summary>Specifies the list of resource IDs for the network interface IP configuration that needs to be tapped.</summary>
-    [JsonIgnore]
-    public IList<NetworkInterfaceTapConfiguration>? NetworkInterfaceTapConfigurations { get => Properties?.NetworkInterfaceTapConfigurations; }
-
-    /// <summary>The resource GUID property of the virtual network tap resource.</summary>
-    [JsonIgnore]
-    public string? ResourceGuid { get => Properties?.ResourceGuid; }
-
-    /// <summary>The provisioning state of the virtual network tap resource.</summary>
-    /// <remarks>Known values (extensible enum ProvisioningState): "Failed", "Succeeded", "Canceled", "Creating", "Updating", "Deleting".</remarks>
-    [JsonIgnore]
-    public string? ProvisioningState { get => Properties?.ProvisioningState; }
-
-    /// <summary>The reference to the private IP Address of the collector nic that will receive the tap.</summary>
-    [JsonIgnore]
-    public NetworkInterfaceIPConfiguration? DestinationNetworkInterfaceIPConfiguration
-    {
-        get => Properties?.DestinationNetworkInterfaceIPConfiguration;
-        set
-        {
-            Properties ??= new VirtualNetworkTapPropertiesFormat();
-            Properties.DestinationNetworkInterfaceIPConfiguration = value;
-        }
-    }
-
-    /// <summary>The reference to the private IP address on the internal Load Balancer that will receive the tap.</summary>
-    [JsonIgnore]
-    public FrontendIPConfiguration? DestinationLoadBalancerFrontEndIPConfiguration
-    {
-        get => Properties?.DestinationLoadBalancerFrontEndIPConfiguration;
-        set
-        {
-            Properties ??= new VirtualNetworkTapPropertiesFormat();
-            Properties.DestinationLoadBalancerFrontEndIPConfiguration = value;
-        }
-    }
-
-    /// <summary>The VXLAN destination port that will receive the tapped traffic.</summary>
-    [JsonIgnore]
-    public int? DestinationPort
-    {
-        get => Properties?.DestinationPort;
-        set
-        {
-            Properties ??= new VirtualNetworkTapPropertiesFormat();
-            Properties.DestinationPort = value;
-        }
-    }
 }

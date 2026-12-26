@@ -198,7 +198,8 @@ public class PublicIpAddressParameterTests
         var error = await Assert.ThrowsAsync<InvalidInputException>(
             () => CaptureCreateBodyAsync(processor => processor.IpTagSpecs = ["FirstPartyUsage"]));
 
-        Assert.Contains("--ip-tags", error.Message);
+        Assert.Contains("'FirstPartyUsage' in IP tags", error.Message);
+        Assert.DoesNotContain("--", error.Message);
     }
 
     /// <summary>Azure tag keys are case sensitive, so they must survive parsing verbatim.</summary>
@@ -366,6 +367,25 @@ public class PublicIpAddressParameterTests
         }
     }
 
+    /// <summary>
+    /// PowerShell throws on every member of an object that has property names differing only in case.
+    /// If this fails after a regeneration, add the flattened model to noInline in aceconfig.yaml.
+    /// </summary>
+    [Fact]
+    public void ExportedModels_HaveNoPropertyNamesThatDifferOnlyInCase()
+    {
+        var clashes = typeof(PublicIPAddress).Assembly.GetExportedTypes()
+            .Where(t => t.Namespace == typeof(PublicIPAddress).Namespace)
+            .SelectMany(t => t.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                .Select(p => p.Name)
+                .Distinct(StringComparer.Ordinal)
+                .GroupBy(name => name, StringComparer.OrdinalIgnoreCase)
+                .Where(group => group.Count() > 1)
+                .Select(group => $"{t.Name}: {string.Join(", ", group)}"));
+
+        Assert.Empty(clashes);
+    }
+
     /// <summary>Omitting the resource group must widen the list to the whole subscription.</summary>
     [Theory]
     [InlineData("", "/subscriptions/{0}/providers/Microsoft.Network/publicIPAddresses")]
@@ -399,7 +419,7 @@ public class PublicIpAddressParameterTests
     [Fact]
     public async Task Delete_PollsOperationLocation_AndNeverRereadsDeletedResource()
     {
-        const string operationUri = "https://management.azure.com/subscriptions/s/providers/Microsoft.Network/locations/eastus/operations/op1?api-version=2025-07-01";
+        const string operationUri = "https://management.azure.com/subscriptions/s/providers/Microsoft.Network/locations/eastus/operations/op1?api-version=2026-05-01";
         var gets = new List<string>();
 
         var pipeline = new FakeHttpPipeline((request, _) =>
@@ -427,6 +447,42 @@ public class PublicIpAddressParameterTests
         Assert.NotEmpty(gets);
         Assert.All(gets, uri => Assert.Equal(operationUri, uri));
         Assert.DoesNotContain(gets, uri => uri.StartsWith(ResourceUri, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task Delete_FinishesOnTheLocationResult_AndWritesNothing()
+    {
+        const string statusUri = "https://management.azure.com/subscriptions/s/providers/Microsoft.Network/locations/eastus/operations/op1?api-version=2026-05-01";
+        const string resultUri = "https://management.azure.com/subscriptions/s/providers/Microsoft.Network/locations/eastus/operationResults/op1?api-version=2026-05-01";
+        var gets = new List<string>();
+        var pipeline = new FakeHttpPipeline((request, _) =>
+        {
+            if (request.Method == HttpMethod.Delete)
+            {
+                var accepted = new HttpResponseMessage(HttpStatusCode.Accepted);
+                accepted.Headers.Add("Azure-AsyncOperation", statusUri);
+                accepted.Headers.Add("Location", resultUri);
+                return accepted;
+            }
+
+            gets.Add(request.RequestUri!.ToString());
+            return gets[^1] == statusUri
+                ? Json("""{ "status": "Succeeded" }""")
+                : new HttpResponseMessage(HttpStatusCode.NoContent);
+        });
+        var processor = new DeletePublicIPAddressesProcessor
+        {
+            SubscriptionId = TestSubscriptionId,
+            ResourceGroupName = ResourceGroupName,
+            PublicIpAddressName = PipName
+        };
+        var output = new FakeOutputHandler();
+        Init(processor, pipeline, output);
+
+        await processor.ProcessAsync();
+
+        Assert.Equal([statusUri, resultUri], gets);
+        Assert.Empty(output.WrittenValues);
     }
 
     /// <summary>

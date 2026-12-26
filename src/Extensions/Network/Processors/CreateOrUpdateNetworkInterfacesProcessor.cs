@@ -31,6 +31,8 @@ public partial class CreateOrUpdateNetworkInterfacesProcessor : ProcessorBase<Ne
     public IDictionary<string, string>? Tags { get => Body?.Tags; set => (Body ??= new NetworkInterface()).Tags = value; }
     /// <summary>A list of IPConfigurations of the network interface.</summary>
     public IList<NetworkInterfaceIPConfiguration>? IpConfigurations { get => Body?.IpConfigurations; set => (Body ??= new NetworkInterface()).IpConfigurations = value; }
+    /// <summary>The index of the physical network adapter.</summary>
+    public int? NetworkAdapterIndex { get => Body?.NetworkAdapterIndex; set => (Body ??= new NetworkInterface()).NetworkAdapterIndex = value; }
     /// <summary>If the network interface is configured for accelerated networking. Not applicable to VM sizes which require accelerated networking.</summary>
     public bool? EnableAcceleratedNetworking { get => Body?.EnableAcceleratedNetworking; set => (Body ??= new NetworkInterface()).EnableAcceleratedNetworking = value; }
     /// <summary>Indicates whether to disable tcp state tracking.</summary>
@@ -106,7 +108,7 @@ public partial class CreateOrUpdateNetworkInterfacesProcessor : ProcessorBase<Ne
     public string? ExtendedLocationType { get => Body?.ExtendedLocationType; set => (Body ??= new NetworkInterface()).ExtendedLocationType = value; }
     protected override HttpMethod Method => HttpMethod.Put;
 
-    protected override string CreateRequestUri() => $"{Endpoint}/subscriptions/{Uri.EscapeDataString(SubscriptionId)}/resourceGroups/{Uri.EscapeDataString(ResourceGroupName)}/providers/Microsoft.Network/networkInterfaces/{Uri.EscapeDataString(NetworkInterfaceName)}?api-version=2025-07-01";
+    protected override string CreateRequestUri() => $"{Endpoint}/subscriptions/{Uri.EscapeDataString(SubscriptionId)}/resourceGroups/{Uri.EscapeDataString(ResourceGroupName)}/providers/Microsoft.Network/networkInterfaces/{Uri.EscapeDataString(NetworkInterfaceName)}?api-version=2026-05-01";
     protected override NetworkInterface? CreateRequestBody() => Body;
     protected override Func<HttpResponseMessage, string?> GetFinalUri => _ => null;
     protected override Func<HttpResponseMessage, string?> GetOperationLocationUri => response => response.GetFirstHeader("Operation-Location");

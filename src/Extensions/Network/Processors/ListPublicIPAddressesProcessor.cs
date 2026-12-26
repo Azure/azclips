@@ -19,7 +19,7 @@ public partial class ListPublicIPAddressesProcessor : ProcessorBase<object, Publ
     internal string Accept { get; set; } = string.Empty;
     protected override HttpMethod Method => HttpMethod.Get;
 
-    protected override string CreateRequestUri() => $"{Endpoint}/subscriptions/{Uri.EscapeDataString(SubscriptionId)}/resourceGroups/{Uri.EscapeDataString(ResourceGroupName)}/providers/Microsoft.Network/publicIPAddresses?api-version=2025-07-01";
+    protected override string CreateRequestUri() => $"{Endpoint}/subscriptions/{Uri.EscapeDataString(SubscriptionId)}/resourceGroups/{Uri.EscapeDataString(ResourceGroupName)}/providers/Microsoft.Network/publicIPAddresses?api-version=2026-05-01";
     private IEnumerable<PublicIPAddress>? pageItems(PublicIPAddressListResult body) => body.Value;
     private string? nextLink(PublicIPAddressListResult body) => body.NextLink;
     protected override async Task<bool> BeforeWriteOutputAsyncAndReturn(PublicIPAddressListResult? body)

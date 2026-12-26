@@ -70,7 +70,7 @@ internal sealed class FakeSubnetArmBackend : HttpMessageHandler
             return Task.FromResult(Json(new
             {
                 value = new[] { _created },
-                nextLink = $"{request.RequestUri.GetLeftPart(UriPartial.Path)}?api-version=2025-07-01&skipToken=second"
+                nextLink = $"{request.RequestUri.GetLeftPart(UriPartial.Path)}?api-version=2026-05-01&skipToken=second"
             }, HttpStatusCode.OK));
         }
 
@@ -94,7 +94,7 @@ internal sealed class FakeSubnetArmBackend : HttpMessageHandler
     }
 
     private string OperationUri(string operation) =>
-        $"https://management.azure.com/subscriptions/{_subscriptionId}/providers/Microsoft.Network/locations/westus2/operations/{operation}?api-version=2025-07-01";
+        $"https://management.azure.com/subscriptions/{_subscriptionId}/providers/Microsoft.Network/locations/westus2/operations/{operation}?api-version=2026-05-01";
 
     private JsonElement CopyCreated(string name)
     {

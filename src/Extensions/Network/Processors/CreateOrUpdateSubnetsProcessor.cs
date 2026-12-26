@@ -89,7 +89,7 @@ public partial class CreateOrUpdateSubnetsProcessor : ProcessorBase<Subnet, Subn
     public string? ServiceGatewayId { get => Body?.ServiceGatewayId; set => (Body ??= new Subnet()).ServiceGatewayId = value; }
     protected override HttpMethod Method => HttpMethod.Put;
 
-    protected override string CreateRequestUri() => $"{Endpoint}/subscriptions/{Uri.EscapeDataString(SubscriptionId)}/resourceGroups/{Uri.EscapeDataString(ResourceGroupName)}/providers/Microsoft.Network/virtualNetworks/{Uri.EscapeDataString(VirtualNetworkName)}/subnets/{Uri.EscapeDataString(SubnetName)}?api-version=2025-07-01";
+    protected override string CreateRequestUri() => $"{Endpoint}/subscriptions/{Uri.EscapeDataString(SubscriptionId)}/resourceGroups/{Uri.EscapeDataString(ResourceGroupName)}/providers/Microsoft.Network/virtualNetworks/{Uri.EscapeDataString(VirtualNetworkName)}/subnets/{Uri.EscapeDataString(SubnetName)}?api-version=2026-05-01";
     protected override Subnet? CreateRequestBody() => Body;
     protected override Func<HttpResponseMessage, string?> GetFinalUri => _ => null;
     protected override Func<HttpResponseMessage, string?> GetOperationLocationUri => response => response.GetFirstHeader("Operation-Location");

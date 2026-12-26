@@ -5,7 +5,7 @@ schema: 1.0.0
 online version: https://learn.microsoft.com/cli/azure/network?view=azure-cli-preview
 ---
 
-Description: Manage Azure networking resources. Currently exposes virtual network (VNet) and subnet lifecycle management under `az network vnet`, network security group (NSG) lifecycle management under `az network nsg`, public IP address lifecycle management under `az network public-ip` and network interface lifecycle management under `az network nic`.
+Description: Manage virtual networks and their subnets with `az network vnet`, network security groups with `az network nsg`, network interfaces with `az network nic`, and public IP addresses with `az network public-ip`.
 
 ### Discover network commands
 

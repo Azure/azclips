@@ -1,41 +1,54 @@
 ---
-summary: Create a network interface.
+summary: Create a network interface, or replace an existing one.
 status: ga
 schema: 1.0.0
 online version: https://learn.microsoft.com/cli/azure/network/nic?view=azure-cli-preview#az-network-nic-create
 ---
 
-Description: Create a network interface with a single IP configuration in an existing subnet. Pass `--subnet` as a subnet resource id, or as a subnet name together with `--vnet-name`. The IP configuration is named `ipconfig1` and gets a dynamically allocated private IP address unless `--private-ip-address` is supplied, in which case the allocation is `Static`. `--public-ip-address` and `--network-security-group` accept a name in the same resource group or a full resource id.
+Description: Create a network interface with one IP configuration in an existing subnet. If a network interface with this name exists, the command replaces it without a question, and settings that you do not give go back to their defaults.
+
+When `--location` is omitted, the location of the resource group is used. The network interface must be in the same location as its virtual network.
+
+Give `--subnet` as a resource ID, or as a subnet name together with `--vnet-name`. A subnet name without `--vnet-name` is an error. For `--public-ip-address` and `--network-security-group`, a value that starts with `/` is a resource ID, and any other value is the name of a resource in the same subscription and resource group.
+
+The IP configuration has the name `ipconfig1`. Its private IP address is static when you give `--private-ip-address`. Otherwise, Azure allocates a dynamic address. Give tags as `KEY[=VALUE]` words. A key without a value gets an empty value.
 
 ### Create a network interface in a subnet
 
 ```bash
-az network nic create --name mynic --resource-group myrg --location eastus --vnet-name myvnet --subnet default
+az network nic create --name mynic --resource-group myrg --vnet-name myvnet --subnet default
 ```
 
-### Create a network interface from a subnet resource id
+### Create a network interface from a subnet ID
 
 ```bash
 az network nic create --name mynic --resource-group myrg --location eastus --subnet /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/myrg/providers/Microsoft.Network/virtualNetworks/myvnet/subnets/default
 ```
 
-### Create a network interface with a public IP address and a network security group
+### Add a public IP address and a network security group
 
 ```bash
-az network nic create --name mynic --resource-group myrg --location eastus --vnet-name myvnet --subnet default \
-    --public-ip-address mypip --network-security-group mynsg
+az network nic create --name mynic --resource-group myrg --vnet-name myvnet --subnet default \
+  --public-ip-address mypip --network-security-group mynsg
 ```
 
-### Create a network interface with a static private IP address
+### Use a static private IP address
 
 ```bash
-az network nic create --name mynic --resource-group myrg --location eastus --vnet-name myvnet --subnet default \
-    --private-ip-address 10.0.0.10
+az network nic create --name mynic --resource-group myrg --vnet-name myvnet --subnet default \
+  --private-ip-address 10.0.0.10
 ```
 
-### Create a network interface with accelerated networking, custom DNS servers and tags
+### Enable accelerated networking and IP forwarding
 
 ```bash
-az network nic create --name mynic --resource-group myrg --location eastus --vnet-name myvnet --subnet default \
-    --accelerated-networking --dns-servers 10.0.0.4 10.0.0.5 --tags owner=team-a costCenter=42
+az network nic create --name mynic --resource-group myrg --vnet-name myvnet --subnet default \
+  --accelerated-networking --ip-forwarding
+```
+
+### Set DNS servers and tags
+
+```bash
+az network nic create --name mynic --resource-group myrg --vnet-name myvnet --subnet default \
+  --dns-servers 10.0.0.4 10.0.0.5 --tags owner=team-a env=prod
 ```

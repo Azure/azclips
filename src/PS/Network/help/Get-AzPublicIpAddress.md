@@ -4,7 +4,7 @@ external help file: Microsoft.Azure.Azclips.Cmdlets.Network.dll-Help.xml
 HelpUri: https://learn.microsoft.com/powershell/module/az.network/get-azpublicipaddress?view=azps-preview
 Locale: en-US
 Module Name: Network
-ms.date: 09/25/2026
+ms.date: 12/23/2026
 PlatyPS schema version: 2024-05-01
 title: Get-AzPublicIpAddress
 ---
@@ -13,7 +13,7 @@ title: Get-AzPublicIpAddress
 
 ## SYNOPSIS
 
-Get a public IP address, or list the public IP addresses in a resource group or subscription.
+Get one public IP address, or list public IP addresses.
 
 ## SYNTAX
 
@@ -35,19 +35,21 @@ Get-AzPublicIpAddress -ResourceGroupName <string> -Name <string> [-SubscriptionI
 
 ## DESCRIPTION
 
-Gets a public IP address by name, or lists the public IP addresses in a resource group or, when `-ResourceGroupName` is omitted, in the whole subscription.
+Gets one public IP address when you give `-Name` and `-ResourceGroupName`.
+Without `-Name`, the cmdlet lists the public IP addresses in the resource group. Without `-ResourceGroupName`, it lists all public IP addresses in the subscription.
+Wildcards are not supported.
 
 ## EXAMPLES
 
 ### Get a public IP address
 
-Show the public IP address `mypip` in resource group `myrg`.
-
 ```powershell
 Get-AzPublicIpAddress -ResourceGroupName myrg -Name mypip
 ```
 
-### Expand the attached IP configuration
+### Show the IP configuration that uses the address
+
+Use `-ExpandResource` to get the full content of a linked resource instead of only its ID.
 
 ```powershell
 Get-AzPublicIpAddress -ResourceGroupName myrg -Name mypip -ExpandResource ipConfiguration
@@ -59,7 +61,7 @@ Get-AzPublicIpAddress -ResourceGroupName myrg -Name mypip -ExpandResource ipConf
 Get-AzPublicIpAddress -ResourceGroupName myrg
 ```
 
-### List every public IP address in the subscription
+### List all public IP addresses in the subscription
 
 ```powershell
 Get-AzPublicIpAddress
@@ -69,7 +71,7 @@ Get-AzPublicIpAddress
 
 ### -ExpandResource
 
-Expands referenced resources in the response, e.g. `ipConfiguration`.
+Linked resources to include in full, for example `ipConfiguration`. Use it together with `-Name`.
 
 ```yaml
 Type: System.String
@@ -90,7 +92,7 @@ HelpMessage: ''
 
 ### -Name
 
-Name of the public IP address.
+Name of the public IP address. It also needs `-ResourceGroupName`.
 
 ```yaml
 Type: System.String
@@ -112,7 +114,7 @@ HelpMessage: ''
 
 ### -Profile
 
-Azure profile to target, e.g. `latest`.
+Name of the saved AzClips profile to use for this command. Defaults to the active profile. Use `Get-AzProfile` to list the saved profiles.
 
 ```yaml
 Type: System.String
@@ -133,7 +135,7 @@ HelpMessage: ''
 
 ### -ResourceGroupName
 
-Name of the resource group that contains the public IP address.
+Name of the resource group. It is required with `-Name`. Without it, the cmdlet lists all public IP addresses in the subscription.
 
 ```yaml
 Type: System.String
@@ -141,15 +143,15 @@ DefaultValue: ''
 SupportsWildcards: false
 Aliases: []
 ParameterSets:
-- Name: Get
-  Position: Named
-  IsRequired: true
-  ValueFromPipeline: false
-  ValueFromPipelineByPropertyName: false
-  ValueFromRemainingArguments: false
 - Name: List
   Position: Named
   IsRequired: false
+  ValueFromPipeline: false
+  ValueFromPipelineByPropertyName: false
+  ValueFromRemainingArguments: false
+- Name: Get
+  Position: Named
+  IsRequired: true
   ValueFromPipeline: false
   ValueFromPipelineByPropertyName: false
   ValueFromRemainingArguments: false
@@ -160,7 +162,7 @@ HelpMessage: ''
 
 ### -SubscriptionId
 
-ID of the subscription that contains the public IP address. Defaults to the subscription of the current context.
+ID of the subscription to read from. Defaults to the subscription of the active profile.
 
 ```yaml
 Type: System.String
@@ -168,13 +170,13 @@ DefaultValue: ''
 SupportsWildcards: false
 Aliases: []
 ParameterSets:
-- Name: Get
+- Name: List
   Position: Named
   IsRequired: false
   ValueFromPipeline: false
   ValueFromPipelineByPropertyName: false
   ValueFromRemainingArguments: false
-- Name: List
+- Name: Get
   Position: Named
   IsRequired: false
   ValueFromPipeline: false
@@ -198,8 +200,12 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ### Microsoft.Azure.Azclips.Extensions.Network.Models.PublicIPAddress
 
-The requested public IP address, or every public IP address in the resource group or subscription when `-Name` is omitted.
+The public IP address with the given name, or each public IP address in the list.
 
 ## NOTES
 
 ## RELATED LINKS
+
+[New-AzPublicIpAddress](./New-AzPublicIpAddress.md)
+
+[Remove-AzPublicIpAddress](./Remove-AzPublicIpAddress.md)
