@@ -302,6 +302,8 @@ export const IRResponseSchema: z.ZodType<IRResponse> = z
  * Per-operation API version. Multi-spec emits can mix providers with
  * different versions; each operation carries its own stamp so the
  * generator emits a per-processor constant.
+ * "unknown" is a metadata sentinel for an unavailable source default or an
+ * unversioned operation, never an executable query/header value.
  */
 export type IRApiVersionStamp = {
   value: string;

@@ -3,8 +3,9 @@
  * multi-spec emit. Operations and models are tagged with `source`
  * pointing at one of these by id.
  *
- * The default apiVersion is copied onto operations. Servers live in the root
- * IR.servers collection; both sources and operations carry server references.
+ * Operations resolve their explicit API version before using this default.
+ * Servers live in the root IR.servers collection; both sources and operations
+ * carry server references.
  */
 
 import { z } from "zod";

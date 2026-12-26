@@ -8,9 +8,9 @@
  *   - `id`           ← user-supplied `sourceId` option, or the service
  *                     namespace's FQN.
  *   - `entrypoint`   ← the program's main file path.
- *   - `apiVersion`   ← walk the first op's parameters for `isApiVersionParam`;
- *                     value from `sdkPackage.metadata.apiVersions.get(fqn)`
- *                     or `getDefaultApiVersion(serviceNs)`.
+ *   - `apiVersion`   ← source metadata / version projection default, never a
+ *                     literal borrowed from one operation. An unavailable
+ *                     default remains "unknown" for source-schema compatibility.
  *   - `server`       ← reference to the shared definition built from
  *                     rootClient.clientInitialization's endpoint parameter.
  *   - `rootNamespace`← FQN split by '.'.
@@ -23,12 +23,8 @@ import type {
   SdkClientType,
   SdkEndpointParameter,
   SdkHttpOperation,
-  SdkServiceMethod,
 } from "@azure-tools/typespec-client-generator-core";
-import {
-  getDefaultApiVersion,
-  isApiVersion,
-} from "@azure-tools/typespec-client-generator-core";
+import { getDefaultApiVersion } from "@azure-tools/typespec-client-generator-core";
 import type {
   IRApiVersionStamp,
   IRServer,
@@ -40,6 +36,7 @@ import type { BuildContext } from "./context.js";
 import { authFrom } from "./auth.js";
 import { reportDiagnostic } from "./lib.js";
 import { serverFrom } from "./server.js";
+import { apiVersionParameters, type ApiVersionParameter } from "./api-version.js";
 
 function rootClientOfPackage(
   ctx: BuildContext,
@@ -71,56 +68,29 @@ function apiVersionValueFor(
 }
 
 /**
- * Walk the first available op to learn where its api-version parameter
- * lives (`query` vs `header`) and what its wire name is. Subsequent ops
- * that disagree trigger an `inconsistent-api-version-location` warning.
+ * The source carries a default location only. Each operation resolves its own
+ * binding, so differing locations and names are not source-wide conflicts.
  */
 function apiVersionLocationFor(
   ctx: BuildContext,
-  fqn: string,
 ): { location: "query" | "header"; parameterName: string } {
-  // Walk every op once; record the first hit, warn on disagreement.
-  let chosen: { location: "query" | "header"; parameterName: string } | undefined;
-  const recordLoc = (
-    method: SdkServiceMethod<SdkHttpOperation>,
-  ): void => {
-    for (const p of method.operation.parameters) {
-      const raw = p.__raw;
-      if (!raw) continue;
-      if (!isApiVersion(ctx.sdkContext, raw)) continue;
-      if (p.kind !== "query" && p.kind !== "header") continue;
-      const loc = p.kind;
-      const parameterName = p.serializedName ?? p.name;
-      if (!chosen) {
-        chosen = { location: loc, parameterName };
-      } else if (chosen.location !== loc || chosen.parameterName !== parameterName) {
-        reportDiagnostic(ctx.program, {
-          code: "inconsistent-api-version-location",
-          format: { source: fqn, chosen: `${chosen.location}:${chosen.parameterName}` },
-          target: NoTarget,
-        });
-      }
+  const find = (client: SdkClientType<SdkHttpOperation>): ApiVersionParameter | undefined => {
+    for (const method of client.methods) {
+      if (method.isOverride) continue;
+      const parameter = apiVersionParameters(ctx, method.operation)[0];
+      if (parameter) return parameter;
     }
+    for (const child of client.children ?? []) {
+      const parameter = find(child);
+      if (parameter) return parameter;
+    }
+    return undefined;
   };
-
   for (const client of ctx.sdkContext.sdkPackage.clients) {
-    for (const m of client.methods) recordLoc(m as SdkServiceMethod<SdkHttpOperation>);
-    if (client.children) {
-      for (const sub of client.children) {
-        for (const m of sub.methods) recordLoc(m as SdkServiceMethod<SdkHttpOperation>);
-      }
-    }
+    const parameter = find(client);
+    if (parameter) return { location: parameter.kind, parameterName: parameter.serializedName };
   }
-
-  if (!chosen) {
-    reportDiagnostic(ctx.program, {
-      code: "missing-api-version",
-      format: { source: fqn },
-      target: NoTarget,
-    });
-    return { location: "query", parameterName: "api-version" };
-  }
-  return chosen;
+  return { location: "query", parameterName: "api-version" };
 }
 
 export type SourceContext = {
@@ -135,7 +105,7 @@ export function buildSource(
 ): SourceContext {
   const fqn = getNamespaceFullName(serviceNs);
 
-  const apiVersionLoc = apiVersionLocationFor(ctx, fqn);
+  const apiVersionLoc = apiVersionLocationFor(ctx);
   const apiVersionValue = apiVersionValueFor(ctx, serviceNs, fqn);
   const apiVersion: IRApiVersionStamp = {
     value: apiVersionValue,

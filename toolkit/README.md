@@ -114,6 +114,41 @@ stages:
 The design and its rationale:
 [`DocDumpster/Aceconfig-Generation-Time-Config.md`](DocDumpster/Aceconfig-Generation-Time-Config.md).
 
+### Operation-specific API versions
+
+The emitter preserves a fixed string literal on an operation's query
+`api-version`, including literals supplied through generic model spreads:
+
+```typespec
+model ApiVersion<V extends string> {
+  @query("api-version") selectedVersion: V;
+}
+
+interface Widgets {
+  @get read(...ApiVersion<"2020-01-01">): string;
+  @post restart(...ApiVersion<"2022-01-01">): string;
+}
+```
+
+Each operation's literal takes precedence over the source's default version.
+It becomes one pinned query/header entry, not a public processor parameter.
+TCGC-recognized API-version parameters retain their declared wire name and
+location, including header-based versions. Ordinary service version projections
+and the `entrypoints[].api-version` selector remain supported; that selector
+does not replace explicit fixed operation versions.
+
+A dynamic or multi-valued binding without a supported version projection is a
+generation error identifying the operation. Multiple version bindings on one
+operation are also an error, rather than choosing an arbitrary binding.
+Recognized bindings use a service projection only when their declared type
+accepts that version; a union or enum excluding it produces an operation-specific
+error instead of an out-of-contract wire value.
+Operations without a declared version binding do not inherit a wire version,
+even in a versioned service. The IR retains `"unknown"` for those operations
+and for unavailable source defaults for schema compatibility, but command
+projection never sends this sentinel on the wire. Paging reinjection retains
+the consumed version's wire metadata without referencing a removed input.
+
 ## Orchestration
 
 The **compiler owns the workflow**. `STAGE_CATALOG` in

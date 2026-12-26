@@ -68,15 +68,21 @@ export const $lib = createTypeSpecLibrary({
       },
     },
     "missing-api-version": {
-      severity: "warning",
+      severity: "error",
       messages: {
-        default: paramMessage`No api-version parameter found for source '${"source"}'; emitting a placeholder stamp.`,
+        default: paramMessage`Cannot pin API-version binding '${"binding"}' on operation '${"operation"}'. Use a non-empty fixed string literal or a supported service version projection.`,
       },
     },
-    "inconsistent-api-version-location": {
-      severity: "warning",
+    "ambiguous-api-version": {
+      severity: "error",
       messages: {
-        default: paramMessage`Operations in source '${"source"}' disagree on api-version location/name; using '${"chosen"}'.`,
+        default: paramMessage`Operation '${"operation"}' has multiple API-version bindings (${"bindings"}). A single query or header binding is supported; resolve the ambiguity before generation.`,
+      },
+    },
+    "incompatible-api-version": {
+      severity: "error",
+      messages: {
+        default: paramMessage`Service version '${"version"}' is not supported by API-version binding '${"binding"}' on operation '${"operation"}'. Select a service version accepted by the binding or declare an explicit operation version.`,
       },
     },
     "ambiguous-polling-strategy": {
