@@ -184,13 +184,13 @@ public class Program
 
                 // Tag routing before replayed startup spans export on disposal.
                 // ExecutionSession resolves again from the bound profile for command spans.
-                var (routedTenantId, uploadRegion, routedSubscriptionId, routedAuthType) = await TelemetryRoutingResolver.ResolveRoutingAsync(
+                var (routedTenantId, uploadRegion, routedSubscriptionId, routedAuthType) = await ResolveStartupRoutingAsync(
+                    args,
                     AzclipsServiceProvider.GetRequiredService<DataBoundaryResolver>(),
                     AzclipsServiceProvider.GetRequiredService<IProfileService>(),
                     AzclipsServiceProvider.GetRequiredService<IAuthService>(),
-                    TryGetProfileOverride(args),
-                    _cancellationTokenSource.Token,
-                    loggingService: AzclipsServiceProvider.GetService<ILoggingService>());
+                    AzclipsServiceProvider.GetService<ILoggingService>(),
+                    _cancellationTokenSource.Token);
                 if (routedTenantId is not null) activity?.SetTag(TelemetryTags.TenantId, routedTenantId);
                 activity?.SetTag(TelemetryTags.DataBoundary, uploadRegion.ToDataBoundary());
                 if (routedSubscriptionId is not null) activity?.SetTag(TelemetryTags.SubscriptionId, routedSubscriptionId);
@@ -711,6 +711,33 @@ public class Program
     // args[0] is always a command group and never a parameter value.
     internal static string GetCommandGroupFromArgs(string[] args) =>
         args.Length == 0 || args[0].StartsWith('-') ? string.Empty : args[0];
+
+    /// <summary>
+    /// Resolves startup routing. A login first drops a cached system-assigned boundary, which may have been
+    /// copied from another machine, so its own startup spans never use it; ExecutionSession reuses the lookup.
+    /// </summary>
+    internal static async Task<(string? TenantId, UploadRegion UploadRegion, string? SubscriptionId, string? AuthType)> ResolveStartupRoutingAsync(
+        string[] args,
+        DataBoundaryResolver boundaryResolver,
+        IProfileService profileService,
+        IAuthService authService,
+        ILoggingService? loggingService,
+        CancellationToken cancellationToken)
+    {
+        if (IsLoginCommand(args))
+            await boundaryResolver.ForgetSystemAssignedIdentityAsync(cancellationToken);
+
+        return await TelemetryRoutingResolver.ResolveRoutingAsync(
+            boundaryResolver, profileService, authService, TryGetProfileOverride(args), cancellationToken,
+            loggingService: loggingService);
+    }
+
+    /// <summary>
+    /// True when the invocation is <c>az login</c>, before the command is parsed. Global flags are
+    /// skipped first, so <c>az --debug login</c> counts too.
+    /// </summary>
+    internal static bool IsLoginCommand(string[] args) =>
+        string.Equals(GlobalArgParser.Parse(args).Positional.FirstOrDefault(), "login", StringComparison.OrdinalIgnoreCase);
 
 
     /// <summary>
