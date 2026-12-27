@@ -17,7 +17,7 @@ public sealed class DataBoundaryResolver(
     private readonly DataBoundaryCache _cache = new(persistence);
 
     /// <summary>
-    /// Boundary-only compatibility API for callers such as Agent model routing.
+    /// Boundary-only compatibility API for a tenant.
     /// Returns null for unavailable outcomes; telemetry callers use <see cref="ResolveUploadRegionAsync"/>.
     /// </summary>
     public async Task<string?> ResolveAndCacheAsync(
@@ -28,6 +28,22 @@ public sealed class DataBoundaryResolver(
     {
         var resolution = await ResolveAsync(
             tenantId, accessTokenProvider, timeout, cancellationToken).ConfigureAwait(false);
+        return resolution.Boundary;
+    }
+
+    /// <summary>
+    /// Boundary-only lookup for a profile, used by Agent model routing. Unlike the tenant overload, this also
+    /// resolves managed identity profiles, which store no tenant, by caching their boundary under the managed
+    /// identity. Returns null for unavailable outcomes.
+    /// </summary>
+    public async Task<string?> ResolveAndCacheAsync(
+        Profile? profile,
+        Func<CancellationToken, Task<string?>> accessTokenProvider,
+        TimeSpan timeout,
+        CancellationToken cancellationToken = default)
+    {
+        var resolution = await ResolveAsync(
+            profile, accessTokenProvider, timeout, cancellationToken).ConfigureAwait(false);
         return resolution.Boundary;
     }
 

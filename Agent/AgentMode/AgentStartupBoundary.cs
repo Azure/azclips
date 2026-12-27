@@ -22,9 +22,9 @@ internal readonly record struct StartupBoundary(
     ExceptionDispatchInfo? Failure);
 
 /// <summary>Resolves the boundary lookup.</summary>
-/// <param name="tenantId">The tenant to look up.</param>
+/// <param name="profile">The profile whose boundary to look up.</param>
 /// <param name="accessToken">The token already acquired for the builtin provider.</param>
-internal delegate Task<string?> DataBoundaryLookup(string tenantId, string accessToken, CancellationToken ct);
+internal delegate Task<string?> DataBoundaryLookup(Profile? profile, string accessToken, CancellationToken ct);
 
 /// <summary>Coordinates token acquisition and the data boundary lookup before Agent creation.</summary>
 internal static class AgentStartupBoundary
@@ -84,12 +84,12 @@ internal static class AgentStartupBoundary
         // Preserve the acquired token even if the lookup fails.
         try
         {
-            if (string.IsNullOrWhiteSpace(profile?.TenantId))
+            if (profile is null)
             {
                 return new StartupBoundary(null, auth, null);
             }
 
-            var boundary = await lookup(profile.TenantId, auth.AccessToken, ct).ConfigureAwait(false);
+            var boundary = await lookup(profile, auth.AccessToken, ct).ConfigureAwait(false);
             // Also honor cancellation when an injected lookup returns normally.
             ct.ThrowIfCancellationRequested();
             return new StartupBoundary(Known(boundary), auth, null);
@@ -105,11 +105,11 @@ internal static class AgentStartupBoundary
         }
     }
 
-    /// <summary>Default lookup: Core reads its per-tenant cache first and calls ARM only on a miss.</summary>
+    /// <summary>Default lookup: Core reads its boundary cache first and calls ARM only on a miss.</summary>
     internal static Task<string?> LookupDataBoundary(
-        DataBoundaryResolver resolver, string tenantId, string accessToken, CancellationToken ct) =>
+        DataBoundaryResolver resolver, Profile? profile, string accessToken, CancellationToken ct) =>
         resolver.ResolveAndCacheAsync(
-            tenantId, _ => Task.FromResult<string?>(accessToken), LookupTimeout, ct);
+            profile, _ => Task.FromResult<string?>(accessToken), LookupTimeout, ct);
 
     /// <summary>Chooses the builtin endpoint, acquiring the Azure token at most once.</summary>
     /// <remarks>

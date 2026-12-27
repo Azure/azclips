@@ -318,6 +318,20 @@ public class DataBoundaryResolverTests
             "tenant-2", _ => Task.FromResult<string?>(null), TimeSpan.FromSeconds(1)));
     }
 
+    [Fact]
+    public async Task ResolveAndCacheAsync_ManagedIdentityProfile_ReturnsItsCachedBoundaryWithoutAToken()
+    {
+        using var home = new TestHome();
+        await home.Cache.SetAsync("managed-identity:msiclient@abc", "EU");
+
+        var boundary = await home.Resolver.ResolveAndCacheAsync(
+            ManagedIdentityProfile("MSIClient@abc"),
+            _ => throw new InvalidOperationException("Cached boundaries must not request a token."),
+            TimeSpan.FromSeconds(1));
+
+        Assert.Equal("EU", boundary);
+    }
+
     [Theory]
     [InlineData(null, "managed-identity:msi@")]
     [InlineData("MSI@", "managed-identity:msi@")]
