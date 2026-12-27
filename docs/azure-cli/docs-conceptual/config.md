@@ -114,12 +114,12 @@ gateway. The Agent always chooses the gateway from your tenant's data boundary:
 | `EU` | West Europe (`azclis-copilot-apim-prod-weu.azure-api.net`) |
 | Not known | West Europe (`azclis-copilot-apim-prod-weu.azure-api.net`) |
 
-The boundary is "not known" when the lookup fails or times out. It is also not
-known for managed identity sign-in, because that profile has no tenant ID.
+The boundary is "not known" when the lookup fails or times out.
 
 The Agent uses the data boundary it looks up at recovery startup. It reads the
-per-tenant boundary cache first. On a cache miss, it makes one Azure Resource
-Manager call with a three-second time limit.
+boundary cache first. The cache is keyed by tenant, or by managed identity for a
+managed identity sign-in. On a cache miss, it makes one Azure Resource Manager
+call with a three-second time limit.
 
 ## CLI Usage
 
