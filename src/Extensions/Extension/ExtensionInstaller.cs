@@ -378,6 +378,9 @@ public class ExtensionInstaller
             NullLogger.Instance,
             cancellationToken);
 
+        // NuGet reports cancellation as a result status instead of throwing.
+        cancellationToken.ThrowIfCancellationRequested();
+
         if (downloadResult.Status == DownloadResourceResultStatus.Available)
         {
             await using var archive = File.Create(archivePath);

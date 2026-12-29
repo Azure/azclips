@@ -77,7 +77,7 @@ public sealed class ExtensionFeedDownloadTests : IDisposable
     public async Task FailedOrCancelledDownload_LeavesNoTemporaryFiles(bool cancel)
     {
         using var cancellation = new CancellationTokenSource();
-        using var feed = new FakeFeed(Encoding.UTF8.GetBytes("not a package"),
+        using var feed = new FakeFeed(cancel ? CreatePackage() : Encoding.UTF8.GetBytes("not a package"),
             onPackageRequest: cancel ? cancellation.Cancel : null);
         var before = DownloadDirectories();
 
@@ -85,6 +85,10 @@ public sealed class ExtensionFeedDownloadTests : IDisposable
             Installer(feed.Url).PrepareExtensionAsync(PackageId, Version, cancellation.Token));
 
         Assert.NotNull(error);
+        if (cancel)
+        {
+            Assert.IsAssignableFrom<OperationCanceledException>(error);
+        }
         Assert.Equal(before, DownloadDirectories());
         Assert.False(Directory.Exists(GlobalPackages));
         var staging = Path.Combine(_root, "installed", ".staging");
