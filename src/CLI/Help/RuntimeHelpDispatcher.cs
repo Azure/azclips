@@ -27,8 +27,8 @@ namespace Core.Cli.Help;
 /// <para>
 /// <see cref="RenderExtensionHelp"/> combines verb contributions from discovered extension metadata;
 /// on a miss it consults <see cref="ExtensionHintTable.Default"/> so <c>az vm --help</c>
-/// (when Compute is uninstalled) yields a precise "install it with: az extension add --name Compute"
-/// hint instead of a bare <see cref="KeyNotFoundException"/>.
+/// (when Compute is uninstalled) yields an install hint for the Compute package
+/// instead of a bare <see cref="KeyNotFoundException"/>.
 /// </para>
 /// </remarks>
 public sealed class RuntimeHelpDispatcher

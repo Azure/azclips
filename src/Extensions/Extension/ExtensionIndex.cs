@@ -20,7 +20,7 @@ public class ExtensionIndex : IExtensionIndex
         {
             ["name"]     = new("Name", "name", typeof(string), "Package id (full or short suffix) of the extension to add from a feed. Verb and namespace tokens are not accepted. Omit when using --path.", IsRequired: false, Aliases: [], AllowedValues: []),
             ["version"]  = new("Version", "version", typeof(string), "Optional version to install when using --name. Omit to use the latest available package version.", IsRequired: false, Aliases: [], AllowedValues: []),
-            ["feed-url"] = new("FeedUrl", "feed-url", typeof(string), "NuGet feed URL to install from when using --name.", IsRequired: false, Aliases: [], AllowedValues: []),
+            ["feed-url"] = new("FeedUrl", "feed-url", typeof(string), "NuGet feed URL. Required when installing by --name; not saved for future invocations.", IsRequired: false, Aliases: [], AllowedValues: []),
             ["path"]     = new("Path", "path", typeof(string), "Path to a local extension .nupkg file to install.", IsRequired: false, Aliases: [], AllowedValues: []),
             ["pin"]      = new("Pin", "pin", typeof(bool), "Pin the new version, replacing any existing pin. Already-installed versions are unchanged.", IsRequired: false, Aliases: [], AllowedValues: []),
         },
@@ -83,8 +83,8 @@ public class ExtensionIndex : IExtensionIndex
         Parameters: new Dictionary<string, ParameterMetadata>
         {
             ["name"]     = new("Name", "name", typeof(string), "Package id (full or short suffix) of the extension to update. Verb and namespace tokens are not accepted.", IsRequired: true, Aliases: [], AllowedValues: []),
-            ["version"]  = new("Version", "version", typeof(string), "Target version. Defaults to the latest available from the configured feed.", IsRequired: false, Aliases: [], AllowedValues: []),
-            ["feed-url"] = new("FeedUrl", "feed-url", typeof(string), "Feed URL to install the new version from.", IsRequired: false, Aliases: [], AllowedValues: []),
+            ["version"]  = new("Version", "version", typeof(string), "Target version. Defaults to the latest available from the specified feed.", IsRequired: false, Aliases: [], AllowedValues: []),
+            ["feed-url"] = new("FeedUrl", "feed-url", typeof(string), "NuGet feed URL. Required for each update; not saved for future invocations.", IsRequired: false, Aliases: [], AllowedValues: []),
             ["force"]    = new("Force", "force", typeof(bool), "Update a pinned extension and move its pin to the newly installed version. No-ops preserve the pin.", IsRequired: false, Aliases: [], AllowedValues: []),
         },
         ParameterAliases: new Dictionary<string, string> { [""] = "name" }

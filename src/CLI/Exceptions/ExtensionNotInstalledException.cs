@@ -32,5 +32,6 @@ public sealed class ExtensionNotInstalledException : AzclipsErrorException
 
     private static string BuildMessage(string verb, string packageId) =>
         $"Verb '{verb}' is provided by extension '{packageId}', which is not installed.\n" +
-        $"Install it with: az extension add --name {Constants.StripKnownExtensionPrefix(packageId)}";
+        $"Install it from a feed with: az extension add --name {Constants.StripKnownExtensionPrefix(packageId)} --feed-url <url>\n" +
+        "Or install a local package with: az extension add --path <package.nupkg>";
 }

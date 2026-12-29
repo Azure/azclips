@@ -58,7 +58,6 @@ internal static class DiscoveryBackedExtensionRegistry
             }
 
             discoveredEntry.Pinned = fileEntry.Pinned;
-            discoveredEntry.Source = fileEntry.Source;
             discoveredEntry.InstalledAt = fileEntry.InstalledAt;
         }
 
@@ -74,7 +73,6 @@ internal static class DiscoveryBackedExtensionRegistry
             Verb = info.Verbs.FirstOrDefault(),
             Version = info.ResolvedVersion,
             Pinned = false,
-            Source = null,
             InstalledAt = TryGetDllTimestamp(info.Location) ?? DateTimeOffset.UtcNow,
             Location = info.Location,
         };

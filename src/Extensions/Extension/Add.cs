@@ -27,7 +27,7 @@ public class AddExtensionProcessor : IProcessor
 
     [ArgumentInfo(
     Required = false,
-    Description = @"NuGet feed URL to install from when using --name.",
+    Description = @"NuGet feed URL. Required when installing by --name; not saved for future invocations.",
     SerializedName = @"FeedUrl")]
     public string? FeedUrl { get; set; }
 
@@ -57,10 +57,12 @@ public class AddExtensionProcessor : IProcessor
 
     public object Process()
     {
-        if (string.IsNullOrWhiteSpace(Name) && string.IsNullOrWhiteSpace(Path))
+        var fromFeed = !string.IsNullOrWhiteSpace(Name);
+        if (!fromFeed && string.IsNullOrWhiteSpace(Path))
         {
             throw AzclipsErrorException.UsageError("Either Name or Path must be provided to add an extension.");
         }
+        var feedUrl = fromFeed ? ExtensionInstaller.RequireFeedUrl(FeedUrl) : null;
 
         var telemetryService = AzclipsServiceProvider.GetRequiredService<ITelemetryService>();
         var loggingService = AzclipsServiceProvider.GetRequiredService<ILoggingService>();
@@ -69,14 +71,13 @@ public class AddExtensionProcessor : IProcessor
         // Tag the activity with extension dimensions early so failed installs (mid-iteration
         // throws) still carry whatever was determined before the throw. `extension.source`
         // distinguishes feed installs from local-path sideloads ("path" sentinel).
-        activity?.SetTag("extension.source", FeedUrl ?? "path");
+        activity?.SetTag("extension.source", feedUrl ?? "path");
 
-        var installer = new ExtensionInstaller(loggingService, feedUrl: FeedUrl);
+        var installer = new ExtensionInstaller(loggingService, feedUrl);
         ExtensionInstaller.PreparedExtension prepared;
-        if (!string.IsNullOrWhiteSpace(Name))
+        if (fromFeed)
         {
-            // Resolve --name through the hint table so a verb (e.g. "vm") works symmetrically
-            // with the dispatcher's unknown-verb suggestion; full package ids passthrough.
+            // Use the hint table to point verb tokens at the package that provides them.
             var resolvedPackageId = ResolvePackageId(Name!, ExtensionHintTable.Default);
             try
             {
@@ -176,7 +177,6 @@ public class AddExtensionProcessor : IProcessor
             {
                 Version = version,
                 Pinned = Pin,
-                Source = FeedUrl,
                 InstalledAt = DateTimeOffset.UtcNow,
             };
             installation.Commit(() => store.Save(registry));
@@ -250,7 +250,7 @@ public class AddExtensionProcessor : IProcessor
             var suggestion = RegistryLookup.ToShortName(owningPackage);
             throw AzclipsErrorException.UsageError(
                 $"'{name}' is a verb contributed by package '{owningPackage}', not a package identifier. " +
-                $"To install that package use:\n  az extension add --name {suggestion}",
+                $"To install that package from a feed use:\n  az extension add --name {suggestion} --feed-url <url>",
                 new Dictionary<string, object?>
                 {
                     ["requestedName"] = name,

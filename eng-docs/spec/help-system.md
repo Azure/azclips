@@ -110,7 +110,7 @@ because routability is unknown. Dispatch still rejects the conflicting leaves.
 If a user requests help for a verb that **no discovered extension owns**:
 
 1. **Check hint table** — Query the embedded verb→package hint table (built at compile time from first-party extension declarations).
-2. **If found** — Surface a structured message: `"Verb 'foo' is provided by extension 'Package.Foo', which is not installed. Install it with: az extension add --name Foo"`.
+2. **If found** — Surface a message naming the missing package and how to install it: `az extension add --name Package.Foo --feed-url <url>` or `az extension add --path <package.nupkg>`.
 3. **If not found** — Return a generic "unknown verb" error.
 
 **Key point:** The hint table is **fallback-only**. It's used only when discovery finds no installed owner. This prevents stale verb-to-package mappings from masking newly installed extensions or leading users to the wrong package.

@@ -30,11 +30,12 @@ Azclips uses a **discovery-first** approach to extension management:
 # Discover what provides a verb you don't have
 az vm list
 # → Error: 'vm list' is provided by extension 'Microsoft.Azure.Azclips.Extensions.Compute',
-#   which is not installed. Install it with:
-#     az extension add --name Compute
+#   which is not installed. Install it from a feed with:
+#     az extension add --name Compute --feed-url <url>
+#   Or install a local package with: az extension add --path <package.nupkg>
 
-# Install
-az extension add --name Compute
+# Install from an extracted extensions bundle (use the actual filename)
+az extension add --path ./azcli.extensions.compute.1.0.0.nupkg
 
 # Use it
 az vm list
@@ -46,7 +47,7 @@ az extension list
 ## Installing — `extension add`
 
 ```bash
-az extension add --name <token> [--version <v>] [--feed-url <url>] [--pin]
+az extension add --name <token> --feed-url <url> [--version <v>] [--pin]
 az extension add --path <path-to.nupkg> [--pin]
 ```
 
@@ -54,7 +55,7 @@ az extension add --path <path-to.nupkg> [--pin]
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--name`     | Package identifier. Accepts the full id (`Microsoft.Azure.Azclips.Extensions.Compute`) or its short suffix (`Compute`). Verbs and namespaces (e.g. `vm`, `disk`) are **not** accepted — typing one returns a usage error pointing at the owning package id. The unit of install is a package, not a verb (the Compute package ships both `vm` and `disk`). |
 | `--version`  | Specific version. Defaults to feed's latest.                                                                                                                                                                                                                                                                                                               |
-| `--feed-url` | Override the configured NuGet feed.                                                                                                                                                                                                                                                                                                                        |
+| `--feed-url` | Required with `--name`. Use only the specified NuGet feed for this invocation; no default feed is configured and the URL is not saved. |
 | `--path`     | Install from a local `.nupkg` (skips feed lookup entirely).                                                                                                                                                                                                                                                                                                |
 | `--pin`      | Pin the newly installed version, replacing any existing pin. Already-installed versions are unchanged. |
 
@@ -88,25 +89,26 @@ publication. Failed adds clean up only the new payload and preserve existing ver
 Both of these install the same package:
 
 ```bash
-az extension add --name Compute                                      # short suffix
-az extension add --name Microsoft.Azure.Azclips.Extensions.Compute    # full id
+az extension add --name Compute --feed-url <url>
+az extension add --name Microsoft.Azure.Azclips.Extensions.Compute --feed-url <url>
 ```
 
-Third-party packages must use the dotted form: `az extension add --name Contoso.Foo`.
+Third-party packages must use the dotted form: `az extension add --name Contoso.Foo --feed-url <url>`.
 
 A verb token is rejected with a usage error:
 
 ```
-> az extension add --name vm
-ERROR: [UsageError] '--name vm' is a verb, not a package identifier.
-  Use '--name Compute' to install the package that provides 'vm'.
+> az extension add --name vm --feed-url <url>
+ERROR: [UsageError] 'vm' is a verb contributed by package 'Microsoft.Azure.Azclips.Extensions.Compute', not a package identifier.
+  To install that package from a feed use:
+    az extension add --name Compute --feed-url <url>
 ```
 
 The same rule applies to `remove`, `show`, `update`, `pin`, and `unpin` — only package identifiers are valid `--name` selectors. Misses are enriched with a `Did you mean '--name <Package>'?` hint when the token unambiguously identifies an installed package.
 
 ### Local development install
 
-When `--name` misses every configured feed and you're inside the repo root, the error message includes a `--path` hint pointing at your most recent local build:
+When the specified feed does not have the requested package and you're inside the repo root, the error message can include a `--path` hint pointing at your most recent local build:
 
 ```
 ERROR: [ExtensionNotFound] ...
@@ -177,12 +179,12 @@ JSON output reflects the union of discovered extensions. **Note:** `installed-at
 az extension show <name>
 ```
 
-Shows full path, version, pin state, source feed, install date, declared namespaces, and the full `contributions` list (every `(verb, path)` the extension owns).
+Shows full path, version, pin state, install date, and declared namespaces.
 
 ## Updating — `extension update`
 
 ```bash
-az extension update <name> [--version <v>] [--feed-url <url>] [--force]
+az extension update <name> --feed-url <url> [--version <v>] [--force]
 ```
 
 Resolves the package and current selection through discovery, including when no registry
@@ -202,12 +204,9 @@ available version rather than using update as a rollback command.
 The result's `verb` and `verbs` describe the target version, even when another version
 remains selected.
 
-Feed precedence is explicit `--feed-url`, an existing source preference when available,
-then configured NuGet feeds. Normal updates do not create or rewrite unpinned registry
-entries. Missing source/install-date metadata does not require an invented installation
-record. A moved pin records the new installation's timestamp and the supplied or existing
-source if known; otherwise its source remains null. Discovery's display-time timestamp
-fallback is unchanged.
+Updates require `--feed-url` on every invocation, even if the package was previously
+installed from a feed. There is no fallback to another feed. Normal updates do not create
+or rewrite unpinned registry entries. A moved pin records the new installation's timestamp.
 
 Add and update read verbs and command leaves from the conventional
 `<assembly name>.ExtensionIndex` used by runtime discovery; declarations on other types

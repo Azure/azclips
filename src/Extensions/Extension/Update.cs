@@ -21,13 +21,13 @@ public class UpdateExtensionProcessor : IProcessor
 
     [ArgumentInfo(
     Required = false,
-    Description = @"Target version. Defaults to the latest available from the configured feed.",
+    Description = @"Target version. Defaults to the latest available from the specified feed.",
     SerializedName = @"Version")]
     public string? Version { get; set; }
 
     [ArgumentInfo(
     Required = false,
-    Description = @"Feed URL to install the new version from.",
+    Description = @"NuGet feed URL. Required for each update; not saved for future invocations.",
     SerializedName = @"FeedUrl")]
     public string? FeedUrl { get; set; }
 
@@ -59,6 +59,7 @@ public class UpdateExtensionProcessor : IProcessor
         {
             throw AzclipsErrorException.UsageError("Version must be a valid NuGet version.");
         }
+        var feedUrl = ExtensionInstaller.RequireFeedUrl(FeedUrl);
 
         var telemetryService = AzclipsServiceProvider.GetRequiredService<ITelemetryService>();
         var loggingService = AzclipsServiceProvider.GetRequiredService<ILoggingService>();
@@ -87,7 +88,7 @@ public class UpdateExtensionProcessor : IProcessor
         // Tag activity with pre-update snapshot; post-install reads below refresh to the new shape.
         activity?.SetTag("extension.package_id", packageId);
         activity?.SetTag("extension.version", existing.Version);
-        activity?.SetTag("extension.source", (FeedUrl ?? existing.Source) ?? "path");
+        activity?.SetTag("extension.source", feedUrl);
 
         // Pinning blocks update unless --force is passed.
         if (existing.Pinned && !Force)
@@ -101,7 +102,7 @@ public class UpdateExtensionProcessor : IProcessor
                 });
         }
 
-        var installer = new ExtensionInstaller(loggingService, feedUrl: FeedUrl ?? existing.Source);
+        var installer = new ExtensionInstaller(loggingService, feedUrl);
         var targetVersion = installer.ResolveVersionAsync(packageId, Version).GetAwaiter().GetResult();
         var selection = selections[packageId];
         var alreadyDiscovered = new[] { selection.Selected }.Concat(selection.Ignored).FirstOrDefault(candidate =>
@@ -169,7 +170,6 @@ public class UpdateExtensionProcessor : IProcessor
                 {
                     Version = resolvedVersion,
                     Pinned = true,
-                    Source = FeedUrl ?? existing.Source,
                     InstalledAt = DateTimeOffset.UtcNow,
                 };
                 store.Save(registry);

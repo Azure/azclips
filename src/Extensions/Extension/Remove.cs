@@ -124,7 +124,6 @@ public class RemoveExtensionProcessor : IProcessor
         // Tag activity with extension dimensions; namespace_count prefers v2 Namespaces.
         activity?.SetTag("extension.package_id", packageId);
         activity?.SetTag("extension.version", All ? null : removedVersions[0]);
-        activity?.SetTag("extension.source", entry.Source ?? "path");
         activity?.SetTag("extension.namespace_count",
             entry.Namespaces.Count > 0 ? entry.Namespaces.Count : (entry.Verb is null ? 0 : 1));
         activity?.SetTag("extension.contribution_count", entry.Contributions.Count);
@@ -183,7 +182,6 @@ public class RemoveExtensionProcessor : IProcessor
             {
                 Version = ResolveLatestVersion(packageDir),
                 Pinned = false,
-                Source = null,
                 InstalledAt = DateTimeOffset.UtcNow,
             };
 
@@ -197,7 +195,6 @@ public class RemoveExtensionProcessor : IProcessor
             if (fileRegistry.Extensions.TryGetValue(packageId, out var fileEntry))
             {
                 entry.Pinned = fileEntry.Pinned;
-                entry.Source = fileEntry.Source;
                 entry.InstalledAt = fileEntry.InstalledAt;
             }
 

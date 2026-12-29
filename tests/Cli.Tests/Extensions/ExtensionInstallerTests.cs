@@ -50,8 +50,8 @@ public sealed class ExtensionInstallerTests : IDisposable
     [Fact]
     public async Task InstallExtensionAsync_ShouldThrowExtensionNotFound_WhenExplicitVersionIsNotInFeed()
     {
-        // An explicit --version skips the latest-version lookup and goes straight to download. When every
-        // feed reports the package as not found, the installer must still return ExtensionNotFound.
+        // An explicit --version skips the latest-version lookup and goes straight to download.
+        // An absent package must still return ExtensionNotFound.
         var emptyFeed = Path.Combine(_root, "feed");
         Directory.CreateDirectory(emptyFeed);
 

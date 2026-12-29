@@ -441,6 +441,8 @@ public class ExtensionDispatcherTests
         Assert.Equal("ExtensionNotFound", ex.Code);
         Assert.Equal("vm", ex.Verb);
         Assert.Contains("Compute", ex.PackageId, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("az extension add --name Compute --feed-url <url>", ex.Message);
+        Assert.Contains("az extension add --path <package.nupkg>", ex.Message);
     }
 
     /// <summary>

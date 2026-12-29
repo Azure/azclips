@@ -262,7 +262,6 @@ public class ExtensionRemoveTests
             {
                 Version = "0.2.0",
                 Pinned = true,
-                Source = "https://example/feed",
                 InstalledAt = new DateTimeOffset(2026, 6, 24, 0, 0, 0, TimeSpan.Zero),
             };
 
@@ -272,7 +271,6 @@ public class ExtensionRemoveTests
             var entry = discovered.Extensions[packageId];
             Assert.Equal("0.2.0", entry.Version);
             Assert.True(entry.Pinned);
-            Assert.Equal("https://example/feed", entry.Source);
             Assert.Equal(new DateTimeOffset(2026, 6, 24, 0, 0, 0, TimeSpan.Zero), entry.InstalledAt);
         }
         finally

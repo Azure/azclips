@@ -62,7 +62,6 @@ namespace Core.Extensions.Tests
                     {
                         Version = "1.1.0",
                         Pinned = true,
-                        Source = "https://api.nuget.org/v3/index.json",
                         InstalledAt = installedAt,
                         Verb = "vm",
                         Namespaces = { "vm", "disk" },
@@ -82,7 +81,7 @@ namespace Core.Extensions.Tests
 
                 var entry = root.GetProperty("extensions").GetProperty("Microsoft.Azure.Azclips.Extensions.Compute");
                 Assert.Equal(
-                    new[] { "installedAt", "pinned", "source", "version" },
+                    new[] { "installedAt", "pinned", "version" },
                     entry.EnumerateObject().Select(property => property.Name).OrderBy(name => name, StringComparer.Ordinal));
             }
 
@@ -90,7 +89,6 @@ namespace Core.Extensions.Tests
             var loadedEntry = loaded.Extensions["Microsoft.Azure.Azclips.Extensions.Compute"];
             Assert.Equal("1.1.0", loadedEntry.Version);
             Assert.True(loadedEntry.Pinned);
-            Assert.Equal("https://api.nuget.org/v3/index.json", loadedEntry.Source);
             Assert.Equal(installedAt, loadedEntry.InstalledAt);
             Assert.Null(loadedEntry.Verb);
             Assert.Empty(loadedEntry.Contributions);
@@ -103,7 +101,7 @@ namespace Core.Extensions.Tests
         }
 
         [Fact]
-        public void Load_ShouldIgnoreFormerSchemaAndRoutingFields()
+        public void LoadAndSave_ShouldIgnoreFormerSchemaRoutingAndSourceFields()
         {
             Directory.CreateDirectory(_tempDir);
             File.WriteAllText(_registryPath,
@@ -124,16 +122,21 @@ namespace Core.Extensions.Tests
                 }
                 """);
 
-            var loaded = new FileExtensionRegistryStore(_registryPath).Load();
+            var store = new FileExtensionRegistryStore(_registryPath);
+            var loaded = store.Load();
 
             var entry = loaded.Extensions["Microsoft.Azure.Azclips.Extensions.Compute"];
             Assert.Equal("1.0.0", entry.Version);
             Assert.True(entry.Pinned);
-            Assert.Equal("https://api.nuget.org/v3/index.json", entry.Source);
             Assert.Equal(DateTimeOffset.Parse("2026-04-12T10:23:00+00:00"), entry.InstalledAt);
             Assert.Null(entry.Verb);
             Assert.Empty(entry.Contributions);
             Assert.Empty(entry.Namespaces);
+
+            store.Save(loaded);
+            using var document = JsonDocument.Parse(File.ReadAllText(_registryPath));
+            Assert.False(document.RootElement.GetProperty("extensions")
+                .GetProperty("Microsoft.Azure.Azclips.Extensions.Compute").TryGetProperty("source", out _));
         }
 
         [Fact]
