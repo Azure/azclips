@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798579135695,
+  "lastUpdate": 1798586831721,
   "repoUrl": "https://github.com/Azure/azclips",
   "entries": {
     "Azclips Compute PS Benchmarks": [
@@ -8484,6 +8484,48 @@ window.BENCHMARK_DATA = {
             "value": 5347870.637101685,
             "unit": "ns",
             "range": "± 257956.70025448938"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "02bd0285cbafee7952d4b1a61c63386922c4cf06",
+          "message": "[CLI] Require `--feed-url` for feed-based extension add and update (#1628)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n`az extension add`, `az extension update`, `az extension list`, `az\nextension show`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\nFixes https://github.com/Azure/CLIPS/issues/1353\n\n- Require `--feed-url` on every feed-based add or update. Resolve\nversions from that feed only, without falling back to another configured\nfeed.\n- Stop saving feed URLs in the extension registry or showing a source in\nextension command output. Existing registry files still load with pins\nand versions intact.\n- Update command help and documentation. Bundled extensions and local\n`--path` installs are unchanged.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n- `dotnet test tests\\Cli.Tests\\Cli.Tests.csproj --no-restore -v quiet\n--filter\n'FullyQualifiedName~Extension|FullyQualifiedName~RuntimeHelpDispatcherTests|FullyQualifiedName~MarkdownCommandHelpProviderTests'`\n— passed (697 passed, 1 skipped).\n- `dotnet test tests\\Core.Extensions.Tests\\Core.Extensions.Tests.csproj\n--no-restore -v quiet` — passed (112 passed).\n- `dotnet .\\artifacts\\Debug\\Core.Cli\\az.dll extension add --name\nCompute` and `dotnet .\\artifacts\\Debug\\Core.Cli\\az.dll extension update\n--name Compute` — both returned exit code 2 with guidance for specifying\na feed or installing a local package.\n- Full solution build and test suite were not run.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n[CLI] BREAKING CHANGE: `az extension add` and `az extension update`:\nRequire `--feed-url` for installs and updates from a feed\n\n[CLI] BREAKING CHANGE: `az extension`: Remove the `source` output field\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-29T22:34:14Z",
+          "tree_id": "77956f22703d8dadc7ec4fcaa1c4b107f570733c",
+          "url": "https://github.com/Azure/azclips/commit/02bd0285cbafee7952d4b1a61c63386922c4cf06"
+        },
+        "date": 1798586831721,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.ListVirtualMachines",
+            "value": 5621543.03757108,
+            "unit": "ns",
+            "range": "± 264525.56586416933"
+          },
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.CreateVirtualMachine",
+            "value": 11304178.57061457,
+            "unit": "ns",
+            "range": "± 626371.498108717"
+          },
+          {
+            "name": "Benchmark.PS.VirtualMachineBenchmarks.GetVirtualMachine",
+            "value": 5222574.784784378,
+            "unit": "ns",
+            "range": "± 267977.81464413286"
           }
         ]
       }
@@ -21298,6 +21340,48 @@ window.BENCHMARK_DATA = {
             "range": "± 213847.738491118"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "02bd0285cbafee7952d4b1a61c63386922c4cf06",
+          "message": "[CLI] Require `--feed-url` for feed-based extension add and update (#1628)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n`az extension add`, `az extension update`, `az extension list`, `az\nextension show`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\nFixes https://github.com/Azure/CLIPS/issues/1353\n\n- Require `--feed-url` on every feed-based add or update. Resolve\nversions from that feed only, without falling back to another configured\nfeed.\n- Stop saving feed URLs in the extension registry or showing a source in\nextension command output. Existing registry files still load with pins\nand versions intact.\n- Update command help and documentation. Bundled extensions and local\n`--path` installs are unchanged.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n- `dotnet test tests\\Cli.Tests\\Cli.Tests.csproj --no-restore -v quiet\n--filter\n'FullyQualifiedName~Extension|FullyQualifiedName~RuntimeHelpDispatcherTests|FullyQualifiedName~MarkdownCommandHelpProviderTests'`\n— passed (697 passed, 1 skipped).\n- `dotnet test tests\\Core.Extensions.Tests\\Core.Extensions.Tests.csproj\n--no-restore -v quiet` — passed (112 passed).\n- `dotnet .\\artifacts\\Debug\\Core.Cli\\az.dll extension add --name\nCompute` and `dotnet .\\artifacts\\Debug\\Core.Cli\\az.dll extension update\n--name Compute` — both returned exit code 2 with guidance for specifying\na feed or installing a local package.\n- Full solution build and test suite were not run.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n[CLI] BREAKING CHANGE: `az extension add` and `az extension update`:\nRequire `--feed-url` for installs and updates from a feed\n\n[CLI] BREAKING CHANGE: `az extension`: Remove the `source` output field\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-29T22:34:14Z",
+          "tree_id": "77956f22703d8dadc7ec4fcaa1c4b107f570733c",
+          "url": "https://github.com/Azure/azclips/commit/02bd0285cbafee7952d4b1a61c63386922c4cf06"
+        },
+        "date": 1798586831721,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.ListResourceGroups",
+            "value": 4220557.964472099,
+            "unit": "ns",
+            "range": "± 274057.90290913783"
+          },
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.CreateResourceGroup",
+            "value": 3625455.1073798514,
+            "unit": "ns",
+            "range": "± 226733.3670569311"
+          },
+          {
+            "name": "Benchmark.PS.ResourceGroupBenchmarks.GetResourceGroup",
+            "value": 3600477.4141648198,
+            "unit": "ns",
+            "range": "± 228882.988112593"
+          }
+        ]
       }
     ],
     "Azclips Managedserviceidentity PS Benchmarks": [
@@ -29310,6 +29394,90 @@ window.BENCHMARK_DATA = {
             "range": "± 248244.4062578402"
           }
         ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "02bd0285cbafee7952d4b1a61c63386922c4cf06",
+          "message": "[CLI] Require `--feed-url` for feed-based extension add and update (#1628)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n`az extension add`, `az extension update`, `az extension list`, `az\nextension show`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\nFixes https://github.com/Azure/CLIPS/issues/1353\n\n- Require `--feed-url` on every feed-based add or update. Resolve\nversions from that feed only, without falling back to another configured\nfeed.\n- Stop saving feed URLs in the extension registry or showing a source in\nextension command output. Existing registry files still load with pins\nand versions intact.\n- Update command help and documentation. Bundled extensions and local\n`--path` installs are unchanged.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n- `dotnet test tests\\Cli.Tests\\Cli.Tests.csproj --no-restore -v quiet\n--filter\n'FullyQualifiedName~Extension|FullyQualifiedName~RuntimeHelpDispatcherTests|FullyQualifiedName~MarkdownCommandHelpProviderTests'`\n— passed (697 passed, 1 skipped).\n- `dotnet test tests\\Core.Extensions.Tests\\Core.Extensions.Tests.csproj\n--no-restore -v quiet` — passed (112 passed).\n- `dotnet .\\artifacts\\Debug\\Core.Cli\\az.dll extension add --name\nCompute` and `dotnet .\\artifacts\\Debug\\Core.Cli\\az.dll extension update\n--name Compute` — both returned exit code 2 with guidance for specifying\na feed or installing a local package.\n- Full solution build and test suite were not run.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n[CLI] BREAKING CHANGE: `az extension add` and `az extension update`:\nRequire `--feed-url` for installs and updates from a feed\n\n[CLI] BREAKING CHANGE: `az extension`: Remove the `source` output field\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-29T22:34:14Z",
+          "tree_id": "77956f22703d8dadc7ec4fcaa1c4b107f570733c",
+          "url": "https://github.com/Azure/azclips/commit/02bd0285cbafee7952d4b1a61c63386922c4cf06"
+        },
+        "date": 1798586831721,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.ListFederatedIdentityCredentials",
+            "value": 3428985.9768145164,
+            "unit": "ns",
+            "range": "± 199642.7933142978"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.CreateFederatedIdentityCredential",
+            "value": 2959032.199199199,
+            "unit": "ns",
+            "range": "± 178907.95607815066"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.GetFederatedIdentityCredential",
+            "value": 2949938.343843844,
+            "unit": "ns",
+            "range": "± 190085.24949701465"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.UpdateFederatedIdentityCredential",
+            "value": 3249780.7173038227,
+            "unit": "ns",
+            "range": "± 227188.6936660025"
+          },
+          {
+            "name": "Benchmark.PS.FederatedIdentityCredentialBenchmarks.DeleteFederatedIdentityCredential",
+            "value": 2441918.945336008,
+            "unit": "ns",
+            "range": "± 166396.3059626033"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.ListUserAssignedIdentities",
+            "value": 3640118.141646489,
+            "unit": "ns",
+            "range": "± 255033.2513148759"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.CreateUserAssignedIdentity",
+            "value": 3149059.2777553494,
+            "unit": "ns",
+            "range": "± 189722.56480846784"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.GetUserAssignedIdentity",
+            "value": 3026876.9603701467,
+            "unit": "ns",
+            "range": "± 187719.3653982695"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.UpdateUserAssignedIdentity",
+            "value": 2958124.625875525,
+            "unit": "ns",
+            "range": "± 176906.39261517266"
+          },
+          {
+            "name": "Benchmark.PS.UserAssignedIdentityBenchmarks.DeleteUserAssignedIdentity",
+            "value": 2504462.907627289,
+            "unit": "ns",
+            "range": "± 177275.59355804147"
+          }
+        ]
       }
     ],
     "Azclips Keyvault PS Benchmarks": [
@@ -33630,6 +33798,66 @@ window.BENCHMARK_DATA = {
             "value": 5016474.283808368,
             "unit": "ns",
             "range": "± 270337.4947951069"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "dlanguiller@microsoft.com",
+            "name": "DanielMicrosoft",
+            "username": "DanielMicrosoft"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "02bd0285cbafee7952d4b1a61c63386922c4cf06",
+          "message": "[CLI] Require `--feed-url` for feed-based extension add and update (#1628)\n\n**Related command**\n<!-- If applicable, provide the related command, for example: az vm\ncreate, az login, or Az.Compute. -->\n\n`az extension add`, `az extension update`, `az extension list`, `az\nextension show`\n\n**Description**\n<!-- Why this PR? What changed? What is the user or maintainer impact?\n-->\n\nFixes https://github.com/Azure/CLIPS/issues/1353\n\n- Require `--feed-url` on every feed-based add or update. Resolve\nversions from that feed only, without falling back to another configured\nfeed.\n- Stop saving feed URLs in the extension registry or showing a source in\nextension command output. Existing registry files still load with pins\nand versions intact.\n- Update command help and documentation. Bundled extensions and local\n`--path` installs are unchanged.\n\n**Testing Guide**\n<!-- List validation commands or manual test steps. -->\n\n- `dotnet test tests\\Cli.Tests\\Cli.Tests.csproj --no-restore -v quiet\n--filter\n'FullyQualifiedName~Extension|FullyQualifiedName~RuntimeHelpDispatcherTests|FullyQualifiedName~MarkdownCommandHelpProviderTests'`\n— passed (697 passed, 1 skipped).\n- `dotnet test tests\\Core.Extensions.Tests\\Core.Extensions.Tests.csproj\n--no-restore -v quiet` — passed (112 passed).\n- `dotnet .\\artifacts\\Debug\\Core.Cli\\az.dll extension add --name\nCompute` and `dotnet .\\artifacts\\Debug\\Core.Cli\\az.dll extension update\n--name Compute` — both returned exit code 2 with guidance for specifying\na feed or installing a local package.\n- Full solution build and test suite were not run.\n\n**History Notes**\n<!--\nRelease notes are generated from PR metadata during stable release\npreparation.\n\nUse [Component Name] for customer-facing changes that should appear in\nrelease notes.\nUse {Component Name} for internal, test-only, docs-only, or\nrelease-process changes that should not appear in release notes.\n\nPR titles must not end with trailing punctuation or trailing spaces.\n\nIf one PR needs multiple release-note entries, or if the PR title is\nonly a summary, add notes below in this format:\n\n[Component Name] `az command`: Add customer-facing behavior\n[Component Name] BREAKING CHANGE: `az command`: Remove deprecated\nbehavior\n\nHistory note lines must not end with trailing punctuation or trailing\nspaces.\n\nCommon components: CLI, PowerShell, Agent, Auth, Packaging, DevOps,\nDocs.\nDelete this section only when no release note is needed.\n-->\n\n[CLI] BREAKING CHANGE: `az extension add` and `az extension update`:\nRequire `--feed-url` for installs and updates from a feed\n\n[CLI] BREAKING CHANGE: `az extension`: Remove the `source` output field\n\n---\n\n- [x] The PR title starts with `[Component Name]` for customer-facing\nchanges or `{Component Name}` for non-customer-facing changes, and does\nnot end with trailing punctuation or spaces.\n- [x] Customer-facing changes include a useful release note in the PR\ntitle or the **History Notes** section.\n- [x] I added or updated tests for behavior changes.\n- [x] I updated documentation when behavior, setup, support, or security\nguidance changed.\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>",
+          "timestamp": "2026-12-29T22:34:14Z",
+          "tree_id": "77956f22703d8dadc7ec4fcaa1c4b107f570733c",
+          "url": "https://github.com/Azure/azclips/commit/02bd0285cbafee7952d4b1a61c63386922c4cf06"
+        },
+        "date": 1798586831721,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.SetSecret",
+            "value": 4945234.436628512,
+            "unit": "ns",
+            "range": "± 449076.37661890284"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.GetSecret",
+            "value": 4559735.273756139,
+            "unit": "ns",
+            "range": "± 263344.347443807"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.ListSecrets",
+            "value": 5215135.66726429,
+            "unit": "ns",
+            "range": "± 353670.8879451826"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.CreateCertificate",
+            "value": 7486571.9719846025,
+            "unit": "ns",
+            "range": "± 389468.6404419341"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.GetCertificate",
+            "value": 5293656.908020369,
+            "unit": "ns",
+            "range": "± 275047.69559433305"
+          },
+          {
+            "name": "Benchmark.PS.KeyVaultBenchmarks.ListCertificates",
+            "value": 5147717.631098194,
+            "unit": "ns",
+            "range": "± 315748.556867515"
           }
         ]
       }

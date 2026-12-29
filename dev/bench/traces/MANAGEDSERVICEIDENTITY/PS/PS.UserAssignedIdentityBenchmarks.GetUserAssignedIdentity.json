@@ -4,10 +4,10 @@
   "extension": "MANAGEDSERVICEIDENTITY",
   "product": "PS",
   "source": {
-    "commit": "e313fb07dcb7ef1632ac9d29c537b795cf18a0c3",
+    "commit": "02bd0285cbafee7952d4b1a61c63386922c4cf06",
     "ref": "refs/heads/main",
-    "run_id": "391938",
-    "generated": "2026-12-29T21:13:13Z"
+    "run_id": "391967",
+    "generated": "2026-12-29T23:21:22Z"
   },
   "traces": 100,
   "diagnostics": {
@@ -23,7 +23,7 @@
           0
         ]
       ],
-      "avg_ms": 2.454359,
+      "avg_ms": 2.148467,
       "occurrences": 100,
       "offset_ms": 0.0
     },
@@ -38,9 +38,9 @@
           0
         ]
       ],
-      "avg_ms": 2.066744,
+      "avg_ms": 1.8292490000000003,
       "occurrences": 100,
-      "offset_ms": 0.38412
+      "offset_ms": 0.31618000000000007
     },
     {
       "path": [
@@ -53,9 +53,9 @@
           0
         ]
       ],
-      "avg_ms": 1.0966379999999998,
+      "avg_ms": 0.9798379999999998,
       "occurrences": 100,
-      "offset_ms": 1.31137
+      "offset_ms": 1.12537
     },
     {
       "path": [
@@ -68,9 +68,9 @@
           0
         ]
       ],
-      "avg_ms": 0.4005880000000001,
+      "avg_ms": 0.3570829999999999,
       "occurrences": 100,
-      "offset_ms": 1.3950700000000007
+      "offset_ms": 1.1901
     },
     {
       "path": [
@@ -83,9 +83,9 @@
           0
         ]
       ],
-      "avg_ms": 0.34582899999999994,
+      "avg_ms": 0.31333399999999995,
       "occurrences": 100,
-      "offset_ms": 1.4437299999999993
+      "offset_ms": 1.228329999999999
     }
   ]
 }
