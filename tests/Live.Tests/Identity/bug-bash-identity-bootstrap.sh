@@ -69,9 +69,6 @@ gh variable set AZURE_TENANT_ID --env "$ENVIRONMENT" --body "$TENANT_ID" --repo 
 gh variable set AZURE_SUBSCRIPTION_ID --env "$ENVIRONMENT" --body "$SUBSCRIPTION_ID" --repo "$REPO"
 gh variable set AZURE_RESOURCE_GROUP --env "$ENVIRONMENT" --body "$RESOURCE_GROUP" --repo "$REPO"
 
-echo "Setting AZCLIPS_GH_TOKEN secret (needs read access to Azure/azclips)..."
-gh auth token | gh secret set AZCLIPS_GH_TOKEN --env "$ENVIRONMENT" --repo "$REPO"
-
 echo ""
 echo "Done. Resource group '$RESOURCE_GROUP' / identity '$IDENTITY_NAME' / environment '$ENVIRONMENT' are ready."
 echo "clientId=$CLIENT_ID tenantId=$TENANT_ID subscriptionId=$SUBSCRIPTION_ID"

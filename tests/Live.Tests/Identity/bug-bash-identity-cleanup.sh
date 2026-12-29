@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # deletes everything bug-bash-identity-<alias> created: resource group (cascades identity +
-# federated credential), GitHub environment. leaves the workflow file itself in place.
+# federated credential), GitHub environment.
 # usage: ./tests/Live.Tests/Identity/bug-bash-identity-cleanup.sh
 
 set -euo pipefail
@@ -20,6 +20,3 @@ gh api -X DELETE "repos/$REPO/environments/$ENVIRONMENT" 2>/dev/null || true
 
 echo "Done. Resource group deletion continues in the background (--no-wait);"
 echo "check with: az group exists --name $RESOURCE_GROUP"
-echo ""
-echo "Workflow file (.github/workflows/bug-bash-identity.yml) left in place;"
-echo "remove it manually (git rm) if you want the workflow gone too."

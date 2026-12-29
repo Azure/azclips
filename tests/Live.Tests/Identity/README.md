@@ -1,10 +1,16 @@
-# Verify AzCLIPS OIDC (federated credential) login works in GitHub Actions
+# AzCLIPS OIDC (federated credential) test setup
 
 **Owning Squad:** Identity
 
-Tests both surfaces in one workflow run: CLI on `ubuntu-latest`, PowerShell on
-`windows-latest`. All the one-time Azure/GitHub setup is scripted - you only need to
-set your `ALIAS`.
+> The identity bug bash workflow (`.github/workflows/bug-bash-identity.yml`) has been
+> removed. These scripts are kept as setup for future end-to-end identity tests.
+> `bug-bash-identity-bootstrap-and-run.sh` triggers that removed workflow, so it no longer
+> completes; use `bug-bash-identity-bootstrap.sh` directly.
+
+The scripts create (and clean up) the Azure and GitHub setup for OIDC login via a
+managed identity federated credential: a resource group, a managed identity with
+Contributor on it, a federated credential trusting your fork's GitHub environment, and
+that environment's variables. You only need to set your `ALIAS`.
 
 ## Prerequisite
 
@@ -16,10 +22,6 @@ set your `ALIAS`.
   $(git branch --show-current)`. `bug-bash-identity-env.sh` reads the remote/repo from
   that tracking info and refuses to run if no tracking branch is set, the tracked
   branch name differs from your local branch
-- Your branch must be in sync with its remote counterpart -
-  `bootstrap-and-run.sh` triggers the workflow via
-  `gh workflow run --ref <your-branch>`, which runs whatever is committed on the
-  remote branch, not your local uncommitted changes.
 
 ## One-time setup
 
@@ -28,29 +30,15 @@ set your `ALIAS`.
    ALIAS="yourname"
    ```
 2. Bootstrap Azure (resource group, managed identity, federated credential) and the
-   matching GitHub environment, then trigger and watch the workflow run:
+   matching GitHub environment:
    ```bash
-   ./tests/Live.Tests/Identity/bug-bash-identity-bootstrap-and-run.sh
+   ./tests/Live.Tests/Identity/bug-bash-identity-bootstrap.sh
    ```
-   This tears down any leftovers from a previous run, bootstraps fresh resources,
-   triggers `bug-bash-identity.yml` on your current branch, and watches it to
-   completion.
-
-## Pass Criteria
-
-- Both matrix jobs succeed: `oidc-login-test (ubuntu-latest)` and
-  `oidc-login-test (windows-latest)`.
-- The login steps ("azclips login (OIDC federated token) - Linux" /
-  "azps login (OIDC federated token) - Windows") finish without `AADSTS*` errors.
-- The assertion steps ("Run az group list and assert - Linux" /
-  "Run Get-AzResourceGroup and assert - Windows") each find the bootstrap-created
-  resource group.
 
 ## Cleanup
 
 ```bash
 ./tests/Live.Tests/Identity/bug-bash-identity-cleanup.sh
 ```
-Deletes the resource group (and everything in it) and the GitHub environment. Leaves
-the workflow file itself in place.
+Deletes the resource group (and everything in it) and the GitHub environment.
 
