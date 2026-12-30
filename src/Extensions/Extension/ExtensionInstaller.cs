@@ -328,7 +328,8 @@ public class ExtensionInstaller
     }
 
     /// <summary>
-    /// Extracts package assemblies from cache or downloads if needed.
+    /// Downloads the package to a temporary archive and extracts its assemblies.
+    /// The shared NuGet global packages folder is neither read nor written.
     /// </summary>
     private async Task ExtractPackageAssembliesAsync(
         PackageIdentity package,
@@ -336,35 +337,54 @@ public class ExtensionInstaller
         string outputDir,
         CancellationToken cancellationToken)
     {
-        var settings = Settings.LoadDefaultSettings(root: null);
-        var globalPackagesFolder = SettingsUtility.GetGlobalPackagesFolder(settings);
-        // Try global packages folder first (NuGet cache)
-        var cachedPackagePath = Path.Combine(
-            globalPackagesFolder,
-            package.Id.ToLowerInvariant(),
-            package.Version.ToString());
-
-        if (Directory.Exists(cachedPackagePath))
+        var downloadDirectory = Directory.CreateTempSubdirectory("azclips-download-").FullName;
+        try
         {
-            using var folderReader = new PackageFolderReader(cachedPackagePath);
-            await ExtractLibItemsAsync(folderReader, outputDir, cancellationToken);
-            return;
-        }
+            var archivePath = Path.Combine(downloadDirectory, "package.nupkg");
+            await DownloadPackageAsync(package, repository, archivePath, cancellationToken);
 
-        using var cacheContext = new SourceCacheContext();
+            using var reader = new PackageArchiveReader(archivePath);
+            await ExtractLibItemsAsync(reader, outputDir, cancellationToken);
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(downloadDirectory, recursive: true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _logger.Error($"Failed to clean up package download '{downloadDirectory}': {ex.Message}");
+            }
+        }
+    }
+
+    private static async Task DownloadPackageAsync(
+        PackageIdentity package,
+        SourceRepository repository,
+        string archivePath,
+        CancellationToken cancellationToken)
+    {
+        var downloadDirectory = Path.GetDirectoryName(archivePath)!;
+        using var cacheContext = new SourceCacheContext { NoCache = true, DirectDownload = true };
         var downloadResource = await repository.GetResourceAsync<DownloadResource>(cancellationToken);
 
+        // With directDownload the global packages folder argument is unused; pass the temporary
+        // directory so that nothing can reach the shared folder.
         using var downloadResult = await downloadResource.GetDownloadResourceResultAsync(
             package,
-            new PackageDownloadContext(cacheContext),
-            globalPackagesFolder,
+            new PackageDownloadContext(cacheContext, downloadDirectory, directDownload: true),
+            downloadDirectory,
             NullLogger.Instance,
             cancellationToken);
 
-        if (downloadResult.Status == DownloadResourceResultStatus.Available &&
-            downloadResult.PackageReader is PackageReaderBase reader)
+        // NuGet reports cancellation as a result status instead of throwing.
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (downloadResult.Status == DownloadResourceResultStatus.Available)
         {
-            await ExtractLibItemsAsync(reader, outputDir, cancellationToken);
+            await using var archive = File.Create(archivePath);
+            await downloadResult.PackageStream.CopyToAsync(archive, cancellationToken);
             return;
         }
 
