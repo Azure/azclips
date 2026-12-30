@@ -69,19 +69,17 @@ param(
     [int]$IterationCount
 )
 
-# The benchmark project's default, from [MeasurementCounts] on CLIBenchmarkBase and PSBenchmarkBase. Keep in sync.
-$DefaultMeasurementCount = 5000
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'Perf.Functions.ps1')
+
 # Without either count, the host keeps each class's own [MeasurementCounts]. The host needs both together,
 # so a count left out falls back to the project default.
 $countsPassed = $PSBoundParameters.ContainsKey('WarmupCount') -or $PSBoundParameters.ContainsKey('IterationCount')
 if ($countsPassed) {
-    if (-not $PSBoundParameters.ContainsKey('WarmupCount')) { $WarmupCount = $DefaultMeasurementCount }
-    if (-not $PSBoundParameters.ContainsKey('IterationCount')) { $IterationCount = $DefaultMeasurementCount }
+    if (-not $PSBoundParameters.ContainsKey('WarmupCount')) { $WarmupCount = $PerfDefaultMeasurementCount }
+    if (-not $PSBoundParameters.ContainsKey('IterationCount')) { $IterationCount = $PerfDefaultMeasurementCount }
 }
-
-Set-StrictMode -Version Latest
-$ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'Perf.Functions.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $store = Join-Path $repoRoot 'artifacts/Benchmark/local'
@@ -177,7 +175,7 @@ function Invoke-Run {
             throw "$($source.commit.Substring(0, 8)) predates local perf support (its benchmark host wrote no case list)."
         }
 
-        $countsNote = if ($countsPassed) { "$WarmupCount warmup, $IterationCount measured" } else { "each class's own counts, $DefaultMeasurementCount for most" }
+        $countsNote = if ($countsPassed) { "$WarmupCount warmup, $IterationCount measured" } else { "each class's own counts, $PerfDefaultMeasurementCount for most" }
         Write-Host "[perf] Running benchmarks ($countsNote)"
         $hostExit = Invoke-Logged -LogPath (Join-Path $logs 'host.log') -WorkingDirectory $sourceRoot -FilePath 'dotnet' `
             -Arguments (@($hostDll, '--artifacts', (Join-Path $partial 'bdn')) + $filters + $counts)
@@ -209,11 +207,11 @@ function Invoke-Run {
         if ($unsuccessful.Count -eq 0 -and $hostExit -ne 0) {
             Write-Warning "The benchmark host exited $hostExit although every case succeeded. See $(Join-Path $final 'logs/host.log')"
         }
-        if ($countsPassed -and ($WarmupCount -lt $DefaultMeasurementCount -or $IterationCount -lt $DefaultMeasurementCount)) {
-            Write-Warning ("This run used $WarmupCount warmup and $IterationCount measured iterations, fewer than the benchmark " +
-                "project's default of $DefaultMeasurementCount each. Local benchmarks are always subject to noise, and fewer " +
-                'iterations make that worse: treat these numbers as a rough observation, not proof of a regression or ' +
-                'improvement. Rerun with the defaults before relying on them.')
+        if ($countsPassed) {
+            $lowCountWarning = Get-PerfLowCountWarning -WarmupCount $WarmupCount -IterationCount $IterationCount
+            if ($lowCountWarning) {
+                Write-Warning $lowCountWarning
+            }
         }
         return [int]($unsuccessful.Count -gt 0)
     }

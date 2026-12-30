@@ -214,6 +214,24 @@ Describe 'Publish-PerfRun' {
     }
 }
 
+Describe 'Get-PerfLowCountWarning' {
+    It 'warns for <Warmup> warmup and <Iterations> measured' -ForEach @(
+        @{ Warmup = 4999; Iterations = 5000 },
+        @{ Warmup = 5000; Iterations = 4999 },
+        @{ Warmup = 5; Iterations = 5 }
+    ) {
+        Get-PerfLowCountWarning -WarmupCount $Warmup -IterationCount $Iterations |
+            Should -BeLike "This run used $Warmup warmup and $Iterations measured iterations, fewer than the benchmark project's default of 5000 each.*noise*"
+    }
+
+    It 'stays quiet for <Warmup> warmup and <Iterations> measured' -ForEach @(
+        @{ Warmup = 5000; Iterations = 5000 },
+        @{ Warmup = 10000; Iterations = 5000 }
+    ) {
+        Get-PerfLowCountWarning -WarmupCount $Warmup -IterationCount $Iterations | Should -BeNullOrEmpty
+    }
+}
+
 Describe 'Assert-PerfRunExists' {
     BeforeEach {
         $script:Runs = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
