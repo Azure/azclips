@@ -752,6 +752,82 @@ public class LoginProcessorValidationTests
         Assert.Equal(objectId, publishedProfile!.Metadata.EntraObjectId);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ProcessAsync_PublishesLoginStartedBeforeSignIn_AndProfileActivatedOnlyAfterSave(bool signInFails)
+    {
+        const string tenantId = "22222222-2222-2222-2222-222222222222";
+        var order = new List<string>();
+
+        var auth = new Mock<IAuthService>();
+        var login = auth.Setup(a => a.LoginAsync(It.IsAny<LoginRequest>(), It.IsAny<CancellationToken>()))
+            .Callback(() => order.Add("signIn"));
+        if (signInFails)
+            login.ThrowsAsync(new InvalidOperationException("sign-in failed"));
+        else
+            login.ReturnsAsync(FakeAuthResult(tenantId));
+
+        var profiles = new Mock<IProfileService>();
+        profiles.Setup(p => p.SaveAndActivateProfileAsync(It.IsAny<Profile>(), It.IsAny<CancellationToken>()))
+            .Callback(() => order.Add("save"))
+            .Returns(Task.CompletedTask);
+        var subscriptions = new Mock<ISubscriptionService>();
+        subscriptions.Setup(s => s.GetSubscriptionByIdAsync(
+                It.IsAny<string>(), ValidSubscriptionId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SubscriptionInfo(ValidSubscriptionId, "Test", "Enabled"));
+
+        AzclipsServiceProvider.Dispose();
+        AzclipsServiceProvider.OverrideRegistration(services =>
+        {
+            services.AddSingleton(new Mock<ILoggingService>().Object);
+            services.AddSingleton(auth.Object);
+            services.AddSingleton(profiles.Object);
+            services.AddSingleton(subscriptions.Object);
+        });
+        AzclipsServiceProvider.Initialize(
+            new ClientMetadata(ClientType.CLI, "00000000-0000-0000-0000-000000000000"));
+
+        object? startedPayload = null;
+        Profile? activatedProfile = null;
+        var publisher = new Mock<IEventPublisher>();
+        publisher.SetReturnsDefault(Task.CompletedTask);
+        publisher
+            .Setup(p => p.Publish(Events.LoginStarted, It.IsAny<EventData>()))
+            .Callback<string, EventData>((_, data) => { order.Add(Events.LoginStarted); startedPayload = data.Payload; })
+            .Returns(Task.CompletedTask);
+        publisher
+            .Setup(p => p.Publish(Events.ProfileActivated, It.IsAny<EventData>()))
+            .Callback<string, EventData>((_, data) => { order.Add(Events.ProfileActivated); activatedProfile = data.Payload as Profile; })
+            .Returns(Task.CompletedTask);
+
+        var processor = new LoginProcessor
+        {
+            TenantId = tenantId,
+            SubscriptionId = ValidSubscriptionId,
+            UseDeviceCode = true,
+        };
+        SetBaseField(processor, "Publisher", publisher.Object);
+        SetBaseField(processor, "WriteOutput", (OutputStreamDelegate)((_, _) => Task.CompletedTask));
+        InvokePrivate(processor, "ConfigureParameterSets", Array.Empty<object?>());
+
+        if (signInFails)
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(() => processor.ProcessAsync());
+            Assert.Equal([Events.LoginStarted, "signIn"], order);
+            Assert.Null(activatedProfile);
+        }
+        else
+        {
+            await processor.ProcessAsync();
+            Assert.Equal([Events.LoginStarted, "signIn", "save", Events.ProfileActivated], order);
+            Assert.Equal(AuthMethod.DeviceCode, activatedProfile!.AuthMethod);
+            Assert.Equal(ValidSubscriptionId, activatedProfile.SubscriptionId);
+        }
+
+        Assert.Equal(AuthMethod.DeviceCode, startedPayload);
+    }
+
     // ── Section 7: ResolveSubscriptionTenantAsync branches ─────────────────────────────────
 
     [Fact]

@@ -179,6 +179,7 @@ namespace Microsoft.Azure.Azclips.Extensions.Accounts.Processors
 
             var loginRequest = await CreateLoginRequestAsync(parameterSet);
 
+            await Publisher.Publish(Events.LoginStarted, new EventData { Payload = loginRequest.Credential.ToAuthMethod() });
             await Publisher.Publish(Events.AuthBeforeTokenAcquisition);
             var authResult = await AuthService.LoginAsync(loginRequest, CancellationToken);
 
@@ -216,6 +217,7 @@ namespace Microsoft.Azure.Azclips.Extensions.Accounts.Processors
             await Publisher.Publish(Events.AuthAfterTokenAcquisition, new EventData { Payload = resultProfile });
 
             await ProfileService.SaveAndActivateProfileAsync(resultProfile);
+            await Publisher.Publish(Events.ProfileActivated, new EventData { Payload = resultProfile });
 
             return resultProfile;
         }

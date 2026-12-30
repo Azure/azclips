@@ -217,6 +217,25 @@ namespace Core.Engine
                     activity.Dispose();
             });
 
+            // Login replaces the profile the root was tagged with at ProcessorContextCreated.
+            // Report the attempted method with no tenant or subscription until the new profile is
+            // saved, so a failed login doesn't report the previous profile.
+            subscriber.Subscribe(Events.LoginStarted, (data) =>
+            {
+                var evt = (EventData)data;
+                telemetryService.AddTag(TelemetryTags.SubscriptionId, null);
+                telemetryService.AddTag(TelemetryTags.TenantId, null);
+                telemetryService.AddTag(TelemetryTags.AuthType, (evt.Payload as AuthMethod?)?.ToString());
+            });
+            subscriber.Subscribe(Events.ProfileActivated, (data) =>
+            {
+                var evt = (EventData)data;
+                if (evt.Payload is Profile profile)
+                {
+                    TagProfile(telemetryService, profile);
+                }
+            });
+
             subscriber.Subscribe(Events.ProcessorProcessAsyncStart, (data) =>
             {
                 var evt = (EventData)data;
@@ -247,15 +266,20 @@ namespace Core.Engine
                 var evt = (EventData)data;
                 if (evt.Payload is Profile profile)
                 {
-                    telemetryService.AddTag(TelemetryTags.SubscriptionId, profile.SubscriptionId);
-                    telemetryService.AddTag(TelemetryTags.TenantId, profile.TenantId);
-                    telemetryService.AddTag(TelemetryTags.AuthType, profile.AuthMethod.ToString());
+                    TagProfile(telemetryService, profile);
                 }
                 // Data-boundary resolution/tagging lives in ExecutionSession.RunAsync/Run
                 // instead of here — see TagDataBoundary's remarks on ExecutionSession.
             });
 
             return subscriber;
+        }
+
+        private static void TagProfile(ITelemetryService telemetryService, Profile profile)
+        {
+            telemetryService.AddTag(TelemetryTags.SubscriptionId, profile.SubscriptionId);
+            telemetryService.AddTag(TelemetryTags.TenantId, profile.TenantId);
+            telemetryService.AddTag(TelemetryTags.AuthType, profile.AuthMethod.ToString());
         }
 
         // TODO(Yabo): Observability squad to implement metrics subscriptions, e.g. CPU/memory usage
