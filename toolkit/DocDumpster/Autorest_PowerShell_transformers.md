@@ -1,8 +1,13 @@
 # AutoRest PowerShell transformers
 
-## `plugin-tweak-m4-model.ts`
+Source links are pinned to
+[`Azure/autorest.powershell@e1eb117872e89b64227131f8dbaf7fe5cfa2e466`](https://github.com/Azure/autorest.powershell/tree/e1eb117872e89b64227131f8dbaf7fe5cfa2e466),
+the upstream `main` revision reviewed on 2026-12-22. Line references refer to
+that revision.
 
-Analysis of `C:\workspace\autorest.powershell\powershell\plugins\plugin-tweak-m4-model.ts`.
+## [`plugin-tweak-m4-model.ts`][m4-source]
+
+Analysis of [`powershell/plugins/plugin-tweak-m4-model.ts`][m4-source].
 Line references in this section refer to that source file unless stated
 otherwise. This is a Modeler Four compatibility/normalization pass over the PowerShell
 code model. Several transformations compensate for differences from the
@@ -14,22 +19,27 @@ description cleanup, exception filtering, and no-inline annotations.
 It mutates and returns the existing model rather than generating cmdlets or
 C#.
 
-- **Reorder operation parameters using the request path** (lines 52-59)
+- **Reorder operation parameters using the request path** ([lines 52-59](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-m4-model.ts#L52-L59))
 
   Uses the first request's HTTP path and delegates to `sortPathParameters()`.
   The helper mutates `operation.parameters` in place, attempting to place
   parameters in URL-placeholder order. It does not reorder each request's
   separate parameter collection.
 
-  In `powershell\utils\sort-parameters.ts:3-21`, matching uses
+  In [`powershell/utils/sort-parameters.ts:3-21`](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/utils/sort-parameters.ts#L3-L21), matching uses
   `language.default.serializedName` wrapped in braces and compares it with whole
   slash-delimited path segments. The helper does not explicitly filter by HTTP
   parameter location. Its loop is bounded by parameter count rather than path
   segment count, and its cached positions are not fully updated after swaps;
   it should not be treated as a general, robust path-ordering algorithm.
 
+  **Azclips decision: reuse, do not port.** [`buildPath()`](https://github.com/Azure/azclips/blob/0b1250d60553074cf8202ea0e9c4a6af808197f8/toolkit/packages/transformers/src/create-command-step.ts#L571-L616)
+  already emits URL-ordered segments linked to command parameters by unique
+  name. Use them for future identity analysis instead of reordering parameter
+  arrays or adding a linking field. PS positions remain explicit metadata.
+
 - **Create separate header schemas for responses without body schemas**
-  (lines 72-130) --Should Skip
+  ([lines 72-130](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-m4-model.ts#L72-L130)) --Should Skip
 
   For a response with no existing `schema`, but with a defined headers
   collection and a first status code, creates or finds an object schema named
@@ -43,7 +53,7 @@ C#.
 
   The model is attached through `response.language.default.headerSchema`;
   it is not assigned as the response body schema. This complements
-  `plugin-tweak-model.ts`, which adds header properties to existing object
+  [`plugin-tweak-model.ts`][model-source], which adds header properties to existing object
   response schemas.
 
   Lookup can reuse an existing schema, but the implementation still pushes it
@@ -52,7 +62,7 @@ C#.
   references or properties.
 
 - **Fill missing dictionary API versions and mark redundant dictionaries**
-  (lines 132-168) --Should Skip
+  ([lines 132-168](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-m4-model.ts#L132-L168)) --Should Skip
 
   For a dictionary without `apiVersions`, first copies versions from its
   element type when available. It then visits versioned object schemas and
@@ -69,7 +79,7 @@ C#.
   versions.
 
 - **Remove a narrowly matched set of Modeler Four default descriptions**
-  (lines 170-209) --Should Skip
+  ([lines 170-209](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-m4-model.ts#L170-L209)) --Should Skip
 
   Recursively visits object, dictionary, and array schemas. It follows
   collection element types and object properties, using a visited set to avoid
@@ -85,7 +95,7 @@ C#.
   arbitrary type name, so the implementation does not remove every description
   resembling `Dictionary of <string>` or `Array of string`.
 
-- **Keep only default exception responses** (lines 43-50) --Should Skip
+- **Keep only default exception responses** ([lines 43-50](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-m4-model.ts#L43-L50)) --Should Skip
 
   Filters `operation.exceptions`, retaining only entries whose first HTTP
   status-code entry is exactly `default`. Explicit status-code exceptions are
@@ -94,7 +104,7 @@ C#.
   This transformation does not filter the normal `operation.responses`
   collection or change the contents of retained exception schemas.
 
-- **Apply configured no-inline annotations** (lines 61-71) --Should Skip
+- **Apply configured no-inline annotations** ([lines 61-71](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-m4-model.ts#L61-L71)) --Should Skip
 
   Collects values from directives with a truthy `no-inline` field. Object
   schemas whose `language.default.name` exactly matches a configured name are
@@ -105,9 +115,9 @@ C#.
   every schema kind.
 
 
-## `plugin-tweak-model.ts`
+## [`plugin-tweak-model.ts`][model-source]
 
-Analysis of `C:\workspace\autorest.powershell\powershell\plugins\plugin-tweak-model.ts`.
+Analysis of [`powershell/plugins/plugin-tweak-model.ts`][model-source].
 Line references below refer to that source file. This is a preprocessing pass that mutates AutoRest's PowerShell code model
 before generation. It combines structural changes with generator-specific
 metadata; it does not generate cmdlets or C# itself.
@@ -116,7 +126,7 @@ The `tweakModelPlugin()` entry point initializes `ModelState<PwshModel>`, runs
 `tweakModelV2()`, serializes the returned model, and writes
 `code-model-v4-tweakcodemodel-v2.yaml` with artifact type `code-model-v4`.
 
-- **Create a universal resource identity model** (lines 88-135) --should skip
+- **Create a universal resource identity model** ([lines 88-135](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-model.ts#L88-L135)) --should skip
 
    Adds an object schema named `<ServiceName>Identity`, identified by the
    `universal-parameter-type` UID.
@@ -127,13 +137,13 @@ The `tweakModelPlugin()` entry point initializes `ModelState<PwshModel>`, runs
    enabled, an additional optional, writable `id` property represents the
    resource identity path.
 
-- **Mark object schemas returned by operations** (lines 98-107) --should skip
+- **Mark object schemas returned by operations** ([lines 98-107](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-model.ts#L98-L107)) --should skip
 
    Object schemas used by operation responses receive
    `extensions['is-return-object'] = true`. This is an annotation for downstream
    generation rather than a change to the response's HTTP shape.
 
-- **Remove duplicate inherited properties** (lines 36-69, 153-161) --should skip
+- **Remove duplicate inherited properties** ([lines 36-69](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-model.ts#L36-L69), [153-161](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-model.ts#L153-L161)) --should skip
 
    Recursively visits parent schemas before the child and compares properties
    by serialized name. A child property is removed when its schema kind matches
@@ -144,7 +154,7 @@ The `tweakModelPlugin()` entry point initializes `ModelState<PwshModel>`, runs
    pass throws if conflict detection fails. This is not a general structural
    equivalence check: non-object schemas are compared by schema kind.
 
-- **Merge response headers into object response models** (lines 164-233) --should skip
+- **Merge response headers into object response models** ([lines 164-233](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-model.ts#L164-L233)) --should skip
 
    Unless `use-storage-pipeline` is enabled, the pass examines response headers
    and adds properties to the corresponding object response schemas.
@@ -157,7 +167,7 @@ The `tweakModelPlugin()` entry point initializes `ModelState<PwshModel>`, runs
    Responses without schemas and non-object response schemas are not enriched
    this way. The storage-pipeline branch is currently a placeholder.
 
-- **Annotate multipart binary properties as named streams** (lines 238-253) --Example: specification\containerregistry\data-plane\Registry\routes.tsp
+- **Annotate multipart binary properties as named streams** ([lines 238-253](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-model.ts#L238-L253)) --Should Skip
 
    Examines the first request of each operation and marks binary properties
    found through the selected multipart body parameters with
@@ -169,7 +179,18 @@ The `tweakModelPlugin()` entry point initializes `ModelState<PwshModel>`, runs
    comment discussing filename parameters, this code only records the named
    stream annotation and does not create a filename parameter itself.
 
-- **Annotate polymorphism** (lines 263-281)
+   **Verified finding.** `isNamedStream` only feeds
+   [`namedStreamPropertyName`](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/cs-namer-v2.ts#L45-L54),
+   which has no active reader. The real
+   [Speech Transcription multipart body](https://github.com/Azure/azure-rest-api-specs/blob/935d016fdc868bf6137c5c0935e11f88b9956f65/specification/cognitiveservices/data-plane/SpeechTranscription/routes.tsp#L13-L26)
+   is dropped by the [TypeSpec adapter](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/packages/typespec-powershell/src/convertor/convertor.ts#L240-L253).
+   Separately forcing the flag in a diagnostic input produced byte-identical
+   cmdlet C# and no filename parameter.
+
+   **Azclips decision: skip these annotations.** Multipart upload support
+   remains a separate shared/adapter concern.
+
+- **Annotate polymorphism** ([lines 263-281](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-model.ts#L263-L281))
 
    Object schemas with a discriminator are marked `isPolymorphic`, and their
    available descendants are recorded in `polymorphicChildren`.
@@ -180,7 +201,19 @@ The `tweakModelPlugin()` entry point initializes `ModelState<PwshModel>`, runs
    for downstream generation rather than implementing polymorphic
    serialization here.
 
-- **Identify constants and skippable single-value enums** (lines 283-352) --don't do it by default, provide option "omit single value enum" conifg
+   **Verified finding.** These `language.default` annotations have no active
+   reader. Upstream [subtype registration](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/llcsharp/model/model-class.ts#L476-L505)
+   and [JSON dispatch](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/llcsharp/model/model-class-json.ts#L181-L224)
+   read canonical discriminator/parent fields instead.
+
+   **Azclips:** reuse [existing IR](../packages/ir/src/model.ts#L234):
+   `parent`, `discriminatorValue`, `polymorphism.discriminator`/`subtypes`,
+   and property `inheritedFrom`/`overrides`. Resolve the discriminator's
+   `wireName`; the subtype map is authoritative. No PS annotation pass is
+   needed; [shared C# inheritance/polymorphism generation](../packages/generator/src/Generation/Generators/ModelGenerator.cs#L11)
+   is still unimplemented.
+
+- **Identify constants and skippable single-value enums** ([lines 283-352](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-model.ts#L283-L352)) --don't do it by default, provide option "omit single value enum" conifg
 
    Processes operation parameters and object properties. Required members
    receive `language.default.constantValue` when they use a constant schema or
@@ -192,9 +225,16 @@ The `tweakModelPlugin()` entry point initializes `ModelState<PwshModel>`, runs
    skipped regardless of traversal order. The schema is marked for downstream
    handling, not removed from the model here.
 
-## `plugin-tweak-model-azure-v2.ts`
+   **Azclips decision:** handle parameter omission in command generation, not
+   the PS transformer. Keep single-value enums by default; make omission an
+   option. Hidden required inputs must still send their fixed value. Preserve
+   omitted optional inputs, and do not treat open enums as fixed. Keep shared
+   enum schemas; constants in unexpanded bodies also need shared
+   model/serialization support.
 
-Analysis of `C:\workspace\autorest.powershell\powershell\plugins\plugin-tweak-model-azure-v2.ts`.
+## [`plugin-tweak-model-azure-v2.ts`][azure-source]
+
+Analysis of [`powershell/plugins/plugin-tweak-model-azure-v2.ts`][azure-source].
 Line references in this section refer to that source file. Adds Azure-oriented collection, long-running-operation, API-version, and
 resource-reference behavior to the existing PowerShell code model.
 `tweakModel()` mutates the model in that order and returns it.
@@ -207,7 +247,7 @@ generation. Replacing resource models with common Azure resource types is
 mentioned as a TODO, not implemented.
 
 - **Translate explicit pageable extensions into operation metadata**
-  (lines 27-41)
+  ([lines 27-41](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-model-azure-v2.ts#L27-L41))
 
   Operations with a truthy `x-ms-pageable` extension receive
   `language.default.pageable` with `responseType = 'pageable'`.
@@ -222,7 +262,15 @@ mentioned as a TODO, not implemented.
   Explicit pageable metadata takes precedence and bypasses response-shape
   inference for that operation.
 
-- **Infer collection unwrapping from response shapes** (lines 43-103)
+  **Verified finding / Azclips decision.** [Shared IR](../packages/ir/src/operation.ts#L348)
+  already records items and continuation; shared generation/runtime handle
+  paging and items-only output. No PS paging transform is needed: the
+  [PS output adapter](../../src/PS/Common/CmdletOutputStreamsFactory.cs#L30)
+  already supports item enumeration. Next-link execution currently uses GET.
+  Other paging gaps are shared work; legacy output differences remain
+  command-specific.
+
+- **Infer collection unwrapping from response shapes** ([lines 43-103](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-model-azure-v2.ts#L43-L103))
 
   Without `x-ms-pageable`, examines response body schemas. A direct array
   response produces `pageable.responseType = 'array'`.
@@ -238,7 +286,14 @@ mentioned as a TODO, not implemented.
   the type of the `nextLink` property. Multiple matching responses can overwrite
   the operation's metadata; there is no cross-response reconciliation.
 
-- **Annotate long-running operations and job support** (lines 106-114)
+  **Azclips decision:** skip this inference. Direct arrays already carry
+  [`kind: "array"`](../packages/ir/src/type-ref.ts#L23) in response IR, and
+  command projection keeps it. The PS output adapter can enumerate them
+  without extra annotations. An array alone does not mean paging.
+  For wrappers, use explicit collection metadata or compatibility rules,
+  not shape guesses.
+
+- **Annotate long-running operations and job support** ([lines 106-114](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-model-azure-v2.ts#L106-L114))
 
   Operations with a truthy `x-ms-long-running-operation` extension receive
   `language.default.asjob = true`.
@@ -249,8 +304,15 @@ mentioned as a TODO, not implemented.
   defaults into existing options. These fields describe generator/runtime
   behavior; this pass does not start a job or execute a polling loop.
 
+  **Azclips decision:** reuse [existing LRO metadata](../packages/ir/src/operation.ts#L418)
+  in `operation.semantics.longRunning` and `command.steps[].longRunning`.
+  PS generation can derive `-AsJob` and `-NoWait` for supported LRO commands
+  and parameter sets. No separate `asjob`/`nowait` IR flags or PS annotation
+  pass are needed. Shared no-wait execution and the PS job adapter still
+  need implementation.
+
 - **Normalize the exposed response list for long-running operations**
-  (lines 116-130)
+  ([lines 116-130](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-model-azure-v2.ts#L116-L130))
 
   Removes LRO response entries whose first HTTP status-code entry is `201` or
   `202`, on the basis that those initial responses are handled internally.
@@ -265,7 +327,7 @@ mentioned as a TODO, not implemented.
   does not recompute its metadata.
 
 - **Treat API-version parameters as constants or selectable versions**
-  (lines 136-165)
+  ([lines 136-165](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-model-azure-v2.ts#L136-L165))
 
   Scans `operation.parameters` for the exact
   `language.default.serializedName` value `api-version`, using the containing
@@ -281,7 +343,7 @@ mentioned as a TODO, not implemented.
   but this code does not select or assign such a default. The commented-out
   guard for preserving an existing constant is also inactive.
 
-- **Mark eligible resource models for by-reference handling** (lines 168-197)
+- **Mark eligible resource models for by-reference handling** ([lines 168-197](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-model-azure-v2.ts#L168-L197))
 
   Runs only when both `azure` and `make-sub-resources-byreference` are enabled.
   Other transformations in this file are not individually gated by those
@@ -300,9 +362,9 @@ mentioned as a TODO, not implemented.
   is required. The writable check reads `language.default.readOnly`, not the
   property's top-level `readOnly` field.
 
-## `plugin-create-inline-properties.ts`
+## [`plugin-create-inline-properties.ts`][inline-source]
 
-Analysis of `C:\workspace\autorest.powershell\powershell\plugins\plugin-create-inline-properties.ts`.
+Analysis of [`powershell/plugins/plugin-create-inline-properties.ts`][inline-source].
 Line references in this section refer to that source file unless stated
 otherwise.   Builds a flattened, generator-facing view of model properties and command
 parameters. It records virtual members over the existing schemas rather than
@@ -317,7 +379,7 @@ the pass, and writes `code-model-v4-create-virtual-properties-v2.yaml` with
 artifact type `code-model-v4`.
 
 - **Build owned, inherited, and inlined property collections**
-(lines 56-71, 100-157, 294-318, 422-426)
+([lines 56-71](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L56-L71), [100-157](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L100-L157), [294-318](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L294-L318), [422-426](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L422-L426))
 
 Removes falsy entries from each processed schema's property list and creates
 `language.default.virtualProperties` with `owned`, `inherited`, and `inlined`
@@ -336,7 +398,7 @@ The recursive helper uses `inline = 'yes'` or `'no'` to reuse prior decisions.
 Separately, the outer schema loop skips schemas with a truthy `inlined` flag;
 those are two different metadata fields.
 
-- **Decide which nested object properties can be expanded** (lines 160-196)
+- **Decide which nested object properties can be expanded** ([lines 160-196](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L160-L196))
 
   A candidate must have an object schema with direct or inherited properties.
   Neither the containing schema nor the property's schema may be marked
@@ -356,11 +418,11 @@ those are two different metadata fields.
   The apparent requiredness safeguard is ineffective: `allNotRequired` calls
   `getAllPublicVirtualProperties()` without passing the child's collection.
   That helper returns an empty array when no argument is supplied
-  (`powershell\utils\schema.ts:161-169`), so the all-not-required check succeeds
+  ([`powershell/utils/schema.ts:161-169`](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/utils/schema.ts#L161-L169)), so the all-not-required check succeeds
   without examining any child properties.
 
 - **Preserve private backing properties and record forwarding paths**
-  (lines 198-289)
+  ([lines 198-289](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L198-L289))
 
   For an expanded object member, adds a private virtual property to `owned`
   representing the original object-valued property. It then adds forwarding
@@ -374,7 +436,7 @@ those are two different metadata fields.
   their private marker when copied.
 
 - **Construct flattened names and resolve inlined-property collisions**
-  (lines 19-32, 42-54, 217-227, 253-268, 320-335)
+  ([lines 19-32](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L19-L32), [42-54](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L42-L54), [217-227](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L217-L227), [253-268](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L253-L268), [320-335](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L320-L335))
 
   Direct and inherited child members normally receive a PascalCase prefix
   derived from the singularized containing property name. The exact names
@@ -393,11 +455,11 @@ those are two different metadata fields.
   inherited entries are not repaired by this loop.
 
 - **Propagate mutability, read-only status, and requiredness**
-  (lines 132-149, 211-213, 226-249, 263-285, 300-315)
+  ([lines 132-149](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L132-L149), [211-213](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L211-L213), [226-249](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L226-L249), [263-285](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L263-L285), [300-315](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L300-L315))
 
   `getMutability()` enables create, update, and read by default; when
   `x-ms-mutability` is present, only the listed capabilities are enabled
-  (`powershell\utils\schema.ts:350-360`).
+  ([`powershell/utils/schema.ts:350-360`](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/utils/schema.ts#L350-L360)).
 
   Ordinary virtual properties combine those capabilities with the source
   property's top-level `readOnly` flag. Inlined members intersect the
@@ -411,7 +473,7 @@ those are two different metadata fields.
   Inherited copies preserve their existing flags.
 
 - **Detect recursive inlining and fail with no-inline guidance**
-  (lines 74-100, 337-338, 432-438)
+  ([lines 74-100](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L74-L100), [337-338](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L337-L338), [432-438](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L432-L438))
 
   Marks schemas `inline = 'inprogress'` while traversing them and `yes` when
   processing finishes. Revisiting an in-progress schema records a circular
@@ -424,7 +486,7 @@ those are two different metadata fields.
   accepts recursive expansion.
 
 - **Enrich descriptions without using one uniform documentation field**
-  (lines 34-40, 201-210, 301-310, 378-381, 391-399)
+  ([lines 34-40](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L34-L40), [201-210](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L201-L210), [301-310](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L301-L310), [378-381](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L378-L381), [391-399](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L391-L399))
 
   Appends an external-documentation message when a schema's `externalDocs.url`
   is nonblank. For properties, the result is written to the underlying
@@ -438,7 +500,7 @@ those are two different metadata fields.
   not automatically update all those other fields.
 
 - **Build the ordinary virtual command-parameter surface**
-  (lines 341-360, 389-410)
+  ([lines 341-360](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L341-L360), [389-410](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L389-L410))
 
   Creates separate `operation` and `body` virtual-parameter arrays under
   `operation.details.default.virtualParameters`. Parameters with a truthy
@@ -457,10 +519,10 @@ those are two different metadata fields.
   Finally, `resolveParameterNames([], virtualParameters)` resolves parameter
   collisions with operation parameters taking precedence over expanded body
   parameters. Its helper uses case-sensitive names and receives no reserved
-  names from this call (`powershell\utils\resolve-conflicts.ts:21-52`).
+  names from this call ([`powershell/utils/resolve-conflicts.ts:21-52`](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/utils/resolve-conflicts.ts#L21-L52)).
 
 - **Expand dropped body parameters into eligible writable members**
-  (lines 349-388)
+  ([lines 349-388](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L349-L388))
 
   Expansion requires both the command's `dropBodyParameter` flag and the
   parameter's `isBodyParameter` flag. It reads the schema's existing inherited,
@@ -481,7 +543,7 @@ those are two different metadata fields.
   branch adds no parameters and does not restore the original body parameter.
 
 - **Relax required body members for read-modify-write command variants**
-  (lines 382, 448-457)
+  ([line 382](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L382), [448-457](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts#L448-L457))
 
   An optional original body parameter makes every expanded body member
   optional. For a required body, normal commands retain each virtual member's
@@ -493,9 +555,9 @@ those are two different metadata fields.
   This decision uses command-type and mutability metadata, not just the HTTP
   method or the member's schema-level required flag.
 
-## `create-commands-v2.ts`
+## [`create-commands-v2.ts`][commands-source]
 
-Analysis of `C:\workspace\autorest.powershell\powershell\plugins\create-commands-v2.ts`.
+Analysis of [`powershell/plugins/create-commands-v2.ts`][commands-source].
 Line references in this section refer to that source file unless stated
 otherwise.
 
@@ -506,15 +568,15 @@ its own cloned parameter list. One REST operation normally yields several
 entries. Nothing is removed from the operation groups — commands are an
 additional projection beside them.
 
-This is the stage `plugin-create-inline-properties.ts` consumes: the `Expanded`
+This is the stage [`plugin-create-inline-properties.ts`][inline-source] consumes: the `Expanded`
 commands emitted here carry `dropBodyParameter`, which that later pass turns
 into virtual parameters.
 
-`createCommandsV2()` (line 732) builds `ModelState<PwshModel>`, runs
+`createCommandsV2()` ([line 732](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/create-commands-v2.ts#L732)) builds `ModelState<PwshModel>`, runs
 `new Inferrer(state).init()` then `createCommands()`, and writes
 `code-model-v4-createcommands-v2.yaml` with artifact type `code-model-v4`.
 
-- **Resolve configuration and the service name** (lines 29-38, 122-163)
+- **Resolve configuration and the service name** ([lines 29-38](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/create-commands-v2.ts#L29-L38), [122-163](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/create-commands-v2.ts#L122-L163))
 
   Reads `azure`, `verb-mapping`, `prefix`, `service-name`, `subject-prefix`, and
   `support-json-input` (defaulting to `true` under `azure`, `false` otherwise),
@@ -524,11 +586,11 @@ into virtual parameters.
   `titleToAzureServiceName()` strips `Client`, `Azure`, `Microsoft`, `APIs`,
   `API`, `REST`, and non-leading `Management`, then removes a trailing
   `ServiceResourceProvider`, `ResourceProvider`, `DataPlane`, or `Data`. Its
-  `// UNUSED: Moved to plugin-tweak-model.ts` comment is stale — `init()` calls
+  [`// UNUSED: Moved to plugin-tweak-model.ts`](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/create-commands-v2.ts#L28) comment is stale — `init()` calls
   it. The `(?=.*)` in the regex matches unconditionally and has no effect.
 
 - **Classify an operation group and synthesize Update from GET+PUT**
-  (lines 164-262, 264-281)
+  ([lines 164-262](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/create-commands-v2.ts#L164-L262), [264-281](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/create-commands-v2.ts#L264-L281))
 
   Each group is scanned once, bucketing operations by HTTP method into
   `getOperations`, `putOperation`, and `patchOperation`, while emitting the
@@ -551,7 +613,7 @@ into virtual parameters.
   `disable-transform-identity-type-for-operation`, pointing at the
   managed-identity best-practices document.
 
-- **Infer verb and subject from the operation id** (lines 283-362, 364-394, 701-730)
+- **Infer verb and subject from the operation id** ([lines 283-362](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/create-commands-v2.ts#L283-L362), [364-394](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/create-commands-v2.ts#L364-L394), [701-730](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/create-commands-v2.ts#L701-L730))
 
   The group name is deconstructed, sequential duplicates removed, its last word
   singularized, and PascalCased. An entry in `verb-mapping` short-circuits
@@ -567,7 +629,7 @@ into virtual parameters.
 
   `filterSpecialWords()` suppresses the `in` split when preceded by `sign`, so
   `signIn` survives. When the located verb is neither first nor last, the subject
-  is built from `operation.slice(i, i)` (line ~355) — always empty, so the
+  is built from `operation.slice(i, i)` ([line 354](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/create-commands-v2.ts#L354)) — always empty, so the
   subject collapses to the group name alone. `slice(0, i)` appears to be
   intended.
 
@@ -576,7 +638,7 @@ into virtual parameters.
   prepended to the subject. Every subject word is singularized and sequential
   duplicates removed. `alias` is always emitted empty.
 
-- **Emit the parameter-set variants for one operation** (lines 561-595, 637-697)
+- **Emit the parameter-set variants for one operation** ([lines 561-595](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/create-commands-v2.ts#L561-L595), [637-697](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/create-commands-v2.ts#L637-L697))
 
   Parameters are split into constants (`constantValue` or `fromHost`) and the
   rest. The body is the first request parameter not marked
@@ -590,7 +652,7 @@ into virtual parameters.
   carrying the schema. Both push the *same* `IParameter` instance, so the two
   commands share one object.
 
-- **ViaIdentity variants walk the resource path outward** (lines 596-636)
+- **ViaIdentity variants walk the resource path outward** ([lines 596-636](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/create-commands-v2.ts#L596-L636))
 
   Skipped entirely under `disable-via-identity`. Path parameters are filtered
   against `reservedPathParam`, which holds `'SubscriptionId'` and
@@ -606,7 +668,7 @@ into virtual parameters.
   names come from `getResourceNameFromPath()`; the walk stops at the first
   segment whose name cannot be derived.
 
-- **Attach the body and emit the `Expanded` companion** (lines 396-450)
+- **Attach the body and emit the `Expanded` companion** ([lines 396-450](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/create-commands-v2.ts#L396-L450))
 
   `addVariant()` first rewrites `operation.language.default.description`,
   replacing a leading "create or update"/"creates"/"updates" phrase with the
@@ -617,9 +679,9 @@ into virtual parameters.
   the body schema is an object, dictionary, or `any`, a second command named
   `{vname}Expanded` is registered with `dropBodyParameter = true` and a
   `{bodyParameterName}Body` parameter — the hand-off to
-  `plugin-create-inline-properties.ts`.
+  [`plugin-create-inline-properties.ts`][inline-source].
 
-- **Register the command, trim and de-duplicate its name** (lines 452-559)
+- **Register the command, trim and de-duplicate its name** ([lines 452-559](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/create-commands-v2.ts#L452-L559))
 
   Names longer than 64 characters are rebuilt from deconstructed words until the
   result exceeds 60. The loop assigns before testing, so the kept value is the
@@ -641,8 +703,14 @@ into virtual parameters.
   and sets `name` to the serialized name. `operationId` is deliberately written
   as an empty string.
 
-- **Dead code** (lines 56-68, 112-126)
+- **Dead code** ([lines 56-68](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/create-commands-v2.ts#L56-L68), [112-126](https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/create-commands-v2.ts#L112-L126))
 
   `fn()`/`combinations()` compute all subsequences and are never called.
   `commonParameters` is assigned in `init()` — `['subscriptionId']` under
   `azure`, with `resourceGroupName` commented out — and never read.
+
+[m4-source]: https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-m4-model.ts
+[model-source]: https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-model.ts
+[azure-source]: https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-tweak-model-azure-v2.ts
+[inline-source]: https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/plugin-create-inline-properties.ts
+[commands-source]: https://github.com/Azure/autorest.powershell/blob/e1eb117872e89b64227131f8dbaf7fe5cfa2e466/powershell/plugins/create-commands-v2.ts
