@@ -2,6 +2,25 @@
 
 Set-StrictMode -Version Latest
 
+# The benchmark project's default, from [MeasurementCounts] on CLIBenchmarkBase and PSBenchmarkBase. Keep in sync.
+$PerfDefaultMeasurementCount = 5000
+
+# Returns the closing noise warning for counts given to run, or nothing when both are at least the default.
+function Get-PerfLowCountWarning {
+    param(
+        [Parameter(Mandatory)][int]$WarmupCount,
+        [Parameter(Mandatory)][int]$IterationCount
+    )
+
+    if ($WarmupCount -ge $PerfDefaultMeasurementCount -and $IterationCount -ge $PerfDefaultMeasurementCount) {
+        return
+    }
+    "This run used $WarmupCount warmup and $IterationCount measured iterations, fewer than the benchmark " +
+    "project's default of $PerfDefaultMeasurementCount each. Local benchmarks are always subject to noise, and fewer " +
+    'iterations make that worse: treat these numbers as a rough observation, not proof of a regression or ' +
+    'improvement. Rerun with the defaults before relying on them.'
+}
+
 function Assert-PerfRunName {
     param([string]$Name)
 
