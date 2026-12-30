@@ -22,6 +22,7 @@ import {
   CSHARP_STAGE,
   CREATE_COMMAND_STAGE,
   FLATTEN_MODEL_STAGE,
+  PS_DERIVE_STAGE,
   SEED_IR_STAGE,
   TWEAK_IR_STAGE,
   TSP_EMIT_STAGE,
@@ -99,6 +100,7 @@ describe("orchestration: the stage sequence", () => {
       [2, TWEAK_IR_STAGE],
       [3, FLATTEN_MODEL_STAGE],
       [4, CREATE_COMMAND_STAGE],
+      [5, PS_DERIVE_STAGE],
     ]);
     // A run with no generate stage still succeeds; it is only warned about.
     expect(result.diagnostics.map((d) => d.code)).toContain(
@@ -123,6 +125,7 @@ describe("orchestration: the stage sequence", () => {
       SEED_IR_STAGE,
       TWEAK_IR_STAGE,
       CREATE_COMMAND_STAGE,
+      PS_DERIVE_STAGE,
     ]);
     expect(
       result.ir?.operations.every((o) => o.requestBody?.rendering?.parameters === undefined),
@@ -144,6 +147,26 @@ describe("orchestration: the stage sequence", () => {
     expect(result.snapshots?.map((s) => s.step)).toEqual([TSP_EMIT_STAGE]);
     expect(result.ir?.target).toBeUndefined();
     expect((result.ir as TransformedIR | undefined)?.commands).toBeUndefined();
+  });
+
+  it("requires commands only when PowerShell derivation is opted in", async () => {
+    for (const enabled of [false, true, null]) {
+      const result = await compile({
+        entrypoint: ENTRYPOINT,
+        config: {
+          stages: {
+            [CSHARP_STAGE]: { disabled: true },
+            [CREATE_COMMAND_STAGE]: { disabled: true },
+            [PS_DERIVE_STAGE]: { options: { enabled } },
+          },
+        },
+      }, { emit: petsEmit });
+
+      expect(result.success).toBe(!enabled);
+      expect(errorsOf(result).map((d) => d.code)).toEqual(enabled
+        ? ["@azure-client-engine/transformers/ps.derive/missing-commands"]
+        : []);
+    }
   });
 
   it("returns the IR in its final state, including a stage's replacement document", async () => {

@@ -16,6 +16,7 @@ import {
   TWEAK_IR_STAGE,
   CREATE_COMMAND_STAGE,
   FLATTEN_MODEL_STAGE,
+  PS_DERIVE_STAGE,
   STAGE_CATALOG,
   TSP_EMIT_STAGE,
   isStageEnabled,
@@ -46,22 +47,34 @@ describe("stage planner: the shipped catalog", () => {
   it("plans the whole shipped sequence with nothing configured", () => {
     const { sequence, diagnostics } = plan({});
     expect(diagnostics).toEqual([]);
-    expect(order(sequence)).toEqual([TSP_EMIT_STAGE, SEED_IR_STAGE, TWEAK_IR_STAGE, FLATTEN_MODEL_STAGE, CREATE_COMMAND_STAGE, CSHARP_STAGE]);
+    expect(order(sequence)).toEqual([TSP_EMIT_STAGE, SEED_IR_STAGE, TWEAK_IR_STAGE, FLATTEN_MODEL_STAGE, CREATE_COMMAND_STAGE, PS_DERIVE_STAGE, CSHARP_STAGE]);
     expect(sequence!.emit.descriptor.id).toBe(TSP_EMIT_STAGE);
   });
 
   it("closes the sequence when a middle stage is disabled", () => {
     const { sequence, diagnostics } = plan({ [FLATTEN_MODEL_STAGE]: false });
     expect(diagnostics).toEqual([]);
-    expect(order(sequence)).toEqual([TSP_EMIT_STAGE, SEED_IR_STAGE, TWEAK_IR_STAGE, CREATE_COMMAND_STAGE, CSHARP_STAGE]);
+    expect(order(sequence)).toEqual([TSP_EMIT_STAGE, SEED_IR_STAGE, TWEAK_IR_STAGE, CREATE_COMMAND_STAGE, PS_DERIVE_STAGE, CSHARP_STAGE]);
+  });
+
+  it("places ps.derive after command projection without blocking emit-only runs", () => {
+    const { sequence, diagnostics } = plan({ [PS_DERIVE_STAGE]: true });
+    expect(diagnostics).toEqual([]);
+    expect(order(sequence)).toEqual([
+      TSP_EMIT_STAGE, SEED_IR_STAGE, TWEAK_IR_STAGE, FLATTEN_MODEL_STAGE,
+      CREATE_COMMAND_STAGE, PS_DERIVE_STAGE, CSHARP_STAGE,
+    ]);
+    const emitOnly = plan({ [CREATE_COMMAND_STAGE]: false, [CSHARP_STAGE]: false });
+    expect(emitOnly.sequence).toBeDefined();
+    expect(codes(emitOnly.diagnostics)).toEqual(["no-generator"]);
   });
 
   it("numbers stages by their position in the enabled sequence", () => {
     const { sequence } = plan({});
-    expect(sequence!.stages.map((s) => s.index)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(sequence!.stages.map((s) => s.index)).toEqual([0, 1, 2, 3, 4, 5, 6]);
     // Disabling a stage renumbers what is left; it leaves no hole behind.
     const { sequence: trimmed } = plan({ [FLATTEN_MODEL_STAGE]: false });
-    expect(trimmed!.stages.map((s) => s.index)).toEqual([0, 1, 2, 3, 4]);
+    expect(trimmed!.stages.map((s) => s.index)).toEqual([0, 1, 2, 3, 4, 5]);
   });
 
   it("warns when no generate stage is enabled, since the run writes nothing", () => {

@@ -9,6 +9,7 @@
 import {
   createCommandStep,
   flattenModelStep,
+  psDeriveStep,
   seedIrStep,
   tweakIrStep,
   type TransformStep,
@@ -17,6 +18,7 @@ import {
 import {
   CREATE_COMMAND_STAGE,
   FLATTEN_MODEL_STAGE,
+  PS_DERIVE_STAGE,
   SEED_IR_STAGE,
   TWEAK_IR_STAGE,
 } from "./stages.js";
@@ -26,4 +28,5 @@ export const TRANSFORMS: ReadonlyMap<string, TransformStep> = new Map<string, Tr
   [TWEAK_IR_STAGE, tweakIrStep],
   [FLATTEN_MODEL_STAGE, flattenModelStep],
   [CREATE_COMMAND_STAGE, createCommandStep],
+  [PS_DERIVE_STAGE, psDeriveStep],
 ]);
