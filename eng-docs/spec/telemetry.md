@@ -116,10 +116,10 @@ Neither `uploadRegion` nor `dataBoundaryOutcome` is allowed in new trace tags.
 | `commandExtensionVersion` | CLI/PS | Version of the loaded extension |
 | `commandParameters`       | CLI/PS | Parameter names with values masked as `***` |
 | `commandOutputType`       | CLI | Selected command output format |
-| `subscriptionId`          | CLI/PS | Active subscription identifier |
-| `tenantId`                | CLI/PS | Active tenant identifier |
+| `subscriptionId`          | CLI/PS | Subscription of the command's profile |
+| `tenantId`                | CLI/PS | Tenant of the command's profile |
 | `entraObjectId`           | CLI/PS | Authenticated Entra object identifier |
-| `authType`                | CLI/PS | Authentication flow classification |
+| `authType`                | CLI/PS | Authentication method of the command's profile, or the method login attempts |
 | `authSuccess`             | CLI/PS | Whether authentication succeeded |
 | `authStatusCode`          | CLI/PS | Authentication service status code when available |
 | `authDurationTotalMs`     | CLI/PS | Total authentication duration in milliseconds |
@@ -138,6 +138,12 @@ Neither `uploadRegion` nor `dataBoundaryOutcome` is allowed in new trace tags.
 | `importKind`              | PS | `cold` or `warm` module import |
 | `schema`                  | Managed layer | Layer-specific schema contract |
 | `service.name`            | Managed layer | Canonical managed-layer service name |
+
+The command's profile is the one named by `--profile`/`-Profile`, otherwise the active profile.
+Login and `profile set` replace its `subscriptionId`, `tenantId`, and `authType` with the profile
+they activate. A new sign-in drops them as soon as login starts, so a failed sign-in reports at most
+the method it attempted; re-authenticating a profile with `--profile` keeps that profile's values.
+`dataBoundary` stays with the profile the command started with.
 
 Safe OpenTelemetry HTTP attributes are limited to `server.port`, `http.request.method`,
 `http.response.status_code`, `network.protocol.version`, and `otel.status_code`. URL,

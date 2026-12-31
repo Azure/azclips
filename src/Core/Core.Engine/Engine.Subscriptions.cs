@@ -217,15 +217,23 @@ namespace Core.Engine
                     activity.Dispose();
             });
 
-            // Login replaces the profile the root was tagged with at ProcessorContextCreated.
-            // Report the attempted method with no tenant or subscription until the new profile is
-            // saved, so a failed login doesn't report the previous profile.
-            subscriber.Subscribe(Events.LoginStarted, (data) =>
+            // Login and profile set change the identity this command runs as. A new sign-in drops the
+            // identity the command started with as soon as login starts, so a failed one doesn't report
+            // it; the root then reports the method once it's resolved and the profile once it's activated.
+            subscriber.Subscribe(Events.LoginStarted, (_) =>
             {
-                var evt = (EventData)data;
                 telemetryService.AddTag(TelemetryTags.SubscriptionId, null);
                 telemetryService.AddTag(TelemetryTags.TenantId, null);
-                telemetryService.AddTag(TelemetryTags.AuthType, (evt.Payload as AuthMethod?)?.ToString());
+                telemetryService.AddTag(TelemetryTags.EntraObjectId, null);
+                telemetryService.AddTag(TelemetryTags.AuthType, null);
+            });
+            subscriber.Subscribe(Events.LoginMethodResolved, (data) =>
+            {
+                var evt = (EventData)data;
+                if (evt.Payload is AuthMethod method)
+                {
+                    telemetryService.AddTag(TelemetryTags.AuthType, method.ToString());
+                }
             });
             subscriber.Subscribe(Events.ProfileActivated, (data) =>
             {

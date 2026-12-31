@@ -173,13 +173,18 @@ namespace Microsoft.Azure.Azclips.Extensions.Accounts.Processors
         {
             await Publisher.Publish(Events.ProcessorProcessAsyncStart);
 
+            // A new sign-in replaces the identity this command started with. Re-authenticating a
+            // profile doesn't: that profile is the one being signed in to.
+            if (string.IsNullOrWhiteSpace(Profile))
+                await Publisher.Publish(Events.LoginStarted);
+
             ValidateParameterValues();
             string parameterSet = ResolveParameterSet();
             ValidateParameterSet(parameterSet);
 
             var loginRequest = await CreateLoginRequestAsync(parameterSet);
 
-            await Publisher.Publish(Events.LoginStarted, new EventData { Payload = loginRequest.Credential.ToAuthMethod() });
+            await Publisher.Publish(Events.LoginMethodResolved, new EventData { Payload = loginRequest.Credential.ToAuthMethod() });
             await Publisher.Publish(Events.AuthBeforeTokenAcquisition);
             var authResult = await AuthService.LoginAsync(loginRequest, CancellationToken);
 

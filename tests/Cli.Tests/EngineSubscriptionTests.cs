@@ -32,7 +32,8 @@ public class EngineSubscriptionTests
 
         using ISession session = OpenSession(engine);
         await session.EventBus.Publish(Events.ProcessorContextCreated, new EventData { Payload = PreviousProfile });
-        await session.EventBus.Publish(Events.LoginStarted, new EventData { Payload = AuthMethod.DeviceCode });
+        await session.EventBus.Publish(Events.LoginStarted);
+        await session.EventBus.Publish(Events.LoginMethodResolved, new EventData { Payload = AuthMethod.DeviceCode });
         await session.EventBus.Publish(Events.ProfileActivated, new EventData { Payload = CreatedProfile });
 
         Assert.Equal("new-tenant", tags[TelemetryTags.TenantId]);
@@ -49,7 +50,8 @@ public class EngineSubscriptionTests
 
         using ISession session = OpenSession(engine);
         await session.EventBus.Publish(Events.ProcessorContextCreated, new EventData { Payload = null });
-        await session.EventBus.Publish(Events.LoginStarted, new EventData { Payload = AuthMethod.ServicePrincipalSecret });
+        await session.EventBus.Publish(Events.LoginStarted);
+        await session.EventBus.Publish(Events.LoginMethodResolved, new EventData { Payload = AuthMethod.ServicePrincipalSecret });
         await session.EventBus.Publish(Events.ProfileActivated, new EventData { Payload = created });
 
         Assert.Equal(nameof(AuthMethod.ServicePrincipalSecret), tags[TelemetryTags.AuthType]);
@@ -58,18 +60,53 @@ public class EngineSubscriptionTests
     }
 
     [Fact]
-    public async Task LoginStarted_FailedLoginReportsAttemptedMethodAndNoPreviousIdentity()
+    public async Task LoginStarted_NewSignInFailingBeforeSignIn_ReportsNoIdentity()
+    {
+        var (mockTelemetry, tags) = RecordingTelemetry();
+        var engine = CreateEngine(mockTelemetry, new Mock<ILoggingService>());
+        var previous = PreviousProfile with { Metadata = new() { EntraObjectId = "old-object-id" } };
+
+        using ISession session = OpenSession(engine);
+        await session.EventBus.Publish(Events.ProcessorContextCreated, new EventData { Payload = previous });
+        await session.EventBus.Publish(Events.AuthAfterTokenAcquisition, new EventData { Payload = previous });
+        await session.EventBus.Publish(Events.LoginStarted);
+
+        Assert.Null(tags[TelemetryTags.AuthType]);
+        Assert.Null(tags[TelemetryTags.TenantId]);
+        Assert.Null(tags[TelemetryTags.SubscriptionId]);
+        Assert.Null(tags[TelemetryTags.EntraObjectId]);
+    }
+
+    [Fact]
+    public async Task LoginMethodResolved_NewSignInFailingDuringSignIn_ReportsOnlyTheAttemptedMethod()
     {
         var (mockTelemetry, tags) = RecordingTelemetry();
         var engine = CreateEngine(mockTelemetry, new Mock<ILoggingService>());
 
         using ISession session = OpenSession(engine);
         await session.EventBus.Publish(Events.ProcessorContextCreated, new EventData { Payload = PreviousProfile });
-        await session.EventBus.Publish(Events.LoginStarted, new EventData { Payload = AuthMethod.DeviceCode });
+        await session.EventBus.Publish(Events.LoginStarted);
+        await session.EventBus.Publish(Events.LoginMethodResolved, new EventData { Payload = AuthMethod.DeviceCode });
 
         Assert.Equal(nameof(AuthMethod.DeviceCode), tags[TelemetryTags.AuthType]);
         Assert.Null(tags[TelemetryTags.TenantId]);
         Assert.Null(tags[TelemetryTags.SubscriptionId]);
+    }
+
+    [Fact]
+    public async Task LoginMethodResolved_ReauthenticationFailingDuringSignIn_KeepsTheProfile()
+    {
+        // Re-authenticating with --profile doesn't publish LoginStarted: that profile is the target.
+        var (mockTelemetry, tags) = RecordingTelemetry();
+        var engine = CreateEngine(mockTelemetry, new Mock<ILoggingService>());
+
+        using ISession session = OpenSession(engine);
+        await session.EventBus.Publish(Events.ProcessorContextCreated, new EventData { Payload = PreviousProfile });
+        await session.EventBus.Publish(Events.LoginMethodResolved, new EventData { Payload = PreviousProfile.AuthMethod });
+
+        Assert.Equal("old-tenant", tags[TelemetryTags.TenantId]);
+        Assert.Equal("old-sub", tags[TelemetryTags.SubscriptionId]);
+        Assert.Equal(nameof(AuthMethod.Browser), tags[TelemetryTags.AuthType]);
     }
 
     [Fact]

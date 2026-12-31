@@ -755,7 +755,7 @@ public class LoginProcessorValidationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task ProcessAsync_PublishesLoginStartedBeforeSignIn_AndProfileActivatedOnlyAfterSave(bool signInFails)
+    public async Task ProcessAsync_NewSignIn_PublishesIdentityEventsAroundSignIn(bool signInFails)
     {
         const string tenantId = "22222222-2222-2222-2222-222222222222";
         var order = new List<string>();
@@ -788,13 +788,17 @@ public class LoginProcessorValidationTests
         AzclipsServiceProvider.Initialize(
             new ClientMetadata(ClientType.CLI, "00000000-0000-0000-0000-000000000000"));
 
-        object? startedPayload = null;
+        object? methodPayload = null;
         Profile? activatedProfile = null;
         var publisher = new Mock<IEventPublisher>();
         publisher.SetReturnsDefault(Task.CompletedTask);
         publisher
-            .Setup(p => p.Publish(Events.LoginStarted, It.IsAny<EventData>()))
-            .Callback<string, EventData>((_, data) => { order.Add(Events.LoginStarted); startedPayload = data.Payload; })
+            .Setup(p => p.Publish(Events.LoginStarted))
+            .Callback(() => order.Add(Events.LoginStarted))
+            .Returns(Task.CompletedTask);
+        publisher
+            .Setup(p => p.Publish(Events.LoginMethodResolved, It.IsAny<EventData>()))
+            .Callback<string, EventData>((_, data) => { order.Add(Events.LoginMethodResolved); methodPayload = data.Payload; })
             .Returns(Task.CompletedTask);
         publisher
             .Setup(p => p.Publish(Events.ProfileActivated, It.IsAny<EventData>()))
@@ -814,18 +818,88 @@ public class LoginProcessorValidationTests
         if (signInFails)
         {
             await Assert.ThrowsAsync<InvalidOperationException>(() => processor.ProcessAsync());
-            Assert.Equal([Events.LoginStarted, "signIn"], order);
+            Assert.Equal([Events.LoginStarted, Events.LoginMethodResolved, "signIn"], order);
             Assert.Null(activatedProfile);
         }
         else
         {
             await processor.ProcessAsync();
-            Assert.Equal([Events.LoginStarted, "signIn", "save", Events.ProfileActivated], order);
+            Assert.Equal([Events.LoginStarted, Events.LoginMethodResolved, "signIn", "save", Events.ProfileActivated], order);
             Assert.Equal(AuthMethod.DeviceCode, activatedProfile!.AuthMethod);
             Assert.Equal(ValidSubscriptionId, activatedProfile.SubscriptionId);
         }
 
-        Assert.Equal(AuthMethod.DeviceCode, startedPayload);
+        Assert.Equal(AuthMethod.DeviceCode, methodPayload);
+    }
+
+    [Fact]
+    public async Task ProcessAsync_NewSignInFailingValidation_HasAlreadyPublishedLoginStarted()
+    {
+        // A new sign-in drops the identity the command started with before anything in login can fail.
+        InitDi(ClientType.CLI);
+        var published = new List<(string Id, object? Payload)>();
+        var processor = new LoginProcessor { SubscriptionId = "not-a-subscription-id" };
+        SetBaseField(processor, "Publisher", RecordingPublisher(published).Object);
+        InvokePrivate(processor, "ConfigureParameterSets", Array.Empty<object?>());
+
+        await Assert.ThrowsAsync<UsageErrorException>(() => processor.ProcessAsync());
+
+        Assert.Equal([Events.ProcessorProcessAsyncStart, Events.LoginStarted], published.Select(e => e.Id).ToList());
+    }
+
+    [Fact]
+    public async Task ProcessAsync_Reauthenticating_KeepsTheProfileIdentity()
+    {
+        // Re-authenticating --profile signs in to that profile, so login doesn't drop its identity.
+        var existing = new Profile
+        {
+            Name = "existing",
+            TenantId = "22222222-2222-2222-2222-222222222222",
+            SubscriptionId = ValidSubscriptionId,
+            AuthMethod = AuthMethod.DeviceCode,
+        };
+        var auth = new Mock<IAuthService>();
+        auth.Setup(a => a.LoginAsync(It.IsAny<LoginRequest>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("sign-in failed"));
+        var profiles = new Mock<IProfileService>();
+        profiles.Setup(p => p.GetProfileAsync("existing", It.IsAny<CancellationToken>())).ReturnsAsync(existing);
+
+        AzclipsServiceProvider.Dispose();
+        AzclipsServiceProvider.OverrideRegistration(services =>
+        {
+            services.AddSingleton(new Mock<ILoggingService>().Object);
+            services.AddSingleton(auth.Object);
+            services.AddSingleton(profiles.Object);
+            services.AddSingleton(new Mock<IServicePrincipalSecretStore>(MockBehavior.Strict).Object);
+        });
+        AzclipsServiceProvider.Initialize(
+            new ClientMetadata(ClientType.CLI, "00000000-0000-0000-0000-000000000000"));
+
+        var published = new List<(string Id, object? Payload)>();
+        var processor = new LoginProcessor { Profile = "existing" };
+        SetBaseField(processor, "Publisher", RecordingPublisher(published).Object);
+        InvokePrivate(processor, "ConfigureParameterSets", Array.Empty<object?>());
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => processor.ProcessAsync());
+
+        Assert.DoesNotContain(published, e => e.Id == Events.LoginStarted);
+        Assert.Equal(AuthMethod.DeviceCode, published.Single(e => e.Id == Events.LoginMethodResolved).Payload);
+    }
+
+    /// <summary>Records every event the processor publishes, with its payload when it has one.</summary>
+    private static Mock<IEventPublisher> RecordingPublisher(List<(string Id, object? Payload)> published)
+    {
+        var publisher = new Mock<IEventPublisher>();
+        publisher.SetReturnsDefault(Task.CompletedTask);
+        publisher
+            .Setup(p => p.Publish(It.IsAny<string>()))
+            .Callback<string>(id => published.Add((id, null)))
+            .Returns(Task.CompletedTask);
+        publisher
+            .Setup(p => p.Publish(It.IsAny<string>(), It.IsAny<EventData>()))
+            .Callback<string, EventData>((id, data) => published.Add((id, data.Payload)))
+            .Returns(Task.CompletedTask);
+        return publisher;
     }
 
     // ── Section 7: ResolveSubscriptionTenantAsync branches ─────────────────────────────────
