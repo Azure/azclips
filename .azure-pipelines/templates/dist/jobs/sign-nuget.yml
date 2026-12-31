@@ -29,6 +29,9 @@ parameters:
 jobs:
   - job: SignNuget
     displayName: Sign NuGet Artifacts
+    ${{ if eq(parameters.source_artifact_source, 'current') }}:
+      variables:
+        SigningInputDigest: $[ stageDependencies.Finalize.Summary.outputs['SigningInputs.NuGet'] ]
     pool:
       name: ${{ parameters.windows_pool }}
     steps:
@@ -98,10 +101,14 @@ jobs:
         targetType: filePath
         filePath: devops/scripts/packaging/signing/prepare_signing_inputs.ps1
         arguments: >-
+          -SourceArtifactSource '${{ parameters.source_artifact_source }}'
           -UnsignedRoot "$(Pipeline.Workspace)/unsigned"
           -WorkingRoot "$(Pipeline.Workspace)/signing-work"
           -ReleaseRoot "$(Build.ArtifactStagingDirectory)/signed-release"
         pwsh: true
+      ${{ if eq(parameters.source_artifact_source, 'current') }}:
+        env:
+          SIGNING_INPUT_DIGEST: $(SigningInputDigest)
     - task: PowerShell@2
       displayName: List NuGet Artifacts To Be Signed
       inputs:

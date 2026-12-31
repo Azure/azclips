@@ -55,6 +55,9 @@ parameters:
 jobs:
   - job: SignWindows
     displayName: Sign Windows Artifacts
+    ${{ if eq(parameters.source_artifact_source, 'current') }}:
+      variables:
+        SigningInputDigest: $[ stageDependencies.Finalize.Summary.outputs['SigningInputs.Windows'] ]
     pool:
       name: ${{ parameters.windows_pool }}
     timeoutInMinutes: 60
@@ -134,6 +137,7 @@ jobs:
         targetType: filePath
         filePath: devops/scripts/packaging/signing/prepare_signing_inputs.ps1
         arguments: >-
+          -SourceArtifactSource '${{ parameters.source_artifact_source }}'
           -UnsignedRoot "$(Pipeline.Workspace)/unsigned"
           -WorkingRoot "$(Pipeline.Workspace)/signing-work"
           -ReleaseRoot "$(Build.ArtifactStagingDirectory)/signed-release"
@@ -142,6 +146,9 @@ jobs:
           -ExpectedStrongNameToken '${{ parameters.esrp_strong_name_public_key_token }}'
           -EnableNonAzclipsDllSigning '${{ parameters.esrp_enable_non_azclips_dll_signing }}'
         pwsh: true
+      ${{ if eq(parameters.source_artifact_source, 'current') }}:
+        env:
+          SIGNING_INPUT_DIGEST: $(SigningInputDigest)
     - task: PowerShell@2
       displayName: List Windows Artifacts To Be Signed
       inputs:
@@ -160,6 +167,7 @@ jobs:
             $_.Name -like 'Core.*.dll' -or
             $_.Name -ieq 'az.dll' -or
             $_.Name -ieq 'azclips-agent.dll' -or
+            $_.Name -ieq 'Azclips.Agent.Tools.dll' -or
             $_.Name -like 'Microsoft.Azure.Azclips*.exe'
           } | Sort-Object FullName
 
@@ -293,6 +301,7 @@ jobs:
           Pattern: |
             **/az.dll
             **/azclips-agent.dll
+            **/Azclips.Agent.Tools.dll
             **/Core.*.dll
             **/Microsoft.Azure.Azclips*.dll
           signConfigType: inlineSignParams
@@ -415,6 +424,7 @@ jobs:
           Pattern: |
             **/az.dll
             **/azclips-agent.dll
+            **/Azclips.Agent.Tools.dll
             **/Core.*.dll
             **/Microsoft.Azure.Azclips*.dll
           signConfigType: inlineSignParams
@@ -595,6 +605,7 @@ jobs:
           Pattern: |
             **/az.dll
             **/azclips-agent.dll
+            **/Azclips.Agent.Tools.dll
             **/Core.*.dll
             **/Microsoft.Azure.Azclips*.dll
             **/Microsoft.Azure.Azclips*.dll

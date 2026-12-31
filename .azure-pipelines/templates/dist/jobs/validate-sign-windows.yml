@@ -33,6 +33,7 @@ jobs:
         $_.Name -ieq 'az.exe' -or
         $_.Name -ieq 'az.dll' -or
         $_.Name -ieq 'azclips-agent.dll' -or
+        $_.Name -ieq 'Azclips.Agent.Tools.dll' -or
         $_.Name -like 'Core.*.dll' -or
         $_.Name -like 'Microsoft.Azure.Azclips*.dll' -or
         $_.Name -like 'Microsoft.Azure.Azclips*.exe'
@@ -44,12 +45,7 @@ jobs:
         }
       }
       if ('${{ parameters.esrp_require_windows_strong_name }}' -eq 'true') {
-        $dlls = $toVerify | Where-Object {
-          $_.Name -like 'Microsoft.Azure.Azclips*.dll' -or
-          $_.Name -like 'Core.*.dll' -or
-          $_.Name -ieq 'az.dll' -or
-          $_.Name -ieq 'azclips-agent.dll'
-        }
+        $dlls = $toVerify | Where-Object Extension -eq '.dll'
         if (-not $dlls) {
           throw 'Strong-name policy requires at least one first-party managed DLL in signed Windows payload.'
         }

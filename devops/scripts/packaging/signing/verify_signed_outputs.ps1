@@ -26,6 +26,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/signing_common.ps1"
 
 if (-not (Test-Path $WorkingRoot)) {
   throw "Working root was not found: $WorkingRoot"
@@ -42,26 +43,26 @@ $installModuleCount = 0
 $packagePayloadCount = 0
 $expectedToken = $ExpectedStrongNameToken.Trim().ToLowerInvariant()
 
+if ($RequireStrongName) {
+  $sdkRoot = [Environment]::GetFolderPath('ProgramFilesX86')
+  if (-not $sdkRoot) {
+    throw 'Strong-name verification requires the Windows .NET Framework 4.8 SDK.'
+  }
+  $snTool = Join-Path $sdkRoot 'Microsoft SDKs\Windows\v10.0A\bin\NETFX 4.8 Tools\sn.exe'
+  if (-not (Test-Path -LiteralPath $snTool -PathType Leaf)) {
+    throw "Strong-name verification tool not found: $snTool"
+  }
+}
+
 function Add-SigningFailure {
   param([Parameter(Mandatory = $true)][string]$Message)
   $script:failures.Add($Message)
 }
 
-function Test-IsFirstPartyPayload {
-  param([Parameter(Mandatory = $true)][System.IO.FileInfo]$File)
-
-  return $File.Name -ieq 'az.exe' -or
-    $File.Name -ieq 'az.dll' -or
-    $File.Name -ieq 'azclips-agent.dll' -or
-    $File.Name -like 'Core.*.dll' -or
-    $File.Name -like 'Microsoft.Azure.Azclips*.dll' -or
-    $File.Name -like 'Microsoft.Azure.Azclips*.exe'
-}
-
 function Test-AuthenticodeValid {
   param([Parameter(Mandatory = $true)][System.IO.FileInfo]$File)
 
-  $signature = Get-AuthenticodeSignature -FilePath $File.FullName
+  $signature = Get-PayloadSignature -File $File -WorkingRoot $WorkingRoot
   if ($signature.Status -ne 'Valid') {
     Add-SigningFailure "AUTHENTICODE-INVALID: $($File.FullName) (Status=$($signature.Status))"
   }
@@ -81,46 +82,17 @@ function Test-StrongNameValid {
     $tokenText = -join ($token | ForEach-Object { $_.ToString('x2') })
     if ($tokenText -ne $expectedToken) {
       Add-SigningFailure "STRONGNAME-UNEXPECTED-TOKEN: $($File.FullName) (Token=$tokenText, Expected=$expectedToken)"
-    }
-
-    $bytes = [System.IO.File]::ReadAllBytes($File.FullName)
-    $peHeaderOffset = [System.BitConverter]::ToInt32($bytes, 0x3C)
-    $optionalHeaderOffset = $peHeaderOffset + 24
-    $optionalHeaderMagic = [System.BitConverter]::ToUInt16($bytes, $optionalHeaderOffset)
-    $dataDirectoryOffset = if ($optionalHeaderMagic -eq 0x20b) { $optionalHeaderOffset + 112 } else { $optionalHeaderOffset + 96 }
-    $clrHeaderRva = [System.BitConverter]::ToInt32($bytes, $dataDirectoryOffset + 14 * 8)
-    if ($clrHeaderRva -eq 0) {
-      Add-SigningFailure "STRONGNAME-NO-CLR-HEADER: $($File.FullName)"
       return
     }
 
-    $sectionCount = [System.BitConverter]::ToUInt16($bytes, $peHeaderOffset + 6)
-    $optionalHeaderSize = [System.BitConverter]::ToUInt16($bytes, $peHeaderOffset + 20)
-    $sectionOffset = $optionalHeaderOffset + $optionalHeaderSize
-    $clrHeaderOffset = $null
-    for ($index = 0; $index -lt $sectionCount; $index++) {
-      $currentSectionOffset = $sectionOffset + $index * 40
-      $virtualAddress = [System.BitConverter]::ToInt32($bytes, $currentSectionOffset + 12)
-      $virtualSize = [System.BitConverter]::ToInt32($bytes, $currentSectionOffset + 8)
-      $rawPointer = [System.BitConverter]::ToInt32($bytes, $currentSectionOffset + 20)
-      if ($clrHeaderRva -ge $virtualAddress -and $clrHeaderRva -lt ($virtualAddress + $virtualSize)) {
-        $clrHeaderOffset = $clrHeaderRva - $virtualAddress + $rawPointer
-        break
-      }
-    }
-
-    if ($null -eq $clrHeaderOffset) {
-      Add-SigningFailure "STRONGNAME-CLR-HEADER-UNMAPPED: $($File.FullName)"
+    # Force cryptographic verification even if the machine has a verification skip list.
+    & $snTool -q -vf $File.FullName | Out-Host
+    if ($LASTEXITCODE -ne 0) {
+      Add-SigningFailure "STRONGNAME-INVALID: $($File.FullName)"
       return
     }
 
-    $clrFlags = [System.BitConverter]::ToInt32($bytes, $clrHeaderOffset + 16)
-    if (-not ($clrFlags -band 0x8)) {
-      Add-SigningFailure "STRONGNAME-NOT-COMPLETED: $($File.FullName)"
-    }
-    else {
-      $script:strongNameVerifiedCount++
-    }
+    $script:strongNameVerifiedCount++
   }
   catch {
     Add-SigningFailure "STRONGNAME-UNREADABLE: $($File.FullName) ($($_.Exception.Message))"
@@ -147,14 +119,9 @@ if (Test-Path $nupkgRoot) {
 
 $windowsRoot = Join-Path $WorkingRoot 'windows-extracted'
 if (Test-Path $windowsRoot) {
-  $toVerify = Get-ChildItem -Path $windowsRoot -Recurse -File | Where-Object { Test-IsFirstPartyPayload -File $_ }
+  $toVerify = Get-ChildItem -LiteralPath $windowsRoot -Recurse -File -Force | Where-Object { Test-IsFirstPartyPayload -File $_ }
   $windowsCount = $toVerify.Count
-  $windowsDlls = $toVerify | Where-Object {
-    $_.Name -like 'Microsoft.Azure.Azclips*.dll' -or
-    $_.Name -like 'Core.*.dll' -or
-    $_.Name -ieq 'az.dll' -or
-    $_.Name -ieq 'azclips-agent.dll'
-  }
+  $windowsDlls = $toVerify | Where-Object Extension -eq '.dll'
   $windowsDllCount = $windowsDlls.Count
 
   if ($RequireWindowsAuthenticode) {
@@ -172,7 +139,7 @@ if (Test-Path $windowsRoot) {
 
 $nupkgExtractRoot = Join-Path $WorkingRoot 'nupkg-extracted'
 if (Test-Path $nupkgExtractRoot) {
-  $packagePayloads = Get-ChildItem -Path $nupkgExtractRoot -Recurse -File | Where-Object { Test-IsFirstPartyPayload -File $_ }
+  $packagePayloads = Get-ChildItem -LiteralPath $nupkgExtractRoot -Recurse -File -Force | Where-Object { Test-IsFirstPartyPayload -File $_ }
   $packagePayloadCount = $packagePayloads.Count
 
   if ($RequirePackagePayloadAuthenticode) {
@@ -182,12 +149,7 @@ if (Test-Path $nupkgExtractRoot) {
   }
 
   if ($RequireStrongName) {
-    $packageDlls = $packagePayloads | Where-Object {
-      $_.Name -like 'Microsoft.Azure.Azclips*.dll' -or
-      $_.Name -like 'Core.*.dll' -or
-      $_.Name -ieq 'az.dll' -or
-      $_.Name -ieq 'azclips-agent.dll'
-    }
+    $packageDlls = $packagePayloads | Where-Object Extension -eq '.dll'
     $packageDllCount = $packageDlls.Count
     foreach ($dll in @($packageDlls)) {
       Test-StrongNameValid -File $dll
@@ -257,9 +219,9 @@ if ($RequirePackagePayloadAuthenticode) {
   Write-Host "  Package first-party payloads discovered (Authenticode check skipped): $packagePayloadCount"
 }
 if ($RequireStrongName) {
-  Write-Host "  Windows DLLs strong-name verified: $strongNameVerifiedCount"
+  Write-Host "  Windows and package DLLs strong-name verified: $strongNameVerifiedCount"
 } else {
-  Write-Host '  Windows DLLs strong-name verified: skipped (policy disabled)'
+  Write-Host '  Windows and package DLLs strong-name verified: skipped (policy disabled)'
 }
 Write-Host "  PowerShell payloads Authenticode verified: $powerShellCount"
 Write-Host "  Standalone InstallModule.ps1 Authenticode verified: $installModuleCount"

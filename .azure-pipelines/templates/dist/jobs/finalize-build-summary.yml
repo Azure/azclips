@@ -1,6 +1,9 @@
 parameters:
 - name: ubuntu_pool
   type: string
+- name: emit_signing_digests
+  type: boolean
+  default: false
 - name: final_artifact_name
   type: string
   default: 'Final_Build_Distribution'
@@ -176,6 +179,27 @@ jobs:
     inputs:
       artifact: ${{ parameters.ps_modules_artifact_name }}
       path: $(Pipeline.Workspace)/distribution-artifacts/${{ parameters.ps_modules_artifact_name }}
+
+  - ${{ if parameters.emit_signing_digests }}:
+    - pwsh: |
+        $ErrorActionPreference = 'Stop'
+        $digest = Join-Path $env:BUILD_SOURCESDIRECTORY 'devops/scripts/packaging/signing/get_signing_input_digest.ps1'
+        $root = Join-Path $env:PIPELINE_WORKSPACE 'distribution-artifacts'
+        $windows = foreach ($producer in 'Distribution_Windows_Lean', 'Distribution_Windows_Full', 'Distribution_Windows_Arm64_Lean', 'Distribution_Windows_Arm64_Full') {
+          $files = @(Get-ChildItem -LiteralPath (Join-Path $root "$producer/Release/zip") -File -Filter '*.zip')
+          if ($files.Count -ne 1) { throw "Expected one Windows archive from $producer." }
+          $files
+        }
+        $modules = Get-ChildItem -LiteralPath (Join-Path $root "$env:PS_ARTIFACT/artifacts/PSGallery/local-repo") -File -Filter 'Az.*.nupkg'
+        $extensions = Get-ChildItem -LiteralPath (Join-Path $root 'Distribution_Common/extensions-pack') -File |
+          Where-Object { $_.Name -like 'azcli.extensions.*.nupkg' -or $_.Name -like 'Microsoft.Azure.Azclips*.nupkg' }
+        Write-Host "##vso[task.setvariable variable=Windows;isOutput=true]$(& $digest -Files $windows)"
+        Write-Host "##vso[task.setvariable variable=PowerShell;isOutput=true]$(& $digest -Files $modules)"
+        Write-Host "##vso[task.setvariable variable=NuGet;isOutput=true]$(& $digest -Files $extensions)"
+      name: SigningInputs
+      displayName: Record signing inputs from original build artifacts
+      env:
+        PS_ARTIFACT: ${{ parameters.ps_modules_artifact_name }}
 
   - bash: |
       set -euo pipefail

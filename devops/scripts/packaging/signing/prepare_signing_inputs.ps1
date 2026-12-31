@@ -11,6 +11,10 @@ param(
   [string]$ReleaseRoot,
 
   [Parameter()]
+  [ValidateSet('current', 'specific')]
+  [string]$SourceArtifactSource,
+
+  [Parameter()]
   [string]$ArchitectureCsv = '',
 
   [Parameter()]
@@ -27,6 +31,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/signing_common.ps1"
 
 if (-not (Test-Path $UnsignedRoot)) {
   throw "Unsigned artifact root was not found: $UnsignedRoot"
@@ -38,19 +43,14 @@ $nupkgExtractRoot = Join-Path $WorkingRoot 'nupkg-extracted'
 $thirdPartyRoot = Join-Path $WorkingRoot 'thirdparty'
 $strongNameRoot = Join-Path $WorkingRoot 'strongname'
 
-Remove-Item $WorkingRoot, $ReleaseRoot -Recurse -Force -ErrorAction SilentlyContinue
+foreach ($root in $WorkingRoot, $ReleaseRoot) {
+  if (Test-Path -LiteralPath $root) {
+    Remove-Item -LiteralPath $root -Recurse -Force
+  }
+}
 New-Item -ItemType Directory -Path $WorkingRoot, $ReleaseRoot, $windowsRoot, $nupkgRoot, $nupkgExtractRoot, $thirdPartyRoot, $strongNameRoot -Force | Out-Null
 
-function Test-IsFirstPartyDll {
-  param([Parameter(Mandatory = $true)][System.IO.FileInfo]$File)
-
-  return $File.Name -like 'Microsoft.Azure.Azclips*.dll' -or
-    $File.Name -like 'Core.*.dll' -or
-    $File.Name -ieq 'az.dll' -or
-    $File.Name -ieq 'azclips-agent.dll'
-}
-
-$assets = Get-ChildItem -Path $UnsignedRoot -Recurse -File | Where-Object {
+$assets = Get-ChildItem -LiteralPath $UnsignedRoot -Recurse -File | Where-Object {
   $_.Name -like '*.tar.gz' -or
   $_.Name -like '*.zip' -or
   ($_.Name -like '*.nupkg' -and $_.Name -notlike '*.snupkg')
@@ -60,8 +60,22 @@ if (-not $assets) {
   throw "No release assets (.tar.gz, .zip, .nupkg) found under $UnsignedRoot"
 }
 
-foreach ($asset in $assets) {
-  Copy-Item $asset.FullName -Destination (Join-Path $ReleaseRoot $asset.Name) -Force
+$assets = foreach ($asset in $assets) {
+  $destination = Join-Path $ReleaseRoot $asset.Name
+  if (Test-Path -LiteralPath $destination) {
+    throw 'Duplicate release asset name.'
+  }
+  Copy-Item -LiteralPath $asset.FullName -Destination $destination -PassThru
+}
+
+if ($SourceArtifactSource -eq 'current') {
+  if ($env:SIGNING_INPUT_DIGEST -notmatch '\A[0-9a-f]{64}\z') {
+    throw 'Missing or invalid signing input digest from Finalize.'
+  }
+  $actual = & "$PSScriptRoot/get_signing_input_digest.ps1" -Files $assets
+  if ($actual -ne $env:SIGNING_INPUT_DIGEST) {
+    throw 'Signing inputs do not match the producer files from Finalize.'
+  }
 }
 
 $windowsAssets = $assets | Where-Object { $_.Name -match '-(x64|arm64)\.zip$' }
@@ -89,7 +103,7 @@ $zipMap = @()
 foreach ($zip in @($windowsAssets)) {
   $extractFolder = Join-Path $windowsRoot ([System.IO.Path]::GetFileNameWithoutExtension($zip.Name))
   New-Item -ItemType Directory -Path $extractFolder -Force | Out-Null
-  Expand-Archive -Path $zip.FullName -DestinationPath $extractFolder -Force
+  Expand-Archive -LiteralPath $zip.FullName -DestinationPath $extractFolder -Force
   $zipMap += [PSCustomObject]@{
     ZipName = $zip.Name
     ExtractedDir = $extractFolder
@@ -101,12 +115,12 @@ $nupkgs = $assets | Where-Object { $_.Name -like '*.nupkg' -and $_.Name -notlike
 $packageMap = @()
 foreach ($pkg in @($nupkgs)) {
   $targetPackage = Join-Path $nupkgRoot $pkg.Name
-  Copy-Item $pkg.FullName -Destination $targetPackage -Force
+  Copy-Item -LiteralPath $pkg.FullName -Destination $targetPackage -Force
 
   $safeName = $pkg.Name -replace '[^A-Za-z0-9_.-]', '_'
   $extractFolder = Join-Path $nupkgExtractRoot $safeName
-  New-Item -ItemType Directory -Path $extractFolder -Force | Out-Null
-  Expand-Archive -Path $targetPackage -DestinationPath $extractFolder -Force
+  New-Item -ItemType Directory -Path $extractFolder | Out-Null
+  Expand-Archive -LiteralPath $targetPackage -DestinationPath $extractFolder -Force
   $packageMap += [PSCustomObject]@{
     PackageName = $pkg.Name
     PackagePath = $targetPackage
@@ -115,10 +129,8 @@ foreach ($pkg in @($nupkgs)) {
 }
 $packageMap | ConvertTo-Json -Depth 8 | Out-File -FilePath (Join-Path $WorkingRoot 'nupkg-map.json') -Encoding utf8
 
-$firstPartyPayloads = Get-ChildItem -Path $windowsRoot, $nupkgExtractRoot -Recurse -File -ErrorAction SilentlyContinue | Where-Object {
-  (Test-IsFirstPartyDll -File $_) -or
-  $_.Name -like 'Microsoft.Azure.Azclips*.exe' -or
-  $_.Name -ieq 'az.exe'
+$firstPartyPayloads = Get-ChildItem -LiteralPath $windowsRoot, $nupkgExtractRoot -Recurse -File -Force | Where-Object {
+  Test-IsFirstPartyPayload -File $_
 }
 
 $psPayloads = Get-ChildItem -Path $nupkgExtractRoot -Recurse -File -ErrorAction SilentlyContinue | Where-Object {
@@ -136,8 +148,8 @@ if ([System.Convert]::ToBoolean($EnableStrongNameSigning)) {
     throw 'ExpectedStrongNameToken must not be empty when strong-name signing is enabled.'
   }
 
-  $strongNameCandidates = Get-ChildItem -Path $windowsRoot, $nupkgExtractRoot -Recurse -File -ErrorAction SilentlyContinue |
-    Where-Object { Test-IsFirstPartyDll -File $_ } |
+  $strongNameCandidates = $firstPartyPayloads |
+    Where-Object Extension -eq '.dll' |
     Sort-Object FullName
 
   $strongNameMap = @()
@@ -175,7 +187,7 @@ if ([System.Convert]::ToBoolean($EnableStrongNameSigning)) {
       throw "Strong-name candidate has unexpected public key token '$tokenText'. Expected '$expectedToken': $relativePath"
     }
 
-    $signature = Get-AuthenticodeSignature -FilePath $dll.FullName
+    $signature = Get-PayloadSignature -File $dll -WorkingRoot $WorkingRoot
     if ($signature.Status -eq 'Valid') {
       Write-Host "Skipping already Authenticode-signed strong-name candidate: $relativePath"
       continue
@@ -183,7 +195,7 @@ if ([System.Convert]::ToBoolean($EnableStrongNameSigning)) {
 
     $strongNameIndex++
     $flatName = 'strongname_{0:d5}_{1}' -f $strongNameIndex, $dll.Name
-    Copy-Item $dll.FullName -Destination (Join-Path $strongNameRoot $flatName) -Force
+    Copy-Item -LiteralPath $dll.FullName -Destination (Join-Path $strongNameRoot $flatName) -Force
     $strongNameMap += [PSCustomObject]@{
       FlatName = $flatName
       OriginalPath = $dll.FullName
@@ -206,21 +218,29 @@ if ([System.Convert]::ToBoolean($EnableStrongNameSigning)) {
 
 $thirdPartyDllPayloads = @()
 if ([System.Convert]::ToBoolean($EnableNonAzclipsDllSigning)) {
-  $thirdPartyCandidates = Get-ChildItem -Path $windowsRoot, $nupkgExtractRoot -Recurse -File -ErrorAction SilentlyContinue |
-    Where-Object { $_.Extension -ieq '.dll' -and -not (Test-IsFirstPartyDll -File $_) } |
+  $allowedHashes = Get-Content -LiteralPath "$PSScriptRoot/third-party-signing.json" -Raw | ConvertFrom-Json -AsHashtable
+  $thirdPartyCandidates = Get-ChildItem -LiteralPath $windowsRoot, $nupkgExtractRoot -Recurse -File -Force |
+    Where-Object { $_.Extension -ieq '.dll' -and -not (Test-IsFirstPartyPayload -File $_) } |
     Sort-Object FullName
 
   $thirdPartyMap = @()
   $thirdPartyIndex = 0
   foreach ($dll in @($thirdPartyCandidates)) {
-    $signature = Get-AuthenticodeSignature -FilePath $dll.FullName
+    $signature = Get-PayloadSignature -File $dll -WorkingRoot $WorkingRoot
     if ($signature.Status -eq 'Valid') {
       continue
+    }
+    if ($signature.Status -ne 'NotSigned') {
+      throw "Cannot co-sign a DLL with an invalid or unverifiable signature: $($dll.Name)"
+    }
+    $hash = (Get-FileHash -LiteralPath $dll.FullName -Algorithm SHA256).Hash
+    if ($allowedHashes[$dll.Name] -ne $hash) {
+      throw "Third-party DLL is not approved for co-signing: $($dll.Name) (SHA256=$hash). Review third-party-signing.json."
     }
 
     $thirdPartyIndex++
     $flatName = 'thirdparty_{0:d5}_{1}' -f $thirdPartyIndex, $dll.Name
-    Copy-Item $dll.FullName -Destination (Join-Path $thirdPartyRoot $flatName) -Force
+    Copy-Item -LiteralPath $dll.FullName -Destination (Join-Path $thirdPartyRoot $flatName) -Force
     $thirdPartyMap += [PSCustomObject]@{
       FlatName = $flatName
       OriginalPath = $dll.FullName
