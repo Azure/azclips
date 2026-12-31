@@ -59,7 +59,23 @@ if ($architecture -notin 'x64', 'arm64', 'x86') {
 }
 
 $resolvedVersion = $PowerShellVersion
-if ($PowerShellVersion -match '^[0-9]+\.[0-9]+$') {
+$pinned = $null
+# The azclips-powershell-release variable group pins a direct link and SHA256 per release line.
+$releasesJson = $env:POWERSHELL_RELEASES_JSON
+if ($releasesJson -and $releasesJson -notlike '$(*') {
+    try {
+        $entry = ($releasesJson | ConvertFrom-Json).$PowerShellVersion
+        $pinnedAsset = if ($entry) { $entry.assets."win-$architecture" }
+        if ($pinnedAsset -and $pinnedAsset.url -and $pinnedAsset.sha256 -match '^[0-9a-fA-F]{64}$') {
+            $pinned = $pinnedAsset
+            $resolvedVersion = $entry.version
+        }
+    }
+    catch { Write-Warning "Ignoring unreadable pinned PowerShell releases: $_" }
+    if (-not $pinned) { Write-Host "No pinned PowerShell release for $PowerShellVersion on win-$architecture; discovering it." }
+}
+
+if (-not $pinned -and $PowerShellVersion -match '^[0-9]+\.[0-9]+$') {
     $releasesPath = Join-Path $WorkRoot 'powershell-releases.json'
     Get-PowerShellFile -Uri 'https://api.github.com/repos/PowerShell/PowerShell/releases?per_page=100' -OutFile $releasesPath
     $releases = Get-Content -LiteralPath $releasesPath -Raw | ConvertFrom-Json
@@ -76,13 +92,20 @@ $releaseUri = "https://github.com/PowerShell/PowerShell/releases/download/v$reso
 $archivePath = Join-Path $WorkRoot $archiveName
 $hashesPath = Join-Path $WorkRoot 'powershell-hashes.sha256'
 Write-Host "Installing standalone PowerShell $resolvedVersion (win-$architecture)"
-Get-PowerShellFile -Uri "$releaseUri/$archiveName" -OutFile $archivePath
-Get-PowerShellFile -Uri "$releaseUri/hashes.sha256" -OutFile $hashesPath
+if ($pinned) {
+    Write-Host "Using pinned download: $($pinned.url)"
+    Get-PowerShellFile -Uri $pinned.url -OutFile $archivePath
+    $expectedHashes = @($pinned.sha256)
+}
+else {
+    Get-PowerShellFile -Uri "$releaseUri/$archiveName" -OutFile $archivePath
+    Get-PowerShellFile -Uri "$releaseUri/hashes.sha256" -OutFile $hashesPath
 
-$hashPattern = "^([0-9a-fA-F]{64})\s+\*?$([regex]::Escape($archiveName))$"
-$expectedHashes = @(Get-Content -LiteralPath $hashesPath | ForEach-Object {
-    if ($_ -cmatch $hashPattern) { $Matches[1] }
-})
+    $hashPattern = "^([0-9a-fA-F]{64})\s+\*?$([regex]::Escape($archiveName))$"
+    $expectedHashes = @(Get-Content -LiteralPath $hashesPath | ForEach-Object {
+        if ($_ -cmatch $hashPattern) { $Matches[1] }
+    })
+}
 if ($expectedHashes.Count -ne 1) { throw "Expected exactly one SHA256 checksum for $archiveName." }
 if ((Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash -ne $expectedHashes[0]) {
     throw "SHA256 checksum mismatch for $archiveName."

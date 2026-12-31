@@ -206,6 +206,25 @@ PowerShell archive source. Agents need HTTPS access to `api.github.com`,
 timeout and up to five attempts, including TLS/stream failures. Bootstrap checks
 the published SHA256 before extraction and verifies the installed version.
 
+### Pinned releases (`azclips-powershell-release` variable group)
+
+Resolving a release line through the GitHub API in every job is fragile, so the
+alpha and beta pipelines import the `azclips-powershell-release` variable group.
+Its `PowerShellReleases` variable is JSON mapping each line (e.g. `7.6`) to the
+resolved `version` and per-platform `assets` (`url` and `sha256`, keyed like
+`linux-musl-x64`). Pipeline steps expose it as `POWERSHELL_RELEASES_JSON`, and the
+bootstraps download the pinned URL directly and verify the pinned SHA256, without
+calling the GitHub API. If the variable is unset or lacks an entry for the line or
+platform (for example in `azclips-stable-release.yml`, which is in another
+project), bootstrap falls back to live discovery.
+
+`.azure-pipelines/azclips-refresh-powershell-release.yml` runs weekly (Mondays
+06:00 UTC) and executes `discover_powershell_releases.ps1 -UpdateVariableGroup`,
+which picks the newest stable patch for each line in `ps_validation_matrix.json`
+and rewrites the variable only when it changed. The build service identity needs
+Administrator on the variable group, and the group must be authorized for the
+pipelines. Run the script with `-OutputPath` to inspect the JSON locally.
+
 ## Running module phases locally
 
 Build and package the modules first. The local build gallery is normally

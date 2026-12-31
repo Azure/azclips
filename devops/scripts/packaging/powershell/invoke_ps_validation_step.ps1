@@ -101,10 +101,12 @@ function Invoke-ValidationPhase
             if ($script:exitCode -eq 0)
             {
                 # A successful exec also establishes that the detached container is running.
-                Invoke-ValidationCommand -FilePath 'docker' -Arguments @(
-                    'exec', $ContainerName, 'sh', "/src/$DistributionScript",
+                $execArguments = @('exec')
+                if ($env:POWERSHELL_RELEASES_JSON) { $execArguments += @('-e', 'POWERSHELL_RELEASES_JSON') }
+                Invoke-ValidationCommand -FilePath 'docker' -Arguments ($execArguments + @(
+                    $ContainerName, 'sh', "/src/$DistributionScript",
                     $PowerShellVersion, '/opt'
-                )
+                ))
             }
             $PwshPath = '/opt/pwsh/pwsh'
         }

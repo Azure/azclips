@@ -46,6 +46,7 @@ steps:
     PS_CONTAINER_IMAGE: $(ContainerImage)
     PS_VALIDATION_PWSH_PATH: $(PwshPath)
     PS_CONTINUE_ON_ERROR: $(ContinueOnError)
+    POWERSHELL_RELEASES_JSON: $(PowerShellReleases)
   ${{ if eq(parameters.phase, 'Uninstall') }}:
     condition: and(always(), eq(variables['PsValidationInstalled'], 'true'))
   ${{ elseif eq(parameters.phase, 'Install') }}:

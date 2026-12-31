@@ -75,6 +75,10 @@ function Test-WindowsBootstrap {
         }
     }
     $failure = $null
+    if ($Case -eq 'pinned') {
+        $pinnedHash = (Get-FileHash -InputStream ([IO.MemoryStream]::new([Text.UTF8Encoding]::new($false).GetBytes('standalone fixture archive'))) -Algorithm SHA256).Hash
+        $env:POWERSHELL_RELEASES_JSON = @{ '7.6' = @{ version = $version; assets = @{ "win-$architecture" = @{ url = "https://github.com/PowerShell/PowerShell/releases/download/v$version/$asset"; sha256 = $pinnedHash } } } } | ConvertTo-Json -Depth 6
+    }
     try {
         $requested = if ($Case -eq 'exact') { $version } else { '7.6' }
         & (Join-Path $bootstrapRoot 'windows/windows_install_script.ps1') `
@@ -82,6 +86,7 @@ function Test-WindowsBootstrap {
     }
     catch { $failure = $_.Exception.Message }
     finally {
+        $env:POWERSHELL_RELEASES_JSON = $null
         $functionPath = "Function:\global:$(Join-Path (Join-Path $root 'pwsh') 'pwsh.exe')"
         if (Test-Path -LiteralPath $functionPath) { Remove-Item -LiteralPath $functionPath }
     }
@@ -101,7 +106,7 @@ function Test-WindowsBootstrap {
     else {
         Assert-Bootstrap ($null -eq $failure) "Windows $Case failed: $failure"
         Assert-Bootstrap ($state.Executions -eq 1) 'Windows must start and verify the installed PowerShell.'
-        $expectedDownloads = if ($Case -eq 'exact') { 2 } elseif ($Case -eq 'retry') { 5 } else { 3 }
+        $expectedDownloads = if ($Case -eq 'exact') { 2 } elseif ($Case -eq 'retry') { 5 } elseif ($Case -eq 'pinned') { 1 } else { 3 }
         Assert-Bootstrap ($state.Downloads.Count -eq $expectedDownloads) 'Windows release-line resolution and retries make only the expected requests.'
     }
     if ($Case -in 'retry', 'exhausted') {
@@ -112,7 +117,7 @@ function Test-WindowsBootstrap {
 }
 
 try {
-    foreach ($case in 'line', 'exact', 'retry', 'exhausted', 'bad-hash', 'missing-hash', 'no-release', 'wrong-version', 'execution-fails') {
+    foreach ($case in 'line', 'exact', 'retry', 'exhausted', 'bad-hash', 'missing-hash', 'no-release', 'wrong-version', 'execution-fails', 'pinned') {
         Test-WindowsBootstrap $case
     }
 
@@ -180,6 +185,7 @@ tar() {
         @('macos-arm64', 'osx', 'arm64'),
         @('exact', 'linux', 'x86_64'),
         @('retry', 'linux', 'x86_64'),
+        @('pinned', 'linux', 'x86_64'),
         @('exhausted', 'linux', 'x86_64'),
         @('bad-hash', 'linux', 'x86_64'),
         @('missing-hash', 'linux', 'x86_64'),
@@ -202,9 +208,14 @@ tar() {
         $encoding = if ($name -eq 'exact') { [Text.UTF8Encoding]::new($false) } else { [Text.Encoding]::Unicode }
         [IO.File]::WriteAllText((Join-Path $root 'fixture-hashes'), "$hash *$hashAsset`r`n", $encoding)
         [IO.File]::WriteAllText((Join-Path $root 'fixture-releases.json'), $(if ($name -eq 'no-release') { '[]' } else { $releases }))
+        $env:POWERSHELL_RELEASES_JSON = $null
+        if ($name -eq 'pinned') {
+            $env:POWERSHELL_RELEASES_JSON = @{ '7.6' = @{ version = $version; assets = @{ "$platform-$arch" = @{ url = "https://github.com/PowerShell/PowerShell/releases/download/v$version/$asset"; sha256 = $hash } } } } | ConvertTo-Json -Depth 6
+        }
         $output = & $bash -c 'p=$1; shift; if command -v cygpath >/dev/null 2>&1; then p=$(cygpath -u "$p"); fi; exec sh "$p" "$@"' `
             '_' $harness (Join-Path $bootstrapRoot 'shared/bootstrap_powershell.sh') $root $name $platform $architecture $requested 2>&1
         $exitCode = $LASTEXITCODE
+        $env:POWERSHELL_RELEASES_JSON = $null
         $text = $output -join "`n"
         $calls = @(Get-Content -LiteralPath (Join-Path $root 'calls'))
         if ($name -eq 'execution-fails') {
@@ -224,7 +235,7 @@ tar() {
             Assert-Bootstrap ($exitCode -eq 0) "Shell $name failed: $text"
             Assert-Bootstrap ($calls -contains "https://github.com/PowerShell/PowerShell/releases/download/v$version/$asset") 'Shell selects the correct standalone archive and patch.'
             Assert-Bootstrap ($text.Contains("Validated PowerShell $version")) 'Shell must start and verify the installed PowerShell.'
-            $expectedRequests = if ($name -eq 'exact') { 2 } elseif ($name -eq 'retry') { 5 } else { 3 }
+            $expectedRequests = if ($name -eq 'exact') { 2 } elseif ($name -eq 'retry') { 5 } elseif ($name -eq 'pinned') { 1 } else { 3 }
             Assert-Bootstrap (@($calls | Where-Object { $_ -like 'https:*' }).Count -eq $expectedRequests) 'Shell makes only the expected release and archive requests.'
         }
         if ($name -in 'retry', 'exhausted') {
@@ -234,7 +245,7 @@ tar() {
         }
         Write-Host "PASS: standalone shell bootstrap $name"
     }
-    Write-Host 'All 21 standalone PowerShell bootstrap fixture scenarios passed.'
+    Write-Host 'All 23 standalone PowerShell bootstrap fixture scenarios passed.'
 }
 finally {
     Remove-Item -LiteralPath $scratch -Recurse -Force
