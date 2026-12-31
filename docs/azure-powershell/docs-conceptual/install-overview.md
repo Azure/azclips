@@ -17,7 +17,6 @@ The installer downloads the latest release from [GitHub Releases](https://github
 **Prerequisites:**
 
 - [PowerShell 7.6+](https://aka.ms/powershell)
-- `tar` available on `PATH` to extract the bundle
 
 **Linux / macOS / WSL / Windows** (run inside PowerShell 7.6+, `pwsh`):
 
@@ -26,7 +25,7 @@ The installer downloads the latest release from [GitHub Releases](https://github
 irm https://raw.githubusercontent.com/Azure/azclips/main/install/azps-install.ps1 -ErrorAction Stop | iex
 ```
 
-The bootstrap downloads and extracts the bundle into a temporary directory, invokes its `InstallModule.ps1` helper for the current user, and removes its temporary repository and files afterward.
+The bootstrap verifies the bundle against the SHA256 digest published by GitHub before extracting it into a temporary directory. It runs `InstallModule.ps1` for the current user and cleans up the temporary repository and files afterward.
 
 For module/version/scope options or manual/offline installation, see the [module installation guide](./install-powershell-modules.md).
 

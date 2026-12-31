@@ -26,16 +26,14 @@ Check your version with `$PSVersionTable.PSVersion`. Install or update PowerShel
 
 ## Install with the bootstrap
 
-All steps below run in **PowerShell 7.6+**.
-
-The bootstrap downloads the latest release and invokes its bundled module installer. `tar` must be available on `PATH`.
+Run this command in **PowerShell 7.6+** to download, verify, and install the latest release automatically.
 
 ```powershell
 # Linux / macOS / WSL / Windows (PowerShell 7.6+)
 irm https://raw.githubusercontent.com/Azure/azclips/main/install/azps-install.ps1 -ErrorAction Stop | iex
 ```
 
-The bootstrap installs the `Az` roll-up and its dependencies for the current user by default. It uses a unique temporary local PSRepository and removes that repository and the extracted files afterward.
+The bootstrap checks the GitHub release URL and SHA256 digest before extracting the bundle. It installs the `Az` roll-up and its dependencies for the current user, then removes the temporary repository and files. You don't need a separate `tar` command.
 
 ### Alternative: download and run
 
@@ -60,7 +58,7 @@ After a successful download, review the script, then run:
 | `-ModuleName` | `Az` | Install a single module instead of the roll-up, e.g. `-ModuleName Az.Compute`. |
 | `-RequiredVersion` | highest packaged version of the module selected by `-ModuleName` | Pin a specific version. |
 | `-Scope` | `CurrentUser` | Use `AllUsers` for a machine-wide install (needs elevation). |
-| `-RepositoryName` | unique `AzclipsInstall-...` name | Name of the temporary local PSRepository; must not already exist. |
+| `-RepositoryName` | unique `AzclipsInstall-...` name | Name of the temporary local PSRepository; must not already exist. Quote names with spaces, e.g. `-RepositoryName 'Az Preview'`. |
 
 Example — install just the Compute module for all users:
 
@@ -70,17 +68,25 @@ Example — install just the Compute module for all users:
 
 ## Manual / offline installation
 
-Download `azps-cmdlets-<version>.tar.gz` from [GitHub Releases](https://github.com/Azure/azclips/releases). Use a fresh extraction directory for each release:
+If the target machine has internet access, use the [one-command install](#install-with-the-bootstrap) instead.
+
+For offline installation, download the `azps-cmdlets-*.tar.gz` bundle from [GitHub Releases](https://github.com/Azure/azclips/releases) and transfer it to an empty folder on the target machine. Keep the release page open on the connected machine for the next step.
+
+> [!IMPORTANT]
+> Before extracting, run `(Get-FileHash ./azps-cmdlets-*.tar.gz -Algorithm SHA256).Hash` in that folder and compare the result with the SHA256 digest on the release page. If they don't match, stop. The bootstrap does this check automatically.
+
+From the same folder, run these commands in PowerShell 7.6+ with `tar` available:
 
 ```powershell
-New-Item -ItemType Directory -Path azps-cmdlets | Out-Null
-$bundle = Get-Item ./azps-cmdlets-<version>.tar.gz
-tar -xzf $bundle.FullName -C azps-cmdlets
+$bundle = @(Get-ChildItem -File -Filter 'azps-cmdlets-*.tar.gz')
+if ($bundle.Count -ne 1) { throw 'Expected exactly one PowerShell bundle in this folder.' }
+New-Item -ItemType Directory -Path azps-cmdlets -ErrorAction Stop | Out-Null
+tar -xzf $bundle[0].FullName -C azps-cmdlets
 if ($LASTEXITCODE -ne 0) { throw 'PowerShell bundle extraction failed.' }
 ./azps-cmdlets/InstallModule.ps1
 ```
 
-Replace `<version>` with the downloaded filename's version. The bundled helper accepts the same module/version/scope parameters, but its repository-name default is `LocalAzclips`. After installation, run `Unregister-PSRepository -Name LocalAzclips` before removing the extracted directory.
+The helper accepts the same module, version, and scope options as the bootstrap. It removes its temporary repository automatically. You can then remove the extraction directory.
 
 ## Verify
 
@@ -110,8 +116,9 @@ with `Connect-AzAccount`, check your profile, and run a read-only command.
 | Symptom | Fix |
 | --- | --- |
 | Module fails to import / load error | Confirm PowerShell 7.6+ (`$PSVersionTable.PSVersion`). 7.5 and 5.1 cannot load these cmdlets. |
-| `Register-PSRepository` says the repo already exists | Run `Unregister-PSRepository -Name LocalAzclips`, then retry (the bundled script does this automatically). |
-| `Install-Module` cannot find the module | Run it from the extracted `azps-cmdlets` folder, or pass the correct `-Repository`/`SourceLocation` path. |
+| SHA256 mismatch | Don't run the installer. Download the bundle again and verify its digest against the same release. |
+| Requested module is not in this bundle | Check the `-ModuleName` spelling against the package filenames in the bundle. |
+| Requested version is not in this bundle | Omit `-RequiredVersion` to use the latest bundled version of the requested module. |
 | Classic Az loads instead of the preview | Start a fresh PowerShell 7.6+ session and explicitly import the preview with the version constraint shown above before running any Az cmdlets. |
 | Need a machine-wide install | Use `-Scope AllUsers` from an elevated PowerShell session. |
 | Release lookup returns HTTP 403 or 429 | Check GitHub's response for an API rate limit; retry after it resets, or download the bundle manually from GitHub Releases. |
