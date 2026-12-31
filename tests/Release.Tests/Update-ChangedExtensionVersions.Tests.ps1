@@ -347,6 +347,70 @@ if (Test-Path -LiteralPath variable:\LASTEXITCODE) {
 }
 
 Describe 'Update-ReleaseChangelog extension versions' {
+    It 'keeps multiline release text literal in child and rollup manifests across releases' {
+        $root = New-TestRepository
+        Write-TestFile -Root $root -RelativePath 'CHANGELOG.md' -Content "## Upcoming Release`n"
+        $child = 'src/PS/Accounts/Accounts.psd1'
+        $rollup = 'src/PS/Az/Az.psd1'
+        $changelog = 'src/PS/Accounts/ChangeLog.md'
+        Write-TestFile -Root $root -RelativePath $child -Content @"
+@{
+    ModuleVersion = '0.1.0'
+    PrivateData = @{
+        PSData = @{
+            ReleaseNotes = @'
+Previous release
+'@
+            Tags = @('Accounts')
+        }
+    }
+}
+"@
+        Write-TestFile -Root $root -RelativePath $rollup -Content @"
+@{
+    ModuleVersion = '0.1.0'
+    PrivateData = @{
+        PSData = @{
+            ReleaseNotes = 'Previous release'
+        }
+    }
+}
+"@
+        $text = @('- User''s `Get-AzContext` output', "'@", '- Display "$name"') -join "`n"
+        $expected = @("- User's 'Get-AzContext' output", "'@", '- Display ''$name''') -join "`n"
+        Write-TestFile -Root $root -RelativePath $changelog -Content "## Upcoming Release`n$text`n"
+        & $releaseChangelogScriptPath -RepoRoot $root -Version '0.1.1' -ReleaseTimestamp '2026-09-01 12:30 UTC'
+
+        $childData = Import-PowerShellDataFile -LiteralPath (Join-Path $root $child)
+        $rollupData = Import-PowerShellDataFile -LiteralPath (Join-Path $root $rollup)
+        $childData.PrivateData.PSData.ReleaseNotes | Should -BeExactly $expected
+        $rollupData.PrivateData.PSData.ReleaseNotes | Should -BeExactly "0.1.1 - 2026-09-01 12:30 UTC`nAz.Accounts 0.1.0`n$expected`n"
+        foreach ($file in $changelog, 'CHANGELOG.md') {
+            (Get-Content -Raw -LiteralPath (Join-Path $root $file)).Contains($text) | Should -BeTrue
+        }
+
+        Write-TestFile -Root $root -RelativePath $changelog -Content "## Upcoming Release`n- Next release`n"
+        & $releaseChangelogScriptPath -RepoRoot $root -Version '0.1.2' -ReleaseTimestamp '2026-09-02'
+        $childData = Import-PowerShellDataFile -LiteralPath (Join-Path $root $child)
+        $rollupData = Import-PowerShellDataFile -LiteralPath (Join-Path $root $rollup)
+        $childData.PrivateData.PSData.ReleaseNotes | Should -BeExactly '- Next release'
+        $childData.PrivateData.PSData.Tags | Should -Contain 'Accounts'
+        $rollupData.PrivateData.PSData.ReleaseNotes | Should -BeExactly "0.1.2 - 2026-09-02`nAz.Accounts 0.1.0`n- Next release`n"
+    }
+
+    It 'rejects invalid release metadata before moving upcoming notes' {
+        $root = New-TestRepository
+        Write-TestFile -Root $root -RelativePath 'CHANGELOG.md' -Content "## Upcoming Release`n"
+        $changelog = 'src/PS/Accounts/ChangeLog.md'
+        $notes = "## Upcoming Release`n- Pending`n"
+        Write-TestFile -Root $root -RelativePath $changelog -Content $notes
+        { & $releaseChangelogScriptPath -RepoRoot $root -Version '0.1.preview' -ReleaseTimestamp '2026-09-01' } | Should -Throw '*Version*'
+        { & $releaseChangelogScriptPath -RepoRoot $root -Version '0.1.1' -ReleaseTimestamp "2026-09-01`nUTC" } | Should -Throw '*ReleaseTimestamp*'
+        Write-TestFile -Root $root -RelativePath 'src/PS/Accounts/Accounts.psd1' -Content "@{`nModuleVersion = 'preview'`n}`n"
+        { & $releaseChangelogScriptPath -RepoRoot $root -Version '0.1.1' -ReleaseTimestamp '2026-09-01' } | Should -Throw '*invalid ModuleVersion*'
+        Get-Content -Raw -LiteralPath (Join-Path $root $changelog) | Should -BeExactly $notes
+    }
+
     It 'preserves child module versions while bumping the Az rollup version' {
         $root = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
         New-Item -ItemType Directory -Path $root | Out-Null
