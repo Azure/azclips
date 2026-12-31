@@ -138,6 +138,15 @@ class ArtifactTests(unittest.TestCase):
         self.assertFalse((self.root / "out" / "run.sh").exists())
         self.assertIn("Ignoring an unexpected file in Benchmark_Results: 'run.sh'", warnings.getvalue())
 
+    def test_extracts_build_size_reports_for_every_rid(self):
+        rids = ("linux-x64", "linux-musl-arm64", "win-arm64", "macos-x86_64")
+        entries = {f"BuildSize_Results/reports/CLI/{rid}/{variant}.json": b"{}"
+                   for rid in rids for variant in ("lean", "full")}
+
+        files = self.extract(entries, root="BuildSize_Results")
+
+        self.assertEqual(len(files), 8)
+
     def test_ignores_names_ending_in_a_newline(self):
         for name in ("metadata.json", "summary.md", REPORT, "sidecars/COMPUTE/CLI/CLI.X.List.json"):
             entry = name + "\n"

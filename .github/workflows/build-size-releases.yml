@@ -1,0 +1,85 @@
+# Records which commit each GitHub release was cut from in gh-pages dev/bench/size/releases.js,
+# so the build size dashboard can mark releases on its charts.
+name: Publish Build Size Releases
+
+on:
+  release:
+    types: [published, edited, deleted]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-size-releases
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish release commits to gh-pages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
+        with:
+          egress-policy: audit
+
+      - name: Checkout build size scripts
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: devops/scripts/build_size
+          persist-credentials: false
+
+      - name: List the releases and their commits
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          : > "$RUNNER_TEMP/releases.jsonl"
+          gh api --paginate "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+            --jq '.[] | select(.draft | not) | [.tag_name, .published_at, .html_url] | @tsv' |
+          while IFS=$'\t' read -r tag published url; do
+            commit="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${tag}" --jq '[.sha, .commit.committer.date] | @tsv')" || {
+              echo "::warning::Could not resolve ${tag} to a commit, so it is not listed."
+              continue
+            }
+            IFS=$'\t' read -r sha committed <<< "$commit"
+            jq -cn --arg tag "$tag" --arg commit "$sha" --arg committed "$committed" \
+              --arg published "$published" --arg url "$url" \
+              '{tag: $tag, commit: $commit, committed_at: $committed, published_at: $published, url: $url}' \
+              >> "$RUNNER_TEMP/releases.jsonl"
+          done
+
+      - name: Checkout gh-pages
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: gh-pages
+          path: gh-pages
+
+      - name: Publish to gh-pages
+        run: |
+          set -euo pipefail
+          cd gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4 5; do
+            python3 "$GITHUB_WORKSPACE/devops/scripts/build_size/publish_build_size_releases.py" \
+              --releases "$RUNNER_TEMP/releases.jsonl" --gh-pages .
+            git add dev/bench/size
+            if git diff --cached --quiet; then
+              echo "gh-pages already has these releases."
+              exit 0
+            fi
+            git commit --quiet -m "size: record release commits"
+            if git push --quiet origin HEAD:gh-pages; then
+              exit 0
+            fi
+            echo "Push rejected (attempt ${attempt}); retrying on the latest gh-pages."
+            sleep $((attempt * 5))
+            git fetch --quiet --depth 1 origin gh-pages
+            git reset --quiet --hard FETCH_HEAD
+          done
+          echo "::error::Could not push the release list after 5 attempts."
+          exit 1

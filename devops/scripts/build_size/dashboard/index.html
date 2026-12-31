@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, minimum-scale=1.0, initial-scale=1, user-scalable=yes" />
+    <title>Build size</title>
+    <style>
+      html { font-family: BlinkMacSystemFont,-apple-system,"Segoe UI",Roboto,Oxygen,Ubuntu,Cantarell,"Helvetica Neue",Helvetica,Arial,sans-serif; background: #fff; font-size: 16px; }
+      body { color: #4a4a4a; margin: 8px 16px; }
+      a { color: #3273dc; text-decoration: none; }
+      a:hover { color: #000; }
+      h1 { font-size: 2.2rem; font-weight: 600; text-align: center; margin: 24px 0 8px; }
+      .header-label { margin-right: 4px; }
+      .charts { display: flex; flex-wrap: wrap; justify-content: space-around; }
+      .chart { width: 48%; min-width: 420px; max-width: 900px; margin: 8px 0; }
+      .controls { text-align: center; margin-bottom: 8px; }
+      .controls select { font-size: 1rem; }
+      .chart-title { text-align: center; font-weight: 600; margin-bottom: 4px; }
+      footer { margin: 16px 0; font-size: 0.75rem; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div><strong class="header-label">Last Update:</strong><span id="last-update"></span></div>
+      <div><strong class="header-label">Repository:</strong><a id="repository-link" rel="noopener"></a></div>
+    </header>
+    <main id="main"></main>
+    <footer>Sizes are of the unpacked archive contents on disk and of the archive download. Click a point to open its commit.</footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@2.9.2/dist/Chart.min.js"></script>
+    <script src="data.js"></script>
+    <script src="releases.js"></script>
+    <script>
+      'use strict';
+      (function () {
+        const RELEASES = window.BUILD_SIZE_RELEASES || [];
+        const MIB = 1024 * 1024;
+        const COMPONENT_SERIES = 'Component size on disk';
+        // One color per RID, so a distribution keeps its color in every chart.
+        const RID_COLORS = {
+          'linux-x64': '#1f77b4', 'linux-arm64': '#aec7e8', 'linux-musl-x64': '#2ca02c', 'linux-musl-arm64': '#98df8a',
+          'win-x64': '#d62728', 'win-arm64': '#ff9896', 'macos-arm64': '#9467bd', 'macos-x86_64': '#c5b0d5',
+        };
+        const PALETTE = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd', '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22', '#17becf'];
+        const data = window.BENCHMARK_DATA;
+
+        document.getElementById('last-update').textContent = new Date(data.lastUpdate).toString();
+        const link = document.getElementById('repository-link');
+        link.href = data.repoUrl;
+        link.textContent = data.repoUrl;
+
+        // name -> [{commit, value}] in publish order
+        function pointsByBench(entries) {
+          const map = new Map();
+          for (const entry of entries) {
+            for (const bench of entry.benches) {
+              if (!map.has(bench.name)) map.set(bench.name, []);
+              map.get(bench.name).push({ commit: entry.commit, value: bench.value });
+            }
+          }
+          return map;
+        }
+
+        // The chart index of each release: the build of its commit, or the latest build before it.
+        function releaseMarks(commits) {
+          const marks = [];
+          for (const release of RELEASES) {
+            let index = commits.findIndex(commit => commit.id === release.commit);
+            let exact = index >= 0;
+            if (!exact) {
+              index = -1;
+              commits.forEach((commit, position) => {
+                if (Date.parse(commit.timestamp) <= Date.parse(release.committed_at)) index = position;
+              });
+            }
+            if (index >= 0) marks.push({ index, exact, release });
+          }
+          return marks;
+        }
+
+        const releasePlugin = {
+          afterDatasetsDraw(chart) {
+            const marks = chart.options.releaseMarks || [];
+            const { ctx, chartArea, scales } = chart;
+            const xScale = scales['x-axis-0'];
+            ctx.save();
+            ctx.font = '11px sans-serif';
+            marks.forEach(({ index, exact, release }) => {
+              const x = xScale.getPixelForTick(index);
+              ctx.strokeStyle = exact ? '#444' : '#999';
+              ctx.setLineDash(exact ? [6, 4] : [2, 4]);
+              ctx.beginPath();
+              ctx.moveTo(x, chartArea.top);
+              ctx.lineTo(x, chartArea.bottom);
+              ctx.stroke();
+              ctx.setLineDash([]);
+              ctx.fillStyle = '#444';
+              ctx.save();
+              ctx.translate(x - 4, chartArea.top + 4);
+              ctx.rotate(-Math.PI / 2);
+              ctx.textAlign = 'right';
+              ctx.fillText(release.tag.split('.').slice(0, 3).join('.'), 0, 0);
+              ctx.restore();
+            });
+            ctx.restore();
+          },
+        };
+
+        // A chart with one line per bench. lineLabel maps a bench name to its legend label, color to its line color.
+        function renderChart(parent, title, benches, lineLabel, color) {
+          const holder = document.createElement('div');
+          holder.className = 'chart';
+          const heading = document.createElement('div');
+          heading.className = 'chart-title';
+          heading.textContent = title;
+          const canvas = document.createElement('canvas');
+          holder.append(heading, canvas);
+          parent.appendChild(holder);
+
+          const commits = [];
+          const seen = new Set();
+          for (const points of benches.values()) {
+            for (const point of points) {
+              if (!seen.has(point.commit.id)) { seen.add(point.commit.id); commits.push(point.commit); }
+            }
+          }
+          const datasets = [...benches.entries()].map(([name, points], index) => {
+            const byCommit = new Map(points.map(point => [point.commit.id, point.value]));
+            const line = color(name, index);
+            return {
+              label: lineLabel(name),
+              data: commits.map(commit => byCommit.has(commit.id) ? byCommit.get(commit.id) / MIB : null),
+              borderColor: line, backgroundColor: line + '40', fill: false, lineTension: 0, spanGaps: true,
+            };
+          });
+          const marks = releaseMarks(commits);
+          new Chart(canvas, {
+            type: 'line',
+            plugins: [releasePlugin],
+            data: { labels: commits.map(commit => commit.id.slice(0, 7)), datasets },
+            options: {
+              releaseMarks: marks,
+              scales: {
+                xAxes: [{ scaleLabel: { display: true, labelString: 'commit' } }],
+                yAxes: [{ scaleLabel: { display: true, labelString: 'MiB' } }],
+              },
+              tooltips: {
+                mode: 'index', intersect: false,
+                callbacks: {
+                  afterTitle: items => {
+                    const index = items[0].index;
+                    const lines = [commits[index].message.split('\n')[0]];
+                    for (const mark of marks) {
+                      if (mark.index === index) lines.push((mark.exact ? 'Release ' : 'Release (nearest build) ') + mark.release.tag);
+                    }
+                    return lines;
+                  },
+                  label: (item, chartData) =>
+                    chartData.datasets[item.datasetIndex].label + ': ' + Number(item.value).toFixed(2) + ' MiB',
+                },
+              },
+              onClick: (_event, elements) => {
+                if (elements.length) window.open(commits[elements[0]._index].url, '_blank');
+              },
+            },
+          });
+        }
+
+        const main = document.getElementById('main');
+        if (RELEASES.length) {
+          const heading = document.createElement('h1');
+          heading.textContent = 'Releases';
+          const table = document.createElement('table');
+          table.style.margin = '0 auto';
+          table.innerHTML = '<tr><th align="left">Release</th><th align="left">Commit</th><th align="left">Committed</th></tr>';
+          for (const release of [...RELEASES].reverse()) {
+            const row = table.insertRow();
+            const tag = document.createElement('a');
+            tag.href = release.url; tag.textContent = release.tag; tag.rel = 'noopener';
+            const commit = document.createElement('a');
+            commit.href = data.repoUrl + '/commit/' + release.commit; commit.textContent = release.commit.slice(0, 9); commit.rel = 'noopener';
+            row.insertCell().appendChild(tag);
+            row.insertCell().appendChild(commit);
+            row.insertCell().textContent = release.committed_at;
+            row.cells[0].style.paddingRight = row.cells[1].style.paddingRight = '16px';
+          }
+          main.append(heading, table);
+        }
+        for (const [series, entries] of Object.entries(data.entries)) {
+          const heading = document.createElement('h1');
+          heading.textContent = series;
+          main.appendChild(heading);
+          const benches = pointsByBench(entries);
+
+          if (series === COMPONENT_SERIES) {
+            // Names are "<Core|Full> <rid> / <component>": pick a distribution, then each component is a line.
+            const groups = new Map();
+            for (const [name, points] of benches) {
+              const [distribution, component] = name.split(' / ');
+              if (!groups.has(distribution)) groups.set(distribution, new Map());
+              groups.get(distribution).set(component, points);
+            }
+            const controls = document.createElement('div');
+            controls.className = 'controls';
+            const select = document.createElement('select');
+            for (const distribution of groups.keys()) select.add(new Option(distribution, distribution));
+            controls.appendChild(select);
+            const charts = document.createElement('div');
+            charts.className = 'charts';
+            main.append(controls, charts);
+            const draw = () => {
+              charts.textContent = '';
+              renderChart(charts, select.value, groups.get(select.value), name => name, (_name, index) => PALETTE[index % PALETTE.length]);
+            };
+            select.onchange = draw;
+            draw();
+            continue;
+          }
+
+          // One chart per install, one line per distribution.
+          const charts = document.createElement('div');
+          charts.className = 'charts';
+          main.appendChild(charts);
+          for (const install of ['Core', 'Full']) {
+            const subset = new Map();
+            for (const [name, points] of benches) {
+              if (name.startsWith(install + ' ')) subset.set(name, points);
+            }
+            if (!subset.size) continue;
+            renderChart(charts, series + ': ' + install, subset, name => name.slice(install.length + 1),
+              name => RID_COLORS[name.slice(install.length + 1)] || '#333333');
+          }
+        }
+      })();
+    </script>
+  </body>
+</html>
