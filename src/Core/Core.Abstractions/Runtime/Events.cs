@@ -67,6 +67,14 @@ namespace Core.Abstractions.Runtime
         public const string AuthBeforeTokenAcquisition = nameof(AuthBeforeTokenAcquisition);
         public const string AuthAfterTokenAcquisition = nameof(AuthAfterTokenAcquisition);
 
+        // Identity changes.
+        // LoginStarted: a sign-in for a new identity began; not published when re-authenticating a profile.
+        // LoginMethodResolved: payload is the AuthMethod login signs in with.
+        // ProfileActivated: payload is the Profile that login or profile set made active.
+        public const string LoginStarted = nameof(LoginStarted);
+        public const string LoginMethodResolved = nameof(LoginMethodResolved);
+        public const string ProfileActivated = nameof(ProfileActivated);
+
         // Generic Events
         public const string ActionStart = nameof(ActionStart);
         public const string ActionEnd = nameof(ActionEnd);

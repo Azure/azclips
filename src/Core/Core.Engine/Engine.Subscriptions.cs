@@ -217,6 +217,33 @@ namespace Core.Engine
                     activity.Dispose();
             });
 
+            // Login and profile set change the identity this command runs as. A new sign-in drops the
+            // identity the command started with as soon as login starts, so a failed one doesn't report
+            // it; the root then reports the method once it's resolved and the profile once it's activated.
+            subscriber.Subscribe(Events.LoginStarted, (_) =>
+            {
+                telemetryService.AddTag(TelemetryTags.SubscriptionId, null);
+                telemetryService.AddTag(TelemetryTags.TenantId, null);
+                telemetryService.AddTag(TelemetryTags.EntraObjectId, null);
+                telemetryService.AddTag(TelemetryTags.AuthType, null);
+            });
+            subscriber.Subscribe(Events.LoginMethodResolved, (data) =>
+            {
+                var evt = (EventData)data;
+                if (evt.Payload is AuthMethod method)
+                {
+                    telemetryService.AddTag(TelemetryTags.AuthType, method.ToString());
+                }
+            });
+            subscriber.Subscribe(Events.ProfileActivated, (data) =>
+            {
+                var evt = (EventData)data;
+                if (evt.Payload is Profile profile)
+                {
+                    TagProfile(telemetryService, profile);
+                }
+            });
+
             subscriber.Subscribe(Events.ProcessorProcessAsyncStart, (data) =>
             {
                 var evt = (EventData)data;
@@ -247,15 +274,20 @@ namespace Core.Engine
                 var evt = (EventData)data;
                 if (evt.Payload is Profile profile)
                 {
-                    telemetryService.AddTag(TelemetryTags.SubscriptionId, profile.SubscriptionId);
-                    telemetryService.AddTag(TelemetryTags.TenantId, profile.TenantId);
-                    telemetryService.AddTag(TelemetryTags.AuthType, profile.AuthMethod.ToString());
+                    TagProfile(telemetryService, profile);
                 }
                 // Data-boundary resolution/tagging lives in ExecutionSession.RunAsync/Run
                 // instead of here — see TagDataBoundary's remarks on ExecutionSession.
             });
 
             return subscriber;
+        }
+
+        private static void TagProfile(ITelemetryService telemetryService, Profile profile)
+        {
+            telemetryService.AddTag(TelemetryTags.SubscriptionId, profile.SubscriptionId);
+            telemetryService.AddTag(TelemetryTags.TenantId, profile.TenantId);
+            telemetryService.AddTag(TelemetryTags.AuthType, profile.AuthMethod.ToString());
         }
 
         // TODO(Yabo): Observability squad to implement metrics subscriptions, e.g. CPU/memory usage
