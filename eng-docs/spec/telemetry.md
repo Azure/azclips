@@ -194,7 +194,8 @@ unchanged, and telemetry-disabled operation emits no skip span.
 
 Agent layer records carry the launch upload destination as `dataBoundary`.
 The builtin provider independently resolves the actual boundary through Core's
-`DataBoundaryResolver`, reading the per-tenant cache and calling ARM only on a miss,
+`DataBoundaryResolver`, reading the boundary cache (keyed by tenant, or by managed
+identity for a managed identity profile) and calling ARM only on a miss,
 with the token acquired for the model. This boundary selects the model endpoint:
 confirmed Global uses East US; other values use West Europe. Model routing does not
 change the telemetry file's recorded upload region.

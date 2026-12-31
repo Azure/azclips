@@ -1,6 +1,7 @@
 using Core.Abstractions;
 using Core.Agent.AgentMode;
 using Core.Agent.Providers;
+using Core.Telemetry;
 using Tests.Common.Stubs;
 using Xunit;
 
@@ -32,10 +33,10 @@ public class AgentStartupBoundaryTests
 
         var startup = await AgentStartupBoundary.ResolveAsync(
             Options(), auth, profiles, handedOverBoundary: null,
-            (tenant, token, _) =>
+            (profile, token, _) =>
             {
                 Assert.Equal(CountingAuthService.IssuedToken, token);
-                return Task.FromResult<string?>(tenant == commandProfile.TenantId ? commandBoundary : activeBoundary);
+                return Task.FromResult<string?>(profile?.TenantId == commandProfile.TenantId ? commandBoundary : activeBoundary);
             }, root, CancellationToken.None, commandProfile.Name);
 
         Assert.Null(startup.Failure);
@@ -79,7 +80,7 @@ public class AgentStartupBoundaryTests
         Assert.Equal(1, profiles.ActiveReads);
         Assert.Same(profiles.ActiveProfile, auth.RequestedProfile);
         Assert.Equal(profiles.ActiveProfile.TenantId, auth.RequestedTenant);
-        Assert.Equal(auth.RequestedTenant, lookup.TenantId);
+        Assert.Equal(auth.RequestedTenant, lookup.Profile?.TenantId);
     }
 
     private const string TenantId = "fake-tenant";
@@ -125,7 +126,7 @@ public class AgentStartupBoundaryTests
 
         Assert.Equal("EU", startup.DataBoundary);
         Assert.Equal(1, lookup.Calls);
-        Assert.Equal(TenantId, lookup.TenantId);
+        Assert.Equal(TenantId, lookup.Profile?.TenantId);
         Assert.Equal(CountingAuthService.IssuedToken, lookup.Token);
         Assert.Equal(1, auth.AcquireCount);
         Assert.Null(startup.Failure);
@@ -239,6 +240,40 @@ public class AgentStartupBoundaryTests
     }
 
     [Fact]
+    public async Task ManagedIdentityProfile_LooksUpTheBoundaryAndChoosesEastUs()
+    {
+        // A managed identity profile stores no tenant; Core caches its boundary under the identity.
+        var profile = new Profile
+        {
+            Name = "mi", TenantId = "", AuthMethod = AuthMethod.ManagedIdentity, ManagedIdentityId = "MSIClient@abc",
+        };
+        var profiles = new StubProfileService(seedDefault: false);
+        await profiles.SaveAndActivateProfileAsync(profile);
+        var persistence = new StubPersistenceStore(Path.GetTempPath());
+        persistence.Files[HomePaths.DataBoundaryCacheFileName] = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(
+            new Dictionary<string, string> { [DataBoundaryKey.ManagedIdentityPrefix + "msiclient@abc"] = "Global" });
+        var resolver = new DataBoundaryResolver(persistence, profiles);
+        var calls = 0;
+        Profile? lookedUp = null;
+        string? lookupToken = null;
+
+        var startup = await StartAsync(new CountingAuthService(), (p, token, ct) =>
+        {
+            calls++;
+            lookedUp = p;
+            lookupToken = token;
+            return AgentStartupBoundary.LookupDataBoundary(resolver, p, token, ct);
+        }, profiles: profiles);
+
+        Assert.Null(startup.Failure);
+        Assert.Equal(1, calls);
+        Assert.Same(profile, lookedUp);
+        Assert.Equal(CountingAuthService.IssuedToken, lookupToken);
+        Assert.Equal("Global", startup.DataBoundary);
+        Assert.Equal(BuiltinEndpointResolver.ProdEastUs, BuiltinEndpointResolver.Choose(startup.DataBoundary).Url);
+    }
+
+    [Fact]
     public async Task LookupFailure_KeepsTheTokenAndDoesNotBlockRecovery()
     {
         var throwingLookup = await StartAsync(
@@ -267,13 +302,13 @@ public class AgentStartupBoundaryTests
     private sealed class RecordingLookup(string? answer)
     {
         public int Calls { get; private set; }
-        public string? TenantId { get; private set; }
+        public Profile? Profile { get; private set; }
         public string? Token { get; private set; }
 
-        public Task<string?> Invoke(string tenantId, string accessToken, CancellationToken ct)
+        public Task<string?> Invoke(Profile? profile, string accessToken, CancellationToken ct)
         {
             Calls++;
-            TenantId = tenantId;
+            Profile = profile;
             Token = accessToken;
             return Task.FromResult(answer);
         }

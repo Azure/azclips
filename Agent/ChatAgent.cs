@@ -281,8 +281,8 @@ public sealed class ChatAgent : IAsyncDisposable
         {
             (builtinEndpoint, preAcquiredAuth) = await AgentStartupBoundary.ResolveBuiltinEndpointAsync(
                 options, auth, profileService, preAcquiredAuth, dataBoundary,
-                (tenant, token, cancellationToken) => AgentStartupBoundary.LookupDataBoundary(
-                    boundaryResolver, tenant, token, cancellationToken),
+                (profile, token, cancellationToken) => AgentStartupBoundary.LookupDataBoundary(
+                    boundaryResolver, profile, token, cancellationToken),
                 ct, new RendererLoggingService(renderer).Warn).ConfigureAwait(false);
         }
 
