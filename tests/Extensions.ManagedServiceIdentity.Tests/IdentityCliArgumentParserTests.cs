@@ -85,12 +85,64 @@ public class IdentityCliArgumentParserTests
         Assert.Equal(["Microsoft.Compute", "Microsoft.Web"], providers);
     }
 
-    // Malformed JSON surfaces the framework JsonException (a derived type), not a custom message.
     [Fact]
-    public void ParseResourceRestrictionProviders_InvalidJson_ThrowsJsonException()
+    public void ParseResourceRestrictionProviders_InvalidJson_ThrowsInvalidInput()
     {
         Exception? exception = Record.Exception(() => IdentityCliArgumentParser.ParseResourceRestrictionProviders(["{bad-json"]));
 
-        Assert.IsAssignableFrom<JsonException>(exception);
+        Assert.StartsWith("Invalid resource restriction '{bad-json'.", Assert.IsType<InvalidInputException>(exception).Message);
+    }
+
+    [Theory]
+    [InlineData("Microsoft.Compute")]
+    [InlineData("Microsoft.DBforPostgreSQL")]
+    [InlineData("Microsoft.Storage/storageAccounts")]
+    [InlineData("Microsoft.Compute/virtualMachines/extensions")]
+    public void ParseResourceRestrictionProviders_ValidValue_ReturnsValue(string value)
+    {
+        var providers = IdentityCliArgumentParser.ParseResourceRestrictionProviders([value]);
+
+        Assert.Equal([value], providers);
+    }
+
+    [Theory]
+    [InlineData("Compute")]
+    [InlineData("Microsoft.")]
+    [InlineData("Microsoft Compute")]
+    [InlineData("Microsoft.Storage/")]
+    [InlineData("1Microsoft.Compute")]
+    public void ParseResourceRestrictionProviders_InvalidValue_ThrowsInvalidInput(string value)
+    {
+        Exception? exception = Record.Exception(() => IdentityCliArgumentParser.ParseResourceRestrictionProviders([value]));
+
+        Assert.Equal(
+            $"Invalid resource restriction '{value}'. {ResourceRestrictionValidator.ExpectedFormat}",
+            Assert.IsType<InvalidInputException>(exception).Message);
+    }
+
+    [Fact]
+    public void ParseResourceRestrictionProviders_InvalidValueInJson_ThrowsInvalidInput()
+    {
+        Exception? exception = Record.Exception(() => IdentityCliArgumentParser.ParseResourceRestrictionProviders(["""{"providers":["Microsoft.Compute","bad value"]}"""]));
+
+        Assert.StartsWith("Invalid resource restriction 'bad value'.", Assert.IsType<InvalidInputException>(exception).Message);
+    }
+
+    [Fact]
+    public void ParseResourceRestrictionProviders_WildcardSuffix_SuggestsNamespace()
+    {
+        Exception? exception = Record.Exception(() => IdentityCliArgumentParser.ParseResourceRestrictionProviders(["Microsoft.Storage/*"]));
+
+        Assert.Equal(
+            "Invalid resource restriction 'Microsoft.Storage/*'. Use 'Microsoft.Storage' without '/*' to restrict to the whole provider.",
+            Assert.IsType<InvalidInputException>(exception).Message);
+    }
+
+    [Fact]
+    public void ParseResourceRestrictionProviders_EmptyJsonArray_ReturnsEmpty()
+    {
+        var providers = IdentityCliArgumentParser.ParseResourceRestrictionProviders(["""{"providers":[]}"""]);
+
+        Assert.Empty(providers);
     }
 }
