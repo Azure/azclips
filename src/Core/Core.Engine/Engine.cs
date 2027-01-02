@@ -66,6 +66,7 @@ namespace Core.Engine
             session.Performance = commandTimingRecorder;
             session.TagUploadRegion = region => telemetryService.AddTag(TelemetryTags.DataBoundary, region.ToDataBoundary());
             session.ResolveUploadRegionAsync = ResolveUploadRegionAsync;
+            session.ForgetSystemAssignedBoundaryAsync = boundaryResolver.ForgetSystemAssignedIdentityAsync;
             return session;
         }
 

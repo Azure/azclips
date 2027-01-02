@@ -81,4 +81,18 @@ public class TelemetryUploaderSpawnTests
     {
         Assert.Equal(expected, Core.Cli.Program.TryGetProfileOverride(args));
     }
+
+    [Theory]
+    [InlineData(new[] { "login", "--identity" }, true)]
+    [InlineData(new[] { "login", "--profile", "mi" }, true)]
+    [InlineData(new[] { "login" }, true)]
+    [InlineData(new[] { "--debug", "login", "--identity" }, true)]
+    [InlineData(new[] { "--output", "json", "login", "--identity" }, true)]
+    [InlineData(new[] { "vm", "list", "--profile", "login" }, false)]
+    [InlineData(new[] { "--profile", "login" }, false)]
+    [InlineData(new string[0], false)]
+    public void IsLoginCommand_MatchesOnlyTheLoginCommandGroup(string[] args, bool expected)
+    {
+        Assert.Equal(expected, Core.Cli.Program.IsLoginCommand(args));
+    }
 }

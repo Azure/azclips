@@ -1,6 +1,7 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
+using System.Collections.Concurrent;
 using System.Text.Json;
 using Core.Abstractions;
 
@@ -12,9 +13,43 @@ namespace Core.Telemetry;
 public sealed class DataBoundaryResolver(
     IPersistenceStore persistence,
     IProfileService profileService,
-    ILoggingService? loggingService = null)
+    ILoggingService? loggingService = null,
+    TimeProvider? timeProvider = null)
 {
-    private readonly DataBoundaryCache _cache = new(persistence);
+    private readonly DataBoundaryCache _cache = new(persistence, timeProvider);
+
+    // Keys whose boundary this process confirmed with ARM; they cannot have come from a copied cache.
+    private readonly ConcurrentDictionary<string, byte> _confirmedByThisProcess = new();
+
+    /// <summary>
+    /// Drops the cached system-assigned identity boundary before a login, unless this process confirmed it.
+    /// </summary>
+    /// <remarks>
+    /// The system-assigned key names no machine, so a cache copied into a VM image would hand the original
+    /// tenant's boundary to a VM whose identity may sit in another tenant. Every login, including
+    /// <c>login --identity</c> and <c>login --profile</c>, therefore makes the next lookup ask ARM again.
+    /// An entry this process confirmed is kept, so the CLI's startup lookup and the command's own lookup
+    /// for the same login share one ARM call.
+    /// </remarks>
+    public async Task ForgetSystemAssignedIdentityAsync(CancellationToken cancellationToken = default)
+    {
+        if (_confirmedByThisProcess.ContainsKey(DataBoundaryKey.SystemAssignedCacheKey))
+            return;
+
+        // Best effort like the rest of routing: a cache problem must never fail the login itself.
+        try
+        {
+            await _cache.RemoveAsync(DataBoundaryKey.SystemAssignedCacheKey, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            loggingService?.Verbose($"[{nameof(DataBoundaryResolver)}] Could not clear the system-assigned boundary: {ex.GetType().Name}.");
+        }
+    }
 
     /// <summary>
     /// Boundary-only compatibility API for callers such as Agent model routing.
@@ -162,7 +197,8 @@ public sealed class DataBoundaryResolver(
             }
 
             var normalized = DataBoundaryRouting.Normalize(boundary);
-            await _cache.SetAsync(cacheKey, normalized, cancellationToken).ConfigureAwait(false);
+            await _cache.SetAsync(cacheKey, normalized, boundaryKey.Lifetime, cancellationToken).ConfigureAwait(false);
+            _confirmedByThisProcess[cacheKey] = 0;
             return new(normalized, DataBoundaryOutcome.Confirmed);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

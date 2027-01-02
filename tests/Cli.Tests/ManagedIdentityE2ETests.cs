@@ -122,6 +122,12 @@ public class ManagedIdentityE2ETests : IAsyncLifetime
         };
         psi.Environment["AZURE_POD_IDENTITY_AUTHORITY_HOST"] = _imds!.Url;
         psi.Environment[HomePaths.HomeOverrideVariable] = _profileDirectory;
+        // Logins drop the cached system-assigned boundary and look it up again, so the seeded cache
+        // below cannot keep them offline. Route all outbound HTTP to a closed local port instead; the
+        // mock IMDS is on localhost and ARM subscription access is faked in process by the worker.
+        psi.Environment["HTTP_PROXY"] = "http://127.0.0.1:9";
+        psi.Environment["HTTPS_PROXY"] = "http://127.0.0.1:9";
+        psi.Environment["NO_PROXY"] = "localhost,127.0.0.1";
         psi.ArgumentList.Add(worker);
         psi.ArgumentList.Add(Path.GetDirectoryName(cliBinary)!);
         foreach (var arg in args)
@@ -131,9 +137,9 @@ public class ManagedIdentityE2ETests : IAsyncLifetime
         await File.WriteAllTextAsync(Path.Combine(_profileDirectory, "config.json"),
             """{"agent":{"recovery":{"trigger":"off"}},"telemetry":{"enabled":false}}""");
         // Telemetry routing resolves the data boundary even with telemetry off. Seed the managed
-        // identity boundaries so the subprocess never sends the mock token to the real ARM endpoint.
+        // identity boundaries so commands other than login skip the lookup entirely.
         await File.WriteAllTextAsync(Path.Combine(_profileDirectory, HomePaths.DataBoundaryCacheFileName),
-            $$"""{"managed-identity:msi@":"Global","managed-identity:msiclient@{{MockClientId}}":"Global"}""");
+            $$"""{"managed-identity:msi@":"Global|2099-01-01T00:00:00.0000000+00:00","managed-identity:msiclient@{{MockClientId}}":"Global"}""");
 
         using var process = new Process { StartInfo = psi };
         process.OutputDataReceived += (_, e) =>

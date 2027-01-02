@@ -133,7 +133,7 @@ public sealed class PersistenceTelemetryTests
         cancellation.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            cache.SetAsync("tenant", "EU", cancellation.Token));
+            cache.SetAsync("tenant", "EU", cancellationToken: cancellation.Token));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             cache.GetAsync("tenant", cancellation.Token));
         Assert.Empty(store.Files);
